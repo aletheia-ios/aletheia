@@ -1,0 +1,33 @@
+//
+//  Compositor+Persistence.swift
+//  aletheia
+//
+//  Created by Angelo Carasig on 6/8/2026.
+//
+
+import Foundation
+import GRDB
+
+extension Compositor {
+    struct Persistence: Sendable {
+        private let database: DatabaseClient
+        
+        init(database: DatabaseClient) {
+            self.database = database
+        }
+        
+        func clean() {
+            do {
+                let deleted = try database.writer.write { db in
+                    try SeriesRecord
+                        .filter(SeriesRecord.Columns.inLibrary == false)
+                        .filter(SeriesRecord.Columns.lastReadDate == Date.distantPast)
+                        .deleteAll(db)
+                }
+                AppLog.shared.log("cleaned \(deleted) unread series not in library", category: "clean")
+            } catch {
+                AppLog.shared.log("clean FAILED - \(error)", category: "clean")
+            }
+        }
+    }
+}
