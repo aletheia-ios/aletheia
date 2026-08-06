@@ -531,6 +531,9 @@ extension ComixSource {
     private static let walkGrace = 30_000
     private static let pageCap = 500
 
+    private static let contentDeadline = 15_000
+    private static let contentGrace = 15_000
+
     private static let chapterTap = """
     (function () {
       if (window.__chapterTapInstalled) return;
@@ -791,6 +794,136 @@ extension ComixSource {
 // MARK: - Content
 
 extension ComixSource {
+    private static let pageTap = """
+    (function () {
+      if (window.__pageTapInstalled) return;
+      window.__pageTapInstalled = true;
+
+      var queue = [];
+      var raw = JSON.parse;
+
+      var usable = function (row) {
+        if (!row || typeof row !== 'object') return false;
+        var keys = ['url', 'src', 'image', 'link', 'b2key'];
+        for (var i = 0; i < keys.length; i++) {
+          var value = row[keys[i]];
+          if (typeof value === 'string' && value.length > 4) return true;
+        }
+        return false;
+      };
+
+      var listOf = function (value) {
+        if (!value || typeof value !== 'object') return null;
+        var result = (value.result && typeof value.result === 'object') ? value.result : value;
+        if (Array.isArray(result)) return result;
+        if (Array.isArray(result.pages)) return result.pages;
+        if (Array.isArray(result.images)) return result.images;
+        if (Array.isArray(result.items)) return result.items;
+        return null;
+      };
+
+      var harvest = function (value) {
+        try {
+          var list = listOf(value);
+          if (!list || !list.length) return;
+          if (!usable(list[0])) return;
+          for (var i = 0; i < list.length; i++) queue.push(list[i]);
+        } catch (e) {}
+      };
+
+      JSON.parse = new Proxy(raw, {
+        apply: function (target, thisArg, args) {
+          var out = Reflect.apply(target, thisArg, args);
+          harvest(out);
+          return out;
+        }
+      });
+
+      window.__pageTake = function () {
+        var batch = queue;
+        queue = [];
+        return batch;
+      };
+
+    })();
+    """
+
+    private static let pageScript = """
+    const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+    const pick = (row) => {
+      if (!row || typeof row !== 'object') return null;
+      for (const key of ['url', 'src', 'image', 'link', 'b2key']) {
+        const value = row[key];
+        if (typeof value === 'string' && value.length > 4) return value;
+      }
+      return null;
+    };
+
+    const listOf = (value) => {
+      if (!value || typeof value !== 'object') return null;
+      const result = (value.result && typeof value.result === 'object') ? value.result : value;
+      const list = Array.isArray(result) ? result
+        : Array.isArray(result.pages) ? result.pages
+        : Array.isArray(result.images) ? result.images
+        : Array.isArray(result.items) ? result.items
+        : null;
+      if (!list || !list.length) return null;
+      return pick(list[0]) ? list : null;
+    };
+
+    const client = async () => {
+      for (let waited = 0; waited < deadline; waited += poll) {
+        const url = performance.getEntriesByType('resource')
+          .map((entry) => entry.name)
+          .find((name) => name.indexOf('/env-') !== -1 && name.indexOf('.js') !== -1);
+
+        if (url) {
+          const loaded = await import(url);
+          const handles = [loaded.c, loaded.default].concat(Object.values(loaded));
+          for (const handle of handles) {
+            if (handle && typeof handle.pages === 'function') return handle;
+          }
+          return null;
+        }
+        await pause(poll);
+      }
+      return null;
+    };
+
+    const envelope = (source, list) => JSON.stringify({
+      source: source,
+      keys: list.length ? Object.keys(list[0]).slice(0, 20) : [],
+      pages: list.map(pick).filter((value) => value)
+    });
+
+    try {
+      const api = await client();
+      if (api) {
+        for (const argument of [id, slug, { id: id }, { hid: slug }, { chapter: id }]) {
+          try {
+            const list = listOf(await api.pages(argument));
+            if (list) return envelope('module', list);
+          } catch (error) {}
+        }
+      }
+    } catch (error) {}
+
+    for (let waited = 0; waited < deadline; waited += poll) {
+      const batch = window.__pageTake ? window.__pageTake() : [];
+      if (batch.length) return envelope('tap', batch);
+      await pause(poll);
+    }
+
+    return envelope('none', []);
+    """
+
+    private struct ComixPages: Decodable {
+        let source: String
+        let keys: [String]
+        let pages: [String]
+    }
+
     func content(seriesSlug: String, chapterSlug: String) async throws -> [PageURL] {
         let titleURL = descriptor.baseURL
             .appendingPathComponent("title")
@@ -804,6 +937,47 @@ extension ComixSource {
         }
 
         let credential = try await requester.credential(for: self)
+
+        let id = Int(chapterSlug.prefix { $0.isNumber }) ?? 0
+
+        do {
+            let json = try await renderer.run(
+                readerURL,
+                credential: credential,
+                installing: Self.pageTap,
+                seeding: [
+                    "reader.default.v3": Self.readerConfig,
+                    "read_settings_ver": "3"
+                ],
+                script: Self.pageScript,
+                arguments: [
+                    "id": id,
+                    "slug": chapterSlug,
+                    "poll": Self.pollInterval,
+                    "deadline": Self.contentDeadline
+                ],
+                timeout: .milliseconds(Self.contentDeadline + Self.contentGrace)
+            )
+
+            let harvest = try JSONDecoder().decode(ComixPages.self, from: Data(json.utf8))
+            let pages = harvest.pages.compactMap { URL(string: $0) }.filter { $0.scheme?.hasPrefix("http") == true }
+
+            AppLog.shared.log(
+                "\(harvest.source): \(harvest.pages.count) page(s) -> \(pages.count) usable, row keys [\(harvest.keys.joined(separator: ", "))]",
+                category: "comix"
+            )
+
+            if !pages.isEmpty {
+                return pages.enumerated().map { PageURL(index: $0.offset, url: $0.element) }
+            }
+        } catch {
+            AppLog.shared.log("page fetch failed, falling back to the reader - \(error)", category: "comix")
+        }
+
+        return try await pagesFromReader(readerURL, credential: credential)
+    }
+
+    private func pagesFromReader(_ readerURL: URL, credential: SourceCredential) async throws -> [PageURL] {
         let progress = "document.querySelectorAll('main.rpage-main .rpage-page__img').length"
         let extract = "Array.from(document.querySelectorAll('main.rpage-main .rpage-page .rpage-page__img')).map(function(el){if(el.tagName==='IMG'){return el.currentSrc||el.src;}if(el.tagName==='CANVAS'){try{return el.toDataURL('image/jpeg',0.9);}catch(e){return null;}}return null;}).filter(function(u){return u;})"
 
@@ -817,6 +991,9 @@ extension ComixSource {
             progress: progress,
             extracting: extract
         )
+
+        AppLog.shared.log("reader fallback returned \(srcs.count) page(s)", category: "comix")
+
         return srcs.enumerated().compactMap { index, src in
             URL(string: src).map { PageURL(index: index, url: $0) }
         }

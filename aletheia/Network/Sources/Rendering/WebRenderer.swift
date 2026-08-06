@@ -136,6 +136,7 @@ final class WebRenderer {
         _ url: URL,
         credential: SourceCredential,
         installing preload: String? = nil,
+        seeding storage: [String: String] = [:],
         waitingFor selector: String? = nil,
         script: String,
         arguments: [String: Any] = [:],
@@ -144,7 +145,13 @@ final class WebRenderer {
         let clock = ContinuousClock()
         let started = clock.now
 
-        let session = await Session(url: url, credential: credential, capturing: "__run__", preload: preload)
+        let session = await Session(
+            url: url,
+            credential: credential,
+            capturing: "__run__",
+            preload: preload,
+            storage: storage
+        )
         let built = clock.now
         defer { withExtendedLifetime(session) {} }
 
