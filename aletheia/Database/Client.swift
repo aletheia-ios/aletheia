@@ -9,7 +9,7 @@ import Foundation
 import GRDB
 
 final class DatabaseClient: Sendable {
-    static let client = DatabaseClient()
+    static let client = try! DatabaseClient()
 
     let reader: DatabaseReader
     let writer: DatabaseWriter
@@ -61,25 +61,20 @@ final class DatabaseClient: Sendable {
         return config
     }
 
-    private init() {
-        do {
-            let pool = try DatabasePool(
-                path: DatabaseClient.path.path(),
-                configuration: DatabaseClient.configuration
-            )
+    init() throws {
+        let pool = try DatabasePool(
+            path: DatabaseClient.path.path(),
+            configuration: DatabaseClient.configuration
+        )
 
-            var migrator = DatabaseMigrator()
-            #if DEBUG
-            migrator.eraseDatabaseOnSchemaChange = true
-            #endif
-            Migrations.register(with: &migrator, records: DatabaseClient.allRecords, views: DatabaseClient.allViews)
-            try migrator.migrate(pool)
+        var migrator = DatabaseMigrator()
+        #if DEBUG
+        migrator.eraseDatabaseOnSchemaChange = true
+        #endif
+        Migrations.register(with: &migrator, records: DatabaseClient.allRecords, views: DatabaseClient.allViews)
+        try migrator.migrate(pool)
 
-            self.reader = pool
-            self.writer = pool
-        }
-        catch {
-            fatalError("Failed to initialize database: \(error)")
-        }
+        self.reader = pool
+        self.writer = pool
     }
 }

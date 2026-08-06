@@ -88,6 +88,7 @@ final class SourcesViewModel {
         return AsyncStream { continuation in
             let observation = ValueObservation.tracking { db in
                 try SourceRecord
+                    .filter(SourceRecord.Columns.installed == true)
                     .order(SourceRecord.Columns.slug)
                     .fetchAll(db)
             }

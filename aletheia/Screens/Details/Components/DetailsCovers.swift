@@ -90,7 +90,7 @@ struct DetailsCovers: View {
     }
 
     private func Page(_ cover: Cover) -> some View {
-        KFImage(cover.url)
+        KFImage(cover.artwork)
             .requestModifier(AnyModifier.referer(referer))
             .resizable()
             .placeholder { Rectangle().fill(.primary.opacity(Layout.fillOpacity)).shimmer() }
@@ -106,7 +106,7 @@ struct DetailsCovers: View {
     @ViewBuilder
     private var Backdrop: some View {
         if let focused {
-            KFImage(focused.url)
+            KFImage(focused.artwork)
                 .requestModifier(AnyModifier.referer(referer))
                 .resizable()
                 .placeholder { Color.clear }
@@ -226,7 +226,7 @@ struct DetailsCovers: View {
     private func save(_ cover: Cover) {
         let options: KingfisherOptionsInfo = [.requestModifier(AnyModifier.referer(referer))]
 
-        KingfisherManager.shared.retrieveImage(with: cover.url, options: options) { result in
+        KingfisherManager.shared.retrieveImage(with: cover.artwork, options: options) { result in
             guard case .success(let value) = result else { return }
             UIImageWriteToSavedPhotosAlbum(value.image, nil, nil, nil)
         }
@@ -255,7 +255,7 @@ private struct CoverPreview: View {
             Color.black
                 .ignoresSafeArea()
 
-            KFImage(cover.url)
+            KFImage(cover.artwork)
                 .requestModifier(AnyModifier.referer(referer))
                 .resizable()
                 .placeholder { ProgressView().tint(.white) }
@@ -316,8 +316,11 @@ extension DetailsCovers {
     struct Cover: Identifiable, Hashable {
         let id: Int64
         let url: URL
+        let local: URL?
         let sourceName: String?
         let sourceIcon: SwiftUI.ImageResource?
         let isPreferred: Bool
+
+        var artwork: URL { local ?? url }
     }
 }

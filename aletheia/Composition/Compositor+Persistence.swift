@@ -16,9 +16,9 @@ extension Compositor {
             self.database = database
         }
         
-        func clean() {
+        func clean() async {
             do {
-                let deleted = try database.writer.write { db in
+                let deleted = try await database.writer.write { db in
                     try SeriesRecord
                         .filter(SeriesRecord.Columns.inLibrary == false)
                         .filter(SeriesRecord.Columns.lastReadDate == Date.distantPast)
