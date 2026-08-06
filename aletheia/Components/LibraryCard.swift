@@ -1,0 +1,97 @@
+//
+//  LibraryCard.swift
+//  aletheia
+//
+//  Created by Angelo Carasig on 6/8/2026.
+//
+
+import SwiftUI
+import Kingfisher
+
+struct LibraryCard: View {
+    var title: String?
+    var cover: URL?
+    var unreadCount: Int = 0
+
+    @Environment(\.dimensions) private var dimensions
+
+    private enum Layout {
+        static let coverAspect: CGFloat = 11 / 16
+        static let titleLines = 2
+        static let titleHeight: CGFloat = 12
+        static let subtitleHeight: CGFloat = 10
+        static let subtitleWidthFactor: CGFloat = 0.6
+        static let placeholderOpacity: Double = 0.1
+        static let badgeCap = 99
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: dimensions.spacing.space8) {
+            Cover
+            Title
+        }
+    }
+
+    @ViewBuilder
+    private var Cover: some View {
+        Color.clear
+            .aspectRatio(Layout.coverAspect, contentMode: .fit)
+            .overlay {
+                if let cover {
+                    KFImage(cover)
+                        .resizable()
+                        .placeholder { Placeholder.shimmer() }
+                        .fade(duration: 0.25)
+                        .scaledToFill()
+                } else {
+                    Placeholder
+                }
+            }
+            .clipShape(.rect(cornerRadius: dimensions.radius.radius12))
+            .overlay(alignment: .topTrailing) { Unread }
+    }
+
+    @ViewBuilder
+    private var Unread: some View {
+        if unreadCount > 0 {
+            Text(unreadCount > Layout.badgeCap ? "\(Layout.badgeCap)+" : "\(unreadCount)")
+                .font(.caption2)
+                .fontWeight(.bold)
+                .foregroundStyle(.onBrand)
+                .padding(.horizontal, dimensions.spacing.space8)
+                .padding(.vertical, dimensions.spacing.space2)
+                .background(.brand, in: .capsule)
+                .padding(dimensions.spacing.space4)
+        }
+    }
+
+    @ViewBuilder
+    private var Title: some View {
+        if let title {
+            Text(title)
+                .font(.caption)
+                .fontWeight(.medium)
+                .lineLimit(Layout.titleLines, reservesSpace: true)
+                .truncationMode(.tail)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        } else {
+            VStack(alignment: .leading, spacing: dimensions.spacing.space4) {
+                Bar(height: Layout.titleHeight)
+                Bar(height: Layout.subtitleHeight)
+                    .scaleEffect(x: Layout.subtitleWidthFactor, anchor: .leading)
+            }
+        }
+    }
+
+    private var Placeholder: some View {
+        Rectangle()
+            .fill(.primary.opacity(Layout.placeholderOpacity))
+    }
+
+    private func Bar(height: CGFloat) -> some View {
+        RoundedRectangle(cornerRadius: dimensions.radius.radius4)
+            .fill(.primary.opacity(Layout.placeholderOpacity))
+            .frame(height: height)
+            .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
