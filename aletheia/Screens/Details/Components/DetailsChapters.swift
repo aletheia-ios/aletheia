@@ -42,6 +42,7 @@ struct DetailsChapters: View {
         static let emptyStateHeight: CGFloat = 200
         static let finishedOpacity: Double = 0.5
         static let fillOpacity: Double = 0.1
+        static let settle: Animation = .smooth(duration: 0.35)
     }
 
     var body: some View {
@@ -49,6 +50,7 @@ struct DetailsChapters: View {
             Header
             Chapters
         }
+        .animation(Layout.settle, value: phase)
     }
 
     private var sorted: [Chapter] {
@@ -72,6 +74,18 @@ struct DetailsChapters: View {
     private var isPending: Bool {
         chapters.isEmpty && (isFetching || !hasFetched)
     }
+
+    fileprivate enum Phase {
+        case pending
+        case empty
+        case list
+    }
+
+    fileprivate var phase: Phase {
+        if !chapters.isEmpty { .list }
+        else if isPending { .pending }
+        else { .empty }
+    }
 }
 
 extension DetailsChapters {
@@ -89,15 +103,17 @@ extension DetailsChapters {
 
     @ViewBuilder
     private var Count: some View {
-        if isPending {
-            Text("Loading chapters")
-                .font(.subheadline)
-                .foregroundStyle(.muted)
-        } else {
-            Text("^[\(chapters.count) chapter](inflect: true)")
-                .font(.subheadline)
-                .foregroundStyle(.muted)
+        Group {
+            if isPending {
+                Text("Loading chapters")
+            } else {
+                Text("^[\(chapters.count) chapter](inflect: true)")
+            }
         }
+        .font(.subheadline)
+        .foregroundStyle(.muted)
+        .contentTransition(.numericText())
+        .animation(Layout.settle, value: phase)
     }
 
     private var Overflow: some View {
@@ -161,24 +177,29 @@ extension DetailsChapters {
 }
 
 extension DetailsChapters {
-    @ViewBuilder
     private var Chapters: some View {
-        if chapters.isEmpty {
-            if isPending {
+        Group {
+            switch phase {
+            case .pending:
                 Skeleton
-            } else {
-                EmptyState
-            }
-        } else {
-            LazyVStack(spacing: 0) {
-                ForEach(displayed) { chapter in
-                    Divider()
-                    Row(chapter)
-                }
+                    .transition(.opacity)
 
-                if hasMore {
-                    ExpandToggle
+            case .empty:
+                EmptyState
+                    .transition(.opacity)
+
+            case .list:
+                LazyVStack(spacing: 0) {
+                    ForEach(displayed) { chapter in
+                        Divider()
+                        Row(chapter)
+                    }
+
+                    if hasMore {
+                        ExpandToggle
+                    }
                 }
+                .transition(.opacity)
             }
         }
     }

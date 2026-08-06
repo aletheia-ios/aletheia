@@ -52,6 +52,10 @@ final class SourcePresetViewModel {
             let page = try await source.search(preset.query())
             phase = .loaded(page.items)
             resume()
+        } catch is CancellationError {
+            phase = .failed
+        } catch NetworkError.cancelled {
+            phase = .failed
         } catch {
             AppLog.shared.log("preset '\(preset.id)' load failed - \(error)", category: "sources")
             phase = .failed

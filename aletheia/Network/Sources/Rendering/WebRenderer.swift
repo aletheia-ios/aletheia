@@ -141,13 +141,18 @@ final class WebRenderer {
         arguments: [String: Any] = [:],
         timeout: Duration = .seconds(60)
     ) async throws -> String {
+        let clock = ContinuousClock()
+        let started = clock.now
+
         let session = await Session(url: url, credential: credential, capturing: "__run__", preload: preload)
+        let built = clock.now
         defer { withExtendedLifetime(session) {} }
 
         guard try await session.ready(anchor: selector, within: timeout) else {
             log.log("run: \(selector ?? "document") never settled", category: "render")
             throw RenderError.noContent
         }
+        let settled = clock.now
 
         let watchdog = Task { @MainActor in
             try await Task.sleep(for: timeout)
@@ -160,8 +165,15 @@ final class WebRenderer {
             throw RenderError.noContent
         }
 
-        log.log("run returned \(json.count) bytes", category: "render")
+        log.log(
+            "run: build \(Self.ms(built - started))ms · settle \(Self.ms(settled - built))ms · script \(Self.ms(clock.now - settled))ms · \(json.count) bytes",
+            category: "render"
+        )
         return json
+    }
+
+    private static func ms(_ duration: Duration) -> Int {
+        Int(duration.components.seconds * 1000 + duration.components.attoseconds / 1_000_000_000_000_000)
     }
 
     private func waitRendered(_ bridge: Bridge, selector: String, timeout: Duration) async throws -> String? {

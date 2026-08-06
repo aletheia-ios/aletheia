@@ -53,28 +53,44 @@ struct DetailsMetadata: View {
                 value: progress,
                 subtitle: progressSubtitle
             )
-            Cell(
-                label: "Fetched",
-                value: relative(lastFetchedDate),
-                subtitle: "Up to date"
-            )
-            Cell(
-                label: "Last Read",
-                value: relative(lastReadDate),
-                subtitle: "-"
-            )
+            Cell(label: "Fetched", subtitle: "Up to date") {
+                Elapsed(lastFetchedDate)
+            }
+            Cell(label: "Last Read", subtitle: "-") {
+                Elapsed(lastReadDate)
+            }
         }
     }
 
-    private func Cell(label: String, value: String, subtitle: String) -> some View {
+    @ViewBuilder
+    private func Elapsed(_ date: Date?) -> some View {
+        if let date {
+            LiveRelativeText(date: date)
+        } else {
+            Text("Never")
+        }
+    }
+
+    private func Cell(
+        label: String,
+        value: String? = nil,
+        subtitle: String,
+        @ViewBuilder content: () -> some View = { EmptyView() }
+    ) -> some View {
         VStack(alignment: .leading, spacing: dimensions.spacing.space2) {
             Text(label)
                 .font(.caption)
                 .foregroundStyle(.muted)
 
-            Text(value)
-                .font(.subheadline)
-                .fontWeight(.semibold)
+            Group {
+                if let value {
+                    Text(value)
+                } else {
+                    content()
+                }
+            }
+            .font(.subheadline)
+            .fontWeight(.semibold)
 
             Text(subtitle)
                 .font(.caption2)

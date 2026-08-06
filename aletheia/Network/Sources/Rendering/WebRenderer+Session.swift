@@ -61,7 +61,10 @@ extension WebRenderer {
         
         private func settled() async throws -> Bool {
             try await bridge.bool(
-                "return document.readyState === 'complete' && location.href.indexOf(origin) === 0",
+                """
+                return (document.readyState === 'interactive' || document.readyState === 'complete')
+                    && location.href.indexOf(origin) === 0
+                """,
                 ["origin": origin]
             )
         }

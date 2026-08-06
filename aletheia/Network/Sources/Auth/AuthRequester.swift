@@ -23,7 +23,6 @@ actor AuthRequester {
         let slug = source.descriptor.slug
 
         if let cached = try? Keychain.sources.load(SourceCredential.self, account: slug), cached.isValid() {
-            log.log("[\(slug)] cached cred ok, \(cached.cookies.count) cookies", category: "auth")
             return cached
         }
 
