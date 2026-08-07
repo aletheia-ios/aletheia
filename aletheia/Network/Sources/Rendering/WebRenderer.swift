@@ -42,39 +42,6 @@ final class WebRenderer {
         throw RenderError.noContent
     }
 
-    func renderExtracting(
-        _ url: URL,
-        credential: SourceCredential,
-        storage: [String: String] = [:],
-        progress: String,
-        extracting script: String,
-        timeout: Duration = .seconds(45),
-        stableTicks: Int = 4
-    ) async throws -> [String] {
-        let session = await Session(url: url, credential: credential, capturing: "__render__", storage: storage)
-        let bridge = session.bridge
-
-        var waited: Duration = .zero
-        let delay: Duration = .milliseconds(400)
-        var last = -1
-        var stable = 0
-        while waited < timeout {
-            try await Task.sleep(for: delay)
-            waited += delay
-            let count = try await bridge.number("return \(progress)")
-            if count >= 0, count == last {
-                stable += 1
-                if last > 0, stable >= stableTicks { break }
-            } else {
-                last = count
-                stable = 0
-            }
-        }
-        log.log("renderExtracting settled at \(last) after \(waited)", category: "render")
-
-        return try await bridge.strings("return \(script)")
-    }
-
     func sniffPaged(
         _ url: URL,
         credential: SourceCredential,
@@ -144,6 +111,7 @@ final class WebRenderer {
     ) async throws -> String {
         let clock = ContinuousClock()
         let started = clock.now
+        log.log("run: opening \(url.absoluteString)", category: "render")
 
         let session = await Session(
             url: url,
@@ -161,22 +129,54 @@ final class WebRenderer {
         }
         let settled = clock.now
 
-        let watchdog = Task { @MainActor in
-            try await Task.sleep(for: timeout)
-            log.log("run: script overran \(timeout), tearing the page down", category: "render")
-            session.discard()
-        }
-        defer { watchdog.cancel() }
-
-        guard let json = try await session.bridge.string(script, arguments) else {
-            throw RenderError.noContent
-        }
+        let json = try await bounded(session, script: script, arguments: arguments, timeout: timeout)
 
         log.log(
             "run: build \(Self.ms(built - started))ms · settle \(Self.ms(settled - built))ms · script \(Self.ms(clock.now - settled))ms · \(json.count) bytes",
             category: "render"
         )
         return json
+    }
+
+    private func bounded(
+        _ session: Session,
+        script: String,
+        arguments: [String: Any],
+        timeout: Duration
+    ) async throws -> String {
+        enum Outcome: Sendable {
+            case answered(String?)
+            case overran
+        }
+
+        let (stream, continuation) = AsyncStream<Outcome>.makeStream()
+
+        let work = Task { @MainActor in
+            let json = try? await session.bridge.string(script, arguments)
+            continuation.yield(.answered(json))
+        }
+        let watchdog = Task { @MainActor in
+            try? await Task.sleep(for: timeout)
+            continuation.yield(.overran)
+        }
+        defer {
+            work.cancel()
+            watchdog.cancel()
+        }
+
+        var outcomes = stream.makeAsyncIterator()
+        switch await outcomes.next() {
+        case .answered(let json?):
+            return json
+
+        case .overran:
+            log.log("run: script overran \(timeout), abandoning the page", category: "render")
+            session.discard()
+            throw RenderError.noContent
+
+        case .answered(nil), nil:
+            throw RenderError.noContent
+        }
     }
 
     private static func ms(_ duration: Duration) -> Int {
