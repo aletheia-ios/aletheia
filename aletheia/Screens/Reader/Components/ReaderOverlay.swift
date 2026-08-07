@@ -33,6 +33,7 @@ struct ReaderOverlay: View {
         static let disabledOpacity: Double = 0.35
         static let tintOpacity: Double = 0.2
         static let settle: Animation = .snappy(duration: 0.25)
+        static let identity: Animation = .snappy(duration: 0.3)
     }
 
     private var surface: Glass {
@@ -102,11 +103,14 @@ private extension ReaderOverlay {
                 .font(.subheadline)
                 .fontWeight(.semibold)
                 .lineLimit(1)
+                .contentTransition(.numericText(value: engine.current?.number ?? 0))
 
             if let subtitle {
                 Text(subtitle)
                     .font(.caption2)
                     .lineLimit(1)
+                    .id(subtitle)
+                    .transition(.opacity)
             }
         }
         .padding(.horizontal, dimensions.spacing.space12)
@@ -114,6 +118,7 @@ private extension ReaderOverlay {
         .glassEffect(surface, in: .capsule)
         .contentShape(.rect)
         .tappable(action: onChapters)
+        .animation(Layout.identity, value: engine.current?.id)
     }
 
     var title: String {

@@ -11,8 +11,10 @@ actor ChapterWindow {
     private let source: any ReaderPageSource
     private let limit: Int
 
+    private let slots: [ReaderChapter.ID: Int]
+
     private var pages: [ReaderChapter.ID: [ReaderPage]] = [:]
-    private var recency: [ReaderChapter.ID] = []
+    private var current: ReaderChapter.ID?
     private var inFlight: [ReaderChapter.ID: Task<[ReaderPage], Error>] = [:]
 
     struct Load: Sendable {
@@ -20,9 +22,12 @@ actor ChapterWindow {
         let evicted: ReaderChapter.ID?
     }
 
-    init(source: any ReaderPageSource, limit: Int) {
+    init(source: any ReaderPageSource, order: [ReaderChapter.ID], limit: Int) {
         self.source = source
         self.limit = max(1, limit)
+        self.slots = Dictionary(
+            uniqueKeysWithValues: order.enumerated().map { ($0.element, $0.offset) }
+        )
     }
 
     func load(_ id: ReaderChapter.ID) async throws -> Load {
@@ -63,18 +68,17 @@ actor ChapterWindow {
     }
 
     func loaded() -> [ReaderChapter.ID] {
-        recency
+        pages.keys.sorted { (slots[$0] ?? 0) < (slots[$1] ?? 0) }
     }
 
     func touch(_ id: ReaderChapter.ID) {
         guard pages[id] != nil else { return }
-        recency.removeAll { $0 == id }
-        recency.append(id)
+        current = id
     }
 
     func evict(_ id: ReaderChapter.ID) {
         pages[id] = nil
-        recency.removeAll { $0 == id }
+        if current == id { current = nil }
     }
 
     func clear(keeping keep: ReaderChapter.ID? = nil) {
@@ -82,19 +86,30 @@ actor ChapterWindow {
         inFlight.values.forEach { $0.cancel() }
         inFlight.removeAll()
         pages.removeAll()
-        recency.removeAll()
+        current = nil
 
         if let survivor {
             pages[survivor.0] = survivor.1
-            recency = [survivor.0]
+            current = survivor.0
         }
     }
 
     // MARK: Private
 
     private func evictIfNeeded(protecting keep: ReaderChapter.ID) -> ReaderChapter.ID? {
-        guard recency.count > limit else { return nil }
-        guard let victim = recency.first(where: { $0 != keep }) else { return nil }
+        guard pages.count > limit else { return nil }
+
+        let anchor = slots[current ?? keep] ?? 0
+        let victim = pages.keys
+            .filter { $0 != keep && $0 != current }
+            .sorted { a, b in
+                let da = abs((slots[a] ?? 0) - anchor)
+                let db = abs((slots[b] ?? 0) - anchor)
+                return da == db ? (slots[a] ?? 0) < (slots[b] ?? 0) : da > db
+            }
+            .first
+
+        guard let victim else { return nil }
         evict(victim)
         return victim
     }

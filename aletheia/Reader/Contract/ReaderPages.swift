@@ -38,6 +38,26 @@ extension ReaderPage {
     }
 }
 
+enum ReaderItem: Hashable, Sendable {
+    case page(ReaderPage)
+    case separator(ReaderBoundary)
+
+    var page: ReaderPage? {
+        guard case let .page(page) = self else { return nil }
+        return page
+    }
+}
+
+enum ReaderBoundary: Hashable, Sendable {
+    case start
+    case after(ReaderChapter.ID)
+}
+
+enum ReadingDirection: Sendable {
+    case forward
+    case backward
+}
+
 protocol ReaderPageSource: Sendable {
     func pages(for chapter: ReaderChapter.ID) async throws -> [ReaderPage]
 }
