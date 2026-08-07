@@ -466,7 +466,15 @@ extension MangaFireSource {
         let pages = try JSONDecoder().decode(ChapterContentResponse.self, from: Data(json.utf8)).data.pages
 
         return pages.enumerated().compactMap { index, page in
-            URL(string: page.url).map { PageURL(index: index, url: $0) }
+            URL(string: page.url).map {
+                PageURL(
+                    index: index,
+                    url: $0,
+                    size: page.width > 0 && page.height > 0
+                        ? PageSize(width: page.width, height: page.height, exactness: .exact)
+                        : nil
+                )
+            }
         }
     }
 

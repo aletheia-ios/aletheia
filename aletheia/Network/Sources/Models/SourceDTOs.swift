@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import CoreGraphics
 
 struct SeriesStub: Sendable, Hashable {
     let slug: String
@@ -41,4 +42,27 @@ struct ChapterEntry: Sendable {
 struct PageURL: Sendable {
     let index: Int
     let url: URL
+    let size: PageSize?
+
+    init(index: Int, url: URL, size: PageSize? = nil) {
+        self.index = index
+        self.url = url
+        self.size = size
+    }
+}
+
+struct PageSize: Sendable, Equatable {
+    let width: Int
+    let height: Int
+    let exactness: Exactness
+
+    enum Exactness: Sendable {
+        case exact
+        case ratio
+    }
+
+    var aspectRatio: CGFloat? {
+        guard width > 0, height > 0 else { return nil }
+        return CGFloat(height) / CGFloat(width)
+    }
 }

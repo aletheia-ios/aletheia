@@ -422,15 +422,12 @@ final class DetailsViewModel {
     // MARK: - Reading
 
     func read(_ chapter: DetailsChapters.Chapter) -> ReaderTarget? {
-        guard let row = snapshot?.row(for: chapter.id) else { return nil }
-        guard let slug = row.sourceSlug, let source = registry.source(slug: slug) else { return nil }
+        guard let seriesId else { return nil }
+        guard snapshot?.row(for: chapter.id) != nil else { return nil }
 
         return ReaderTarget(
-            source: source,
-            sourceSlug: slug,
-            seriesSlug: row.originSlug,
-            chapterSlug: row.slug,
-            title: "Ch. \(chapter.number.formatted())"
+            seriesId: seriesId,
+            chapterId: ChapterRecord.ID(rawValue: chapter.id)
         )
     }
 
@@ -703,16 +700,10 @@ extension DetailsViewModel {
     }
 
     struct ReaderTarget: Hashable, Identifiable {
-        let source: Source
-        let sourceSlug: String
-        let seriesSlug: String
-        let chapterSlug: String
-        let title: String
+        let seriesId: SeriesRecord.ID
+        let chapterId: ChapterRecord.ID
 
-        var id: String { "\(sourceSlug)/\(seriesSlug)/\(chapterSlug)" }
-
-        static func == (lhs: Self, rhs: Self) -> Bool { lhs.id == rhs.id }
-        func hash(into hasher: inout Hasher) { hasher.combine(id) }
+        var id: Int64 { chapterId.rawValue }
     }
 
     struct Snapshot {
