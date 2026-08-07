@@ -119,9 +119,11 @@ actor CoverDownloader {
 
         guard !written.isEmpty else { return }
 
+        let paths = written
+
         do {
             try await database.writer.write { db in
-                for (id, path) in written {
+                for (id, path) in paths {
                     _ = try CoverRecord
                         .filter(key: id)
                         .updateAll(db, CoverRecord.Columns.path.set(to: path))

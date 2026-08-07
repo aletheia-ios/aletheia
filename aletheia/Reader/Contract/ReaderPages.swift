@@ -12,16 +12,22 @@ struct ReaderPage: Identifiable, Hashable, Sendable {
     let chapter: ReaderChapter.ID
     let index: Int
     let url: URL
-    let referer: URL?
+    let headers: [String: String]
     let size: CGSize?
 
     var id: Self { self }
 
-    init(chapter: ReaderChapter.ID, index: Int, url: URL, referer: URL?, size: CGSize? = nil) {
+    init(
+        chapter: ReaderChapter.ID,
+        index: Int,
+        url: URL,
+        headers: [String: String] = [:],
+        size: CGSize? = nil
+    ) {
         self.chapter = chapter
         self.index = index
         self.url = url
-        self.referer = referer
+        self.headers = headers
         self.size = size
     }
 }

@@ -7,7 +7,7 @@
 
 import Foundation
 
-struct MangaDexSource: SourceService {
+struct MangaDexSource: RevalidatingSource {
     let network: NetworkConfiguration
 
     private static let api = URL(string: "https://api.mangadex.org")!
@@ -221,9 +221,7 @@ extension MangaDexSource {
         SeriesStub(
             slug: entry.id,
             title: title(from: entry.attributes.title, falling: entry.attributes.altTitles),
-            cover: cover(for: entry),
-            latestChapterNumber: nil,
-            latestChapterDate: nil
+            cover: cover(for: entry)
         )
     }
 }
@@ -270,7 +268,16 @@ extension MangaDexSource {
 // MARK: - Chapters
 
 extension MangaDexSource {
-    func chapters(seriesSlug: String, have: Int) async throws -> [ChapterEntry]? {
+    func chapters(seriesSlug: String) async throws -> [ChapterEntry] {
+        guard case let .changed(entries) = try await walk(seriesSlug, stored: nil) else { return [] }
+        return entries
+    }
+
+    func chapters(seriesSlug: String, stored: Int) async throws -> ChapterRevalidation {
+        try await walk(seriesSlug, stored: stored)
+    }
+
+    private func walk(_ seriesSlug: String, stored: Int?) async throws -> ChapterRevalidation {
         var entries: [ChapterEntry] = []
         var offset = 0
 
@@ -288,7 +295,7 @@ extension MangaDexSource {
 
             let response: ChapterList = try await network.get(url: Self.url("manga/\(seriesSlug)/feed", items))
 
-            if offset == 0, have > 0, response.total == have { return nil }
+            if offset == 0, let stored, response.total == stored { return .unchanged }
 
             entries += response.data.compactMap(Self.entry)
             offset += response.data.count
@@ -296,7 +303,7 @@ extension MangaDexSource {
             if response.data.isEmpty || offset >= response.total { break }
         }
 
-        return entries
+        return .changed(entries)
     }
 
     private static func entry(from chapter: Chapter) -> ChapterEntry? {
@@ -380,12 +387,23 @@ extension MangaDexSource {
         return map["en"] ?? map.sorted { $0.key < $1.key }.first?.value
     }
 
+    private static let titlePriority = ["en", "ja-ro", "ko-ro", "zh-ro", "ja", "ko", "zh"]
+
     private static func title(from primary: [String: String], falling alternates: [[String: String]]) -> String {
-        if let name = text(from: primary) { return name }
-        for alternate in alternates {
-            if let name = text(from: alternate) { return name }
+        var pool: [String: String] = [:]
+        for map in [primary] + alternates {
+            for (locale, name) in map where pool[locale] == nil && !name.isEmpty {
+                pool[locale] = name
+            }
         }
-        return "Untitled"
+
+        for locale in titlePriority {
+            if let name = pool[locale] { return name }
+        }
+
+        let keys = pool.keys.sorted()
+        if let romanised = keys.first(where: { $0.hasSuffix("-ro") }) { return pool[romanised]! }
+        return keys.first.flatMap { pool[$0] } ?? "Untitled"
     }
 
     private static func coverURL(_ manga: String, _ file: String) -> URL {

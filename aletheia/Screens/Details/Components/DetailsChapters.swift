@@ -15,6 +15,8 @@ struct DetailsChapters: View {
     var canRefresh: Bool = false
     var onRefresh: () -> Void
     var onMarkAll: (Bool) -> Void
+    var onScanlators: () -> Void
+    var onLanguages: () -> Void
     var onOpen: (Chapter) -> Void
 
     @Environment(\.dimensions) private var dimensions
@@ -22,11 +24,29 @@ struct DetailsChapters: View {
     @State private var sort: Sort = .numberDescending
     @State private var isExpanded = false
 
-    private enum Sort: String, CaseIterable {
-        case numberDescending = "Number descending"
-        case numberAscending = "Number ascending"
-        case dateNewest = "Date newest"
-        case dateOldest = "Date oldest"
+    private enum Sort: Hashable {
+        case numberDescending
+        case numberAscending
+        case dateNewest
+        case dateOldest
+
+        var label: String {
+            switch self {
+            case .numberDescending: "Latest first"
+            case .numberAscending: "From the start"
+            case .dateNewest: "Recently released"
+            case .dateOldest: "First released"
+            }
+        }
+
+        var icon: String {
+            switch self {
+            case .numberDescending: "sparkles"
+            case .numberAscending: "1.circle"
+            case .dateNewest: "clock"
+            case .dateOldest: "clock.arrow.circlepath"
+            }
+        }
     }
 
     private enum Layout {
@@ -36,6 +56,10 @@ struct DetailsChapters: View {
         static let skeletonMeta: [CGFloat] = [64, 6, 96, 6, 16]
         static let skeletonScanlator: CGFloat = 88
         static let sourceIconSize: CGFloat = 44
+        static let chipWidth: CGFloat = 42
+        static let chipHeight: CGFloat = 34
+        static let hairline: CGFloat = 1
+        static let hairlineScale: CGFloat = 0.5
         static let newDayThreshold = 3
         static let progressHeight: CGFloat = 3
         static let titleLines = 2
@@ -91,14 +115,61 @@ struct DetailsChapters: View {
 extension DetailsChapters {
     private var Header: some View {
         VStack(alignment: .leading, spacing: dimensions.spacing.space8) {
-            SectionHeader(title: "Chapters") { Overflow }
+            SectionHeader("Chapters")
 
             HStack(spacing: dimensions.spacing.space8) {
                 Count
 
                 SortChip
+
+                Spacer(minLength: 0)
+
+                Actions
             }
         }
+    }
+
+    private var Actions: some View {
+        HStack(spacing: 0) {
+            Chip("person.2", action: onScanlators)
+
+            Hairline
+
+            Chip("character.bubble", action: onLanguages)
+
+            Hairline
+
+            Overflow
+        }
+        .background(.primary.opacity(Layout.fillOpacity), in: .capsule)
+    }
+
+    private var Hairline: some View {
+        Rectangle()
+            .fill(.primary.opacity(Layout.fillOpacity))
+            .frame(width: Layout.hairline, height: Layout.chipHeight * Layout.hairlineScale)
+    }
+
+    private func Chip(_ name: String, action: @escaping () -> Void) -> some View {
+        Icon(name)
+            .contentShape(.rect)
+            .tappable(action: action)
+    }
+
+    private func Option(_ option: Sort) -> some View {
+        Button {
+            sort = option
+        } label: {
+            Label(option.label, systemImage: option == sort ? "checkmark" : option.icon)
+        }
+    }
+
+    private func Icon(_ name: String) -> some View {
+        Image(systemName: name)
+            .font(.subheadline)
+            .fontWeight(.medium)
+            .foregroundStyle(.muted)
+            .frame(width: Layout.chipWidth, height: Layout.chipHeight)
     }
 
     @ViewBuilder
@@ -137,31 +208,25 @@ extension DetailsChapters {
                 Label("Mark All as Unread", systemImage: "x.circle.fill")
             }
         } label: {
-            Image(systemName: "ellipsis")
-                .font(.body)
-                .fontWeight(.medium)
-                .foregroundStyle(.muted)
-                .frame(width: dimensions.size.control, height: dimensions.size.control)
+            Icon("ellipsis")
                 .contentShape(.rect)
         }
     }
 
     private var SortChip: some View {
         Menu {
-            ForEach(Sort.allCases, id: \.self) { option in
-                Button {
-                    sort = option
-                } label: {
-                    if option == sort {
-                        Label(option.rawValue, systemImage: "checkmark")
-                    } else {
-                        Text(option.rawValue)
-                    }
-                }
+            Section("Chapter number") {
+                Option(.numberDescending)
+                Option(.numberAscending)
+            }
+
+            Section("Release date") {
+                Option(.dateNewest)
+                Option(.dateOldest)
             }
         } label: {
             HStack(spacing: dimensions.spacing.space4) {
-                Text(sort.rawValue)
+                Text(sort.label)
                 Image(systemName: "chevron.down")
                     .font(.caption2)
                     .fontWeight(.bold)

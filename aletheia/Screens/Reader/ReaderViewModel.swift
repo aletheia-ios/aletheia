@@ -18,24 +18,41 @@ final class ReaderViewModel {
     private let database: DatabaseClient
     private let registry: Compositor.Registry
 
+    private let fill = ChapterFill()
+
     private(set) var engine: ReaderEngine?
     private(set) var failure: String?
     private(set) var isReady = false
 
+    private(set) var slots: [ChapterSlot] = []
+    private(set) var isLoadingSlots = false
+
+    private(set) var fills: [ReaderChapter.ID: ChapterRecord.ID] = [:]
+
     var isOverlayVisible = true
+    var isShowingTapZones = false
+    private(set) var isFlashingTapZones = false
 
     @ObservationIgnored private var reached: [ChapterRecord.ID: (page: Int, total: Int)] = [:]
     @ObservationIgnored private var saved: [ChapterRecord.ID: Int] = [:]
     @ObservationIgnored private var lastSave: Date?
     @ObservationIgnored private var stored: [ChapterRecord.ID: Double] = [:]
-    @ObservationIgnored private var icons: [ReaderChapter.ID: ImageResource] = [:]
+    private var icons: [ReaderChapter.ID: ImageResource] = [:]
+    @ObservationIgnored private var numbers: [ChapterRecord.ID: Double] = [:]
 
     func sourceIcon(for chapter: ReaderChapter.ID?) -> ImageResource? {
         chapter.flatMap { icons[$0] }
     }
 
+    @ObservationIgnored private var flash: Task<Void, Never>?
+
     private enum Save {
         static let throttle: TimeInterval = 3
+    }
+
+    private enum Flash {
+        static let duration: Duration = .seconds(3)
+        static let settle: Animation = .easeOut(duration: 0.2)
     }
 
     init(
@@ -64,38 +81,48 @@ final class ReaderViewModel {
                 return
             }
 
-            let orientation = try await database.reader.read { [seriesId] db in
-                try SeriesRecord.fetchOne(db, key: seriesId.rawValue)?.orientation ?? .unknown
+            let (orientation, tags) = try await database.reader.read { [seriesId] db in
+                let orientation = try SeriesRecord
+                    .fetchOne(db, key: seriesId.rawValue)?.orientation ?? .unknown
+                let tags = try TagRecord
+                    .joining(required: TagRecord.seriesTags
+                        .filter(SeriesTagRecord.Columns.seriesId == seriesId.rawValue))
+                    .select(TagRecord.Columns.normalizedName, as: String.self)
+                    .fetchSet(db)
+                return (orientation, tags)
             }
 
             loaded.forEach { chapter in
                 stored[ChapterRecord.ID(rawValue: chapter.id)] = chapter.progress
+                numbers[ChapterRecord.ID(rawValue: chapter.id)] = chapter.number
                 icons[chapter.id] = chapter.sourceSlug
                     .flatMap { registry.source(slug: $0) }?
                     .descriptor.icon
             }
 
             var configuration = ReaderConfiguration()
-            configuration.mode = orientation.resolved
+            configuration.mode = orientation.resolved(tags: tags)
             configuration.dim = ReaderSettings.dim
             configuration.chromeTint = ReaderSettings.chromeTint
             configuration.horizontalPadding = ReaderSettings.horizontalPadding
             configuration.autoScrollSpeed = ReaderSettings.autoScrollSpeed
+            configuration.autoAdvanceInterval = ReaderSettings.autoAdvanceInterval
 
             let engine = ReaderEngine(
                 chapters: loaded.map {
                     ReaderChapter(id: $0.id, number: $0.number, title: $0.title)
                 },
                 boundaries: Self.boundaries(across: loaded),
-                source: SeriesPageSource(database: database, registry: registry),
+                source: SeriesPageSource(database: database, registry: registry, fill: fill),
                 configuration: configuration
             )
             bind(engine)
             self.engine = engine
             isReady = true
 
-            let progress = stored[startingChapter]
-            await engine.open(startingChapter.rawValue, progress: progress)
+            let opening = try await resolve(startingChapter, among: loaded)
+            let progress = stored[ChapterRecord.ID(rawValue: opening)]
+            await engine.open(opening, progress: progress)
         } catch {
             failure = String(describing: error)
         }
@@ -103,6 +130,47 @@ final class ReaderViewModel {
 
     func close() async {
         await flush()
+    }
+
+    // MARK: Source switching
+
+    func slot(for number: Double?) -> ChapterSlot? {
+        guard let number else { return nil }
+        return slots.first { $0.number == number }
+    }
+
+    func activeRow(for chapter: ReaderChapter.ID) -> ChapterRecord.ID {
+        fills[chapter] ?? ChapterRecord.ID(rawValue: chapter)
+    }
+
+    func swap(to option: ChapterSlot.Option, for chapter: ReaderChapter.ID) async {
+        guard let engine, option.id != activeRow(for: chapter) else { return }
+
+        await fill.set(option.id, for: chapter)
+        fills[chapter] = option.id.rawValue == chapter ? nil : option.id
+        icons[chapter] = option.sourceIcon
+        await engine.reload(chapter)
+    }
+
+    // MARK: Chapter list
+
+    func loadSlots() async {
+        guard !isLoadingSlots else { return }
+        isLoadingSlots = true
+        defer { isLoadingSlots = false }
+
+        await flush()
+
+        do {
+            let rows = try await database.reader.read { [seriesId] db in
+                try Self.slotRows(for: seriesId, in: db)
+            }
+            slots = ChapterSlot.group(rows) { [registry] slug in
+                registry.source(slug: slug)?.descriptor.icon
+            }
+        } catch {
+            AppLog.shared.log("failed to load chapter list - \(error)", category: "reader")
+        }
     }
 
     // MARK: Settings
@@ -115,7 +183,7 @@ final class ReaderViewModel {
         Task { [database, seriesId] in
             do {
                 try await database.writer.write { db in
-                    try SeriesRecord
+                    _ = try SeriesRecord
                         .filter(SeriesRecord.Columns.id == seriesId.rawValue)
                         .updateAll(db, SeriesRecord.Columns.orientation.set(to: mode.rawValue))
                 }
@@ -153,6 +221,56 @@ final class ReaderViewModel {
         engine?.update(configuration)
     }
 
+    func setAutoAdvanceInterval(_ value: TimeInterval) {
+        guard var configuration = engine?.configuration else { return }
+        configuration.autoAdvanceInterval = value
+        ReaderSettings.autoAdvanceInterval = value
+        engine?.update(configuration)
+    }
+
+    // MARK: Tap zones
+
+    private(set) var tapZone: ReaderTapZones.Layout = ReaderSettings.tapZone
+    private var isTapZoneFlipped: Bool = ReaderSettings.tapZonesReversed
+
+    var tapZonesReversed: Bool {
+        ReaderTapZones.reversed(
+            for: engine?.configuration.mode ?? .leftToRight,
+            manual: isTapZoneFlipped
+        )
+    }
+
+    var isReadingRightToLeft: Bool {
+        engine?.configuration.mode.isRightToLeft ?? false
+    }
+
+    func setTapZone(_ layout: ReaderTapZones.Layout) {
+        guard layout != tapZone else { return }
+        tapZone = layout
+        ReaderSettings.tapZone = layout
+        flashTapZones()
+    }
+
+    func setTapZonesReversed(_ value: Bool) {
+        let manual = value != isReadingRightToLeft
+        guard manual != isTapZoneFlipped else { return }
+        isTapZoneFlipped = manual
+        ReaderSettings.tapZonesReversed = manual
+        flashTapZones()
+    }
+
+    func flashTapZones() {
+        guard tapZone != .off else { return }
+
+        flash?.cancel()
+        flash = Task { [weak self] in
+            withAnimation(Flash.settle) { self?.isFlashingTapZones = true }
+            try? await Task.sleep(for: Flash.duration)
+            guard !Task.isCancelled else { return }
+            withAnimation(Flash.settle) { self?.isFlashingTapZones = false }
+        }
+    }
+
     // MARK: Tap handling
 
     func handleTap(at point: CGPoint) {
@@ -166,8 +284,8 @@ final class ReaderViewModel {
         switch ReaderTapZones.action(
             at: local,
             in: surfaceFrame.size,
-            layout: ReaderSettings.tapZone,
-            reversed: ReaderSettings.tapZonesReversed
+            layout: tapZone,
+            reversed: tapZonesReversed
         ) {
         case .previous:
             engine.advance(forward: false)
@@ -179,6 +297,28 @@ final class ReaderViewModel {
     }
 
     // MARK: Private
+
+    private func resolve(
+        _ tapped: ChapterRecord.ID,
+        among chapters: [StoredChapter]
+    ) async throws -> ReaderChapter.ID {
+        if chapters.contains(where: { $0.id == tapped.rawValue }) { return tapped.rawValue }
+
+        let number = try await database.reader.read { db in
+            try Double.fetchOne(
+                db,
+                sql: """
+                    SELECT \(ChapterRecord.Columns.number.name)
+                    FROM \(ChapterRecord.databaseTableName)
+                    WHERE id = ?
+                    """,
+                arguments: [tapped.rawValue]
+            )
+        }
+
+        guard let number else { return tapped.rawValue }
+        return chapters.first { $0.number == number }?.id ?? tapped.rawValue
+    }
 
     nonisolated private static func boundaries(
         across chapters: [StoredChapter]
@@ -219,8 +359,8 @@ final class ReaderViewModel {
             AppLog.shared.log("session addChapter not wired", category: "reader")
         }
 
-        engine.onChapterFinished = { [weak self] chapter in
-            Task { await self?.complete(chapter) }
+        engine.onChapterFinished = { [weak self] chapter, pages in
+            Task { await self?.complete(chapter, pages: pages) }
         }
 
         engine.onSingleTap = { [weak self] point in
@@ -238,11 +378,12 @@ final class ReaderViewModel {
         Task { await save(id, throttled: true) }
     }
 
-    private func complete(_ chapter: ReaderChapter) async {
+    private func complete(_ chapter: ReaderChapter, pages: Int) async {
         let id = ChapterRecord.ID(rawValue: chapter.id)
-        guard let entry = reached[id], entry.total > 0 else { return }
+        let total = reached[id]?.total ?? pages
+        guard total > 0 else { return }
 
-        reached[id] = (entry.total - 1, entry.total)
+        reached[id] = (total - 1, total)
         await save(id, throttled: false)
         AppLog.shared.log(
             "finished chapter \(chapter.number.formatted()) - TODO tracker sync",
@@ -266,16 +407,17 @@ final class ReaderViewModel {
 
         let progress = Double(entry.page + 1) / Double(entry.total)
         guard progress > (stored[id] ?? 0) else { return }
+        guard let number = numbers[id] else { return }
 
         do {
             try await database.writer.write { [seriesId] db in
-                try ChapterRecord
-                    .filter(ChapterRecord.Columns.id == id.rawValue)
-                    .updateAll(
-                        db,
-                        ChapterRecord.Columns.progress.set(to: progress),
-                        ChapterRecord.Columns.lastReadDate.set(to: Date.now)
-                    )
+                try ChapterRecord.apply(
+                    progress: progress,
+                    readDate: .now,
+                    toNumbers: [number],
+                    in: seriesId,
+                    db: db
+                )
 
                 try SeriesRecord
                     .filter(SeriesRecord.Columns.id == seriesId.rawValue)
@@ -327,5 +469,34 @@ final class ReaderViewModel {
             """
 
         return try StoredChapter.fetchAll(db, sql: sql, arguments: [seriesId.rawValue])
+    }
+
+    nonisolated private static func slotRows(
+        for seriesId: SeriesRecord.ID,
+        in db: Database
+    ) throws -> [ChapterSlot.Row] {
+        let sql = """
+            SELECT
+                c.id AS id,
+                c.\(ChapterRecord.Columns.originId.name) AS originId,
+                c.\(ChapterRecord.Columns.number.name) AS number,
+                c.\(ChapterRecord.Columns.title.name) AS title,
+                c.\(ChapterRecord.Columns.publishedDate.name) AS publishedDate,
+                c.\(ChapterRecord.Columns.progress.name) AS progress,
+                c.\(ChapterRecord.Columns.language.name) AS language,
+                sc.\(ScanlatorRecord.Columns.name.name) AS scanlator,
+                src.\(SourceRecord.Columns.slug.name) AS sourceSlug,
+                src.\(SourceRecord.Columns.name.name) AS sourceName
+            FROM \(ChapterRecord.databaseTableName) c
+            JOIN \(BestChapterView.databaseTableName) bc ON bc.chapterId = c.id
+            JOIN \(OriginRecord.databaseTableName) o ON o.id = c.\(ChapterRecord.Columns.originId.name)
+            JOIN \(ScanlatorRecord.databaseTableName) sc ON sc.id = c.\(ChapterRecord.Columns.scanlatorId.name)
+            LEFT JOIN \(SourceRecord.databaseTableName) src ON src.id = o.\(OriginRecord.Columns.sourceId.name)
+            WHERE bc.seriesId = ?
+              AND bc.isVisible = 1
+            ORDER BY bc.number ASC, bc.rank ASC
+            """
+
+        return try ChapterSlot.Row.fetchAll(db, sql: sql, arguments: [seriesId.rawValue])
     }
 }

@@ -34,6 +34,11 @@ struct AssetStore: AssetStoring {
 
         var written: URL?
 
+        let headers = [
+            "User-Agent": Constants.Network.userAgent,
+            "Referer": asset.referer?.absoluteString
+        ].compactMapValues { $0 }
+
         for (index, remote) in asset.parts.enumerated() {
             try Task.checkCancellation()
 
@@ -42,11 +47,6 @@ struct AssetStore: AssetStoring {
                 written = existing
                 progress?(index + 1, asset.parts.count)
                 continue
-            }
-
-            var headers = ["User-Agent": Constants.Network.userAgent]
-            if let referer = asset.referer {
-                headers["Referer"] = referer.absoluteString
             }
 
             let data: Data = try await throttler.execute { [network] in

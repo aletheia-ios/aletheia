@@ -9,14 +9,20 @@ import UIKit
 import Kingfisher
 
 enum ReaderImage {
-    static func options(referer: URL?, width: CGFloat) -> KingfisherOptionsInfo {
-        let limit = max(width, 1) * UIScreen.main.scale
+    static func options(
+        headers: [String: String],
+        width: CGFloat,
+        scale: CGFloat
+    ) -> KingfisherOptionsInfo {
+        let scale = max(scale, 1)
+
+        let limit = max(width, 1)
 
         return [
             .backgroundDecode,
             .downsamplingImageProcessor(size: CGSize(width: limit, height: limit)),
-            .scaleFactor(UIScreen.main.scale),
-            .requestModifier(AnyModifier.referer(referer)),
+            .scaleFactor(scale),
+            .requestModifier(AnyModifier.headers(headers)),
             .cacheOriginalImage
         ]
     }

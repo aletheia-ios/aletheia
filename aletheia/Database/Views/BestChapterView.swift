@@ -64,6 +64,7 @@ extension BestChapterView {
             JOIN \(SeriesRecord.databaseTableName) m ON o.seriesId = m.id
             JOIN \(SourceRecord.databaseTableName) src ON o.sourceId = src.id
             WHERE src.\(SourceRecord.Columns.disabled.name) = 0
+              AND src.\(SourceRecord.Columns.installed.name) = 1
             """)
     }
 

@@ -15,10 +15,12 @@ final class PagePrefetcher {
 
     private let count: Int
     private let width: CGFloat
+    private let scale: CGFloat
 
-    init(count: Int, width: CGFloat) {
+    init(count: Int, width: CGFloat, scale: CGFloat) {
         self.count = max(0, count)
         self.width = width
+        self.scale = scale
     }
 
     func update(visible: Range<Int>, in pages: [ReaderPage]) {
@@ -35,16 +37,16 @@ final class PagePrefetcher {
         warmed = urls
         prefetcher?.stop()
 
-        let resources = Dictionary(grouping: band, by: \.referer)
-        let sources = resources.map { referer, pages in
-            (referer: referer, urls: pages.map(\.url))
+        let resources = Dictionary(grouping: band, by: \.headers)
+        let sources = resources.map { headers, pages in
+            (headers: headers, urls: pages.map(\.url))
         }
 
         guard let first = sources.first else { return }
 
         let prefetcher = ImagePrefetcher(
             urls: sources.count == 1 ? first.urls : urls,
-            options: ReaderImage.options(referer: first.referer, width: width)
+            options: ReaderImage.options(headers: first.headers, width: width, scale: scale)
         )
         prefetcher.start()
         self.prefetcher = prefetcher

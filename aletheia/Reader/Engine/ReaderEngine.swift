@@ -31,11 +31,12 @@ final class ReaderEngine {
     private(set) var isScrolling = false
     private(set) var isZoomed = false
     private(set) var isAutoScrolling = false
+    private(set) var autoAdvanceProgress: Double = 1
     private(set) var error: ReaderError?
 
     var onChapterChanged: ((ReaderChapter, Bool) -> Void)?
     var onPageChanged: ((ReaderChapter, Int, Int) -> Void)?
-    var onChapterFinished: ((ReaderChapter) -> Void)?
+    var onChapterFinished: ((ReaderChapter, Int) -> Void)?
     var onSingleTap: ((CGPoint) -> Void)?
 
     var chapterList: [ReaderChapter] { chapters }
@@ -89,6 +90,13 @@ final class ReaderEngine {
         }
         controller.onAutoScrollEnded = { [weak self] in
             self?.isAutoScrolling = false
+            self?.autoAdvanceProgress = 1
+        }
+        controller.onAutoAdvanceProgress = { [weak self] progress in
+            self?.autoAdvanceProgress = progress
+        }
+        controller.onCanContinue = { [weak self] in
+            self?.canGoNext ?? false
         }
         controller.separatorModel = { [weak self] boundary, direction in
             self?.separator(for: boundary, direction: direction)
@@ -162,6 +170,43 @@ final class ReaderEngine {
         }
     }
 
+    func reload(_ chapter: ReaderChapter.ID) async {
+        guard chapters.contains(where: { $0.id == chapter }) else { return }
+
+        let isCurrent = chapter == current?.id
+        let restore = isCurrent ? page : 0
+
+        isLoading = true
+        defer { isLoading = false }
+
+        await window.evict(chapter)
+        await controller?.remove(chapter)
+        resident.remove(chapter)
+
+        do {
+            let load = try await window.load(chapter)
+            await controller?.apply(load.pages, for: chapter)
+            resident.insert(chapter)
+            failures[chapter] = nil
+
+            if let evicted = load.evicted {
+                await controller?.remove(evicted)
+                resident.remove(evicted)
+            }
+
+            if isCurrent {
+                pageCount = load.pages.count
+                page = min(restore, max(0, load.pages.count - 1))
+                controller?.scroll(to: chapter, page: page, animated: false)
+            }
+
+            controller?.reloadSeparators()
+            error = nil
+        } catch {
+            self.error = Self.reason(from: error, chapter: chapter)
+        }
+    }
+
     func previousChapter() async {
         guard let current, let index = chapters.firstIndex(where: { $0.id == current.id }), index > 0 else { return }
         await jump(to: chapters[index - 1].id)
@@ -181,6 +226,7 @@ final class ReaderEngine {
 
     func advance(forward: Bool) {
         controller?.advance(by: forward ? 1 : -1)
+        controller?.resetAutoAdvance()
     }
 
     func retry() async {
@@ -202,6 +248,7 @@ final class ReaderEngine {
         if isAutoScrolling {
             controller?.stopAutoScroll()
             isAutoScrolling = false
+            autoAdvanceProgress = 1
         } else {
             controller?.startAutoScroll()
             isAutoScrolling = true
@@ -279,7 +326,7 @@ final class ReaderEngine {
            direction == .forward,
            completed.insert(id).inserted,
            let chapter = chapters.first(where: { $0.id == id }) {
-            onChapterFinished?(chapter)
+            onChapterFinished?(chapter, controller?.pageCount(for: id) ?? 0)
         }
 
         preload(direction == .forward ? .end : .start)

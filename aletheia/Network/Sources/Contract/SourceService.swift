@@ -16,17 +16,13 @@ protocol SourceService: Sendable {
 
     func details(seriesSlug: String) async throws -> SeriesDetail
 
-    func chapters(seriesSlug: String, have: Int) async throws -> [ChapterEntry]?
+    func chapters(seriesSlug: String) async throws -> [ChapterEntry]
 
-    func content(seriesSlug:String, chapterSlug: String) async throws -> [PageURL]
+    func content(seriesSlug: String, chapterSlug: String) async throws -> [PageURL]
 }
 
 extension SourceService {
     var presets: [SourcePreset] { [] }
-
-    func chapters(seriesSlug: String) async throws -> [ChapterEntry]? {
-        try await chapters(seriesSlug: seriesSlug, have: 0)
-    }
 }
 
 typealias Source = any SourceService

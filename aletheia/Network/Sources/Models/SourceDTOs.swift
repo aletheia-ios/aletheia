@@ -12,8 +12,6 @@ struct SeriesStub: Sendable, Hashable {
     let slug: String
     let title: String
     let cover: URL?
-    let latestChapterNumber: Double?
-    let latestChapterDate: Date?
 }
 
 struct SeriesDetail: Sendable {

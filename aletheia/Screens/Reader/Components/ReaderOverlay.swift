@@ -17,6 +17,7 @@ struct ReaderOverlay: View {
     var onModeChange: (Orientation) -> Void
     var onDimChange: (Double) -> Void
     var onSpeedChange: (CGFloat) -> Void
+    var onIntervalChange: (TimeInterval) -> Void
     var onChapters: () -> Void
     var onSources: () -> Void
     var onSettings: () -> Void
@@ -34,6 +35,9 @@ struct ReaderOverlay: View {
         static let tintOpacity: Double = 0.2
         static let settle: Animation = .snappy(duration: 0.25)
         static let identity: Animation = .snappy(duration: 0.3)
+        static let placeholderWidth: CGFloat = 84
+        static let placeholderHeight: CGFloat = 12
+        static let placeholderFill: Double = 0.12
     }
 
     private var surface: Glass {
@@ -75,6 +79,7 @@ private extension ReaderOverlay {
 
                 Circular("xmark", action: onDismiss)
             }
+            .animation(Layout.identity, value: sourceIcon)
         }
     }
 
@@ -88,6 +93,8 @@ private extension ReaderOverlay {
                 .clipShape(.circle)
                 .contentShape(.circle)
                 .tappable(action: onSources)
+                .id(sourceIcon)
+                .transition(.opacity.combined(with: .scale))
         } else {
             Icon("book.closed")
                 .frame(width: dimensions.size.control, height: dimensions.size.control)
@@ -99,11 +106,20 @@ private extension ReaderOverlay {
 
     var Identity: some View {
         VStack(alignment: .leading, spacing: dimensions.spacing.space2) {
-            Text(title)
-                .font(.subheadline)
-                .fontWeight(.semibold)
-                .lineLimit(1)
-                .contentTransition(.numericText(value: engine.current?.number ?? 0))
+            if let chapter = engine.current {
+                Text("Chapter \(chapter.number.formatted())")
+                    .font(.subheadline)
+                    .fontWeight(.semibold)
+                    .lineLimit(1)
+                    .contentTransition(.numericText(value: chapter.number))
+                    .transition(.blurReplace)
+            } else {
+                Capsule()
+                    .fill(.white.opacity(Layout.placeholderFill))
+                    .frame(width: Layout.placeholderWidth, height: Layout.placeholderHeight)
+                    .shimmer()
+                    .transition(.blurReplace)
+            }
 
             if let subtitle {
                 Text(subtitle)
@@ -119,11 +135,6 @@ private extension ReaderOverlay {
         .contentShape(.rect)
         .tappable(action: onChapters)
         .animation(Layout.identity, value: engine.current?.id)
-    }
-
-    var title: String {
-        guard let chapter = engine.current else { return "Loading" }
-        return "Chapter \(chapter.number.formatted())"
     }
 
     var subtitle: String? {
@@ -191,8 +202,8 @@ private extension ReaderOverlay {
 
     var position: String {
         guard engine.pageCount > 0 else { return "-" }
-        let page = scrubbing ? Int(scrubValue) : engine.page
-        return "\(page + 1) / \(engine.pageCount)"
+        let current = engine.page
+        return "\((scrubbing ? Int(scrubValue) : current) + 1) / \(engine.pageCount)"
     }
 }
 
@@ -201,10 +212,12 @@ private extension ReaderOverlay {
 private extension ReaderOverlay {
     @ViewBuilder
     var Scrubber: some View {
+        let page = engine.page
+
         if engine.pageCount > 1 {
             Slider(
                 value: Binding(
-                    get: { scrubbing ? scrubValue : Double(engine.page) },
+                    get: { scrubbing ? scrubValue : Double(page) },
                     set: { value in
                         scrubValue = value
                         onSeek(Int(value))
@@ -223,7 +236,7 @@ private extension ReaderOverlay {
             )
             .disabled(engine.isLoading)
             .opacity(engine.isLoading ? Layout.disabledOpacity : 1)
-            .sensoryFeedback(.selection, trigger: Int(scrubbing ? scrubValue : Double(engine.page)))
+            .sensoryFeedback(.selection, trigger: scrubbing ? Int(scrubValue) : page)
         } else {
             Capsule()
                 .fill(.tertiary)
@@ -284,11 +297,18 @@ private extension ReaderOverlay {
         HStack(spacing: dimensions.spacing.space12) {
             Icon("tortoise.fill")
 
-            Slider(
-                value: speedBinding,
-                in: ReaderConfiguration.Defaults.minAutoScrollSpeed...ReaderConfiguration.Defaults.maxAutoScrollSpeed,
-                step: 10
-            )
+            if engine.configuration.mode.isContinuous {
+                Slider(
+                    value: speedBinding,
+                    in: ReaderConfiguration.Defaults.minAutoScrollSpeed...ReaderConfiguration.Defaults.maxAutoScrollSpeed,
+                    step: 10
+                )
+            } else {
+                Slider(
+                    value: intervalBinding,
+                    in: ReaderConfiguration.Defaults.minAutoAdvanceInterval...ReaderConfiguration.Defaults.maxAutoAdvanceInterval
+                )
+            }
 
             Icon("hare.fill")
         }
@@ -321,6 +341,16 @@ private extension ReaderOverlay {
 
     var speedBinding: Binding<CGFloat> {
         Binding(get: { engine.configuration.autoScrollSpeed }, set: onSpeedChange)
+    }
+
+    var intervalBinding: Binding<TimeInterval> {
+        let span = ReaderConfiguration.Defaults.minAutoAdvanceInterval
+            + ReaderConfiguration.Defaults.maxAutoAdvanceInterval
+
+        return Binding(
+            get: { span - engine.configuration.autoAdvanceInterval },
+            set: { onIntervalChange(span - $0) }
+        )
     }
 }
 

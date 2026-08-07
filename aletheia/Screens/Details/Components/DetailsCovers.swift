@@ -22,7 +22,9 @@ struct DetailsCovers: View {
     @Namespace private var glass
 
     private enum Layout {
-        static let coverWidthFactor: CGFloat = 0.67
+        static let pageWidthFactor: CGFloat = 0.7
+        static let peekScale: CGFloat = 0.75
+        static let peekOpacity: Double = 0.45
         static let controlHeight: CGFloat = 65
         static let backdropBlur: CGFloat = 60
         static let backdropScale: CGFloat = 1.4
@@ -74,18 +76,32 @@ struct DetailsCovers: View {
     }
 
     private var Pager: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            LazyHStack(spacing: 0) {
-                ForEach(covers) { cover in
-                    Page(cover)
-                        .containerRelativeFrame([.horizontal, .vertical])
-                        .id(cover.id)
+        GeometryReader { proxy in
+            ScrollView(.horizontal, showsIndicators: false) {
+                LazyHStack(spacing: dimensions.spacing.space16) {
+                    ForEach(covers) { cover in
+                        Page(cover)
+                            .containerRelativeFrame([.horizontal, .vertical]) { length, axis in
+                                axis == .horizontal ? length * Layout.pageWidthFactor : length
+                            }
+                            .scrollTransition(.interactive, axis: .horizontal) { content, phase in
+                                content
+                                    .scaleEffect(phase.isIdentity ? 1 : Layout.peekScale)
+                                    .opacity(phase.isIdentity ? 1 : Layout.peekOpacity)
+                            }
+                            .id(cover.id)
+                    }
                 }
+                .scrollTargetLayout()
             }
-            .scrollTargetLayout()
+            .contentMargins(
+                .horizontal,
+                proxy.size.width * (1 - Layout.pageWidthFactor) / 2,
+                for: .scrollContent
+            )
+            .scrollTargetBehavior(.viewAligned)
+            .scrollPosition(id: $selected, anchor: .center)
         }
-        .scrollTargetBehavior(.paging)
-        .scrollPosition(id: $selected, anchor: .center)
         .onAppear { selected = focused?.id }
     }
 
@@ -96,7 +112,6 @@ struct DetailsCovers: View {
             .placeholder { Rectangle().fill(.primary.opacity(Layout.fillOpacity)).shimmer() }
             .fade(duration: 0.25)
             .scaledToFit()
-            .containerRelativeFrame(.horizontal) { width, _ in width * Layout.coverWidthFactor }
             .clipShape(.rect(cornerRadius: dimensions.radius.radius28, style: .continuous))
             .shadow(color: .black.opacity(0.5), radius: Layout.shadow, y: dimensions.spacing.space8)
             .frame(maxWidth: .infinity, maxHeight: .infinity)

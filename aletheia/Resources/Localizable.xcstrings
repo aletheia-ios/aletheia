@@ -1,0 +1,271 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "" : {},
+    "%@ · ^[%lld chapter](inflect: true)%@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ · ^[%2$lld chapter](inflect: true)%3$@"
+          }
+        }
+      }
+    },
+    "%lld" : {},
+    "%lld of %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld of %2$lld"
+          }
+        }
+      }
+    },
+    "%lld+" : {},
+    "%lldms" : {},
+    "18+" : {},
+    "About & Settings" : {},
+    "Active" : {},
+    "Activity" : {},
+    "Add" : {},
+    "Add as New Series" : {},
+    "Add this series to one of your collections" : {},
+    "Add to Collection" : {},
+    "Add to Library" : {},
+    "Any" : {},
+    "Back" : {},
+    "Back to" : {},
+    "Back to Chapter %@" : {},
+    "Cancel" : {},
+    "Change Priority" : {},
+    "Chapter %@" : {},
+    "Chapter %@ · ^[%lld source](inflect: true)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chapter %1$@ · ^[%2$lld source](inflect: true)"
+          }
+        }
+      }
+    },
+    "Chapter number" : {},
+    "Chapters" : {},
+    "Checking for chapters" : {},
+    "Clear All" : {},
+    "Close" : {},
+    "Collections" : {},
+    "Copy Link" : {},
+    "Copy Title" : {},
+    "Couldn't Load Chapter" : {},
+    "Couldn't Merge Series" : {},
+    "Couldn't Open This Series" : {},
+    "Couldn't refresh" : {},
+    "Cover" : {},
+    "Cover from %@" : {},
+    "Covers" : {},
+    "Create" : {},
+    "Create Collection" : {},
+    "Create a collection to organise your library" : {},
+    "Create collection" : {},
+    "Description" : {},
+    "Dim" : {},
+    "Disable" : {},
+    "Edit Details" : {},
+    "Enable" : {},
+    "Field" : {},
+    "Finished" : {},
+    "Flip Sides" : {},
+    "Go Back" : {},
+    "High" : {},
+    "History" : {},
+    "Home" : {},
+    "In Library" : {},
+    "Library" : {},
+    "Loading Chapter %@" : {},
+    "Loading chapter" : {},
+    "Loading chapters" : {},
+    "Low" : {},
+    "Mark All as Read" : {},
+    "Mark All as Unread" : {},
+    "Medium" : {},
+    "Menu Darkness" : {},
+    "Merge with selected series" : {},
+    "More actions" : {},
+    "Name" : {},
+    "Never" : {},
+    "New Collection" : {},
+    "No Chapters" : {},
+    "No Collections Yet" : {},
+    "No Covers" : {},
+    "No Results" : {},
+    "No Series Yet" : {},
+    "No Titles" : {},
+    "No chapters" : {},
+    "No chapters available" : {},
+    "No installed source can open this series" : {},
+    "No new chapters" : {},
+    "No other source has this chapter. Add another source to the series to read it from elsewhere." : {},
+    "Nothing matched your search." : {},
+    "Nothing readable was found for this series." : {},
+    "Off" : {},
+    "Only One Source" : {},
+    "Optional" : {},
+    "Pick a collection" : {},
+    "Pin" : {},
+    "Read From" : {},
+    "Reading Mode" : {},
+    "Reading Status" : {},
+    "Refine" : {},
+    "Refine (%lld)" : {},
+    "Refresh Chapters" : {},
+    "Release date" : {},
+    "Remove %@?" : {},
+    "Remove Source" : {},
+    "Remove as primary cover" : {},
+    "Removes its chapters too. Progress from other sources stays." : {},
+    "Returning from" : {},
+    "Save to Photos" : {},
+    "Saved across all your series" : {},
+    "Search" : {},
+    "Series you add from a source appear here" : {},
+    "Set as Primary" : {},
+    "Set as primary cover" : {},
+    "Share" : {},
+    "Show All %lld Chapters" : {},
+    "Show Less" : {},
+    "Show More" : {},
+    "Side Padding" : {},
+    "Source Priority" : {},
+    "Source Unavailable" : {},
+    "Sources" : {},
+    "Start of series" : {},
+    "Tap Zones" : {},
+    "This series has no alternative titles stored yet" : {},
+    "This series has no covers stored yet" : {},
+    "Titles" : {},
+    "Top source is used for title, cover and description. Chapters come from all sources." : {},
+    "Try Again" : {},
+    "Unpin" : {},
+    "Up next" : {},
+    "Used everywhere in the app." : {},
+    "Verify" : {},
+    "View Fullscreen" : {},
+    "You're all caught up" : {},
+    "^[%lld chapter](inflect: true)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "^[%1$lld chapter](inflect: true)"
+          }
+        }
+      }
+    },
+    "^[%lld chapter](inflect: true) · on %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "^[%1$lld chapter](inflect: true) · on %2$@"
+          }
+        }
+      }
+    },
+    "^[%lld character](inflect: true) left" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "^[%1$lld character](inflect: true) left"
+          }
+        }
+      }
+    },
+    "^[%lld collection](inflect: true) joined" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "^[%1$lld collection](inflect: true) joined"
+          }
+        }
+      }
+    },
+    "^[%lld cover](inflect: true) · ^[%lld source](inflect: true)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "^[%1$lld cover](inflect: true) · ^[%2$lld source](inflect: true)"
+          }
+        }
+      }
+    },
+    "^[%lld item](inflect: true)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "^[%1$lld item](inflect: true)"
+          }
+        }
+      }
+    },
+    "^[%lld new chapter](inflect: true)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "^[%1$lld new chapter](inflect: true)"
+          }
+        }
+      }
+    },
+    "^[%lld scanlator](inflect: true)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "^[%1$lld scanlator](inflect: true)"
+          }
+        }
+      }
+    },
+    "^[%lld series](inflect: true)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "^[%1$lld series](inflect: true)"
+          }
+        }
+      }
+    },
+    "^[%lld source](inflect: true)" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "^[%1$lld source](inflect: true)"
+          }
+        }
+      }
+    },
+    "^[%lld title](inflect: true) · ^[%lld source](inflect: true)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "^[%1$lld title](inflect: true) · ^[%2$lld source](inflect: true)"
+          }
+        }
+      }
+    },
+    "•" : {}
+  },
+  "version" : "1.1"
+}
