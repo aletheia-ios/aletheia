@@ -16,6 +16,9 @@ struct MangaDexSource: SourceService {
     private static let feedLimit = 500
     private static let feedCap = 20
 
+    private static let coverPageLimit = 100
+    private static let coverLimit = 20
+
     let descriptor = SourceDescriptor(
         slug: "mangadex",
         name: "MangaDex",
@@ -235,6 +238,8 @@ extension MangaDexSource {
             .init(name: "includes[]", value: "artist")
         ]
 
+        async let listing = coverListing(for: seriesSlug)
+
         let response: MangaEnvelope = try await network.get(url: Self.url("manga/\(seriesSlug)", items))
         let entry = response.data
         let attributes = entry.attributes
@@ -249,7 +254,11 @@ extension MangaDexSource {
             url: descriptor.baseURL.appendingPathComponent("title").appendingPathComponent(entry.id),
             classification: Self.classification(attributes.contentRating),
             publication: Self.publication(attributes.status),
-            covers: [Self.cover(for: entry)].compactMap { $0 },
+            covers: Self.covers(
+                from: await listing,
+                for: entry,
+                language: attributes.originalLanguage
+            ),
             tags: attributes.tags.compactMap { Self.text(from: $0.attributes.name) },
             authors: entry.relationships
                 .filter { $0.type == "author" || $0.type == "artist" }
@@ -379,16 +388,51 @@ extension MangaDexSource {
         return "Untitled"
     }
 
+    private static func coverURL(_ manga: String, _ file: String) -> URL {
+        uploads
+            .appendingPathComponent("covers")
+            .appendingPathComponent(manga)
+            .appendingPathComponent(file)
+    }
+
     private static func cover(for entry: Manga) -> URL? {
         guard let file = entry.relationships
             .first(where: { $0.type == "cover_art" })?
             .attributes?.fileName
         else { return nil }
 
-        return uploads
-            .appendingPathComponent("covers")
-            .appendingPathComponent(entry.id)
-            .appendingPathComponent(file)
+        return coverURL(entry.id, file)
+    }
+
+    private func coverListing(for id: String) async -> [CoverArt] {
+        let items: [URLQueryItem] = [
+            .init(name: "manga[]", value: id),
+            .init(name: "limit", value: String(Self.coverPageLimit)),
+            .init(name: "order[volume]", value: "asc")
+        ]
+
+        let response: CoverList? = try? await network.get(url: Self.url("cover", items))
+        return response?.data ?? []
+    }
+
+    private static func covers(from listing: [CoverArt], for entry: Manga, language: String?) -> [URL] {
+        let native = listing.filter { $0.attributes.locale == language }
+        let pool = native.isEmpty ? listing : native
+
+        var volumes: Set<Substring> = []
+        var urls: [URL] = []
+        for art in pool {
+            let volume = art.attributes.volume ?? ""
+            guard volumes.insert(volume.prefix { $0 != "." }).inserted else { continue }
+            urls.append(coverURL(entry.id, art.attributes.fileName))
+        }
+
+        if let primary = cover(for: entry) {
+            urls.removeAll { $0 == primary }
+            urls.insert(primary, at: 0)
+        }
+
+        return Array(urls.prefix(coverLimit))
     }
 
     private static func classification(_ rating: String?) -> Classification {
@@ -446,6 +490,7 @@ extension MangaDexSource {
             let description: [String: String]?
             let status: String?
             let contentRating: String?
+            let originalLanguage: String?
             let tags: [Tag]
         }
 
@@ -484,6 +529,20 @@ extension MangaDexSource {
         struct Attributes: Decodable {
             let name: String?
             let fileName: String?
+        }
+    }
+
+    private struct CoverList: Decodable {
+        let data: [CoverArt]
+    }
+
+    private struct CoverArt: Decodable {
+        let attributes: Attributes
+
+        struct Attributes: Decodable {
+            let fileName: String
+            let volume: String?
+            let locale: String?
         }
     }
 
