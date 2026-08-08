@@ -13,9 +13,9 @@ struct LibraryActions: View {
     var onSort: () -> Void
     var onFilter: () -> Void
     var filtered = false
+    @Binding var expanded: Bool
 
     @Namespace private var namespace
-    @State private var expanded = false
 
     private enum Layout {
         static let dot: CGFloat = 10

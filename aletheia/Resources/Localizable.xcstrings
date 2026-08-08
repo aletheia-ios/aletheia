@@ -3,16 +3,6 @@
   "strings" : {
     "" : {},
     "\"%@\" is used by the library itself. Pick another name." : {},
-    "%@ · ^[%lld chapter](inflect: true)" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$@ · ^[%2$lld chapter](inflect: true)"
-          }
-        }
-      }
-    },
     "%@ · ^[%lld chapter](inflect: true)%@" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -95,9 +85,6 @@
     "Copy Link" : {},
     "Copy Title" : {},
     "Couldn't Load Chapter" : {},
-    "Couldn't Load Library" : {},
-    "Couldn't Merge Series" : {},
-    "Couldn't Open This Series" : {},
     "Couldn't refresh" : {},
     "Couldn't search" : {},
     "Cover" : {},
@@ -112,6 +99,7 @@
     "Description" : {},
     "Dim" : {},
     "Disable" : {},
+    "Download" : {},
     "Edit Details" : {},
     "Enable" : {},
     "Expands this group" : {},
@@ -134,6 +122,8 @@
     "Low" : {},
     "Mark All as Read" : {},
     "Mark All as Unread" : {},
+    "Mark as Read" : {},
+    "Mark as Unread" : {},
     "Medium" : {},
     "Menu Darkness" : {},
     "Merge with selected series" : {},
@@ -154,16 +144,17 @@
     "No chapters" : {},
     "No chapters available" : {},
     "No chapters have been fetched for this series yet." : {},
-    "No installed source can open this series" : {},
     "No matches" : {},
     "No new chapters" : {},
     "No other source has this chapter. Add another source to the series to read it from elsewhere." : {},
     "Nothing from %@ matched." : {},
     "Nothing in your library matches." : {},
     "Nothing readable was found for this series." : {},
+    "OK" : {},
     "Off" : {},
     "On" : {},
     "Only One Source" : {},
+    "Open in Browser" : {},
     "Optional" : {},
     "Order" : {},
     "Page %lld of %lld" : {
@@ -178,6 +169,9 @@
     },
     "Pick a collection" : {},
     "Pin" : {},
+    "Read Above" : {},
+    "Read All" : {},
+    "Read Below" : {},
     "Read From" : {},
     "Reading Mode" : {},
     "Reading Status" : {},
@@ -192,6 +186,7 @@
     "Removes its chapters too. Progress from other sources stays." : {},
     "Rename" : {},
     "Returning from" : {},
+    "Save" : {},
     "Save to Photos" : {},
     "Saved across all your series" : {},
     "Scanlator Priority" : {},
@@ -215,7 +210,6 @@
     "Sort" : {},
     "Sort By" : {},
     "Source Priority" : {},
-    "Source Unavailable" : {},
     "Sources" : {},
     "Start Reading" : {},
     "Start of series" : {},
@@ -229,6 +223,9 @@
     "Type to find a tag" : {},
     "Type to search, or use Refine to browse." : {},
     "Unpin" : {},
+    "Unread Above" : {},
+    "Unread All" : {},
+    "Unread Below" : {},
     "Up next" : {},
     "Used everywhere in the app." : {},
     "Verify" : {},

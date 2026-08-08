@@ -17,9 +17,9 @@ struct LibraryCollections: View {
     var onCreate: () -> Void
     var onRename: (LibraryViewModel.Collection) -> Void
     var onDelete: (LibraryViewModel.Collection) -> Void
+    @Binding var expanded: Bool
 
     @Namespace private var glass
-    @State private var expanded = false
 
     private enum Layout {
         static let selectedFill: Double = 0.16

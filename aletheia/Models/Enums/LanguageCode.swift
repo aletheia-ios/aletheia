@@ -33,3 +33,7 @@ enum LanguageCode: String, Codable, Sendable, Hashable, CaseIterable {
         "\(flag) \(displayName)"
     }
 }
+
+extension LanguageCode {
+    static let defaultPriority: [LanguageCode] = [.english, .japanese, .chinese, .korean]
+}

@@ -104,7 +104,9 @@ final class DetailsViewModel {
 
     var canToggleLibrary: Bool { seriesId != nil && !isSaving }
     var needsDisambiguation: Bool { !candidates.isEmpty }
-    var isRefreshing: Bool { refreshState == .checking }
+    var isRefreshing: Bool {
+        if case .checking = refreshState { true } else { false }
+    }
     var canRefresh: Bool { refreshTarget != nil && !isRefreshing }
 
     var isReady: Bool { snapshot != nil && !needsDisambiguation }
@@ -271,7 +273,14 @@ final class DetailsViewModel {
 
             observe(ids.0)
             assets.enqueue(series: ids.0)
-            await fetchChapters(source: source, seriesSlug: stub.slug, originId: ids.1)
+
+            if existing != nil {
+                refreshState = .checking(source.descriptor.icon)
+                let added = await fetchChapters(source: source, seriesSlug: stub.slug, originId: ids.1)
+                report(added)
+            } else {
+                await fetchChapters(source: source, seriesSlug: stub.slug, originId: ids.1)
+            }
         } catch {
             failure = Failure(error, fallback: "Couldn't Load Series")
         }
@@ -336,7 +345,7 @@ final class DetailsViewModel {
         guard let originId = snapshot?.refreshable?.originId else { return }
         let origin = OriginRecord.ID(rawValue: originId)
 
-        refreshState = .checking
+        refreshState = .checking(nil)
 
         do {
             let detail = try await target.source.details(seriesSlug: target.slug)
@@ -356,7 +365,7 @@ final class DetailsViewModel {
         guard let target = refreshTarget, !isRefreshing else { return }
         guard let originId = snapshot?.refreshable?.originId else { return }
 
-        refreshState = .checking
+        refreshState = .checking(nil)
         let added = await fetchChapters(
             source: target.source,
             seriesSlug: target.slug,
@@ -413,6 +422,10 @@ final class DetailsViewModel {
                     .filter(key: originId.rawValue)
                     .updateAll(db, OriginRecord.Columns.chaptersFetchedDate.set(to: fetched))
 
+                if let origin = try OriginRecord.fetchOne(db, key: originId.rawValue) {
+                    try SeriesLanguagePriorityRecord.seedDefaults(for: origin.seriesId, in: db)
+                }
+
                 return inserted
             }
 
@@ -420,6 +433,11 @@ final class DetailsViewModel {
                 "origin \(originId.rawValue) \(listing.summary), \(added) new, had \(stored?.description ?? "none")",
                 category: "details"
             )
+
+            if added > 0 {
+                await loadLanguages()
+                await loadScanlators()
+            }
             return added
         } catch {
             actionFailure = Failure(error, fallback: "Couldn't Load Chapters")
@@ -476,8 +494,12 @@ final class DetailsViewModel {
     }
 
     func markAll(read: Bool) async {
+        await mark(read: read, numbers: chapters.map(\.number))
+    }
+
+    func mark(read: Bool, numbers: [Double]) async {
         guard let seriesId else { return }
-        let numbers = Array(Set(chapters.map(\.number)))
+        let numbers = Array(Set(numbers))
         guard !numbers.isEmpty else { return }
 
         isSaving = true
@@ -703,14 +725,21 @@ final class DetailsViewModel {
 
         do {
             try await database.writer.write { db in
-                for (index, code) in codes.enumerated() {
-                    guard let language = LanguageCode(rawValue: code) else { continue }
-                    var row = SeriesLanguagePriorityRecord(
-                        seriesId: seriesId,
-                        language: language,
-                        priority: index
-                    )
-                    try row.upsert(db)
+                try SeriesLanguagePriorityRecord.seedDefaults(for: seriesId, in: db)
+
+                let rows = try SeriesLanguagePriorityRecord
+                    .filter(SeriesLanguagePriorityRecord.Columns.seriesId == seriesId)
+                    .fetchAll(db)
+                let byLanguage = Dictionary(uniqueKeysWithValues: rows.map { ($0.language, $0) })
+
+                let ordered = codes.compactMap(LanguageCode.init)
+                let slots = ordered.compactMap { byLanguage[$0]?.priority }.sorted()
+                guard slots.count == ordered.count else { return }
+
+                for (slot, language) in zip(slots, ordered) {
+                    guard var row = byLanguage[language], row.priority != slot else { continue }
+                    row.priority = slot
+                    try row.update(db)
                 }
             }
             await loadLanguages()
@@ -931,7 +960,7 @@ final class DetailsViewModel {
 extension DetailsViewModel {
     enum RefreshState: Equatable {
         case idle
-        case checking
+        case checking(ImageResource?)
         case added(Int)
         case unchanged
         case failed
@@ -1017,6 +1046,7 @@ private extension DetailsViewModel.Snapshot {
                 language: row.language,
                 publishedDate: row.publishedDate,
                 progress: row.progress,
+                url: row.url,
                 sourceIcon: source?.descriptor.icon,
                 canRead: source != nil
             )
@@ -1125,6 +1155,7 @@ extension DetailsViewModel {
                 c.\(ChapterRecord.Columns.number.name) AS number,
                 c.\(ChapterRecord.Columns.language.name) AS language,
                 c.\(ChapterRecord.Columns.progress.name) AS progress,
+                c.\(ChapterRecord.Columns.url.name) AS url,
                 c.\(ChapterRecord.Columns.publishedDate.name) AS publishedDate,
                 s.\(ScanlatorRecord.Columns.name.name) AS scanlator,
                 o.\(OriginRecord.Columns.slug.name) AS originSlug,
@@ -1304,6 +1335,8 @@ extension DetailsViewModel {
             guard let inserted = series.id else { throw DetailsError.missingIdentifier }
             seriesId = inserted
         }
+
+        try SeriesLanguagePriorityRecord.seedDefaults(for: seriesId, in: db)
 
         let priority = try Int.fetchOne(
             db,
@@ -1655,6 +1688,7 @@ private struct StoredChapter: Decodable, FetchableRecord, Sendable {
     let number: Double
     let language: LanguageCode
     let progress: Double
+    let url: URL
     let publishedDate: Date
     let scanlator: String
     let originSlug: String

@@ -13,6 +13,12 @@ struct Badge: View {
 
     @Environment(\.dimensions) private var dimensions
 
+    private enum Layout {
+        static let tint: Double = 0.5
+        static let border: Double = 0.2
+        static let stroke: CGFloat = 0.5
+    }
+
     init(text: String, tone: Palette.Tone = .brand) {
         self.label = Text(text)
         self.tone = tone
@@ -25,12 +31,20 @@ struct Badge: View {
 
     var body: some View {
         label
-            .font(.caption)
+            .font(.subheadline)
             .fontWeight(.semibold)
             .foregroundStyle(tone.text)
-            .padding(.horizontal, dimensions.spacing.space8)
-            .padding(.vertical, dimensions.spacing.space4)
-            .background(tone.subtle, in: .capsule)
+            .padding(.horizontal, dimensions.spacing.space12)
+            .padding(.vertical, dimensions.spacing.space8)
+            .background {
+                ZStack {
+                    Capsule().fill(.ultraThinMaterial)
+                    Capsule().fill(tone.subtle.opacity(Layout.tint))
+                }
+            }
+            .overlay {
+                Capsule().strokeBorder(tone.text.opacity(Layout.border), lineWidth: Layout.stroke)
+            }
     }
 }
 

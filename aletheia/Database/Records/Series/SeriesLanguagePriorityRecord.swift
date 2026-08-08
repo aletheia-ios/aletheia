@@ -78,6 +78,21 @@ extension SeriesLanguagePriorityRecord {
     }
 }
 
+// MARK: - Seeding
+
+extension SeriesLanguagePriorityRecord {
+    static func seedDefaults(for seriesId: SeriesRecord.ID, in db: Database) throws {
+        for (index, language) in LanguageCode.defaultPriority.enumerated() {
+            var row = SeriesLanguagePriorityRecord(
+                seriesId: seriesId,
+                language: language,
+                priority: index
+            )
+            try row.insert(db, onConflict: .ignore)
+        }
+    }
+}
+
 // MARK: - Associations
 
 extension SeriesLanguagePriorityRecord {

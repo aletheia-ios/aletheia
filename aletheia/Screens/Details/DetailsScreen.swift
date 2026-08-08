@@ -32,6 +32,7 @@ struct DetailsScreen: View {
 
     private enum Layout {
         static let settle: Animation = .smooth(duration: 0.35)
+        static let badgeSize: CGFloat = 20
     }
 
     var body: some View {
@@ -259,9 +260,17 @@ struct DetailsScreen: View {
     @ViewBuilder
     private func Icon(_ state: DetailsViewModel.RefreshState) -> some View {
         switch state {
-        case .checking:
+        case .checking(let icon):
             ProgressView()
                 .controlSize(.small)
+
+            if let icon {
+                Image(icon)
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: Layout.badgeSize, height: Layout.badgeSize)
+                    .clipShape(.rect(cornerRadius: dimensions.radius.radius4))
+            }
 
         case .added:
             Image(systemName: "arrow.down.circle.fill")
@@ -283,7 +292,12 @@ struct DetailsScreen: View {
     @ViewBuilder
     private func Message(_ state: DetailsViewModel.RefreshState) -> some View {
         switch state {
-        case .checking: Text("Checking for chapters")
+        case .checking(let icon):
+            if icon == nil {
+                Text("Checking for chapters")
+            } else {
+                Text("Loading chapters")
+            }
         case .added(let count): Text("^[\(count) new chapter](inflect: true)")
         case .unchanged: Text("No new chapters")
         case .failed: Text("Couldn't refresh")
@@ -382,7 +396,8 @@ struct DetailsScreen: View {
                 onShowHalfChapters: { on in Task { await vm.setShowHalfChapters(on) } },
                 onSources: { showingSourceOrder = true },
                 onScanlators: { showingScanlatorOrder = true },
-                onLanguages: { showingLanguageOrder = true }
+                onLanguages: { showingLanguageOrder = true },
+                onMark: { read, numbers in Task { await vm.mark(read: read, numbers: numbers) } }
             ) { chapter in
                 guard let target = vm.read(chapter) else { return }
                 Task { await vm.open(chapter) }

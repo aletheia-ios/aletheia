@@ -33,6 +33,8 @@ enum Preferences {
 
         static let includeAdultSources = "search.includeAdultSources"
 
+        static let bypassAdultSources = "sources.bypassAdult"
+
         static let librarySort = "library.sort"
         static let librarySortAscending = "library.sortAscending"
 
@@ -45,6 +47,8 @@ enum Preferences {
         static let blurAdultContent = AdultBlur.unset
 
         static let includeAdultSources = false
+
+        static let bypassAdultSources = false
 
         static let librarySort = LibrarySort.added
         static let librarySortAscending = false

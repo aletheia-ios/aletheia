@@ -24,8 +24,8 @@ struct LanguageOrder: View {
         _working = State(initialValue: languages)
     }
 
-    private var changed: Bool {
-        working.map(\.id) != languages.map(\.id)
+    private var committable: Bool {
+        !working.isEmpty && working.map(\.id) != languages.map(\.id)
     }
 
     var body: some View {
@@ -41,18 +41,23 @@ struct LanguageOrder: View {
 
                     ToolbarItem(placement: .topBarTrailing) {
                         Button("Done") {
-                            if changed { onCommit(working.map(\.id)) }
+                            if committable { onCommit(working.map(\.id)) }
                             dismiss()
                         }
                         .fontWeight(.semibold)
-                        .disabled(!changed)
+                        .disabled(!committable)
                     }
                 }
         }
         .presentationDetents([.medium, .large])
         .onChange(of: languages) { _, latest in
-            guard working.isEmpty else { return }
-            working = latest
+            guard !working.isEmpty else {
+                working = latest
+                return
+            }
+            let staged = working.map(\.id)
+            let byId = Dictionary(uniqueKeysWithValues: latest.map { ($0.id, $0) })
+            working = staged.compactMap { byId[$0] } + latest.filter { !staged.contains($0.id) }
         }
     }
 }

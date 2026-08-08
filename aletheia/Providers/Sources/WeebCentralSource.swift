@@ -268,7 +268,7 @@ extension WeebCentralSource {
                 let value = components.queryItems?.first(where: { $0.name == key })?.value,
                 !value.isEmpty
             else { return nil }
-            return value
+            return value.replacingOccurrences(of: "+", with: " ")
         }
     }
 
