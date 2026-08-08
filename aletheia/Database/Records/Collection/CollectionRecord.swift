@@ -34,7 +34,15 @@ extension CollectionRecord {
         static let updatedDate = Column(CodingKeys.updatedDate)
     }
 
+    static let reservedNames: Set<String> = ["all", "library"]
+
+    static func isReserved(_ name: String) -> Bool {
+        reservedNames.contains(name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased())
+    }
+
     static func createTable(db: Database) throws {
+        let reserved = reservedNames.sorted().map { "'\($0)'" }.joined(separator: ", ")
+
         try db.create(table: databaseTableName, options: [.ifNotExists]) { t in
             t.autoIncrementedPrimaryKey(Columns.id.name)
 
@@ -45,6 +53,8 @@ extension CollectionRecord {
             t.column(Columns.description.name, .text)
             t.column(Columns.createdDate.name, .datetime).notNull()
             t.column(Columns.updatedDate.name, .datetime).notNull()
+
+            t.check(sql: "TRIM(LOWER(\(Columns.name.name))) NOT IN (\(reserved))")
         }
     }
 

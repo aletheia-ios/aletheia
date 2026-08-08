@@ -1,0 +1,374 @@
+//
+//  NHentaiSource.swift
+//  aletheia
+//
+//  Created by Angelo Carasig on 8/8/2026.
+//
+
+import Foundation
+
+struct NHentaiSource: AuthenticatingSource {
+    let requester: AuthRequester
+    let network: NetworkConfiguration
+
+    private static let api = URL(string: "https://nhentai.net/api/v2")!
+    private static let images = URL(string: "https://i.nhentai.net")!
+    private static let thumbs = URL(string: "https://t.nhentai.net")!
+    private static let archive = URL(string: "https://nhcodes.everythingmoe.com")!
+
+    let descriptor = SourceDescriptor(
+        slug: "nhentai",
+        name: "nhentai",
+        description: "A large doujinshi and hentai archive. Adult only.",
+        icon: .nhentai,
+        languages: [.english, .japanese, .chinese],
+        baseURL: URL(string: "https://nhentai.net")!,
+        referer: URL(string: "https://nhentai.net")!,
+        supportedFilters: Self.filters,
+        supportedSort: .init(
+            options: [
+                .init(id: "popular", name: "Popular"),
+                .init(id: "date", name: "Recent"),
+                .init(id: "popular-today", name: "Popular today"),
+                .init(id: "popular-week", name: "Popular this week"),
+                .init(id: "popular-month", name: "Popular this month")
+            ],
+            defaultSort: "popular"
+        ),
+        adultOnly: true
+    )
+
+    var presets: [SourcePreset] {
+        [
+            .init(id: "popular-today", name: "Popular Today", subtitle: "Most viewed in the last day",
+                  order: 0, sort: .init(optionID: "popular-today")),
+            .init(id: "popular-week", name: "Popular This Week", subtitle: "Most viewed in the last week",
+                  order: 1, sort: .init(optionID: "popular-week")),
+            .init(id: "popular-month", name: "Popular This Month", subtitle: "Most viewed in the last month",
+                  order: 2, sort: .init(optionID: "popular-month")),
+            .init(id: "popular", name: "Popular All Time", subtitle: "Most viewed ever",
+                  order: 3, sort: .init(optionID: "popular")),
+            .init(id: "new", name: "New", subtitle: "Freshly uploaded",
+                  order: 4, sort: .init(optionID: "date"))
+        ]
+    }
+
+    var pingURL: URL { Self.api }
+
+    var specification: AuthSpecification {
+        AuthSpecification(
+            requirements: [.cookie(name: "cf_clearance")],
+            challengeURL: descriptor.baseURL,
+            userAgent: nil,
+            maneuver: "Finish the check if you get one. Closes on its own.",
+            interactive: true
+        )
+    }
+}
+
+// MARK: - Vocabulary
+
+extension NHentaiSource {
+    static let filters: [SourceFilter] = {
+        let byGroup = Dictionary(grouping: load("nhentai-tags"), by: \.group)
+        let namespaces: [(scope: String, group: String)] = [
+            ("tag", "Tags"),
+            ("artist", "Artists"),
+            ("character", "Characters"),
+            ("parody", "Parodies"),
+            ("group", "Groups")
+        ]
+        return namespaces.map { scope, group in
+            var seen = Set<String>()
+            let options: [SourceFilter.Option] = (byGroup[group] ?? []).compactMap { entry in
+                guard seen.insert(entry.name).inserted else { return nil }
+                return .init(id: entry.name, name: entry.name)
+            }
+            return .multiSelect(id: scope, name: group, options: options, canExclude: true)
+        }
+    }()
+
+    private static func load(_ resource: String) -> [Entry] {
+        guard let url = Bundle.main.url(forResource: resource, withExtension: "json"),
+              let data = try? Data(contentsOf: url),
+              let entries = try? JSONDecoder().decode([Entry].self, from: data)
+        else {
+            AppLog.shared.log("vocabulary \(resource).json missing or unreadable", category: "source")
+            return []
+        }
+        return entries
+    }
+
+    private struct Entry: Decodable {
+        let id: String
+        let name: String
+        let group: String
+    }
+}
+
+// MARK: - Search
+
+extension NHentaiSource {
+    func search(_ query: SearchQuery) async throws -> SearchPage<SeriesStub> {
+        let raw = (query.text ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+
+        var terms: [String] = raw.isEmpty ? [] : [raw]
+        for case let .multiSelect(scope, included, excluded) in query.filters {
+            terms.append(contentsOf: included.map { "\(scope):\"\(Self.quotable($0))\"" })
+            terms.append(contentsOf: excluded.map { "-\(scope):\"\(Self.quotable($0))\"" })
+        }
+
+        let text = terms.isEmpty ? "*" : terms.joined(separator: " ")
+
+        let response: SearchResponse = try await get(Self.url("search", [
+            .init(name: "query", value: text),
+            .init(name: "sort", value: resolvedSort(for: query).optionID),
+            .init(name: "page", value: String(query.page))
+        ]))
+        return SearchPage(
+            items: response.result.map(Self.stub),
+            next: query.page < response.numPages ? query.page + 1 : nil
+        )
+    }
+
+    private static func quotable(_ name: String) -> String {
+        name.replacingOccurrences(of: "\"", with: "")
+    }
+
+    private static func stub(from item: SearchItem) -> SeriesStub {
+        SeriesStub(
+            slug: String(item.id),
+            title: item.englishTitle ?? item.japaneseTitle ?? "Untitled",
+            cover: thumbs.appendingPathComponent(item.thumbnail),
+            adult: true
+        )
+    }
+}
+
+// MARK: - Details
+
+extension NHentaiSource {
+    func details(seriesSlug: String) async throws -> SeriesDetail {
+        let url = Self.url("galleries/\(seriesSlug)", [.init(name: "include", value: "images,tags")])
+        var request = URLRequest(url: url)
+        let (data, response) = try await requester.send(request, for: self)
+
+        if response.statusCode == 404 {
+            AppLog.shared.log(
+                "[nhentai] gallery \(seriesSlug) 404 on API - falling back to metadata archive (no pages, not readable)",
+                category: "source"
+            )
+            return try await archived(seriesSlug)
+        }
+
+        let gallery = try JSONDecoder().decode(Gallery.self, from: data)
+        return Self.detail(from: gallery)
+    }
+
+    private func archived(_ seriesSlug: String) async throws -> SeriesDetail {
+        let shard = String(format: "%02d", (Int(seriesSlug) ?? 0) % 100)
+        let url = Self.archive
+            .appendingPathComponent("archive")
+            .appendingPathComponent(shard)
+            .appendingPathComponent("\(seriesSlug).json")
+
+        let data: Data = try await network.get(url: url)
+        let entry = try JSONDecoder().decode(Archived.self, from: data)
+        return Self.detail(from: entry)
+    }
+}
+
+// MARK: - Chapters
+
+extension NHentaiSource {
+    func chapters(seriesSlug: String) async throws -> [ChapterEntry] {
+        let url = Self.url("galleries/\(seriesSlug)", [.init(name: "include", value: "tags")])
+        let gallery: Gallery = try await get(url)
+
+        return [ChapterEntry(
+            slug: seriesSlug,
+            title: "",
+            number: 1,
+            language: Self.language(from: gallery.tags),
+            scanlator: "NHentai",
+            url: URL(string: "https://nhentai.net/g/\(seriesSlug)/")!,
+            publishedDate: Date(timeIntervalSince1970: TimeInterval(gallery.uploadDate ?? 0))
+        )]
+    }
+}
+
+// MARK: - Content
+
+extension NHentaiSource {
+    func content(seriesSlug: String, chapterSlug: String) async throws -> [PageURL] {
+        let url = Self.url("galleries/\(seriesSlug)", [.init(name: "include", value: "images")])
+        let gallery: Gallery = try await get(url)
+
+        return (gallery.pages ?? []).map { page in
+            PageURL(
+                index: page.number - 1,
+                url: Self.images.appendingPathComponent(page.path),
+                size: page.width > 0 && page.height > 0
+                    ? PageSize(width: page.width, height: page.height, exactness: .exact)
+                    : nil
+            )
+        }
+    }
+}
+
+// MARK: - Requests
+
+extension NHentaiSource {
+    private static func url(_ path: String, _ items: [URLQueryItem]) -> URL {
+        var components = URLComponents(url: api.appendingPathComponent(path), resolvingAgainstBaseURL: false)!
+        components.queryItems = items.isEmpty ? nil : items
+        return components.url!
+    }
+
+    private func get<Model: Decodable>(_ url: URL) async throws -> Model {
+        let data = try await fetch(url)
+        return try JSONDecoder().decode(Model.self, from: data)
+    }
+}
+
+// MARK: - Mapping
+
+extension NHentaiSource {
+    private static func detail(from gallery: Gallery) -> SeriesDetail {
+        let title = gallery.title.pretty ?? gallery.title.english ?? gallery.title.japanese ?? "Untitled"
+        let alternates = [gallery.title.english, gallery.title.japanese]
+            .compactMap { $0 }
+            .filter { !$0.isEmpty && $0 != title }
+
+        return SeriesDetail(
+            slug: String(gallery.id),
+            title: title,
+            altTitles: alternates,
+            synopsis: "",
+            url: URL(string: "https://nhentai.net/g/\(gallery.id)/")!,
+            classification: .Explicit,
+            publication: .Completed,
+            covers: gallery.cover.map { [thumbs.appendingPathComponent($0.path)] } ?? [],
+            tags: tags(from: gallery.tags),
+            authors: authors(from: gallery.tags)
+        )
+    }
+
+    private static func detail(from entry: Archived) -> SeriesDetail {
+        let title = entry.title.pretty ?? entry.title.english ?? entry.title.japanese ?? "Untitled"
+        let alternates = [entry.title.english, entry.title.japanese]
+            .compactMap { $0 }
+            .filter { !$0.isEmpty && $0 != title }
+
+        let covers = entry.mediaId.flatMap { media in
+            thumbs.appendingPathComponent("galleries/\(media)/cover.webp")
+        }.map { [$0] } ?? []
+
+        return SeriesDetail(
+            slug: String(entry.id),
+            title: title,
+            altTitles: alternates,
+            synopsis: "",
+            url: URL(string: "https://nhentai.net/g/\(entry.id)/")!,
+            classification: .Explicit,
+            publication: .Completed,
+            covers: covers,
+            tags: tags(from: entry.tags),
+            authors: authors(from: entry.tags)
+        )
+    }
+
+    private static let tagTypes: Set<String> = ["tag", "parody", "character", "group"]
+
+    private static func tags(from tags: [Tag]) -> [String] {
+        tags.filter { tagTypes.contains($0.type) }.map(\.name)
+    }
+
+    private static func authors(from tags: [Tag]) -> [String] {
+        let artists = tags.filter { $0.type == "artist" }.map(\.name)
+        if !artists.isEmpty { return artists }
+        return tags.filter { $0.type == "group" }.map(\.name)
+    }
+
+    private static func language(from tags: [Tag]) -> LanguageCode {
+        let names = Set(tags.filter { $0.type == "language" }.map(\.name))
+        if names.contains("japanese") { return .japanese }
+        if names.contains("chinese") { return .chinese }
+        return .english
+    }
+}
+
+// MARK: - DTOs
+
+extension NHentaiSource {
+    private struct SearchResponse: Decodable {
+        let result: [SearchItem]
+        let numPages: Int
+
+        enum CodingKeys: String, CodingKey {
+            case result
+            case numPages = "num_pages"
+        }
+    }
+
+    private struct SearchItem: Decodable {
+        let id: Int
+        let englishTitle: String?
+        let japaneseTitle: String?
+        let thumbnail: String
+
+        enum CodingKeys: String, CodingKey {
+            case id, thumbnail
+            case englishTitle = "english_title"
+            case japaneseTitle = "japanese_title"
+        }
+    }
+
+    private struct Gallery: Decodable {
+        let id: Int
+        let title: Title
+        let cover: Image?
+        let tags: [Tag]
+        let uploadDate: Int?
+        let pages: [Page]?
+
+        enum CodingKeys: String, CodingKey {
+            case id, title, cover, tags, pages
+            case uploadDate = "upload_date"
+        }
+    }
+
+    private struct Archived: Decodable {
+        let id: Int
+        let mediaId: String?
+        let title: Title
+        let tags: [Tag]
+
+        enum CodingKeys: String, CodingKey {
+            case id, title, tags
+            case mediaId = "media_id"
+        }
+    }
+
+    private struct Title: Decodable {
+        let english: String?
+        let japanese: String?
+        let pretty: String?
+    }
+
+    private struct Tag: Decodable {
+        let type: String
+        let name: String
+    }
+
+    private struct Image: Decodable {
+        let path: String
+    }
+
+    private struct Page: Decodable {
+        let number: Int
+        let path: String
+        let width: Int
+        let height: Int
+    }
+}

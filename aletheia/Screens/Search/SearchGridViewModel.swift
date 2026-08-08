@@ -7,8 +7,9 @@
 
 import Observation
 import Foundation
+import struct SwiftUI.ImageResource
 
-struct GridEntry: Identifiable, Sendable {
+struct GridEntry: Identifiable, Equatable, Sendable {
     let stub: SeriesStub
     let page: Int
 
@@ -40,20 +41,30 @@ final class SearchGridViewModel {
 
     var title: String { preset?.name ?? "Search" }
     var sourceName: String { source.descriptor.name }
+    var sourceIcon: ImageResource { source.descriptor.icon }
+    var sourceDescription: String { source.descriptor.description }
     var referer: URL { source.descriptor.referer }
 
+    // MARK: Adult content
+
+    private(set) var gateOpen = false
+
     var supportedFilters: [SourceFilter] { source.descriptor.supportedFilters }
-    var supportedSorts: [SourceFilter.Sort] { source.descriptor.supportedSorts }
-    var sortOptions: [SourceFilter.Option] { supportedSorts.first?.options ?? [] }
+    var supportedSort: SourceFilter.Sort { source.descriptor.supportedSort }
+    var sortOptions: [SourceFilter.Option] { supportedSort.options }
     var supportsRefine: Bool { !supportedFilters.isEmpty }
 
     var selectedSortID: String? { sort?.optionID }
 
     var selectedSortName: String {
-        let id = sort?.optionID ?? supportedSorts.first.flatMap {
-            $0.options.indices.contains($0.defaultIndex) ? $0.options[$0.defaultIndex].id : $0.options.first?.id
-        }
+        let id = sort?.optionID ?? supportedSort.defaultSort
         return sortOptions.first { $0.id == id }?.name ?? "Sort"
+    }
+
+    var defaultSortName: String {
+        let id = supportedSort.defaultSort
+        guard let name = sortOptions.first(where: { $0.id == id })?.name else { return "Automatic" }
+        return "Automatic (\(name))"
     }
 
     var activeFilterCount: Int {
@@ -61,15 +72,106 @@ final class SearchGridViewModel {
             switch selection {
             case let .text(_, value): return total + (value.isEmpty ? 0 : 1)
             case .number: return total + 1
-            case .select: return total
+            case .select: return total + 1
             case let .multiSelect(_, included, excluded): return total + included.count + excluded.count
             }
         }
     }
 
-    func selectSort(_ optionID: String) {
-        sort = SortSelection(optionID: optionID, ascending: false)
+    var isIdle: Bool {
+        guard preset == nil else { return false }
+        return searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            && filters.isEmpty
+            && sort == nil
     }
+
+    // MARK: Applied filters
+
+    struct Applied: Identifiable, Hashable, Sendable {
+        let filterID: String
+        let optionID: String
+        let name: String
+        let excluded: Bool
+
+        var id: String { "\(filterID)\u{1F}\(optionID)" }
+    }
+
+    var applied: [Applied] {
+        filters.flatMap { selection -> [Applied] in
+            switch selection {
+            case let .multiSelect(id, included, excluded):
+                return included.map {
+                    Applied(filterID: id, optionID: $0, name: label(id, $0), excluded: false)
+                } + excluded.map {
+                    Applied(filterID: id, optionID: $0, name: label(id, $0), excluded: true)
+                }
+
+            case let .select(id, optionID):
+                return [Applied(filterID: id, optionID: optionID, name: label(id, optionID), excluded: false)]
+
+            case let .number(id, value):
+                return [Applied(filterID: id, optionID: String(value), name: "\(name(of: id)) \(value)", excluded: false)]
+
+            case let .text(id, value):
+                guard !value.isEmpty else { return [] }
+                return [Applied(filterID: id, optionID: value, name: value, excluded: false)]
+            }
+        }
+    }
+
+    func remove(_ chip: Applied) {
+        guard let index = filters.firstIndex(where: { $0.id == chip.filterID }) else { return }
+        defer { refreshGate() }
+
+        switch filters[index] {
+        case let .multiSelect(id, included, excluded):
+            let remainingIncluded = included.filter { $0 != chip.optionID }
+            let remainingExcluded = excluded.filter { $0 != chip.optionID }
+            if remainingIncluded.isEmpty, remainingExcluded.isEmpty {
+                filters.remove(at: index)
+            } else {
+                filters[index] = .multiSelect(id: id, included: remainingIncluded, excluded: remainingExcluded)
+            }
+
+        case .select, .number, .text:
+            filters.remove(at: index)
+        }
+    }
+
+    private func label(_ filterID: String, _ optionID: String) -> String {
+        for filter in supportedFilters {
+            switch filter {
+            case let .select(id, _, options) where id == filterID:
+                return options.first { $0.id == optionID }?.name ?? optionID
+            case let .multiSelect(id, _, options, _) where id == filterID:
+                return options.first { $0.id == optionID }?.name ?? optionID
+            default:
+                continue
+            }
+        }
+        return optionID
+    }
+
+    private func name(of filterID: String) -> String {
+        for filter in supportedFilters {
+            switch filter {
+            case let .text(id, name), let .number(id, name),
+                 let .select(id, name, _), let .multiSelect(id, name, _, _):
+                if id == filterID { return name }
+            }
+        }
+        return filterID
+    }
+
+    func selectSort(_ optionID: String?) {
+        guard let optionID else {
+            sort = nil
+            return
+        }
+        sort = SortSelection(optionID: optionID)
+    }
+
+    var isDefaultSort: Bool { sort == nil }
 
     func selection(for id: String) -> FilterSelection? {
         filters.first { $0.id == id }
@@ -78,37 +180,47 @@ final class SearchGridViewModel {
     func setSelection(_ selection: FilterSelection?, for id: String) {
         filters.removeAll { $0.id == id }
         if let selection { filters.append(selection) }
+        refreshGate()
     }
 
     func clearFilters() {
         filters.removeAll()
+        sort = nil
+        refreshGate()
     }
 
-    init(source: Source, preset: SourcePreset, database: DatabaseClient = .client) {
+    init(source: Source, preset: SourcePreset, database: DatabaseClient) {
         self.source = source
         self.preset = preset
         self.correlator = Correlator(sourceSlug: source.descriptor.slug, database: database)
         self.searchText = ""
         self.filters = preset.filters
         self.sort = preset.sort
+        refreshGate()
     }
 
-    init(source: Source, query: String, database: DatabaseClient = .client) {
+    init(source: Source, query: String, database: DatabaseClient) {
         self.source = source
         self.preset = nil
         self.correlator = Correlator(sourceSlug: source.descriptor.slug, database: database)
         self.searchText = query
         self.filters = []
         self.sort = nil
+        refreshGate()
     }
 
-    init(source: Source, database: DatabaseClient = .client) {
+    init(source: Source, database: DatabaseClient) {
         self.source = source
         self.preset = nil
         self.correlator = Correlator(sourceSlug: source.descriptor.slug, database: database)
         self.searchText = ""
         self.filters = []
         self.sort = nil
+        refreshGate()
+    }
+
+    private func refreshGate() {
+        gateOpen = source.allowsAdult(for: SearchQuery(text: nil, filters: filters, sort: nil, page: 1))
     }
 
     func match(for stub: SeriesStub) -> SeriesMatch? {
@@ -120,18 +232,24 @@ final class SearchGridViewModel {
         correlator.observe(entries.map(\.stub))
         observationTask = Task { @MainActor in
             var previous = state
-            if entries.isEmpty { triggerSearch() }
+            if entries.isEmpty, !isIdle { triggerSearch() }
 
             while !Task.isCancelled {
                 try? await Task.sleep(for: debounce)
                 guard !Task.isCancelled else { break }
 
                 let current = state
-                if current != previous {
-                    previous = current
+                guard current != previous else { continue }
+                previous = current
+
+                guard !isIdle else {
+                    searchTask?.cancel()
                     resetPagination()
-                    triggerSearch()
+                    continue
                 }
+
+                resetPagination()
+                triggerSearch()
             }
         }
     }

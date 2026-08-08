@@ -16,12 +16,8 @@ struct SearchRefineSheet: View {
     var body: some View {
         NavigationStack {
             ScrollView(.vertical, showsIndicators: false) {
-                VStack(alignment: .leading, spacing: dimensions.spacing.space24) {
-                    ForEach(vm.supportedFilters, id: \.self) { filter in
-                        FilterGroup(filter: filter, vm: vm)
-                    }
-                }
-                .padding(dimensions.screenMargin)
+                SearchFilterPanel(vm: vm)
+                    .padding(dimensions.screenMargin)
             }
             .navigationTitle("Refine")
             .navigationBarTitleDisplayMode(.inline)
@@ -35,12 +31,43 @@ struct SearchRefineSheet: View {
                     }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") { dismiss() }
+                    Button("Close", systemImage: "xmark") { dismiss() }
+                        .labelStyle(.iconOnly)
                 }
             }
         }
         .presentationDetents([.medium, .large])
         .presentationDragIndicator(.visible)
+    }
+}
+
+struct SearchFilterPanel: View {
+    let vm: SearchGridViewModel
+    @Environment(\.dimensions) private var dimensions
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: dimensions.spacing.space24) {
+            ForEach(vm.supportedFilters, id: \.self) { filter in
+                FilterGroup(filter: filter, vm: vm)
+            }
+        }
+    }
+
+}
+
+fileprivate extension SourceFilter {
+    var key: String {
+        switch self {
+        case let .text(id, _), let .number(id, _), let .select(id, _, _), let .multiSelect(id, _, _, _):
+            return id
+        }
+    }
+
+    var displayName: String {
+        switch self {
+        case let .text(_, name), let .number(_, name), let .select(_, name, _), let .multiSelect(_, name, _, _):
+            return name
+        }
     }
 }
 
@@ -52,30 +79,32 @@ private struct FilterGroup: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: dimensions.spacing.space8) {
-            Text(name)
+            Text(filter.displayName)
                 .font(.subheadline.weight(.semibold))
 
-            switch filter {
-            case let .number(id, _):
-                NumberField(vm: vm, id: id)
-            case let .select(id, _, options):
-                if options.count <= Layout.segmentedMax {
-                    SegmentedSelect(vm: vm, id: id, options: options)
-                } else {
-                    SingleSelectChips(vm: vm, id: id, options: options)
-                }
-            case let .multiSelect(id, _, options, canExclude):
-                MultiSelectGroup(vm: vm, id: id, options: options, canExclude: canExclude)
-            case .text:
-                EmptyView()
-            }
+            FilterControl(filter: filter, vm: vm)
         }
     }
+}
 
-    private var name: String {
+private struct FilterControl: View {
+    let filter: SourceFilter
+    let vm: SearchGridViewModel
+
+    var body: some View {
         switch filter {
-        case let .text(_, name), let .number(_, name), let .select(_, name, _), let .multiSelect(_, name, _, _):
-            return name
+        case let .number(id, _):
+            NumberField(vm: vm, id: id)
+        case let .select(id, _, options):
+            if options.count <= Layout.segmentedMax {
+                SegmentedSelect(vm: vm, id: id, options: options)
+            } else {
+                SingleSelectChips(vm: vm, id: id, options: options)
+            }
+        case let .multiSelect(id, _, options, canExclude):
+            MultiSelectGroup(vm: vm, id: id, options: options, canExclude: canExclude)
+        case .text:
+            EmptyView()
         }
     }
 
@@ -98,9 +127,8 @@ private struct NumberField: View {
             .frame(height: dimensions.size.control)
             .background(Color.primary.opacity(0.06))
             .clipShape(.rect(cornerRadius: dimensions.radius.radius12))
-            .onAppear {
-                if case let .number(_, value) = vm.selection(for: id) { text = String(value) }
-            }
+            .onAppear { sync() }
+            .onChange(of: vm.selection(for: id)) { _, _ in sync() }
             .onChange(of: text) { _, new in
                 if let value = Int(new), value > 0 {
                     vm.setSelection(.number(id: id, value: value), for: id)
@@ -109,6 +137,15 @@ private struct NumberField: View {
                 }
             }
     }
+
+    private func sync() {
+        guard case let .number(_, value) = vm.selection(for: id) else {
+            if !text.isEmpty { text = "" }
+            return
+        }
+        let latest = String(value)
+        if text != latest { text = latest }
+    }
 }
 
 private struct SegmentedSelect: View {
@@ -116,8 +153,12 @@ private struct SegmentedSelect: View {
     let id: String
     let options: [SourceFilter.Option]
 
+    private static let unset = ""
+
     var body: some View {
         Picker("", selection: binding) {
+            Text("Any").tag(Self.unset)
+
             ForEach(options) { option in
                 Text(option.name).tag(option.id)
             }
@@ -130,9 +171,15 @@ private struct SegmentedSelect: View {
         Binding(
             get: {
                 if case let .select(_, optionID) = vm.selection(for: id) { return optionID }
-                return options.first?.id ?? ""
+                return Self.unset
             },
-            set: { vm.setSelection(.select(id: id, optionID: $0), for: id) }
+            set: { optionID in
+                guard optionID != Self.unset else {
+                    vm.setSelection(nil, for: id)
+                    return
+                }
+                vm.setSelection(.select(id: id, optionID: optionID), for: id)
+            }
         )
     }
 }
@@ -148,7 +195,7 @@ private struct SingleSelectChips: View {
                 let selected = current == option.id
                 FilterChip(
                     label: option.name,
-                    nsfw: option.nsfw,
+                    sensitivity: option.sensitivity,
                     tint: selected ? .brand : nil,
                     glyph: selected ? "checkmark" : nil
                 ) {
@@ -175,6 +222,13 @@ private struct MultiSelectGroup: View {
 
     private enum Threshold {
         static let searchable = 15
+        static let deferred = 100
+        static let shown = 60
+    }
+
+    private enum Motion {
+        static let settle: Animation = .snappy(duration: 0.28)
+        static let chip: AnyTransition = .scale(scale: 0.85).combined(with: .opacity)
     }
 
     var body: some View {
@@ -184,23 +238,70 @@ private struct MultiSelectGroup: View {
             }
 
             FlowLayout(spacing: 6) {
-                ForEach(filtered) { option in
+                ForEach(visible) { option in
                     let state = state(for: option.id)
                     FilterChip(
                         label: option.name,
-                        nsfw: option.nsfw,
+                        sensitivity: option.sensitivity,
                         tint: tint(for: state),
                         glyph: glyph(for: state),
                         strikethrough: state == .excluded
                     ) {
                         toggle(option.id)
                     }
+                    .transition(Motion.chip)
                 }
             }
+
+            if let hint {
+                hint
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .transition(.opacity)
+            }
         }
+        .animation(Motion.settle, value: visible.map(\.id))
     }
 
     private enum ChipState { case off, included, excluded }
+
+    private var isDeferred: Bool {
+        options.count > Threshold.deferred
+    }
+
+    private var visible: [SourceFilter.Option] {
+        let chosen = Set(selection.included + selection.excluded)
+        let picked = options.filter { chosen.contains($0.id) }
+
+        guard !search.isEmpty else {
+            return isDeferred ? picked : capped(options, keeping: picked)
+        }
+
+        return capped(filtered, keeping: picked)
+    }
+
+    private func capped(
+        _ matches: [SourceFilter.Option],
+        keeping picked: [SourceFilter.Option]
+    ) -> [SourceFilter.Option] {
+        guard matches.count > Threshold.shown else { return matches }
+
+        let chosen = Set(picked.map(\.id))
+        let rest = matches.filter { !chosen.contains($0.id) }
+        return picked + rest.prefix(max(0, Threshold.shown - picked.count))
+    }
+
+    private var hint: Text? {
+        if search.isEmpty, isDeferred {
+            let count = options.count - visible.count
+            guard count > 0 else { return nil }
+            return Text("^[\(count) option](inflect: true), search to browse")
+        }
+
+        let hidden = filtered.count - visible.count
+        guard hidden > 0 else { return nil }
+        return Text("^[\(hidden) more match](inflect: true), narrow your search")
+    }
 
     private var filtered: [SourceFilter.Option] {
         guard !search.isEmpty else { return options }
@@ -259,15 +360,19 @@ private struct MultiSelectGroup: View {
     }
 }
 
-private struct FilterChip: View {
+struct FilterChip: View {
     let label: String
-    var nsfw: Bool = false
+    var sensitivity: SourceFilter.Sensitivity = .none
     let tint: Color?
     var glyph: String? = nil
+    var artwork: ImageResource? = nil
     var strikethrough: Bool = false
     let action: () -> Void
 
     @Environment(\.dimensions) private var dimensions
+
+    private var flagged: Bool { sensitivity != .none }
+    private var rated: Bool { sensitivity == .adult }
 
     var body: some View {
         HStack(spacing: dimensions.spacing.space4) {
@@ -275,9 +380,16 @@ private struct FilterChip: View {
                 Image(systemName: glyph)
                     .font(.caption2.weight(.bold))
             }
+            if let artwork {
+                Image(artwork)
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: dimensions.size.icon16, height: dimensions.size.icon16)
+                    .clipShape(.rect(cornerRadius: dimensions.radius.radius4))
+            }
             Text(label)
                 .strikethrough(strikethrough, color: foreground.opacity(0.5))
-            if nsfw { Badge }
+            if rated { Badge }
         }
         .font(.subheadline)
         .fontWeight(tint == nil ? .regular : .medium)
@@ -287,7 +399,7 @@ private struct FilterChip: View {
         .background(background)
         .clipShape(.capsule)
         .overlay {
-            if nsfw, tint == nil {
+            if flagged, tint == nil {
                 Capsule().strokeBorder(.danger.opacity(0.4), lineWidth: 1)
             }
         }
@@ -306,7 +418,7 @@ private struct FilterChip: View {
 
     private var foreground: Color { tint ?? .primary }
     private var background: Color {
-        if tint == nil, nsfw { return Color.danger.opacity(0.06) }
+        if tint == nil, flagged { return Color.danger.opacity(0.06) }
         return (tint ?? Color.primary).opacity(tint == nil ? 0.06 : 0.14)
     }
 }

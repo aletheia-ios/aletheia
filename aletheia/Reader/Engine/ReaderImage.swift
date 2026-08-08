@@ -16,20 +16,14 @@ enum ReaderImage {
     ) -> KingfisherOptionsInfo {
         let scale = max(scale, 1)
 
-        let limit = max(width, 1)
+        let target = max(width, 1) * scale
 
         return [
             .backgroundDecode,
-            .downsamplingImageProcessor(size: CGSize(width: limit, height: limit)),
+            .processor(PageDownsampler(width: target)),
             .scaleFactor(scale),
             .requestModifier(AnyModifier.headers(headers)),
             .cacheOriginalImage
         ]
-    }
-}
-
-private extension KingfisherOptionsInfoItem {
-    static func downsamplingImageProcessor(size: CGSize) -> KingfisherOptionsInfoItem {
-        .processor(DownsamplingImageProcessor(size: size))
     }
 }

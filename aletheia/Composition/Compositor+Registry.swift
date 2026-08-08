@@ -16,7 +16,13 @@ extension Compositor {
         private let sourcesBySlug: [String: Source]
         
         init(sources: [Source], database: DatabaseClient) {
-            self.sources = sources
+            self.sources = sources.sorted { lhs, rhs in
+                let left = lhs.descriptor.adultOnly
+                let right = rhs.descriptor.adultOnly
+
+                guard left == right else { return !left }
+                return lhs.descriptor.name.localizedStandardCompare(rhs.descriptor.name) == .orderedAscending
+            }
             self.database = database
             self.sourcesBySlug = Dictionary(uniqueKeysWithValues: sources.map { ($0.descriptor.slug, $0) })
         }

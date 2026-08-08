@@ -17,7 +17,9 @@ struct SourceDescriptor: Sendable, Hashable {
     let baseURL: URL
     let referer: URL
     let supportedFilters: [SourceFilter]
-    let supportedSorts: [SourceFilter.Sort]
+    let supportedSort: SourceFilter.Sort
+
+    var adultOnly: Bool = false
 }
 
 extension SourceDescriptor {
@@ -29,7 +31,8 @@ extension SourceDescriptor {
             referer.absoluteString,
             languages.map(\.rawValue).sorted().joined(separator: ","),
             supportedFilters.map(\.fingerprint).joined(separator: "|"),
-            supportedSorts.map(\.fingerprint).joined(separator: "|")
+            supportedSort.fingerprint,
+            adultOnly ? "adult" : "mixed"
         ]
 
         return Checksum.hex(parts.joined(separator: "\u{1F}"))

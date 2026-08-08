@@ -9,41 +9,286 @@ import Foundation
 import GRDB
 import Tagged
 import Observation
+import SwiftUI
 
 @MainActor
 @Observable
 final class LibraryViewModel {
     private let database: DatabaseClient
     private let assets: Compositor.Assets
+    private let registry: Compositor.Registry
 
     private(set) var entries: [Entry] = []
-    private(set) var isLoading = false
+    private(set) var collections: [Collection] = []
 
-    init(database: DatabaseClient, assets: Compositor.Assets) {
+    private(set) var tags: [Option<TagRecord.ID>] = []
+    private(set) var sources: [Option<SourceRecord.ID>] = []
+
+    private var tagMembership: [SeriesRecord.ID: Set<TagRecord.ID>] = [:]
+    private var sourceMembership: [SeriesRecord.ID: Set<SourceRecord.ID>] = [:]
+    private(set) var isLoading = false
+    private(set) var isSaving = false
+    private(set) var failure: String?
+
+    var selectedCollection: CollectionRecord.ID?
+
+    var searchText = ""
+
+    var sort: LibrarySort = Preferences.Default.librarySort {
+        didSet {
+            UserDefaults.standard.set(sort.rawValue, forKey: Preferences.Key.librarySort)
+        }
+    }
+
+    var ascending = Preferences.Default.librarySortAscending {
+        didSet {
+            UserDefaults.standard.set(ascending, forKey: Preferences.Key.librarySortAscending)
+        }
+    }
+
+    private var membership: [CollectionRecord.ID: Set<SeriesRecord.ID>] = [:]
+
+    private var matches: Set<SeriesRecord.ID>?
+
+    init(database: DatabaseClient, assets: Compositor.Assets, registry: Compositor.Registry) {
         self.database = database
         self.assets = assets
+        self.registry = registry
+
+        let defaults = UserDefaults.standard
+
+        if let stored = defaults.string(forKey: Preferences.Key.librarySort),
+           let sort = LibrarySort(rawValue: stored) {
+            self.sort = sort
+        }
+
+        if defaults.object(forKey: Preferences.Key.librarySortAscending) != nil {
+            ascending = defaults.bool(forKey: Preferences.Key.librarySortAscending)
+        }
+
+        if let data = defaults.data(forKey: Preferences.Key.libraryFilter),
+           let stored = try? JSONDecoder().decode(LibraryFilter.self, from: data) {
+            filter = stored
+        }
     }
+
+    var isEmpty: Bool { entries.isEmpty }
+
+    var title: String {
+        guard let selectedCollection,
+              let collection = collections.first(where: { $0.id == selectedCollection })
+        else { return "Library" }
+
+        return collection.name
+    }
+
+    var filter = LibraryFilter() {
+        didSet {
+            guard let data = try? JSONEncoder().encode(filter) else { return }
+            UserDefaults.standard.set(data, forKey: Preferences.Key.libraryFilter)
+        }
+    }
+
+    var isFiltered: Bool {
+        selectedCollection != nil || !searchText.isEmpty || filter.isActive
+    }
+
+    var filtered: [Entry] {
+        var result = entries
+
+        if let selectedCollection {
+            let members = membership[selectedCollection] ?? []
+            result = result.filter { members.contains($0.id) }
+        }
+
+        if let matches {
+            result = result.filter { matches.contains($0.id) }
+        }
+
+        if filter.isActive {
+            result = result.filter {
+                filter.matches($0)
+                    && filter.matches(
+                        tagIDs: tagMembership[$0.id] ?? [],
+                        sourceIDs: sourceMembership[$0.id] ?? []
+                    )
+            }
+        }
+
+        return sort.sort(result, ascending: ascending)
+    }
+
+    // MARK: Loading
 
     func load() async {
         isLoading = true
         defer { isLoading = false }
 
-        let rows = try? await database.reader.read { db in
-            try EntryView
-                .filter(EntryView.Columns.inLibrary == true)
-                .order(EntryView.Columns.addedDate.desc)
-                .fetchAll(db)
+        do {
+            let rows = try await database.reader.read { db in
+                try EntryView
+                    .filter(EntryView.Columns.inLibrary == true)
+                    .order(EntryView.Columns.addedDate.desc)
+                    .fetchAll(db)
+            }
+
+            entries = rows.map {
+                Entry(
+                    id: SeriesRecord.ID(rawValue: $0.seriesId),
+                    title: $0.title,
+                    cover: assets.local(for: $0.path) ?? $0.cover,
+                    unreadCount: $0.unreadCount,
+                    status: $0.status,
+                    publication: $0.publication,
+                    classification: $0.classification,
+                    addedDate: $0.addedDate,
+                    updatedDate: $0.updatedDate,
+                    lastReadDate: $0.lastReadDate
+                )
+            }
+            failure = nil
+            await loadVocabularies()
+        } catch {
+            failure = String(describing: error)
+            AppLog.shared.log("library load failed - \(error)", category: "library")
         }
 
-        entries = (rows ?? []).map {
-            Entry(
-                id: SeriesRecord.ID(rawValue: $0.seriesId),
-                title: $0.title,
-                cover: assets.local(for: $0.path) ?? $0.cover,
-                unreadCount: $0.unreadCount
-            )
+        await loadCollections()
+    }
+
+    private func loadVocabularies() async {
+        let library = Set(entries.map(\.id))
+        guard !library.isEmpty else {
+            tags = []
+            sources = []
+            tagMembership = [:]
+            sourceMembership = [:]
+            return
+        }
+
+        do {
+            let (tagRows, tagLinks, sourceRows, origins) = try await database.reader.read { db in
+                (
+                    try TagRecord.fetchAll(db),
+                    try SeriesTagRecord.fetchAll(db),
+                    try SourceRecord.fetchAll(db),
+                    try OriginRecord.fetchAll(db)
+                )
+            }
+
+            let owned = tagLinks.filter { library.contains($0.seriesId) }
+            tagMembership = Dictionary(grouping: owned, by: \.seriesId)
+                .mapValues { Set($0.map(\.tagId)) }
+
+            let usedTags = Set(owned.map(\.tagId))
+            tags = tagRows
+                .compactMap { tag in
+                    guard let id = tag.id, usedTags.contains(id) else { return nil }
+                    return Option(id: id, name: tag.displayName)
+                }
+                .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+
+            let ownedOrigins = origins.filter { library.contains($0.seriesId) }
+
+            sourceMembership = Dictionary(grouping: ownedOrigins, by: \.seriesId)
+                .mapValues { group in
+                    Set(group.map { $0.sourceId ?? LibraryFilter.detachedSource })
+                }
+
+            let used = Set(sourceMembership.values.flatMap { $0 })
+            var options = sourceRows
+                .compactMap { source -> Option<SourceRecord.ID>? in
+                    guard let id = source.id, used.contains(id) else { return nil }
+                    return Option(
+                        id: id,
+                        name: source.name,
+                        artwork: registry.source(slug: source.slug)?.descriptor.icon
+                    )
+                }
+                .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+
+            options.append(Option(id: LibraryFilter.detachedSource, name: "Disconnected"))
+
+            sources = options
+        } catch {
+            AppLog.shared.log("library vocabularies failed - \(error)", category: "library")
         }
     }
+
+    func loadCollections() async {
+        do {
+            let (records, links) = try await database.reader.read { db in
+                (
+                    try CollectionRecord
+                        .order(CollectionRecord.Columns.name.asc)
+                        .fetchAll(db),
+                    try SeriesCollectionRecord.fetchAll(db)
+                )
+            }
+
+            membership = Dictionary(grouping: links, by: \.collectionId)
+                .mapValues { Set($0.map(\.seriesId)) }
+
+            let library = Set(entries.map(\.id))
+            collections = records.compactMap { record in
+                guard let id = record.id else { return nil }
+                return Collection(
+                    id: id,
+                    name: record.name,
+                    count: membership[id]?.intersection(library).count ?? 0
+                )
+            }
+        } catch {
+            AppLog.shared.log("collections load failed - \(error)", category: "library")
+        }
+    }
+
+    func search() async {
+        let text = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
+
+        guard !text.isEmpty else {
+            withAnimation(.smooth) { matches = nil }
+            return
+        }
+
+        do {
+            let found = try await database.reader.read { db -> Set<SeriesRecord.ID> in
+                guard let pattern = FTS5Pattern(matchingAllPrefixesIn: text) else { return [] }
+
+                let ids = try Int64.fetchAll(db, sql: """
+                    SELECT rowid FROM \(SeriesFTS5View.databaseTableName)
+                    WHERE \(SeriesFTS5View.databaseTableName) MATCH ?
+                    """, arguments: [pattern])
+
+                return Set(ids.map { SeriesRecord.ID(rawValue: $0) })
+            }
+
+            guard !Task.isCancelled else { return }
+            withAnimation(.smooth) { matches = found }
+        } catch {
+            AppLog.shared.log("library search failed - \(error)", category: "library")
+            withAnimation(.smooth) { matches = [] }
+        }
+    }
+
+    // MARK: Writes
+
+    func createCollection(name: String, description: String?) async {
+        isSaving = true
+        defer { isSaving = false }
+
+        do {
+            try await database.writer.write { db in
+                var collection = CollectionRecord(name: name, description: description)
+                try collection.insert(db)
+            }
+            await loadCollections()
+        } catch {
+            failure = String(describing: error)
+            AppLog.shared.log("collection create failed - \(error)", category: "library")
+        }
+    }
+
 }
 
 extension LibraryViewModel {
@@ -52,5 +297,23 @@ extension LibraryViewModel {
         let title: String
         let cover: URL?
         let unreadCount: Int
+        let status: Status
+        let publication: Publication?
+        let classification: Classification?
+        let addedDate: Date
+        let updatedDate: Date
+        let lastReadDate: Date
+    }
+
+    struct Option<Key: Hashable>: Identifiable, Hashable {
+        let id: Key
+        let name: String
+        var artwork: ImageResource? = nil
+    }
+
+    struct Collection: Identifiable, Hashable {
+        let id: CollectionRecord.ID
+        let name: String
+        let count: Int
     }
 }

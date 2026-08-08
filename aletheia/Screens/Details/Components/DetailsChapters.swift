@@ -12,9 +12,12 @@ struct DetailsChapters: View {
     let chapters: [Chapter]
     var isFetching: Bool = false
     var hasFetched: Bool = true
-    var canRefresh: Bool = false
-    var onRefresh: () -> Void
-    var onMarkAll: (Bool) -> Void
+    var sourceCount: Int = 0
+    var showAllChapters: Bool = false
+    var showHalfChapters: Bool = true
+    var onShowAllChapters: (Bool) -> Void
+    var onShowHalfChapters: (Bool) -> Void
+    var onSources: () -> Void
     var onScanlators: () -> Void
     var onLanguages: () -> Void
     var onOpen: (Chapter) -> Void
@@ -32,10 +35,10 @@ struct DetailsChapters: View {
 
         var label: String {
             switch self {
-            case .numberDescending: "Latest first"
-            case .numberAscending: "From the start"
-            case .dateNewest: "Recently released"
-            case .dateOldest: "First released"
+            case .numberDescending: "Latest"
+            case .numberAscending: "First"
+            case .dateNewest: "Recent"
+            case .dateOldest: "Oldest"
             }
         }
 
@@ -56,15 +59,12 @@ struct DetailsChapters: View {
         static let skeletonMeta: [CGFloat] = [64, 6, 96, 6, 16]
         static let skeletonScanlator: CGFloat = 88
         static let sourceIconSize: CGFloat = 44
-        static let chipWidth: CGFloat = 42
-        static let chipHeight: CGFloat = 34
-        static let hairline: CGFloat = 1
-        static let hairlineScale: CGFloat = 0.5
         static let newDayThreshold = 3
         static let progressHeight: CGFloat = 3
         static let titleLines = 2
         static let emptyStateHeight: CGFloat = 200
         static let finishedOpacity: Double = 0.5
+        static let disabledOpacity: Double = 0.35
         static let fillOpacity: Double = 0.1
         static let settle: Animation = .smooth(duration: 0.35)
     }
@@ -115,7 +115,7 @@ struct DetailsChapters: View {
 extension DetailsChapters {
     private var Header: some View {
         VStack(alignment: .leading, spacing: dimensions.spacing.space8) {
-            SectionHeader("Chapters")
+            SectionHeader(title: "Chapters") { Visibility }
 
             HStack(spacing: dimensions.spacing.space8) {
                 Count
@@ -124,36 +124,68 @@ extension DetailsChapters {
 
                 Spacer(minLength: 0)
 
-                Actions
+                Filters
             }
         }
     }
 
-    private var Actions: some View {
-        HStack(spacing: 0) {
-            Chip("person.2", action: onScanlators)
+    private var Visibility: some View {
+        Menu {
+            Toggle(isOn: allChapters) {
+                Label("Show All", systemImage: "square.on.square")
+            }
 
-            Hairline
-
-            Chip("character.bubble", action: onLanguages)
-
-            Hairline
-
-            Overflow
+            Toggle(isOn: halfChapters) {
+                Label("Show Half", systemImage: "circle.lefthalf.filled")
+            }
+            .disabled(showAllChapters)
+        } label: {
+            Icon("ellipsis")
+                .contentShape(.rect)
         }
-        .background(.primary.opacity(Layout.fillOpacity), in: .capsule)
+        .menuStyle(.button)
+        .buttonStyle(.plain)
     }
 
-    private var Hairline: some View {
-        Rectangle()
-            .fill(.primary.opacity(Layout.fillOpacity))
-            .frame(width: Layout.hairline, height: Layout.chipHeight * Layout.hairlineScale)
+    private var allChapters: Binding<Bool> {
+        Binding(get: { showAllChapters }, set: onShowAllChapters)
     }
 
-    private func Chip(_ name: String, action: @escaping () -> Void) -> some View {
+    private var halfChapters: Binding<Bool> {
+        Binding(
+            get: { showAllChapters || showHalfChapters },
+            set: onShowHalfChapters
+        )
+    }
+
+    private var Filters: some View {
+        HStack(spacing: dimensions.spacing.space8) {
+            Filter(
+                "plus.square.dashed",
+                "Change source priority",
+                enabled: sourceCount > 1,
+                action: onSources
+            )
+
+            Filter("person.2", "Filter by scanlator", action: onScanlators)
+
+            Filter("translate", "Filter by language", action: onLanguages)
+        }
+    }
+
+    private func Filter(
+        _ name: String,
+        _ label: String,
+        enabled: Bool = true,
+        action: @escaping () -> Void
+    ) -> some View {
         Icon(name)
-            .contentShape(.rect)
+            .chipBackground(Layout.fillOpacity)
+            .contentShape(.capsule)
             .tappable(action: action)
+            .disabled(!enabled)
+            .opacity(enabled ? 1 : Layout.disabledOpacity)
+            .accessibilityLabel(label)
     }
 
     private func Option(_ option: Sort) -> some View {
@@ -169,7 +201,8 @@ extension DetailsChapters {
             .font(.subheadline)
             .fontWeight(.medium)
             .foregroundStyle(.muted)
-            .frame(width: Layout.chipWidth, height: Layout.chipHeight)
+            .padding(.horizontal, dimensions.spacing.space16)
+            .frame(height: dimensions.touchTarget)
     }
 
     @ViewBuilder
@@ -185,32 +218,6 @@ extension DetailsChapters {
         .foregroundStyle(.muted)
         .contentTransition(.numericText())
         .animation(Layout.settle, value: phase)
-    }
-
-    private var Overflow: some View {
-        Menu {
-            Button(action: onRefresh) {
-                Label("Refresh Chapters", systemImage: "arrow.clockwise")
-            }
-            .disabled(!canRefresh)
-
-            Divider()
-
-            Button {
-                onMarkAll(true)
-            } label: {
-                Label("Mark All as Read", systemImage: "checkmark.circle.fill")
-            }
-
-            Button {
-                onMarkAll(false)
-            } label: {
-                Label("Mark All as Unread", systemImage: "x.circle.fill")
-            }
-        } label: {
-            Icon("ellipsis")
-                .contentShape(.rect)
-        }
     }
 
     private var SortChip: some View {
@@ -233,11 +240,19 @@ extension DetailsChapters {
             }
             .font(.subheadline)
             .fontWeight(.medium)
-            .foregroundStyle(.brand)
-            .padding(.horizontal, dimensions.spacing.space8)
-            .padding(.vertical, dimensions.spacing.space4)
-            .background(Palette.brand.opacity(Layout.fillOpacity), in: .capsule)
+            .foregroundStyle(.muted)
+            .padding(.horizontal, dimensions.spacing.space12)
+            .frame(height: dimensions.touchTarget)
+            .chipBackground(Layout.fillOpacity)
         }
+        .menuStyle(.button)
+        .buttonStyle(.plain)
+    }
+}
+
+private extension View {
+    func chipBackground(_ opacity: Double) -> some View {
+        background(.primary.opacity(opacity), in: .capsule)
     }
 }
 

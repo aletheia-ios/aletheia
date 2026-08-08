@@ -12,6 +12,15 @@ struct SeriesStub: Sendable, Hashable {
     let slug: String
     let title: String
     let cover: URL?
+
+    let adult: Bool
+
+    init(slug: String, title: String, cover: URL?, adult: Bool = false) {
+        self.slug = slug
+        self.title = title
+        self.cover = cover
+        self.adult = adult
+    }
 }
 
 struct SeriesDetail: Sendable {

@@ -10,7 +10,7 @@ import SwiftUI
 struct DetailsTitles: View {
     let titles: [Title]
     let isSaving: Bool
-    var onSetPreferred: (Int64) -> Void
+    var onSetPreferred: (Int64?) -> Void
 
     @Environment(\.dimensions) private var dimensions
     @Environment(\.dismiss) private var dismiss
@@ -39,7 +39,8 @@ struct DetailsTitles: View {
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .topBarTrailing) {
-                        Button("Done") { dismiss() }
+                        Button("Close", systemImage: "xmark") { dismiss() }
+                            .labelStyle(.iconOnly)
                     }
                 }
         }
@@ -56,6 +57,12 @@ struct DetailsTitles: View {
 
                 GlassEffectContainer(spacing: dimensions.spacing.space8) {
                     LazyVStack(spacing: dimensions.spacing.space8) {
+                        AutomaticRow
+                            .tappable {
+                                guard preferred != nil else { return }
+                                onSetPreferred(nil)
+                            }
+
                         ForEach(titles) { title in
                             Row(title)
                                 .tappable {
@@ -82,6 +89,39 @@ struct DetailsTitles: View {
             .padding(.bottom, dimensions.spacing.space12)
     }
 
+    private var AutomaticRow: some View {
+        HStack(spacing: dimensions.spacing.space12) {
+            Image(systemName: "wand.and.stars")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .frame(width: Layout.iconSize, height: Layout.iconSize)
+
+            VStack(alignment: .leading, spacing: dimensions.spacing.space2) {
+                Text("Automatic")
+                    .font(.subheadline)
+                    .fontWeight(preferred == nil ? .semibold : .regular)
+
+                Text("Decided by source priority")
+                    .font(.caption)
+                    .foregroundStyle(.muted)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+
+            if preferred == nil {
+                Check
+            }
+        }
+        .padding(dimensions.spacing.space12)
+        .glassEffect(
+            preferred == nil
+                ? .regular.tint(Palette.brand.opacity(Layout.tintOpacity))
+                : .regular.interactive(),
+            in: .rect(cornerRadius: dimensions.radius.radius16)
+        )
+        .contentShape(.rect)
+        .accessibilityAddTraits(preferred == nil ? .isSelected : [])
+    }
+
     private func Row(_ title: Title) -> some View {
         HStack(spacing: dimensions.spacing.space12) {
             Icon(title)
@@ -93,20 +133,25 @@ struct DetailsTitles: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
 
             if title.isPreferred {
-                Image(systemName: "star.fill")
-                    .font(.footnote)
-                    .foregroundStyle(.warning)
-                    .transition(.scale.combined(with: .opacity))
+                Check
             }
         }
         .padding(dimensions.spacing.space12)
         .glassEffect(
             title.isPreferred
-                ? .regular.tint(Palette.warning.opacity(Layout.tintOpacity))
+                ? .regular.tint(Palette.brand.opacity(Layout.tintOpacity))
                 : .regular.interactive(),
             in: .rect(cornerRadius: dimensions.radius.radius16)
         )
         .contentShape(.rect)
+        .accessibilityAddTraits(title.isPreferred ? .isSelected : [])
+    }
+
+    private var Check: some View {
+        Image(systemName: "checkmark.circle.fill")
+            .font(.footnote)
+            .foregroundStyle(.brand)
+            .transition(.scale.combined(with: .opacity))
     }
 
     @ViewBuilder

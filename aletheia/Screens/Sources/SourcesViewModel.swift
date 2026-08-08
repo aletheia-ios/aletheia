@@ -13,16 +13,32 @@ import Observation
 @Observable
 final class SourcesViewModel {
     private let database: DatabaseClient
+    private let registry: Compositor.Registry
     private var task: Task<Void, Never>?
-    
+
     private(set) var sources: [SourceRecord] = []
-    
-    var pinned: [SourceRecord] { sources.filter { $0.pinned && !$0.disabled } }
-    var active: [SourceRecord] { sources.filter { !$0.pinned && !$0.disabled } }
-    var disabled: [SourceRecord] { sources.filter(\.disabled) }
-    
-    init(database: DatabaseClient) {
+
+    var pinned: [SourceRecord] { ordered(sources.filter { $0.pinned && !$0.disabled }) }
+    var active: [SourceRecord] { ordered(sources.filter { !$0.pinned && !$0.disabled }) }
+    var disabled: [SourceRecord] { ordered(sources.filter(\.disabled)) }
+
+    init(database: DatabaseClient, registry: Compositor.Registry) {
         self.database = database
+        self.registry = registry
+    }
+
+    private func ordered(_ records: [SourceRecord]) -> [SourceRecord] {
+        records.sorted { lhs, rhs in
+            let left = isAdult(lhs)
+            let right = isAdult(rhs)
+
+            guard left == right else { return !left }
+            return lhs.name.localizedStandardCompare(rhs.name) == .orderedAscending
+        }
+    }
+
+    private func isAdult(_ record: SourceRecord) -> Bool {
+        registry.source(slug: record.slug)?.descriptor.adultOnly == true
     }
     
     func start() {

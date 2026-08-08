@@ -29,6 +29,7 @@ extension BestChapterView {
         ChapterRecord.self,
         OriginRecord.self,
         OriginScanlatorPriorityRecord.self,
+        SeriesLanguagePriorityRecord.self,
         SeriesRecord.self,
         SourceRecord.self
     ]
@@ -51,6 +52,7 @@ extension BestChapterView {
                 ROW_NUMBER() OVER (
                     PARTITION BY o.seriesId, c.number
                     ORDER BY
+                        COALESCE(slp.priority, 999) ASC,
                         o.priority ASC,
                         COALESCE(osp.priority, 999) ASC,
                         o.id ASC,
@@ -61,10 +63,19 @@ extension BestChapterView {
             LEFT JOIN \(OriginScanlatorPriorityRecord.databaseTableName) osp
                 ON osp.originId = o.id
                 AND osp.scanlatorId = c.scanlatorId
+            LEFT JOIN \(SeriesLanguagePriorityRecord.databaseTableName) slp
+                ON slp.\(SeriesLanguagePriorityRecord.Columns.seriesId.name) = o.seriesId
+                AND slp.\(SeriesLanguagePriorityRecord.Columns.language.name) = c.\(ChapterRecord.Columns.language.name)
             JOIN \(SeriesRecord.databaseTableName) m ON o.seriesId = m.id
-            JOIN \(SourceRecord.databaseTableName) src ON o.sourceId = src.id
-            WHERE src.\(SourceRecord.Columns.disabled.name) = 0
-              AND src.\(SourceRecord.Columns.installed.name) = 1
+            LEFT JOIN \(SourceRecord.databaseTableName) src ON o.sourceId = src.id
+            WHERE (
+                (
+                    src.id IS NOT NULL
+                    AND src.\(SourceRecord.Columns.disabled.name) = 0
+                    AND src.\(SourceRecord.Columns.installed.name) = 1
+                )
+                OR c.\(ChapterRecord.Columns.path.name) IS NOT NULL
+            )
             """)
     }
 

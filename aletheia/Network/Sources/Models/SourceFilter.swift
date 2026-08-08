@@ -12,25 +12,30 @@ enum SourceFilter: Sendable, Hashable {
     case number(id: String, name: String)
     case select(id: String, name: String, options: [Option])
     case multiSelect(id: String, name: String, options: [Option], canExclude: Bool)
+    
+    enum Sensitivity: Sendable, Hashable {
+        case none
+
+        case suggestive
+
+        case adult
+    }
 
     struct Option: Sendable, Hashable, Identifiable {
         let id: String
         let name: String
-        let nsfw: Bool
+        let sensitivity: Sensitivity
 
-        init(id: String, name: String, nsfw: Bool = false) {
+        init(id: String, name: String, sensitivity: Sensitivity = .none) {
             self.id = id
             self.name = name
-            self.nsfw = nsfw
+            self.sensitivity = sensitivity
         }
     }
-
-    struct Sort: Sendable, Hashable, Identifiable {
-        let id: String
-        let name: String
+    
+    struct Sort: Sendable, Hashable {
         let options: [Option]
-        let defaultIndex: Int
-        let defaultAscending: Bool
+        let defaultSort: String
     }
 }
 
@@ -53,12 +58,26 @@ extension SourceFilter {
 
 extension SourceFilter.Sort {
     var fingerprint: String {
-        "\(id):\(name):\(defaultIndex):\(defaultAscending):\(options.fingerprint)"
+        "\(defaultSort):\(options.fingerprint)"
+    }
+    
+    var defaultSelection: SortSelection {
+        SortSelection(optionID: defaultSort)
     }
 }
 
 extension Array where Element == SourceFilter.Option {
     var fingerprint: String {
-        map { "\($0.id)=\($0.name)" }.joined(separator: ",")
+        map { "\($0.id)=\($0.name):\($0.sensitivity.fingerprint)" }.joined(separator: ",")
+    }
+}
+
+extension SourceFilter.Sensitivity {
+    var fingerprint: String {
+        switch self {
+        case .none: "n"
+        case .suggestive: "s"
+        case .adult: "a"
+        }
     }
 }

@@ -8,112 +8,154 @@
 import SwiftUI
 
 struct Searchbar: View {
-    struct Submit {
+    struct Handoff {
         var icon: String
-        var backgroundColor: Color?
-        var prompt: (String) -> String
-        var action: (String) -> Void
+        var tint: Color?
+        var label: (String) -> String
+        var onSelect: (String) -> Void
 
         init(
             icon: String = "globe",
-            backgroundColor: Color? = nil,
-            prompt: @escaping (String) -> String,
-            action: @escaping (String) -> Void
+            tint: Color? = nil,
+            label: @escaping (String) -> String,
+            onSelect: @escaping (String) -> Void
         ) {
             self.icon = icon
-            self.backgroundColor = backgroundColor
-            self.prompt = prompt
-            self.action = action
+            self.tint = tint
+            self.label = label
+            self.onSelect = onSelect
         }
     }
 
     @Environment(\.dimensions) private var dimensions
+    @FocusState private var focused: Bool
+
+    private enum Motion {
+        static let settle: Animation = .snappy(duration: 0.3)
+        static let appear: AnyTransition = .scale(scale: 0.94, anchor: .top)
+            .combined(with: .opacity)
+        static let reveal: AnyTransition = .scale(scale: 0.6, anchor: .leading)
+            .combined(with: .opacity)
+    }
 
     @Binding var searchText: String
     var placeholder: String
     var backgroundColor: Color?
-    var cornerRadii: RectangleCornerRadii?
-    var submit: Submit?
+    var tint: Color?
+    var handoff: Handoff?
 
     init(
         searchText: Binding<String>,
         placeholder: String = "Search",
         backgroundColor: Color? = nil,
-        cornerRadii: RectangleCornerRadii? = nil,
-        submit: Submit? = nil
+        tint: Color? = nil,
+        handoff: Handoff? = nil
     ) {
         self._searchText = searchText
         self.placeholder = placeholder
         self.backgroundColor = backgroundColor
-        self.cornerRadii = cornerRadii
-        self.submit = submit
+        self.tint = tint
+        self.handoff = handoff
     }
 
     var body: some View {
         VStack(spacing: dimensions.spacing.space8) {
-            SearchField
+            GlassEffectContainer(spacing: dimensions.spacing.space4) {
+                HStack(spacing: dimensions.spacing.space8) {
+                    Field
 
-            if let submit, !searchText.isEmpty {
-                SubmitPrompt(submit)
-                    .transition(.move(edge: .top).combined(with: .opacity))
+                    if !searchText.isEmpty {
+                        Clear
+                            .transition(Motion.reveal)
+                    }
+                }
+            }
+
+            if let handoff, !searchText.isEmpty {
+                HandoffRow(handoff)
+                    .transition(Motion.appear)
             }
         }
-        .animation(.easeInOut, value: searchText)
+        .animation(Motion.settle, value: searchText.isEmpty)
+    }
+}
+
+// MARK: - Field
+
+private extension Searchbar {
+    @ViewBuilder
+    var Field: some View {
+        if let backgroundColor {
+            Input.background(backgroundColor, in: .capsule)
+        } else if let tint {
+            Input.glassEffect(.regular.tint(tint).interactive(), in: .capsule)
+        } else {
+            Input.glassEffect(.regular.interactive(), in: .capsule)
+        }
     }
 
-    private var SearchField: some View {
-        HStack {
+    var Input: some View {
+        HStack(spacing: dimensions.spacing.space8) {
             Image(systemName: "magnifyingglass")
                 .foregroundStyle(.muted)
 
             TextField(placeholder, text: $searchText)
+                .focused($focused)
                 .autocorrectionDisabled()
                 .textInputAutocapitalization(.never)
-
-            if !searchText.isEmpty {
-                Button {
-                    searchText = ""
-                } label: {
-                    Image(systemName: "xmark.circle.fill")
-                        .foregroundStyle(.muted)
-                        .font(.headline)
-                }
-            }
+                .submitLabel(.search)
         }
-        .padding()
-        .frame(height: dimensions.size.control)
-        .background(backgroundColor ?? .surface)
-        .clipShape(
-            UnevenRoundedRectangle(cornerRadii: cornerRadii ?? .init(
-                topLeading: dimensions.radius.radius12,
-                bottomLeading: dimensions.radius.radius12,
-                bottomTrailing: dimensions.radius.radius12,
-                topTrailing: dimensions.radius.radius12
-            ))
-        )
+        .padding(.horizontal, dimensions.spacing.space16)
+        .frame(height: dimensions.touchTarget)
+        .contentShape(.capsule)
+        .onTapGesture { focused = true }
         .scrollDismissesKeyboard(.immediately)
     }
 
-    @ViewBuilder
-    private func SubmitPrompt(_ submit: Submit) -> some View {
-        HStack {
-            Image(systemName: submit.icon)
+    var Clear: some View {
+        Image(systemName: "xmark")
+            .font(.system(size: dimensions.size.icon16, weight: .semibold))
+            .frame(width: dimensions.touchTarget, height: dimensions.touchTarget)
+            .glassEffect(.regular.interactive(), in: .circle)
+            .contentShape(.circle)
+            .tappable { searchText = "" }
+            .accessibilityLabel("Clear search")
+    }
+}
+
+// MARK: - Handoff
+
+private extension Searchbar {
+    func HandoffRow(_ handoff: Handoff) -> some View {
+        HStack(spacing: dimensions.spacing.space12) {
+            Image(systemName: handoff.icon)
+                .font(.subheadline.weight(.semibold))
+
+            Text(handoff.label(searchText))
                 .font(.subheadline)
-            Text(submit.prompt(searchText))
-                .font(.subheadline)
+                .fontWeight(.medium)
                 .lineLimit(2)
                 .multilineTextAlignment(.leading)
-            Spacer()
+
+            Spacer(minLength: 0)
+
             Image(systemName: "chevron.right")
-                .font(.caption)
-                .foregroundStyle(.tertiary)
+                .font(.caption.weight(.bold))
+                .foregroundStyle(.secondary)
         }
-        .padding()
+        .padding(.horizontal, dimensions.spacing.space16)
+        .padding(.vertical, dimensions.spacing.space12)
+        .frame(minHeight: dimensions.touchTarget)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(submit.backgroundColor ?? Color(.quaternarySystemFill))
-        .clipShape(.rect(cornerRadius: dimensions.radius.radius8))
+        .glassEffect(glass(for: handoff), in: .rect(cornerRadius: dimensions.radius.radius16))
+        .contentShape(.rect)
         .tappable {
-            submit.action(searchText)
+            handoff.onSelect(searchText)
         }
+    }
+
+    func glass(for handoff: Handoff) -> Glass {
+        guard let tint = handoff.tint else { return .regular.interactive() }
+        return .regular.tint(tint).interactive()
     }
 }

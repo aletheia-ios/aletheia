@@ -16,6 +16,9 @@ internal struct EntryView: ViewRecord {
     let cover: URL?
     let path: String?
     let inLibrary: Bool
+    let status: Status
+    let classification: Classification?
+    let publication: Publication?
     let unreadCount: Int
 
     let addedDate: Date
@@ -39,6 +42,9 @@ extension EntryView {
         static let cover = Column(CodingKeys.cover)
         static let path = Column(CodingKeys.path)
         static let inLibrary = Column(CodingKeys.inLibrary)
+        static let status = Column(CodingKeys.status)
+        static let classification = Column(CodingKeys.classification)
+        static let publication = Column(CodingKeys.publication)
         static let unreadCount = Column(CodingKeys.unreadCount)
         static let addedDate = Column(CodingKeys.addedDate)
         static let updatedDate = Column(CodingKeys.updatedDate)
@@ -84,6 +90,10 @@ extension EntryView {
                 pc.\(CoverRecord.Columns.path.name) as path,
 
                 m.inLibrary,
+                m.\(SeriesRecord.Columns.status.name) as status,
+
+                mo.\(OriginRecord.Columns.classification.name) as classification,
+                mo.\(OriginRecord.Columns.publication.name) as publication,
 
                 COALESCE(
                     (SELECT COUNT(*)
@@ -113,6 +123,12 @@ extension EntryView {
                         o2.priority ASC,
                         o2.id ASC
                     LIMIT 1
+                )
+
+            LEFT JOIN \(OriginRecord.databaseTableName) mo
+                ON mo.id = COALESCE(
+                    m.\(SeriesRecord.Columns.preferredMetadataOriginId.name),
+                    po.id
                 )
 
             LEFT JOIN \(CoverRecord.databaseTableName) pc

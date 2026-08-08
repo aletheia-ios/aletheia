@@ -19,6 +19,7 @@ struct DetailsCovers: View {
 
     @State private var selected: Int64?
     @State private var previewing: Cover?
+    @State private var showingGrid = false
     @Namespace private var glass
 
     private enum Layout {
@@ -29,9 +30,22 @@ struct DetailsCovers: View {
         static let backdropBlur: CGFloat = 60
         static let backdropScale: CGFloat = 1.4
         static let backdropDim: Double = 0.55
-        static let iconSize: CGFloat = 20
+        static let iconSize: CGFloat = 40
+        static let gridIconSize: CGFloat = 25
         static let fillOpacity: Double = 0.1
         static let shadow: CGFloat = 28
+        static let savingOpacity: Double = 0.6
+        static let badgePadding: CGFloat = 10
+        static let settle: Animation = .smooth(duration: 0.25)
+        static let pageHeightFactor: CGFloat = 0.92
+        static let coverRatio: CGFloat = 1414.0 / 1000.0
+        static let gridMinWidth: CGFloat = 104
+        static let gridRatio: CGFloat = 0.7
+        static let gridBadgePadding: CGFloat = 6
+    }
+
+    private var preferredId: Int64? {
+        covers.first(where: \.isPreferred)?.id
     }
 
     private var sourceCount: Int {
@@ -52,12 +66,24 @@ struct DetailsCovers: View {
                 .navigationSubtitle("^[\(covers.count) cover](inflect: true) · ^[\(sourceCount) source](inflect: true)")
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
+                    ToolbarItem(placement: .topBarLeading) {
+                        Button("All Covers", systemImage: "square.grid.2x2") {
+                            showingGrid.toggle()
+                        }
+                        .labelStyle(.iconOnly)
+                        .symbolVariant(showingGrid ? .fill : .none)
+                    }
+
                     ToolbarItem(placement: .topBarTrailing) {
-                        Button("Done") { dismiss() }
+                        Button("Close", systemImage: "xmark") { dismiss() }
+                            .labelStyle(.iconOnly)
                     }
                 }
         }
+        .presentationDetents([.medium, .large])
+        .presentationDragIndicator(.visible)
         .sensoryFeedback(.selection, trigger: selected)
+        .sensoryFeedback(.selection, trigger: preferredId)
         .fullScreenCover(item: $previewing) { cover in
             CoverPreview(cover: cover, referer: referer)
         }
@@ -69,21 +95,31 @@ struct DetailsCovers: View {
             EmptyState
         } else {
             VStack(spacing: 0) {
-                Pager
-                Bar
+                if showingGrid {
+                    Grid
+                } else {
+                    Pager
+                    Bar
+                }
             }
+            .opacity(isSaving ? Layout.savingOpacity : 1)
+            .animation(Layout.settle, value: showingGrid)
         }
     }
 
     private var Pager: some View {
         GeometryReader { proxy in
+            let artworkWidth = proxy.size.height * Layout.pageHeightFactor / Layout.coverRatio
+                + dimensions.spacing.space8 * 2
+            let pageWidth = min(proxy.size.width * Layout.pageWidthFactor, artworkWidth)
+            let margin = (proxy.size.width - pageWidth) / 2
+
             ScrollView(.horizontal, showsIndicators: false) {
-                LazyHStack(spacing: dimensions.spacing.space16) {
+                LazyHStack(spacing: 0) {
                     ForEach(covers) { cover in
-                        Page(cover)
-                            .containerRelativeFrame([.horizontal, .vertical]) { length, axis in
-                                axis == .horizontal ? length * Layout.pageWidthFactor : length
-                            }
+                        Page(cover, maxHeight: proxy.size.height * Layout.pageHeightFactor)
+                            .padding(.horizontal, dimensions.spacing.space8)
+                            .frame(width: pageWidth, height: proxy.size.height)
                             .scrollTransition(.interactive, axis: .horizontal) { content, phase in
                                 content
                                     .scaleEffect(phase.isIdentity ? 1 : Layout.peekScale)
@@ -94,28 +130,86 @@ struct DetailsCovers: View {
                 }
                 .scrollTargetLayout()
             }
-            .contentMargins(
-                .horizontal,
-                proxy.size.width * (1 - Layout.pageWidthFactor) / 2,
-                for: .scrollContent
-            )
+            .contentMargins(.horizontal, margin, for: .scrollContent)
             .scrollTargetBehavior(.viewAligned)
             .scrollPosition(id: $selected, anchor: .center)
+            .animation(Layout.settle, value: preferredId)
         }
         .onAppear { selected = focused?.id }
     }
 
-    private func Page(_ cover: Cover) -> some View {
+    private var Grid: some View {
+        ScrollView {
+            LazyVGrid(
+                columns: [GridItem(.adaptive(minimum: Layout.gridMinWidth), spacing: dimensions.spacing.space12)],
+                spacing: dimensions.spacing.space12
+            ) {
+                ForEach(covers) { cover in
+                    GridItemView(cover)
+                        .tappable {
+                            selected = cover.id
+                            showingGrid = false
+                        }
+                }
+            }
+            .padding(.horizontal, dimensions.screenMargin)
+            .padding(.bottom, dimensions.spacing.space24)
+        }
+        .scrollContentBackground(.hidden)
+    }
+
+    private func GridItemView(_ cover: Cover) -> some View {
+        KFImage(cover.artwork)
+            .requestModifier(AnyModifier.referer(referer))
+            .resizable()
+            .placeholder { Rectangle().fill(.primary.opacity(Layout.fillOpacity)).shimmer() }
+            .fade(duration: 0.25)
+            .scaledToFill()
+            .aspectRatio(Layout.gridRatio, contentMode: .fit)
+            .clipShape(.rect(cornerRadius: dimensions.radius.radius16, style: .continuous))
+            .overlay(alignment: .topTrailing) {
+                if cover.isPreferred {
+                    Image(systemName: "checkmark.circle.fill")
+                        .font(.subheadline)
+                        .foregroundStyle(.brand, .white)
+                        .padding(Layout.gridBadgePadding)
+                }
+            }
+            .overlay(alignment: .topLeading) {
+                SourceIcon(cover)
+                    .padding(Layout.gridBadgePadding)
+            }
+            .contentShape(.rect)
+            .accessibilityLabel(cover.sourceName.map { "Cover from \($0)" } ?? "Cover")
+            .accessibilityAddTraits(cover.isPreferred ? .isSelected : [])
+    }
+
+    private func Page(_ cover: Cover, maxHeight: CGFloat) -> some View {
         KFImage(cover.artwork)
             .requestModifier(AnyModifier.referer(referer))
             .resizable()
             .placeholder { Rectangle().fill(.primary.opacity(Layout.fillOpacity)).shimmer() }
             .fade(duration: 0.25)
             .scaledToFit()
-            .clipShape(.rect(cornerRadius: dimensions.radius.radius28, style: .continuous))
+            .clipShape(.rect(cornerRadius: dimensions.radius.radius16, style: .continuous))
+            .overlay(alignment: .topTrailing) {
+                if cover.isPreferred {
+                    Image(systemName: "checkmark.circle.fill")
+                        .font(.title2)
+                        .foregroundStyle(.brand, .white)
+                        .padding(Layout.badgePadding)
+                        .transition(.scale.combined(with: .opacity))
+                }
+            }
+            .overlay(alignment: .topLeading) {
+                SourceIcon(cover)
+                    .padding(Layout.badgePadding)
+            }
             .shadow(color: .black.opacity(0.5), radius: Layout.shadow, y: dimensions.spacing.space8)
+            .frame(maxHeight: max(maxHeight, 1))
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .accessibilityLabel(cover.sourceName.map { "Cover from \($0)" } ?? "Cover")
+            .accessibilityAddTraits(cover.isPreferred ? .isSelected : [])
     }
 
     @ViewBuilder
@@ -141,11 +235,12 @@ struct DetailsCovers: View {
         if let focused {
             HStack(spacing: dimensions.spacing.space8) {
                 PreferredToggle(focused)
-                Attribution(focused)
                 Overflow(focused)
             }
             .padding(.horizontal, dimensions.screenMargin)
             .padding(.vertical, dimensions.spacing.space12)
+            .animation(Layout.settle, value: focused.id)
+            .animation(Layout.settle, value: preferredId)
         }
     }
 
@@ -153,36 +248,24 @@ struct DetailsCovers: View {
         Button {
             onSetPreferred(cover.isPreferred ? nil : cover.id)
         } label: {
-            Group {
-                if isSaving {
-                    ProgressView()
-                } else {
-                    Image(systemName: cover.isPreferred ? "star.fill" : "star")
-                        .symbolEffect(.bounce, value: cover.isPreferred)
-                }
-            }
-            .foregroundStyle(cover.isPreferred ? .warning : .textPrimary)
-            .frame(width: Layout.controlHeight, height: Layout.controlHeight)
+            Label(
+                cover.isPreferred ? "Remove as Preferred Cover" : "Set as Preferred Cover",
+                systemImage: cover.isPreferred ? "xmark" : "checkmark"
+            )
+            .font(.subheadline)
+            .fontWeight(.semibold)
+            .foregroundStyle(.textPrimary)
+            .lineLimit(1)
+            .contentTransition(.opacity)
+            .padding(.horizontal, dimensions.spacing.space16)
+            .frame(maxWidth: .infinity)
+            .frame(height: Layout.controlHeight)
         }
         .buttonStyle(.plain)
-        .glassEffect(.regular.interactive(), in: .circle)
+        .glassEffect(.regular.interactive(), in: .capsule)
         .disabled(isSaving)
-        .accessibilityLabel(cover.isPreferred ? "Remove as primary cover" : "Set as primary cover")
-    }
-
-    private func Attribution(_ cover: Cover) -> some View {
-        HStack(spacing: dimensions.spacing.space12) {
-            SourceIcon(cover)
-
-            Text(cover.sourceName ?? "Unknown")
-                .font(.title3)
-                .fontWeight(.medium)
-                .lineLimit(1)
-        }
-        .padding(.horizontal, dimensions.spacing.space12)
-        .frame(maxWidth: .infinity)
-        .frame(height: Layout.controlHeight)
-        .glassEffect(.regular, in: .capsule)
+        .accessibilityLabel(cover.isPreferred ? "Remove as preferred cover" : "Set as preferred cover")
+        .accessibilityAddTraits(cover.isPreferred ? .isSelected : [])
     }
 
     private func Overflow(_ cover: Cover) -> some View {
@@ -215,6 +298,7 @@ struct DetailsCovers: View {
 
     @ViewBuilder
     private func SourceIcon(_ cover: Cover) -> some View {
+        let size = showingGrid ? Layout.gridIconSize : Layout.iconSize
         Group {
             if let icon = cover.sourceIcon {
                 Image(icon)
@@ -226,8 +310,9 @@ struct DetailsCovers: View {
                     .shimmer()
             }
         }
-        .frame(width: Layout.iconSize, height: Layout.iconSize)
+        .frame(width: size, height: size)
         .clipShape(.rect(cornerRadius: dimensions.radius.radius4))
+        .animation(Layout.settle, value: showingGrid)
     }
 
     private var EmptyState: some View {

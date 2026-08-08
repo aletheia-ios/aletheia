@@ -12,6 +12,8 @@ struct SearchQuery: Sendable {
     var filters: [FilterSelection]
     var sort: SortSelection?
     var page: Int
+
+    var route: String?
 }
 
 enum FilterSelection: Sendable, Hashable {
@@ -30,5 +32,4 @@ enum FilterSelection: Sendable, Hashable {
 
 struct SortSelection: Sendable, Hashable {
     let optionID: String
-    let ascending: Bool
 }

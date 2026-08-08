@@ -2,6 +2,7 @@
   "sourceLanguage" : "en",
   "strings" : {
     "" : {},
+    "\"%@\" is used by the library itself. Pick another name." : {},
     "%@ · ^[%lld chapter](inflect: true)%@" : {
       "localizations" : {
         "en" : {
@@ -24,6 +25,7 @@
       }
     },
     "%lld+" : {},
+    "%lld+ results" : {},
     "%lldms" : {},
     "18+" : {},
     "About & Settings" : {},
@@ -34,10 +36,14 @@
     "Add this series to one of your collections" : {},
     "Add to Collection" : {},
     "Add to Library" : {},
+    "All Covers" : {},
     "Any" : {},
+    "Automatic" : {},
     "Back" : {},
     "Back to" : {},
     "Back to Chapter %@" : {},
+    "Blurred" : {},
+    "Browse Sources" : {},
     "Cancel" : {},
     "Change Priority" : {},
     "Chapter %@" : {},
@@ -53,16 +59,24 @@
     },
     "Chapter number" : {},
     "Chapters" : {},
+    "Checked before source priority" : {},
     "Checking for chapters" : {},
     "Clear All" : {},
+    "Clear Filters" : {},
+    "Clear search" : {},
     "Close" : {},
+    "Close collections" : {},
+    "Close options" : {},
+    "Collapses this group" : {},
     "Collections" : {},
     "Copy Link" : {},
     "Copy Title" : {},
     "Couldn't Load Chapter" : {},
+    "Couldn't Load Library" : {},
     "Couldn't Merge Series" : {},
     "Couldn't Open This Series" : {},
     "Couldn't refresh" : {},
+    "Couldn't search" : {},
     "Cover" : {},
     "Cover from %@" : {},
     "Covers" : {},
@@ -70,12 +84,17 @@
     "Create Collection" : {},
     "Create a collection to organise your library" : {},
     "Create collection" : {},
+    "Decided by source priority" : {},
+    "Delete" : {},
     "Description" : {},
     "Dim" : {},
     "Disable" : {},
     "Edit Details" : {},
     "Enable" : {},
+    "Expands this group" : {},
     "Field" : {},
+    "Filters" : {},
+    "Filters applied" : {},
     "Finished" : {},
     "Flip Sides" : {},
     "Go Back" : {},
@@ -83,7 +102,9 @@
     "History" : {},
     "Home" : {},
     "In Library" : {},
+    "Language Priority" : {},
     "Library" : {},
+    "Library options" : {},
     "Loading Chapter %@" : {},
     "Loading chapter" : {},
     "Loading chapters" : {},
@@ -96,48 +117,80 @@
     "More actions" : {},
     "Name" : {},
     "Never" : {},
+    "New" : {},
     "New Collection" : {},
     "No Chapters" : {},
     "No Collections Yet" : {},
     "No Covers" : {},
+    "No Languages Yet" : {},
+    "No Matching Series" : {},
     "No Results" : {},
+    "No Scanlators Yet" : {},
     "No Series Yet" : {},
     "No Titles" : {},
     "No chapters" : {},
     "No chapters available" : {},
+    "No chapters have been fetched for this series yet." : {},
     "No installed source can open this series" : {},
+    "No matches" : {},
     "No new chapters" : {},
     "No other source has this chapter. Add another source to the series to read it from elsewhere." : {},
-    "Nothing matched your search." : {},
+    "Nothing from %@ matched." : {},
+    "Nothing in your library matches." : {},
     "Nothing readable was found for this series." : {},
     "Off" : {},
+    "On" : {},
     "Only One Source" : {},
     "Optional" : {},
+    "Order" : {},
+    "Page %lld of %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Page %1$lld of %2$lld"
+          }
+        }
+      }
+    },
     "Pick a collection" : {},
     "Pin" : {},
     "Read From" : {},
     "Reading Mode" : {},
     "Reading Status" : {},
     "Refine" : {},
-    "Refine (%lld)" : {},
+    "Refine, filters applied" : {},
     "Refresh Chapters" : {},
     "Release date" : {},
     "Remove %@?" : {},
     "Remove Source" : {},
-    "Remove as primary cover" : {},
+    "Remove as Preferred Cover" : {},
+    "Remove as preferred cover" : {},
     "Removes its chapters too. Progress from other sources stays." : {},
+    "Rename" : {},
     "Returning from" : {},
     "Save to Photos" : {},
     "Saved across all your series" : {},
+    "Scanlator Priority" : {},
     "Search" : {},
-    "Series you add from a source appear here" : {},
+    "Search All Sources" : {},
+    "Search every source to find a series." : {},
+    "Searching" : {},
+    "Series you add from a source appear here." : {},
+    "Set as Preferred Cover" : {},
     "Set as Primary" : {},
-    "Set as primary cover" : {},
+    "Set as preferred cover" : {},
     "Share" : {},
+    "Show All" : {},
     "Show All %lld Chapters" : {},
+    "Show Half" : {},
     "Show Less" : {},
     "Show More" : {},
+    "Showing everything" : {},
+    "Shown" : {},
     "Side Padding" : {},
+    "Sort" : {},
+    "Sort By" : {},
     "Source Priority" : {},
     "Source Unavailable" : {},
     "Sources" : {},
@@ -146,8 +199,11 @@
     "This series has no alternative titles stored yet" : {},
     "This series has no covers stored yet" : {},
     "Titles" : {},
-    "Top source is used for title, cover and description. Chapters come from all sources." : {},
+    "Top group wins a chapter more than one posted" : {},
+    "Top source supplies the title, cover and chapters" : {},
     "Try Again" : {},
+    "Type to find a tag" : {},
+    "Type to search, or use Refine to browse." : {},
     "Unpin" : {},
     "Up next" : {},
     "Used everywhere in the app." : {},
@@ -204,6 +260,7 @@
         }
       }
     },
+    "^[%lld filter](inflect: true) applied" : {},
     "^[%lld item](inflect: true)" : {
       "localizations" : {
         "en" : {
@@ -214,12 +271,42 @@
         }
       }
     },
+    "^[%lld more match](inflect: true) - narrow your search" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "^[%1$lld more match](inflect: true) - narrow your search"
+          }
+        }
+      }
+    },
     "^[%lld new chapter](inflect: true)" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "^[%1$lld new chapter](inflect: true)"
+          }
+        }
+      }
+    },
+    "^[%lld option](inflect: true) - search to browse" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "^[%1$lld option](inflect: true) - search to browse"
+          }
+        }
+      }
+    },
+    "^[%lld result](inflect: true)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "^[%1$lld result](inflect: true)"
           }
         }
       }
@@ -251,6 +338,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "^[%1$lld source](inflect: true)"
+          }
+        }
+      }
+    },
+    "^[%lld source](inflect: true) hidden" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "^[%1$lld source](inflect: true) hidden"
           }
         }
       }

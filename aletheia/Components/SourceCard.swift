@@ -12,6 +12,7 @@ struct SourceCard: View {
     var stub: SeriesStub?
     var referer: URL?
     var match: SeriesMatch?
+    var obscured: Bool = false
 
     @Environment(\.dimensions) private var dimensions
 
@@ -22,6 +23,8 @@ struct SourceCard: View {
         static let titleHeight: CGFloat = 12
         static let subtitleHeight: CGFloat = 10
         static let subtitleWidthFactor: CGFloat = 0.6
+        static let blurRadius: CGFloat = 24
+        static let blurScrim: Double = 0.15
     }
 
     var body: some View {
@@ -47,8 +50,15 @@ struct SourceCard: View {
                     Placeholder
                 }
             }
+            .blur(radius: obscured ? Layout.blurRadius : 0)
+            .overlay {
+                if obscured {
+                    Rectangle().fill(.black.opacity(Layout.blurScrim))
+                }
+            }
             .overlay { Badge }
             .clipShape(.rect(cornerRadius: dimensions.radius.radius12))
+            .animation(.smooth(duration: 0.25), value: obscured)
     }
 
     @ViewBuilder

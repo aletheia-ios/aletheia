@@ -23,7 +23,7 @@ struct WeebCentralSource: SourceService {
     let descriptor = SourceDescriptor(
         slug: "weebcentral",
         name: "WeebCentral",
-        description: "A large English scanlation catalogue, with official releases marked separately from fan translations.",
+        description: "Explore Weeb Central for top manga titles, hidden gems, and the latest releases. Join our community of manga enthusiasts!",
         icon: .weebCentral,
         languages: [.english],
         baseURL: URL(string: "https://weebcentral.com")!,
@@ -56,23 +56,23 @@ struct WeebCentralSource: SourceService {
                 name: "Tags",
                 options: [
                     .init(id: "Action", name: "Action"),
-                    .init(id: "Adult", name: "Adult", nsfw: true),
+                    .init(id: "Adult", name: "Adult", sensitivity: .suggestive),
                     .init(id: "Adventure", name: "Adventure"),
                     .init(id: "Comedy", name: "Comedy"),
                     .init(id: "Doujinshi", name: "Doujinshi"),
                     .init(id: "Drama", name: "Drama"),
-                    .init(id: "Ecchi", name: "Ecchi", nsfw: true),
+                    .init(id: "Ecchi", name: "Ecchi", sensitivity: .suggestive),
                     .init(id: "Fantasy", name: "Fantasy"),
                     .init(id: "Gender Bender", name: "Gender Bender"),
                     .init(id: "Harem", name: "Harem"),
-                    .init(id: "Hentai", name: "Hentai", nsfw: true),
+                    .init(id: "Hentai", name: "Hentai", sensitivity: .adult),
                     .init(id: "Historical", name: "Historical"),
                     .init(id: "Horror", name: "Horror"),
                     .init(id: "Isekai", name: "Isekai"),
                     .init(id: "Josei", name: "Josei"),
-                    .init(id: "Lolicon", name: "Lolicon", nsfw: true),
+                    .init(id: "Lolicon", name: "Lolicon", sensitivity: .suggestive),
                     .init(id: "Martial Arts", name: "Martial Arts"),
-                    .init(id: "Mature", name: "Mature", nsfw: true),
+                    .init(id: "Mature", name: "Mature", sensitivity: .suggestive),
                     .init(id: "Mecha", name: "Mecha"),
                     .init(id: "Mystery", name: "Mystery"),
                     .init(id: "Other", name: "Other"),
@@ -81,17 +81,17 @@ struct WeebCentralSource: SourceService {
                     .init(id: "School Life", name: "School Life"),
                     .init(id: "Sci-fi", name: "Sci-fi"),
                     .init(id: "Seinen", name: "Seinen"),
-                    .init(id: "Shotacon", name: "Shotacon", nsfw: true),
+                    .init(id: "Shotacon", name: "Shotacon", sensitivity: .suggestive),
                     .init(id: "Shoujo", name: "Shoujo"),
                     .init(id: "Shoujo Ai", name: "Shoujo Ai"),
                     .init(id: "Shounen", name: "Shounen"),
                     .init(id: "Shounen Ai", name: "Shounen Ai"),
                     .init(id: "Slice of Life", name: "Slice of Life"),
-                    .init(id: "Smut", name: "Smut", nsfw: true),
+                    .init(id: "Smut", name: "Smut", sensitivity: .suggestive),
                     .init(id: "Sports", name: "Sports"),
                     .init(id: "Supernatural", name: "Supernatural"),
                     .init(id: "Tragedy", name: "Tragedy"),
-                    .init(id: "Yaoi", name: "Yaoi", nsfw: true),
+                    .init(id: "Yaoi", name: "Yaoi", sensitivity: .suggestive),
                     .init(id: "Yuri", name: "Yuri")
                 ],
                 canExclude: true
@@ -118,40 +118,36 @@ struct WeebCentralSource: SourceService {
                 id: "adult",
                 name: "Adult Content",
                 options: [
-                    .init(id: "Any", name: "Any"),
-                    .init(id: "True", name: "Include only", nsfw: true),
-                    .init(id: "False", name: "Exclude")
+                    .init(id: "False", name: "Exclude"),
+                    .init(id: "True", name: "Include only", sensitivity: .adult)
                 ]
             )
         ],
-        supportedSorts: [
-            .init(
-                id: "sort",
-                name: "Sort",
-                options: [
-                    .init(id: "Best Match", name: "Best match"),
-                    .init(id: "Popularity", name: "Popularity"),
-                    .init(id: "Subscribers", name: "Subscribers"),
-                    .init(id: "Latest Updates", name: "Latest updates"),
-                    .init(id: "Recently Added", name: "Recently added"),
-                    .init(id: "Alphabet", name: "Title (A-Z)")
-                ],
-                defaultIndex: 0,
-                defaultAscending: false
-            )
-        ]
+        supportedSort: .init(
+            options: [
+                .init(id: "Best Match", name: "Best match"),
+                .init(id: "Popularity", name: "Popularity"),
+                .init(id: "Subscribers", name: "Subscribers"),
+                .init(id: "Latest Updates", name: "Latest updates"),
+                .init(id: "Recently Added", name: "Recently added"),
+                .init(id: "Recently Added|Ascending", name: "Oldest added"),
+                .init(id: "Alphabet|Ascending", name: "Title (A-Z)"),
+                .init(id: "Alphabet", name: "Title (Z-A)")
+            ],
+            defaultSort: "Best Match"
+        )
     )
 
     var presets: [SourcePreset] {
         [
             .init(id: "popular", name: "Popular", subtitle: "Most read on WeebCentral", order: 0,
-                  sort: .init(optionID: "Popularity", ascending: false)),
+                  sort: .init(optionID: "Popularity")),
             .init(id: "latest", name: "Latest Updates", subtitle: "Freshly released chapters", order: 1,
-                  sort: .init(optionID: "Latest Updates", ascending: false)),
+                  sort: .init(optionID: "Latest Updates")),
             .init(id: "new", name: "New Releases", subtitle: "Recently added series", order: 2,
-                  sort: .init(optionID: "Recently Added", ascending: false)),
+                  sort: .init(optionID: "Recently Added")),
             .init(id: "subscribed", name: "Most Followed", subtitle: "Series with the most subscribers", order: 3,
-                  sort: .init(optionID: "Subscribers", ascending: false))
+                  sort: .init(optionID: "Subscribers"))
         ]
     }
 }
@@ -169,12 +165,14 @@ extension WeebCentralSource {
             items.append(.init(name: "text", value: text))
         }
 
-        let sort = query.sort ?? .init(optionID: "Best Match", ascending: false)
-        items.append(.init(name: "sort", value: sort.optionID))
-        items.append(.init(name: "order", value: sort.ascending ? "Ascending" : "Descending"))
+        let sort = resolvedSort(for: query)
+        let (field, order) = Self.split(sort.optionID)
+        items.append(.init(name: "sort", value: field))
+        items.append(.init(name: "order", value: order))
 
         items += Self.parameters(for: query.filters)
         items += Self.defaults(missing: query.filters)
+        items += Self.adultDefault(missing: query.filters)
 
         var components = URLComponents(
             url: descriptor.baseURL.appendingPathComponent("search/data"),
@@ -185,12 +183,13 @@ extension WeebCentralSource {
         guard let url = components.url else { throw URLError(.badURL) }
 
         let data = try await network.get(url: url, headers: ["Referer": descriptor.referer.absoluteString])
-        let stubs = try Self.stubs(from: String(decoding: data, as: UTF8.self))
+        let stubs = try Self.stubs(from: String(decoding: data, as: UTF8.self),
+                                   adult: allowsAdult(for: query))
 
         return SearchPage(items: stubs, next: stubs.count == Self.window ? query.page + 1 : nil)
     }
 
-    private static func stubs(from html: String) throws -> [SeriesStub] {
+    private static func stubs(from html: String, adult: Bool) throws -> [SeriesStub] {
         let document = try SwiftSoup.parse(html)
 
         return try document.select(Selector.card).compactMap { card -> SeriesStub? in
@@ -205,13 +204,20 @@ extension WeebCentralSource {
             return SeriesStub(
                 slug: slug,
                 title: title,
-                cover: cover(for: slug)
+                cover: cover(for: slug),
+                adult: adult
             )
         }
     }
 
     private static func cover(for slug: String) -> URL? {
         URL(string: "https://temp.compsci88.com/cover/normal/\(slug).webp")
+    }
+
+    static func strippingSiteSuffix(_ title: String) -> String {
+        title
+            .replacing(/\s*\|\s*Weeb\s?Central\s*$/.ignoresCase(), with: "")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
     private static func identifier(from href: String) -> String? {
@@ -235,7 +241,8 @@ extension WeebCentralSource {
         let document = try SwiftSoup.parse(String(decoding: data, as: UTF8.self))
 
         let heading = try document.select("h1").first()?.text() ?? ""
-        let title = try document.select("meta[property=og:title]").first()?.attr("content") ?? heading
+        let raw = try document.select("meta[property=og:title]").first()?.attr("content") ?? heading
+        let title = Self.strippingSiteSuffix(raw)
 
         let synopsis = try document.select("p.whitespace-pre-wrap").first()?.text() ?? ""
 
@@ -376,6 +383,12 @@ extension WeebCentralSource {
 // MARK: - Parameters
 
 extension WeebCentralSource {
+    private static func split(_ optionID: String) -> (field: String, order: String) {
+        let parts = optionID.components(separatedBy: "|")
+        guard parts.count == 2 else { return (optionID, "Descending") }
+        return (parts[0], parts[1])
+    }
+
     private static func parameters(for filters: [FilterSelection]) -> [URLQueryItem] {
         filters.flatMap { filter -> [URLQueryItem] in
             switch filter {
@@ -398,8 +411,13 @@ extension WeebCentralSource {
 
     private static func defaults(missing filters: [FilterSelection]) -> [URLQueryItem] {
         let chosen = Set(filters.map(\.id))
-        return ["official", "anime", "adult"]
+        return ["official", "anime"]
             .filter { !chosen.contains($0) }
             .map { .init(name: $0, value: "Any") }
+    }
+
+    private static func adultDefault(missing filters: [FilterSelection]) -> [URLQueryItem] {
+        guard !filters.contains(where: { $0.id == "adult" }) else { return [] }
+        return [.init(name: "adult", value: "False")]
     }
 }

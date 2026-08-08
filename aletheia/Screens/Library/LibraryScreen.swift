@@ -12,8 +12,11 @@ struct LibraryScreen: View {
     @Environment(\.dimensions) private var dimensions
     @Environment(\.compositor) private var compositor
 
-    @AppStorage("gridColumns") private var gridColumns = 3
+    @AppStorage(Preferences.Key.gridColumns) private var gridColumns = Preferences.Default.gridColumns
     @State private var vm: LibraryViewModel?
+    @State private var showingCollectionForm = false
+    @State private var showingSort = false
+    @State private var showingFilters = false
 
     private enum Layout {
         static let placeholderCards = 12
@@ -29,50 +32,186 @@ struct LibraryScreen: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                if let vm, !vm.isLoading {
-                    Grid(vm)
-                } else {
-                    Skeleton
+                VStack(spacing: dimensions.spacing.space16) {
+                    if let vm {
+                        Searchbar(
+                            searchText: Binding(get: { vm.searchText }, set: { vm.searchText = $0 }),
+                            placeholder: "Search Your Library",
+                            handoff: .init(
+                                tint: .brand,
+                                label: { "Search every source for \"\($0)\"" },
+                                onSelect: { text in log("handoff to sources - \(text)") }
+                            )
+                        )
+                        .padding(.horizontal, dimensions.screenMargin)
+                    }
+
+                    Content
+                }
+                .padding(.top, dimensions.spacing.space8)
+                .padding(.bottom, dimensions.spacing.space64)
+            }
+            .overlay(alignment: .bottomLeading) {
+                if let vm {
+                    LibraryCollections(
+                        collections: vm.collections,
+                        total: vm.entries.count,
+                        selected: selection(vm),
+                        onCreate: { showingCollectionForm = true },
+                        onRename: { _ in log("rename collection") },
+                        onDelete: { _ in log("delete collection") }
+                    )
+                    .padding(dimensions.screenMargin)
                 }
             }
-            .navigationTitle("Library")
+            .overlay(alignment: .bottomTrailing) {
+                LibraryActions(
+                    onSort: { showingSort = true },
+                    onFilter: { showingFilters = true },
+                    filtered: vm?.filter.isActive ?? false
+                )
+                .padding(dimensions.screenMargin)
+            }
+            .navigationTitle(vm?.title ?? "Library")
+            .navigationSubtitle(subtitle)
             .navigationDestination(for: SeriesEntry.self) { DetailsScreen(entry: $0) }
+            .sheet(isPresented: $showingSort) {
+                if let vm {
+                    LibrarySortSheet(
+                        sort: Binding(get: { vm.sort }, set: { vm.sort = $0 }),
+                        ascending: Binding(get: { vm.ascending }, set: { vm.ascending = $0 })
+                    )
+                }
+            }
+            .sheet(isPresented: $showingFilters) {
+                if let vm {
+                    LibraryFilterSheet(
+                        filter: Binding(get: { vm.filter }, set: { vm.filter = $0 }),
+                        tags: vm.tags,
+                        sources: vm.sources
+                    )
+                }
+            }
+            .sheet(isPresented: $showingCollectionForm) {
+                if let vm {
+                    CollectionForm(isSaving: vm.isSaving) { name, description in
+                        Task { await vm.createCollection(name: name, description: description) }
+                    }
+                }
+            }
             .task {
-                let vm = vm ?? LibraryViewModel(database: database, assets: compositor.assets)
+                let vm = vm ?? LibraryViewModel(
+                    database: database,
+                    assets: compositor.assets,
+                    registry: compositor.registry
+                )
                 self.vm = vm
                 await vm.load()
             }
+            .task(id: vm?.searchText) {
+                await vm?.search()
+            }
+        }
+    }
+
+    private var subtitle: Text {
+        guard let vm, !vm.isLoading, !vm.entries.isEmpty else { return Text("") }
+        return Text("^[\(vm.filtered.count) series](inflect: true)")
+    }
+}
+
+// MARK: - Chrome
+
+private extension LibraryScreen {
+    func selection(_ vm: LibraryViewModel) -> Binding<CollectionRecord.ID?> {
+        Binding(
+            get: { vm.selectedCollection },
+            set: { vm.selectedCollection = $0 }
+        )
+    }
+
+    func log(_ message: String) {
+        AppLog.shared.log("TODO \(message)", category: "library")
+    }
+}
+
+// MARK: - Content
+
+private extension LibraryScreen {
+    @ViewBuilder
+    var Content: some View {
+        if let vm, let failure = vm.failure {
+            Failed(failure)
+        } else if let vm, !vm.isLoading {
+            Grid(vm)
+        } else {
+            Skeleton
         }
     }
 
     @ViewBuilder
-    private func Grid(_ vm: LibraryViewModel) -> some View {
-        if vm.entries.isEmpty {
-            ContentUnavailableView(
-                "Library Empty",
-                systemImage: "books.vertical",
-                description: Text("Series you add from a source appear here")
-            )
-        } else {
-            LazyVGrid(columns: columns, spacing: dimensions.spacing.space16) {
-                ForEach(vm.entries) { entry in
-                    NavigationLink(value: SeriesEntry.library(entry.id)) {
-                        LibraryCard(title: entry.title, cover: entry.cover, unreadCount: entry.unreadCount)
+    func Grid(_ vm: LibraryViewModel) -> some View {
+        let entries = vm.filtered
+
+        if entries.isEmpty, vm.isFiltered {
+            ContentUnavailableView {
+                Label("No Matching Series", systemImage: "line.3.horizontal.decrease")
+            } description: {
+                Text("Nothing in your library matches.")
+            } actions: {
+                Button("Clear Filters") {
+                    withAnimation(.smooth) {
+                        vm.selectedCollection = nil
+                        vm.searchText = ""
+                        vm.filter.clear()
                     }
-                    .buttonStyle(.plain)
                 }
             }
-            .padding(.horizontal, dimensions.spacing.space12)
+        } else if entries.isEmpty {
+            ContentUnavailableView {
+                Label("No Series Yet", systemImage: "books.vertical")
+            } description: {
+                Text("Series you add from a source appear here.")
+            } actions: {
+                Button("Browse Sources") { log("browse sources") }
+            }
+        } else {
+            LazyVGrid(columns: columns, spacing: dimensions.spacing.space16) {
+                ForEach(entries) { entry in
+                    NavigationLink(value: SeriesEntry.library(entry.id)) {
+                        LibraryCard(
+                            title: entry.title,
+                            cover: entry.cover,
+                            unreadCount: entry.unreadCount
+                        )
+                    }
+                    .buttonStyle(.plain)
+                    .transition(.scale(scale: 0.9).combined(with: .opacity))
+                }
+            }
+            .padding(.horizontal, dimensions.screenMargin)
         }
     }
 
-    private var Skeleton: some View {
+    func Failed(_ message: String) -> some View {
+        ContentUnavailableView {
+            Label("Couldn't Load Library", systemImage: "exclamationmark.triangle")
+        } description: {
+            Text(message)
+        } actions: {
+            Button("Try Again") {
+                Task { await vm?.load() }
+            }
+        }
+    }
+
+    var Skeleton: some View {
         LazyVGrid(columns: columns, spacing: dimensions.spacing.space16) {
             ForEach(0..<Layout.placeholderCards, id: \.self) { _ in
                 LibraryCard()
             }
         }
-        .padding(.horizontal, dimensions.spacing.space12)
+        .padding(.horizontal, dimensions.screenMargin)
         .shimmer()
     }
 }

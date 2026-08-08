@@ -31,6 +31,7 @@ final class DatabaseClient: Sendable {
         SeriesCollectionRecord.self,
         ChapterRecord.self,
         OriginScanlatorPriorityRecord.self,
+        SeriesLanguagePriorityRecord.self,
     ]
 
     private static let allViews: [any ViewRecord.Type] = [

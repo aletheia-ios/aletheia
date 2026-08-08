@@ -19,10 +19,44 @@ protocol SourceService: Sendable {
     func chapters(seriesSlug: String) async throws -> [ChapterEntry]
 
     func content(seriesSlug: String, chapterSlug: String) async throws -> [PageURL]
+
+    var pingURL: URL { get }
 }
 
 extension SourceService {
     var presets: [SourcePreset] { [] }
+
+    func resolvedSort(for query: SearchQuery) -> SortSelection {
+        query.sort ?? descriptor.supportedSort.defaultSelection
+    }
+
+    func allowsAdult(for query: SearchQuery) -> Bool {
+        guard !descriptor.adultOnly else { return true }
+
+        let chosen = query.filters.flatMap { selection -> [(filter: String, option: String)] in
+            switch selection {
+            case let .select(id, optionID):
+                return [(id, optionID)]
+            case let .multiSelect(id, included, _):
+                return included.map { (id, $0) }
+            case .text, .number:
+                return []
+            }
+        }
+
+        return chosen.contains { pair in
+            descriptor.supportedFilters.contains { filter in
+                switch filter {
+                case let .select(id, _, options), let .multiSelect(id, _, options, _):
+                    id == pair.filter && options.contains {
+                        $0.id == pair.option && $0.sensitivity == .adult
+                    }
+                case .text, .number:
+                    false
+                }
+            }
+        }
+    }
 }
 
 typealias Source = any SourceService

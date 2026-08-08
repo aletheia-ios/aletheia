@@ -60,7 +60,7 @@ struct LibraryCard: View {
                 .foregroundStyle(.onBrand)
                 .padding(.horizontal, dimensions.spacing.space8)
                 .padding(.vertical, dimensions.spacing.space2)
-                .background(.brand, in: .capsule)
+                .background(.danger, in: .capsule)
                 .padding(dimensions.spacing.space4)
         }
     }
