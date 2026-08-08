@@ -186,11 +186,11 @@ private extension ReaderScreen {
         .background(.ultraThinMaterial)
     }
 
-    func Unavailable(_ message: String) -> some View {
+    func Unavailable(_ failure: Failure) -> some View {
         ContentUnavailableView {
-            Label("Can't Open This Series", systemImage: "book.closed")
+            Label(failure.title, systemImage: "book.closed")
         } description: {
-            Text(message)
+            Text(failure.message)
         } actions: {
             Button("Go Back") { dismiss() }
         }

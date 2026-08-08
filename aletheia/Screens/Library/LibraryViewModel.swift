@@ -28,7 +28,7 @@ final class LibraryViewModel {
     private var sourceMembership: [SeriesRecord.ID: Set<SourceRecord.ID>] = [:]
     private(set) var isLoading = false
     private(set) var isSaving = false
-    private(set) var failure: String?
+    private(set) var failure: Failure?
 
     var selectedCollection: CollectionRecord.ID?
 
@@ -149,7 +149,7 @@ final class LibraryViewModel {
             failure = nil
             await loadVocabularies()
         } catch {
-            failure = String(describing: error)
+            failure = Failure(error, fallback: "Couldn't Load Library")
             AppLog.shared.log("library load failed - \(error)", category: "library")
         }
 
@@ -284,7 +284,7 @@ final class LibraryViewModel {
             }
             await loadCollections()
         } catch {
-            failure = String(describing: error)
+            failure = Failure(error, fallback: "Couldn't Load Library")
             AppLog.shared.log("collection create failed - \(error)", category: "library")
         }
     }

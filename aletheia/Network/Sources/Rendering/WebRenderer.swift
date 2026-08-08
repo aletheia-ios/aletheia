@@ -8,8 +8,11 @@
 import Foundation
 import WebKit
 
-enum RenderError: Error {
+enum RenderError: DescribableError {
     case noContent
+
+    var errorDescription: String? { "Nothing Came Back" }
+    var failureReason: String? { "Got an empty response." }
 }
 
 extension WebRenderer {

@@ -45,6 +45,11 @@ extension AssetStoring {
     }
 }
 
-enum AssetError: Error {
+enum AssetError: DescribableError {
     case notAnImage(URL)
+
+    var errorDescription: String? { "Couldn't Save Image" }
+    var failureReason: String? { "The file that came back wasn't an image." }
+
+    var isRetryable: Bool { false }
 }

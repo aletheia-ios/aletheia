@@ -84,6 +84,17 @@ struct DetailsScreen: View {
         .onChange(of: vm?.needsDisambiguation ?? false) { _, needs in
             showingDisambiguation = needs
         }
+        .alert(
+            vm?.actionFailure?.title ?? "",
+            isPresented: Binding(
+                get: { vm?.actionFailure != nil },
+                set: { if !$0 { vm?.clearActionFailure() } }
+            )
+        ) {
+            Button("OK", role: .cancel) { vm?.clearActionFailure() }
+        } message: {
+            Text(vm?.actionFailure?.message ?? "")
+        }
         .confirmationDialog(
             "Remove \(removing?.name ?? "this source")?",
             isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }),
@@ -281,21 +292,20 @@ struct DetailsScreen: View {
     }
 
     @ViewBuilder
-    private func Unavailable(_ failure: DetailsViewModel.Failure) -> some View {
-        switch failure {
-        case .unavailable:
-            ContentUnavailableView(
-                "Source Unavailable",
-                systemImage: "questionmark.circle",
-                description: Text("No installed source can open this series")
+    private func Unavailable(_ failure: Failure) -> some View {
+        ContentUnavailableView {
+            Label(
+                failure.title,
+                systemImage: failure.isRetryable ? "exclamationmark.triangle" : "questionmark.circle"
             )
-
-        case .fetch(let message):
-            ContentUnavailableView(
-                "Couldn't Load Series",
-                systemImage: "exclamationmark.triangle",
-                description: Text(message)
-            )
+        } description: {
+            Text(failure.message)
+        } actions: {
+            if failure.isRetryable {
+                Button("Try Again") {
+                    Task { await vm?.load() }
+                }
+            }
         }
     }
 

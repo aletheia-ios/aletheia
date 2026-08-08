@@ -7,7 +7,7 @@
 
 import Foundation
 
-enum NetworkError: LocalizedError {
+enum NetworkError: DescribableError {
     case cancelled
     case offline
     case timeout
@@ -32,6 +32,32 @@ enum NetworkError: LocalizedError {
             return "Failed to decode \(type)"
         case .failed(let urlError):
             return "Request failed: \(urlError.localizedDescription)"
+        }
+    }
+
+    var failureReason: String? {
+        switch self {
+        case .cancelled:
+            return "The request was stopped before it finished."
+        case .offline:
+            return "Check your connection and try again."
+        case .timeout:
+            return "The server took too long to respond. Try again in a moment."
+        case .badResponse(let status, _):
+            return "The server responded unexpectedly (status \(status))."
+        case .encoding, .decoding:
+            return "The response wasn't in a format this app understands."
+        case .failed(let urlError):
+            return urlError.localizedDescription
+        }
+    }
+
+    var isRetryable: Bool {
+        switch self {
+        case .cancelled, .offline, .timeout, .badResponse, .failed:
+            return true
+        case .encoding, .decoding:
+            return false
         }
     }
 
