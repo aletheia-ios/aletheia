@@ -151,8 +151,8 @@ private struct SourceRow: View {
     @State private var ping: PingResult?
 
     private enum Layout {
-        static let adultTint: Double = 0.15
-        static let adultBorder: Double = 0.35
+        static let adultTint: Double = 0.05
+        static let adultBorder: Double = 0.15
     }
 
     private var glass: Glass {

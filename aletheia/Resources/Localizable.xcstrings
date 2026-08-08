@@ -3,7 +3,18 @@
   "strings" : {
     "" : {},
     "\"%@\" is used by the library itself. Pick another name." : {},
+    "%@ · ^[%lld chapter](inflect: true)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ · ^[%2$lld chapter](inflect: true)"
+          }
+        }
+      }
+    },
     "%@ · ^[%lld chapter](inflect: true)%@" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -36,6 +47,7 @@
     "Add this series to one of your collections" : {},
     "Add to Collection" : {},
     "Add to Library" : {},
+    "All Caught Up" : {},
     "All Covers" : {},
     "Any" : {},
     "Automatic" : {},
@@ -47,6 +59,16 @@
     "Cancel" : {},
     "Change Priority" : {},
     "Chapter %@" : {},
+    "Chapter %@ · %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Chapter %1$@ · %2$@"
+          }
+        }
+      }
+    },
     "Chapter %@ · ^[%lld source](inflect: true)" : {
       "localizations" : {
         "en" : {
@@ -69,6 +91,7 @@
     "Close options" : {},
     "Collapses this group" : {},
     "Collections" : {},
+    "Continue Reading" : {},
     "Copy Link" : {},
     "Copy Title" : {},
     "Couldn't Load Chapter" : {},
@@ -194,6 +217,7 @@
     "Source Priority" : {},
     "Source Unavailable" : {},
     "Sources" : {},
+    "Start Reading" : {},
     "Start of series" : {},
     "Tap Zones" : {},
     "This series has no alternative titles stored yet" : {},
@@ -220,6 +244,7 @@
         }
       }
     },
+    "^[%lld chapter](inflect: true) read" : {},
     "^[%lld chapter](inflect: true) · on %@" : {
       "localizations" : {
         "en" : {

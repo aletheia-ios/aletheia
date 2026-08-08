@@ -220,6 +220,15 @@ struct DetailsScreen: View {
                     .transition(.move(edge: .trailing).combined(with: .opacity))
             }
         }
+        .safeAreaInset(edge: .bottom) {
+            DetailsContinue(chapters: vm.chapters) { chapter in
+                guard let target = vm.read(chapter) else { return }
+                Task { await vm.open(chapter) }
+                reading = target
+            }
+            .padding(.horizontal, dimensions.screenMargin)
+            .padding(.bottom, dimensions.spacing.space8)
+        }
         .animation(Layout.settle, value: vm.refreshState)
     }
 

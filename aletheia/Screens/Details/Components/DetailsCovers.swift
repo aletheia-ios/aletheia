@@ -214,20 +214,24 @@ struct DetailsCovers: View {
 
     @ViewBuilder
     private var Backdrop: some View {
-        if let focused {
-            KFImage(focused.artwork)
-                .requestModifier(AnyModifier.referer(referer))
-                .resizable()
-                .placeholder { Color.clear }
-                .fade(duration: 0.25)
-                .scaledToFill()
-                .scaleEffect(Layout.backdropScale)
-                .blur(radius: Layout.backdropBlur)
-                .overlay(Color.black.opacity(Layout.backdropDim))
-                .ignoresSafeArea()
-                .transition(.opacity)
-                .id(focused.id)
-        }
+        Color.clear
+            .overlay {
+                if let focused {
+                    KFImage(focused.artwork)
+                        .requestModifier(AnyModifier.referer(referer))
+                        .resizable()
+                        .placeholder { Color.clear }
+                        .fade(duration: 0.25)
+                        .scaledToFill()
+                        .scaleEffect(Layout.backdropScale)
+                        .blur(radius: Layout.backdropBlur)
+                        .overlay(Color.black.opacity(Layout.backdropDim))
+                        .transition(.opacity)
+                        .id(focused.id)
+                }
+            }
+            .ignoresSafeArea()
+            .animation(.smooth(duration: 0.35), value: focused?.id)
     }
 
     @ViewBuilder
