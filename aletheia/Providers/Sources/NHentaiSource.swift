@@ -82,7 +82,7 @@ extension NHentaiSource {
             var seen = Set<String>()
             let options: [SourceFilter.Option] = (vocabulary[scope] ?? []).compactMap { entry in
                 guard seen.insert(entry.name).inserted else { return nil }
-                return .init(id: entry.name, name: entry.name)
+                return .init(id: entry.name, name: titled(entry.name))
             }
             return .multiSelect(id: scope, name: name, options: options, canExclude: true)
         }
@@ -105,6 +105,35 @@ extension NHentaiSource {
         enum CodingKeys: String, CodingKey {
             case name = "n"
         }
+    }
+
+    private static let vowels = Set("aeiouy")
+
+    private static let acronyms: Set<String> = ["milf", "dilf", "3d", "3p"]
+
+    private static let words: Set<String> = ["mr", "vs"]
+
+    static func titled(_ name: String) -> String {
+        name
+            .split(separator: " ", omittingEmptySubsequences: false)
+            .map { word in
+                word
+                    .split(separator: "-", omittingEmptySubsequences: false)
+                    .map(cased)
+                    .joined(separator: "-")
+            }
+            .joined(separator: " ")
+    }
+
+    private static func cased(_ segment: Substring) -> String {
+        let lowered = segment.lowercased()
+        let shaped = (2...5).contains(segment.count)
+            && segment.allSatisfy(\.isLetter)
+            && !lowered.contains(where: vowels.contains)
+            && !words.contains(lowered)
+
+        if shaped || acronyms.contains(lowered) { return segment.uppercased() }
+        return segment.prefix(1).uppercased() + segment.dropFirst()
     }
 }
 
@@ -144,9 +173,12 @@ extension NHentaiSource {
     }
 
     private static func stub(from item: SearchItem) -> SeriesStub {
-        SeriesStub(
+        let composite = item.englishTitle ?? item.japaneseTitle
+        let names = composite.map { titles(stripped($0), language: language(from: item.tagIDs ?? [])) }
+
+        return SeriesStub(
             slug: String(item.id),
-            title: item.englishTitle ?? item.japaneseTitle ?? "Untitled",
+            title: names?.first ?? "Untitled",
             cover: thumbs.appendingPathComponent(item.thumbnail),
             adult: true
         )
@@ -155,9 +187,12 @@ extension NHentaiSource {
     private func gallery(code: String) async -> SeriesStub? {
         let url = Self.url("galleries/\(code)", [.init(name: "include", value: "images,tags")])
         if let gallery: Gallery = try? await get(url) {
+            let names = gallery.title.pretty.map {
+                Self.titles($0, language: Self.language(from: gallery.tags))
+            } ?? []
             return SeriesStub(
                 slug: String(gallery.id),
-                title: gallery.title.pretty ?? gallery.title.english ?? gallery.title.japanese ?? "Untitled",
+                title: names.first ?? gallery.title.english ?? gallery.title.japanese ?? "Untitled",
                 cover: gallery.cover.map { Self.thumbs.appendingPathComponent($0.path) },
                 adult: true
             )
@@ -258,9 +293,9 @@ extension NHentaiSource {
 
 extension NHentaiSource {
     private static func detail(from gallery: Gallery) -> SeriesDetail {
-        let title = gallery.title.pretty ?? gallery.title.english ?? gallery.title.japanese ?? "Untitled"
-        let alternates = [gallery.title.english, gallery.title.japanese]
-            .compactMap { $0 }
+        let names = gallery.title.pretty.map { titles($0, language: language(from: gallery.tags)) } ?? []
+        let title = names.first ?? gallery.title.english ?? gallery.title.japanese ?? "Untitled"
+        let alternates = (Array(names.dropFirst()) + [gallery.title.english, gallery.title.japanese].compactMap { $0 })
             .filter { !$0.isEmpty && $0 != title }
 
         return SeriesDetail(
@@ -278,9 +313,9 @@ extension NHentaiSource {
     }
 
     private static func detail(from entry: Archived) -> SeriesDetail {
-        let title = entry.title.pretty ?? entry.title.english ?? entry.title.japanese ?? "Untitled"
-        let alternates = [entry.title.english, entry.title.japanese]
-            .compactMap { $0 }
+        let names = entry.title.pretty.map { titles($0, language: language(from: entry.tags)) } ?? []
+        let title = names.first ?? entry.title.english ?? entry.title.japanese ?? "Untitled"
+        let alternates = (Array(names.dropFirst()) + [entry.title.english, entry.title.japanese].compactMap { $0 })
             .filter { !$0.isEmpty && $0 != title }
 
         let covers = entry.mediaId.flatMap { media in
@@ -304,19 +339,57 @@ extension NHentaiSource {
     private static let tagTypes: Set<String> = ["tag", "parody", "character", "group"]
 
     private static func tags(from tags: [Tag]) -> [String] {
-        tags.filter { tagTypes.contains($0.type) }.map(\.name)
+        tags.filter { tagTypes.contains($0.type) }.map { titled($0.name) }
     }
 
     private static func authors(from tags: [Tag]) -> [String] {
-        let artists = tags.filter { $0.type == "artist" }.map(\.name)
+        let artists = tags.filter { $0.type == "artist" }.map { titled($0.name) }
         if !artists.isEmpty { return artists }
-        return tags.filter { $0.type == "group" }.map(\.name)
+        return tags.filter { $0.type == "group" }.map { titled($0.name) }
+    }
+
+    private static func titles(_ pretty: String, language: LanguageCode) -> [String] {
+        guard let bar = pretty.firstIndex(of: "|") else { return [pretty] }
+
+        let original = pretty[..<bar].trimmingCharacters(in: .whitespaces)
+        let translated = pretty[pretty.index(after: bar)...].trimmingCharacters(in: .whitespaces)
+        guard !original.isEmpty, !translated.isEmpty else { return [pretty] }
+
+        return language == .japanese ? [original, translated] : [translated, original]
+    }
+
+    private static func stripped(_ composite: String) -> String {
+        var text = composite
+        for pattern in [#"\[[^\[\]]*\]"#, #"\([^()]*\)"#, #"\{[^{}]*\}"#] {
+            var previous: String
+            repeat {
+                previous = text
+                text = text.replacingOccurrences(of: pattern, with: " ", options: .regularExpression)
+            } while text != previous
+        }
+
+        let name = text
+            .replacingOccurrences(of: #"\s+"#, with: " ", options: .regularExpression)
+            .trimmingCharacters(in: .whitespaces)
+        return name.isEmpty ? composite : name
     }
 
     private static func language(from tags: [Tag]) -> LanguageCode {
         let names = Set(tags.filter { $0.type == "language" }.map(\.name))
         if names.contains("japanese") { return .japanese }
         if names.contains("chinese") { return .chinese }
+        return .english
+    }
+
+    private enum Namespace {
+        static let japanese = 6346
+        static let chinese = 29963
+    }
+
+    private static func language(from ids: [Int]) -> LanguageCode {
+        let ids = Set(ids)
+        if ids.contains(Namespace.japanese) { return .japanese }
+        if ids.contains(Namespace.chinese) { return .chinese }
         return .english
     }
 }
@@ -339,11 +412,13 @@ extension NHentaiSource {
         let englishTitle: String?
         let japaneseTitle: String?
         let thumbnail: String
+        let tagIDs: [Int]?
 
         enum CodingKeys: String, CodingKey {
             case id, thumbnail
             case englishTitle = "english_title"
             case japaneseTitle = "japanese_title"
+            case tagIDs = "tag_ids"
         }
     }
 
