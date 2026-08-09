@@ -22,10 +22,7 @@ struct AssetStore: AssetStoring {
 
         var written: URL?
 
-        let headers = [
-            "User-Agent": Constants.Network.userAgent,
-            "Referer": asset.referer?.absoluteString
-        ].compactMapValues { $0 }
+        let headers = asset.headers
 
         for (index, remote) in asset.parts.enumerated() {
             try Task.checkCancellation()

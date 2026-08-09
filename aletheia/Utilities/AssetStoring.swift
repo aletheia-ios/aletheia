@@ -11,7 +11,8 @@ struct Asset: Sendable {
     let key: String
     let parts: [URL]
     let folder: URL
-    let referer: URL?
+
+    let headers: [String: String]
 
     var collected: Bool { parts.count > 1 }
 }
