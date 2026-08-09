@@ -24,7 +24,10 @@ struct SourceCredential: Sendable, Codable {
             let cookieHeader = cookies
                 .map { "\($0.key)=\($0.value)" }
                 .joined(separator: "; ")
-            request.setValue(cookieHeader, forHTTPHeaderField: "Cookie")
+            let merged = [request.value(forHTTPHeaderField: "Cookie"), cookieHeader]
+                .compactMap { $0 }
+                .joined(separator: "; ")
+            request.setValue(merged, forHTTPHeaderField: "Cookie")
         }
     }
 }
