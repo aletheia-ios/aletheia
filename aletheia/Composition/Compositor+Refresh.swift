@@ -46,13 +46,32 @@ extension Compositor {
         }
 
         @ObservationIgnored private var run: Task<Void, Never>?
-        @ObservationIgnored private var task: BGContinuedProcessingTask?
+
+        @ObservationIgnored private lazy var task = ContinuedTask(
+            identifier: Constants.Tasks.refresh,
+            log: log,
+            tick: { [weak self] in
+                guard let self, self.isRunning, self.total > 0 else { return nil }
+                let scale = Int64(self.total) * Limits.scale
+                return ContinuedTask.Tick(
+                    done: min(Int64(self.completed) * Limits.scale + self.drift.values.reduce(0, +), scale),
+                    total: scale,
+                    subtitle: "\(self.completed) of \(self.total)"
+                )
+            },
+            drift: { [weak self] in
+                guard let self else { return }
+                for id in self.active {
+                    let current = self.drift[id] ?? 0
+                    self.drift[id] = current + (Limits.ceiling - current) / 4
+                }
+            }
+        )
         @ObservationIgnored private var added = 0
         @ObservationIgnored private var touched = 0
         @ObservationIgnored private var automatic = false
         @ObservationIgnored private var pending: [Series] = []
         @ObservationIgnored private var drift: [Int64: Int64] = [:]
-        @ObservationIgnored private var heart: Task<Void, Never>?
 
         var isRunning: Bool { run != nil }
 
@@ -62,8 +81,6 @@ extension Compositor {
             static let scale: Int64 = 1000
 
             static let ceiling: Int64 = 900
-
-            static let beat: Duration = .seconds(5)
         }
 
         nonisolated init(
@@ -148,8 +165,6 @@ extension Compositor {
 
         private func finish() {
             stamp()
-            heart?.cancel()
-            heart = nil
             drift = [:]
             run = nil
             pending = []
@@ -159,8 +174,7 @@ extension Compositor {
             scope = nil
             total = 0
 
-            task?.setTaskCompleted(success: true)
-            task = nil
+            task.finish()
         }
 
         private func report() async {
@@ -288,19 +302,10 @@ extension Compositor {
 
         // MARK: The background task
 
-        nonisolated func register() {
-            #if !targetEnvironment(simulator)
-            BGTaskScheduler.shared.register(
-                forTaskWithIdentifier: Constants.Tasks.refresh,
-                using: nil
-            ) { task in
-                guard let task = task as? BGContinuedProcessingTask else {
-                    task.setTaskCompleted(success: false)
-                    return
-                }
-                Task { @MainActor [weak self] in self?.adopt(task) }
-            }
+        func register() {
+            task.register { [weak self] in self?.cancel() }
 
+            #if !targetEnvironment(simulator)
             BGTaskScheduler.shared.register(
                 forTaskWithIdentifier: Constants.Tasks.scheduledRefresh,
                 using: nil
@@ -320,61 +325,15 @@ extension Compositor {
             #endif
         }
 
-        private func adopt(_ task: BGContinuedProcessingTask) {
-            guard isRunning else {
-                task.setTaskCompleted(success: true)
-                return
-            }
-
-            task.expirationHandler = { [weak self] in
-                Task { @MainActor in self?.cancel() }
-            }
-
-            self.task = task
-            beat()
-            advance()
-        }
-
         private func submit(named name: String?) {
-            #if !targetEnvironment(simulator)
-            let request = BGContinuedProcessingTaskRequest(
-                identifier: Constants.Tasks.refresh,
+            task.submit(
                 title: name.map { "Updating \($0)" } ?? "Updating Library",
                 subtitle: "Checking for new chapters"
             )
-
-            do {
-                try BGTaskScheduler.shared.submit(request)
-            } catch {
-                log.log("continued-processing task not granted - \(error)", category: "refresh")
-            }
-            #endif
         }
 
         private func advance() {
-            guard let task, total > 0 else { return }
-
-            let done = Int64(completed) * Limits.scale + drift.values.reduce(0, +)
-
-            task.progress.totalUnitCount = Int64(total) * Limits.scale
-            task.progress.completedUnitCount = min(done, Int64(total) * Limits.scale)
-            task.updateTitle(task.title, subtitle: "\(completed) of \(total)")
-        }
-
-        private func beat() {
-            heart?.cancel()
-            heart = Task { [weak self] in
-                while !Task.isCancelled {
-                    try? await Task.sleep(for: Limits.beat)
-                    guard let self, self.isRunning, !Task.isCancelled else { return }
-
-                    for id in self.active {
-                        let current = self.drift[id] ?? 0
-                        self.drift[id] = current + (Limits.ceiling - current) / 4
-                    }
-                    self.advance()
-                }
-            }
+            task.advance()
         }
 
         nonisolated private static func check(_ series: Series, with worker: OriginRefresher) async -> Completion {

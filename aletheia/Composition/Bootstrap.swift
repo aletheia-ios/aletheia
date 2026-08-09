@@ -65,9 +65,13 @@ final class Bootstrap {
             await compositor.db.clean()
 
             compositor.assets.sweep()
+            compositor.downloads.sweep()
 
             compositor.refresh.register()
+            compositor.downloads.register()
             compositor.refresh.catchUp()
+
+            compositor.downloads.restore()
             await Notifier.prepare()
 
             self.compositor = compositor
