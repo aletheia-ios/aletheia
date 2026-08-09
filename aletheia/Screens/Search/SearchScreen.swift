@@ -129,6 +129,8 @@ struct SearchScreen: View {
                 }
             }
 
+            ToolbarSpacer(.fixed, placement: .topBarTrailing)
+
             ToolbarItem(placement: .topBarTrailing) {
                 if vm.active, bypassAdult {
                     AdultToggle(

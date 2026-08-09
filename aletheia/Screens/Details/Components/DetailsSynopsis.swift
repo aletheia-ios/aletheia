@@ -8,7 +8,7 @@
 import SwiftUI
 
 struct DetailsSynopsis: View {
-    let synopsis: AttributedString
+    let synopsis: AttributedString?
 
     @Environment(\.dimensions) private var dimensions
 
@@ -24,26 +24,37 @@ struct DetailsSynopsis: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: dimensions.spacing.space8) {
-            Synopsis
+            if let synopsis {
+                Synopsis(synopsis)
 
-            if isTruncated || isExpanded {
-                ExpandToggle(isExpanded: $isExpanded)
+                if isTruncated || isExpanded {
+                    ExpandToggle(isExpanded: $isExpanded)
+                }
+            } else {
+                Placeholder
             }
         }
+    }
+
+    private var Placeholder: some View {
+        Text("No description available")
+            .font(.subheadline)
+            .foregroundStyle(.textPrimary)
+            .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     @ViewBuilder
-    private var Synopsis: some View {
+    private func Synopsis(_ synopsis: AttributedString) -> some View {
         if isTruncated || isExpanded {
-            SynopsisText.tappable {
+            SynopsisText(synopsis).tappable {
                 withAnimation(Layout.expand) { isExpanded.toggle() }
             }
         } else {
-            SynopsisText
+            SynopsisText(synopsis)
         }
     }
 
-    private var SynopsisText: some View {
+    private func SynopsisText(_ synopsis: AttributedString) -> some View {
         Text(synopsis)
             .font(.subheadline)
             .foregroundStyle(.textPrimary)

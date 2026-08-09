@@ -68,6 +68,8 @@ struct SourceHomeScreen: View {
                 }
             }
 
+            ToolbarSpacer(.fixed, placement: .topBarTrailing)
+
             ToolbarItem(placement: .topBarTrailing) {
                 Button {
                     AppLog.shared.log("settings tapped for '\(source.descriptor.slug)'", category: "sources")

@@ -4,6 +4,16 @@
     "" : {},
     "\"%@\" is deleted" : {},
     "\"%@\" is used by the library itself. Pick another name." : {},
+    "%@ Last tried %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ Last tried %2$@."
+          }
+        }
+      }
+    },
     "%@ · ^[%lld chapter](inflect: true)" : {
       "localizations" : {
         "en" : {
@@ -36,6 +46,16 @@
       }
     },
     "%lld" : {},
+    "%lld %@ you're partway through will be marked finished, losing your page position." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld %2$@ you're partway through will be marked finished, losing your page position."
+          }
+        }
+      }
+    },
     "%lld of %lld" : {
       "localizations" : {
         "en" : {
@@ -80,6 +100,8 @@
     "Add this series to one of your collections" : {},
     "Add to Collection" : {},
     "Add to Library" : {},
+    "Added %@" : {},
+    "All" : {},
     "All Caught Up" : {},
     "All Covers" : {},
     "Any" : {},
@@ -90,6 +112,7 @@
     "Blurred" : {},
     "Browse Sources" : {},
     "Cancel" : {},
+    "Cancel library update" : {},
     "Change Priority" : {},
     "Chapter %@" : {},
     "Chapter %@ · %@" : {
@@ -113,9 +136,12 @@
       }
     },
     "Chapter number" : {},
+    "Chapter recorded" : {},
     "Chapters" : {},
+    "Chapters you finish and time you spend reading will appear here." : {},
+    "Checked %@" : {},
     "Checked before source priority" : {},
-    "Checking for chapters" : {},
+    "Checking" : {},
     "Clear All" : {},
     "Clear Filters" : {},
     "Clear search" : {},
@@ -131,8 +157,8 @@
     "Copy Link" : {},
     "Copy Title" : {},
     "Couldn't Load Chapter" : {},
-    "Couldn't refresh" : {},
     "Couldn't search" : {},
+    "Couldn't update %@" : {},
     "Cover" : {},
     "Cover from %@" : {},
     "Covers" : {},
@@ -144,7 +170,10 @@
     "Description" : {},
     "Dim" : {},
     "Disable" : {},
+    "Dismiss" : {},
     "Download" : {},
+    "Downloading · ^[%lld chapter](inflect: true)" : {},
+    "Downloads" : {},
     "Edit Details" : {},
     "Enable" : {},
     "Everything this series has moves to the one you pick" : {},
@@ -152,14 +181,19 @@
     "Field" : {},
     "Filters" : {},
     "Filters applied" : {},
+    "Find Series" : {},
+    "Finish a chapter and it will be recorded here." : {},
     "Finished" : {},
     "Flip Sides" : {},
     "Go Back" : {},
+    "Grouping" : {},
+    "Hide from Continue Reading" : {},
     "High" : {},
     "History" : {},
     "Home" : {},
     "In Library" : {},
     "Language Priority" : {},
+    "Less" : {},
     "Library" : {},
     "Library options" : {},
     "Loading Chapter %@" : {},
@@ -176,16 +210,19 @@
     "Merge Into" : {},
     "Merge into %@?" : {},
     "Merge with selected series" : {},
+    "More" : {},
     "More actions" : {},
     "Name" : {},
     "Never" : {},
     "New" : {},
     "New Collection" : {},
+    "No Activity Yet" : {},
     "No Chapters" : {},
     "No Collections Yet" : {},
     "No Covers" : {},
     "No Languages Yet" : {},
     "No Matching Series" : {},
+    "No Reading Activity Yet" : {},
     "No Results" : {},
     "No Scanlators Yet" : {},
     "No Series Yet" : {},
@@ -193,10 +230,12 @@
     "No chapters" : {},
     "No chapters available" : {},
     "No chapters have been fetched for this series yet." : {},
+    "No description available" : {},
+    "No downloads yet" : {},
     "No matches" : {},
-    "No new chapters" : {},
     "No other source has this chapter. Add another source to the series to read it from elsewhere." : {},
     "None yet" : {},
+    "Not checked yet" : {},
     "Nothing from %@ matched." : {},
     "Nothing in your library matches." : {},
     "Nothing readable was found for this series." : {},
@@ -219,12 +258,17 @@
       }
     },
     "Pin" : {},
+    "Range" : {},
     "Read Above" : {},
     "Read All" : {},
     "Read Below" : {},
     "Read From" : {},
+    "Reading Activity" : {},
     "Reading Mode" : {},
     "Reading Status" : {},
+    "Reading activity over the last %lld weeks" : {},
+    "Reading activity. Opens details." : {},
+    "Recording chapter" : {},
     "Refine" : {},
     "Refine, filters applied" : {},
     "Refresh Chapters" : {},
@@ -246,6 +290,7 @@
     "Search every source to find a series." : {},
     "Searching" : {},
     "Series you add from a source appear here." : {},
+    "Series you read and add to your library will appear here." : {},
     "Set as Preferred Cover" : {},
     "Set as Primary" : {},
     "Set as preferred cover" : {},
@@ -266,6 +311,7 @@
     "Start of series" : {},
     "Tap Zones" : {},
     "This cannot be undone." : {},
+    "This clears your reading progress on %lld of them. This can't be undone." : {},
     "This series has no alternative titles stored yet" : {},
     "This series has no covers stored yet" : {},
     "Titles" : {},
@@ -279,9 +325,12 @@
     "Unread All" : {},
     "Unread Below" : {},
     "Up next" : {},
+    "Up to date" : {},
+    "Updating Library" : {},
     "Used everywhere in the app." : {},
     "Verify" : {},
     "View Fullscreen" : {},
+    "View Series" : {},
     "You're all caught up" : {},
     "Your library has no other series to receive this one." : {},
     "^[%lld chapter](inflect: true)" : {
@@ -294,8 +343,11 @@
         }
       }
     },
+    "^[%lld chapter](inflect: true) downloading. Opens the queue." : {},
     "^[%lld chapter](inflect: true) kept" : {},
+    "^[%lld chapter](inflect: true) left" : {},
     "^[%lld chapter](inflect: true) read" : {},
+    "^[%lld chapter](inflect: true) stored" : {},
     "^[%lld chapter](inflect: true) · on %@" : {
       "localizations" : {
         "en" : {
@@ -336,6 +388,7 @@
         }
       }
     },
+    "^[%lld day](inflect: true)" : {},
     "^[%lld filter](inflect: true) applied" : {},
     "^[%lld item](inflect: true)" : {
       "extractionState" : "stale",

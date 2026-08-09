@@ -23,6 +23,8 @@ final class ReaderEngine {
 
     private var completed: Set<ReaderChapter.ID> = []
 
+    private var events: [ReaderChapter.ID: ReaderSeparatorModel.EventStatus] = [:]
+
     @ObservationIgnored private weak var controller: ReaderController?
 
     private(set) var configuration: ReaderConfiguration
@@ -321,9 +323,16 @@ final class ReaderEngine {
                 terminal: terminal,
                 continuity: info.continuity,
                 gap: info.gap,
-                destination: destination(after: id)
+                destination: destination(after: id),
+                event: events[id]
             )
         }
+    }
+
+    func setEvent(_ status: ReaderSeparatorModel.EventStatus?, for chapter: ReaderChapter.ID) {
+        guard events[chapter] != status else { return }
+        events[chapter] = status
+        controller?.reloadSeparators()
     }
 
     private func destination(after id: ReaderChapter.ID) -> ReaderSeparatorModel.Destination {

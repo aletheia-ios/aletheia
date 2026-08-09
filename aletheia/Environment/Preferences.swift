@@ -39,6 +39,10 @@ enum Preferences {
         static let librarySortAscending = "library.sortAscending"
 
         static let libraryFilter = "library.filter"
+
+        static let homeDismissed = "home.dismissed"
+
+        static let homeStatRange = "home.statRange"
     }
 
     enum Default {
@@ -52,5 +56,7 @@ enum Preferences {
 
         static let librarySort = LibrarySort.added
         static let librarySortAscending = false
+
+        static let homeStatRange = StatRange.week
     }
 }

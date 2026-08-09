@@ -18,6 +18,7 @@ final class DetailsViewModel {
     private let database: DatabaseClient
     private let registry: Compositor.Registry
     private let assets: Compositor.Assets
+    private let refresher: Compositor.Refresh
 
     @ObservationIgnored private var resolved: [String: URL] = [:]
 
@@ -56,11 +57,13 @@ final class DetailsViewModel {
         entry: SeriesEntry,
         registry: Compositor.Registry,
         assets: Compositor.Assets,
+        refresher: Compositor.Refresh,
         database: DatabaseClient
     ) {
         self.entry = entry
         self.registry = registry
         self.assets = assets
+        self.refresher = refresher
         self.database = database
     }
 
@@ -109,9 +112,9 @@ final class DetailsViewModel {
     var canToggleLibrary: Bool { seriesId != nil && !isSaving }
     var needsDisambiguation: Bool { !candidates.isEmpty }
     var isRefreshing: Bool {
-        if case .checking = refreshState { true } else { false }
+        if case .running = refreshState { true } else { false }
     }
-    var canRefresh: Bool { refreshTarget != nil && !isRefreshing }
+    var canRefresh: Bool { !refreshTargets.isEmpty && !isRefreshing }
 
     var isReady: Bool { snapshot != nil && !needsDisambiguation }
 
@@ -279,11 +282,22 @@ final class DetailsViewModel {
             assets.enqueue(series: ids.0)
 
             if existing != nil {
-                refreshState = .checking(source.descriptor.icon)
-                let added = await fetchChapters(source: source, seriesSlug: stub.slug, originId: ids.1)
-                report(added)
+                var outcome = RefreshState.Outcome(
+                    id: ids.1.rawValue,
+                    name: source.descriptor.name,
+                    icon: source.descriptor.icon,
+                    result: nil
+                )
+                refreshState = .running([outcome])
+                outcome.result = await refresher.chapters(
+                    source: source,
+                    seriesSlug: stub.slug,
+                    originId: ids.1
+                )
+                refreshState = .finished([outcome])
+                schedule()
             } else {
-                await fetchChapters(source: source, seriesSlug: stub.slug, originId: ids.1)
+                _ = await refresher.chapters(source: source, seriesSlug: stub.slug, originId: ids.1)
             }
         } catch {
             failure = Failure(error, fallback: "Couldn't Load Series")
@@ -334,56 +348,68 @@ final class DetailsViewModel {
 
     // MARK: - Refresh
 
-    private var refreshTarget: (source: Source, slug: String)? {
-        if let source = opener, let stub = openerStub {
-            return (source, stub.slug)
-        }
-
-        guard let primary = snapshot?.refreshable else { return nil }
-        guard let source = registry.source(slug: primary.sourceSlug) else { return nil }
-        return (source, primary.slug)
+    private var refreshTargets: [Snapshot.Refreshable] {
+        snapshot?.refreshables ?? []
     }
 
     func refresh() async {
-        guard let target = refreshTarget, !isRefreshing else { return }
-        guard let originId = snapshot?.refreshable?.originId else { return }
-        let origin = OriginRecord.ID(rawValue: originId)
-
-        refreshState = .checking(nil)
-
-        do {
-            let detail = try await target.source.details(seriesSlug: target.slug)
-            try await database.writer.write { db in
-                try Self.update(originId: origin, from: detail, in: db)
-            }
-            if let seriesId { assets.enqueue(series: seriesId) }
-        } catch {
-            AppLog.shared.log("metadata refresh failed - \(error)", category: "details")
-        }
-
-        let added = await fetchChapters(source: target.source, seriesSlug: target.slug, originId: origin)
-        report(added)
+        await run(metadata: true)
     }
 
     func refreshChapters() async {
-        guard let target = refreshTarget, !isRefreshing else { return }
-        guard let originId = snapshot?.refreshable?.originId else { return }
-
-        refreshState = .checking(nil)
-        let added = await fetchChapters(
-            source: target.source,
-            seriesSlug: target.slug,
-            originId: OriginRecord.ID(rawValue: originId)
-        )
-        report(added)
+        await run(metadata: false)
     }
 
-    private func report(_ added: Int?) {
-        guard let added else {
-            refreshState = .failed
-            return schedule()
+    private func run(metadata: Bool) async {
+        guard !isRefreshing else { return }
+        let targets = refreshTargets
+        guard !targets.isEmpty else { return }
+
+        dismissal?.cancel()
+        isFetchingChapters = true
+        defer { isFetchingChapters = false }
+
+        var outcomes = targets.map {
+            RefreshState.Outcome(id: $0.originId, name: $0.name, icon: $0.icon, result: nil)
         }
-        refreshState = added > 0 ? .added(added) : .unchanged
+        refreshState = .running(outcomes)
+
+        await withTaskGroup(of: (Int64, Compositor.Refresh.Outcome).self) { group in
+            for target in targets {
+                guard let source = registry.source(slug: target.sourceSlug) else { continue }
+                let originId = OriginRecord.ID(rawValue: target.originId)
+                group.addTask { [refresher] in
+                    if metadata {
+                        await refresher.metadata(
+                            source: source,
+                            seriesSlug: target.slug,
+                            originId: originId
+                        )
+                    }
+                    let result = await refresher.chapters(
+                        source: source,
+                        seriesSlug: target.slug,
+                        originId: originId
+                    )
+                    return (target.originId, result)
+                }
+            }
+
+            for await (originId, result) in group {
+                guard let index = outcomes.firstIndex(where: { $0.id == originId }) else { continue }
+                outcomes[index].result = result
+                refreshState = .running(outcomes)
+            }
+        }
+
+        if metadata, let seriesId { assets.enqueue(series: seriesId) }
+
+        if outcomes.contains(where: { if case .added = $0.result { true } else { false } }) {
+            await loadLanguages()
+            await loadScanlators()
+        }
+
+        refreshState = .finished(outcomes)
         schedule()
     }
 
@@ -396,70 +422,20 @@ final class DetailsViewModel {
         }
     }
 
-    @discardableResult
-    private func fetchChapters(
-        source: Source,
-        seriesSlug: String,
-        originId: OriginRecord.ID
-    ) async -> Int? {
-        isFetchingChapters = true
-        defer { isFetchingChapters = false }
-
-        let stored = snapshot?.origins.first { $0.id == originId.rawValue }?.chapterCount
-
-        do {
-            let listing: ChapterRevalidation
-            if let revalidating = source as? any RevalidatingSource, let stored {
-                listing = try await revalidating.chapters(seriesSlug: seriesSlug, stored: stored)
-            } else {
-                listing = .changed(try await source.chapters(seriesSlug: seriesSlug))
-            }
-            let fetched = Date.now
-
-            let added = try await database.writer.write { db -> Int in
-                var inserted = 0
-                if case let .changed(entries) = listing, !entries.isEmpty {
-                    inserted = try Self.upsert(entries, for: originId, in: db)
-                }
-
-                _ = try OriginRecord
-                    .filter(key: originId.rawValue)
-                    .updateAll(db, OriginRecord.Columns.chaptersFetchedDate.set(to: fetched))
-
-                if let origin = try OriginRecord.fetchOne(db, key: originId.rawValue) {
-                    try SeriesLanguagePriorityRecord.seedDefaults(for: origin.seriesId, in: db)
-                }
-
-                return inserted
-            }
-
-            AppLog.shared.log(
-                "origin \(originId.rawValue) \(listing.summary), \(added) new, had \(stored?.description ?? "none")",
-                category: "details"
-            )
-
-            if added > 0 {
-                await loadLanguages()
-                await loadScanlators()
-            }
-            return added
-        } catch {
-            actionFailure = Failure(error, fallback: "Couldn't Load Chapters")
-            AppLog.shared.log("origin \(originId.rawValue) chapter fetch FAILED - \(error)", category: "details")
-            return nil
-        }
-    }
-
     private func prime() async {
         guard !primed, !isFetchingChapters else { return }
         guard let snapshot, snapshot.chaptersFetchedDate == .distantPast else { return }
-        guard let origin = snapshot.refreshable, let target = refreshTarget else { return }
+        guard let target = snapshot.refreshables.first else { return }
+        guard let source = registry.source(slug: target.sourceSlug) else { return }
 
         primed = true
-        await fetchChapters(
-            source: target.source,
+        isFetchingChapters = true
+        defer { isFetchingChapters = false }
+
+        _ = await refresher.chapters(
+            source: source,
             seriesSlug: target.slug,
-            originId: OriginRecord.ID(rawValue: origin.originId)
+            originId: OriginRecord.ID(rawValue: target.originId)
         )
     }
 
@@ -497,8 +473,19 @@ final class DetailsViewModel {
         }
     }
 
-    func markAll(read: Bool) async {
-        await mark(read: read, numbers: chapters.map(\.number))
+    func markRequest(read: Bool, numbers: [Double]) -> MarkRequest? {
+        let unique = Set(numbers)
+        guard unique.count > 1 else { return nil }
+
+        let touched = chapters.filter { unique.contains($0.number) }
+        let losing = touched.filter { read ? ($0.progress > 0 && $0.progress < 1) : $0.progress > 0 }
+
+        return MarkRequest(
+            read: read,
+            numbers: Array(unique),
+            scope: unique.count,
+            affected: Set(losing.map(\.number)).count
+        )
     }
 
     func mark(read: Bool, numbers: [Double]) async {
@@ -1027,10 +1014,22 @@ final class DetailsViewModel {
 extension DetailsViewModel {
     enum RefreshState: Equatable {
         case idle
-        case checking(ImageResource?)
-        case added(Int)
-        case unchanged
-        case failed
+        case running([Outcome])
+        case finished([Outcome])
+
+        var outcomes: [Outcome] {
+            switch self {
+            case .idle: []
+            case .running(let outcomes), .finished(let outcomes): outcomes
+            }
+        }
+
+        struct Outcome: Identifiable, Equatable {
+            let id: Int64
+            let name: String
+            let icon: ImageResource?
+            var result: Compositor.Refresh.Outcome?
+        }
     }
 
     struct ReaderTarget: Hashable, Identifiable {
@@ -1038,6 +1037,14 @@ extension DetailsViewModel {
         let chapterId: ChapterRecord.ID
 
         var id: Int64 { chapterId.rawValue }
+    }
+
+    struct MarkRequest: Identifiable {
+        let id = UUID()
+        let read: Bool
+        let numbers: [Double]
+        let scope: Int
+        let affected: Int
     }
 
     struct Snapshot {
@@ -1064,14 +1071,16 @@ extension DetailsViewModel {
         let synopses: [DetailsEdit.Synopsis]
         let choices: [DetailsEdit.Metadata]
         let collections: [DetailsCollections.Item]
-        let refreshable: Refreshable?
+        let refreshables: [Refreshable]
 
         fileprivate let rows: [StoredChapter]
 
-        struct Refreshable {
+        struct Refreshable: Sendable {
             let originId: Int64
             let slug: String
             let sourceSlug: String
+            let name: String
+            let icon: ImageResource?
         }
 
         fileprivate func row(for id: Int64) -> StoredChapter? {
@@ -1136,7 +1145,9 @@ private extension DetailsViewModel.Snapshot {
                 priority: row.priority,
                 chapterCount: row.chapterCount,
                 fetchedDate: row.chaptersFetchedDate > .distantPast ? row.chaptersFetchedDate : nil,
-                availability: availability
+                availability: availability,
+                failureReason: row.fetchError,
+                failedDate: row.fetchAttemptedDate > .distantPast ? row.fetchAttemptedDate : nil
             )
         }
 
@@ -1187,12 +1198,19 @@ private extension DetailsViewModel.Snapshot {
             )
         }
 
-        let usable = stored.origins.first { row in
-            guard row.installed, !row.disconnected, !row.disabled else { return false }
-            return row.sourceSlug.flatMap { registry.source(slug: $0) } != nil
+        refreshables = stored.origins.compactMap { row in
+            guard row.installed, !row.disconnected, !row.disabled else { return nil }
+            guard let slug = row.sourceSlug, let source = registry.source(slug: slug) else { return nil }
+            return Refreshable(
+                originId: row.id,
+                slug: row.slug,
+                sourceSlug: slug,
+                name: row.sourceName ?? slug,
+                icon: source.descriptor.icon
+            )
         }
-        refreshable = usable.flatMap { row in
-            row.sourceSlug.map { Refreshable(originId: row.id, slug: row.slug, sourceSlug: $0) }
+        let usable = refreshables.first.flatMap { first in
+            stored.origins.first { $0.id == first.originId }
         }
 
         referer = stored.origins.first?.sourceReferer
@@ -1254,6 +1272,8 @@ extension DetailsViewModel {
                 o.\(OriginRecord.Columns.priority.name) AS priority,
                 o.\(OriginRecord.Columns.chaptersFetchedDate.name) AS chaptersFetchedDate,
                 o.\(OriginRecord.Columns.metadataFetchedDate.name) AS metadataFetchedDate,
+                o.\(OriginRecord.Columns.fetchAttemptedDate.name) AS fetchAttemptedDate,
+                o.\(OriginRecord.Columns.fetchError.name) AS fetchError,
                 o.\(OriginRecord.Columns.synopsis.name) AS synopsis,
                 o.\(OriginRecord.Columns.classification.name) AS classification,
                 o.\(OriginRecord.Columns.publication.name) AS publication,
@@ -1536,100 +1556,6 @@ extension DetailsViewModel {
         return (seriesId, originId)
     }
 
-    nonisolated fileprivate static func update(
-        originId: OriginRecord.ID,
-        from detail: SeriesDetail,
-        in db: Database
-    ) throws {
-        guard var origin = try OriginRecord.fetchOne(db, key: originId.rawValue) else { return }
-
-        _ = try origin.updateChanges(db) {
-            $0.synopsis = detail.synopsis
-            $0.classification = detail.classification
-            $0.publication = detail.publication
-            $0.metadataFetchedDate = .now
-        }
-
-        for value in [detail.title] + detail.altTitles {
-            _ = try TitleRecord.findOrCreate(
-                TitleRecord(id: nil, seriesId: origin.seriesId, originId: originId, value: value),
-                in: db
-            )
-        }
-
-        for url in detail.covers {
-            _ = try CoverRecord.findOrCreate(
-                CoverRecord(id: nil, seriesId: origin.seriesId, originId: originId, url: url, path: nil),
-                in: db
-            )
-        }
-    }
-
-    @discardableResult
-    nonisolated fileprivate static func upsert(
-        _ entries: [ChapterEntry],
-        for originId: OriginRecord.ID,
-        in db: Database
-    ) throws -> Int {
-        guard !entries.isEmpty else { return 0 }
-        var inserted = 0
-
-        var scanlators: [String: ScanlatorRecord.ID] = [:]
-        for entry in entries where scanlators[entry.scanlator] == nil {
-            let scanlator = try ScanlatorRecord.findOrCreate(
-                ScanlatorRecord(id: nil, name: entry.scanlator),
-                in: db
-            )
-            guard let scanlatorId = scanlator.id else { continue }
-            scanlators[entry.scanlator] = scanlatorId
-
-            var priority = OriginScanlatorPriorityRecord(
-                originId: originId,
-                scanlatorId: scanlatorId,
-                priority: scanlators.count - 1
-            )
-            try priority.insert(db, onConflict: .ignore)
-        }
-
-        let existing = try ChapterRecord
-            .filter(ChapterRecord.Columns.originId == originId)
-            .fetchAll(db)
-        let bySlug = Dictionary(existing.map { ($0.slug, $0) }, uniquingKeysWith: { first, _ in first })
-
-        for entry in entries {
-            guard let scanlatorId = scanlators[entry.scanlator] else { continue }
-
-            if var current = bySlug[entry.slug] {
-                _ = try current.updateChanges(db) {
-                    $0.title = entry.title
-                    $0.number = entry.number
-                    $0.publishedDate = entry.publishedDate
-                    $0.language = entry.language
-                    $0.url = entry.url
-                }
-            } else {
-                var chapter = ChapterRecord(
-                    id: nil,
-                    originId: originId,
-                    scanlatorId: scanlatorId,
-                    slug: entry.slug,
-                    title: entry.title,
-                    number: entry.number,
-                    publishedDate: entry.publishedDate,
-                    language: entry.language,
-                    progress: 0,
-                    lastReadDate: nil,
-                    url: entry.url,
-                    path: nil
-                )
-                try chapter.insert(db)
-                inserted += 1
-            }
-        }
-
-        return inserted
-    }
-
     nonisolated fileprivate static func merge(
         from series: SeriesRecord.ID,
         to target: SeriesRecord.ID,
@@ -1828,6 +1754,8 @@ private struct StoredOrigin: Decodable, FetchableRecord, Sendable {
     let chapterCount: Int
     let chaptersFetchedDate: Date
     let metadataFetchedDate: Date
+    let fetchAttemptedDate: Date
+    let fetchError: String?
     let synopsis: String
     let classification: Classification
     let publication: Publication

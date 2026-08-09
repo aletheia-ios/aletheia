@@ -5,7 +5,6 @@
 //  Created by Angelo Carasig on 7/8/2026.
 //
 
-import CoreGraphics
 import Foundation
 
 struct ReaderSeparatorModel: Equatable, Sendable {
@@ -17,9 +16,16 @@ struct ReaderSeparatorModel: Equatable, Sendable {
     var gap: Gap?
     var destination: Destination
 
+    var event: EventStatus?
+
     struct Terminal: Equatable, Sendable {
         let number: Double
         let title: String
+    }
+
+    enum EventStatus: Equatable, Sendable {
+        case recording
+        case recorded
     }
 
     struct Continuity: Equatable, Sendable {

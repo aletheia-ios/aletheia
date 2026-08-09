@@ -23,7 +23,7 @@ struct DetailsTags: View {
         VStack(alignment: .leading, spacing: dimensions.spacing.space8) {
             FlowLayout(spacing: dimensions.spacing.space8) {
                 ForEach(visible, id: \.self) { tag in
-                    Badge(text: tag, tone: .neutral)
+                    Badge(text: tag, tone: .neutral, size: .compact)
                 }
             }
 

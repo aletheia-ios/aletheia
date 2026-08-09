@@ -51,31 +51,33 @@ struct LibraryScreen: View {
                     Content
                 }
                 .padding(.top, dimensions.spacing.space8)
-                .padding(.bottom, dimensions.spacing.space64)
                 .animation(.settle, value: phase)
             }
-            .overlay(alignment: .bottomLeading) {
-                if let vm {
-                    LibraryCollections(
-                        collections: vm.collections,
-                        total: vm.entries.count,
-                        selected: selection(vm),
-                        onCreate: { showingCollectionForm = true },
-                        onRename: { _ in log("rename collection") },
-                        onDelete: { _ in log("delete collection") },
-                        expanded: $collectionsExpanded
+            .safeAreaBar(edge: .bottom) {
+                ZStack(alignment: .bottom) {
+                    if let vm {
+                        LibraryCollections(
+                            collections: vm.collections,
+                            total: vm.entries.count,
+                            selected: selection(vm),
+                            onCreate: { showingCollectionForm = true },
+                            onRename: { _ in log("rename collection") },
+                            onDelete: { _ in log("delete collection") },
+                            expanded: $collectionsExpanded
+                        )
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+
+                    LibraryActions(
+                        onSort: { showingSort = true },
+                        onFilter: { showingFilters = true },
+                        filtered: vm?.filter.isActive ?? false,
+                        expanded: $actionsExpanded
                     )
-                    .padding(dimensions.screenMargin)
+                    .frame(maxWidth: .infinity, alignment: .trailing)
                 }
-            }
-            .overlay(alignment: .bottomTrailing) {
-                LibraryActions(
-                    onSort: { showingSort = true },
-                    onFilter: { showingFilters = true },
-                    filtered: vm?.filter.isActive ?? false,
-                    expanded: $actionsExpanded
-                )
-                .padding(dimensions.screenMargin)
+                .padding(.horizontal, dimensions.screenMargin)
+                .padding(.bottom, dimensions.spacing.space16)
             }
             .onChange(of: collectionsExpanded) { _, open in
                 guard open else { return }
@@ -87,6 +89,7 @@ struct LibraryScreen: View {
             }
             .navigationTitle(vm?.title ?? "Library")
             .navigationSubtitle(subtitle)
+            .toolbarTitleDisplayMode(.inlineLarge)
             .navigationDestination(for: SeriesEntry.self) { DetailsScreen(entry: $0) }
             .sheet(isPresented: $showingSort) {
                 if let vm {

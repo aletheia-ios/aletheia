@@ -87,7 +87,7 @@ struct DetailsSources: View {
 
     private func Details(_ origin: Origin) -> some View {
         VStack(alignment: .leading, spacing: dimensions.spacing.space2) {
-            HStack(spacing: dimensions.spacing.space8) {
+            HStack(alignment: .firstTextBaseline, spacing: dimensions.spacing.space8) {
                 Text(origin.name)
                     .font(.subheadline)
                     .fontWeight(.semibold)
@@ -97,17 +97,38 @@ struct DetailsSources: View {
             }
 
             Subtitle(origin)
+
+            if origin.failing {
+                Trouble(origin)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func Trouble(_ origin: Origin) -> some View {
+        if let reason = origin.failureReason {
+            Group {
+                if let failedDate = origin.failedDate {
+                    Text("\(reason) Last tried \(failedDate.formatted(.relative(presentation: .named))).")
+                } else {
+                    Text(reason)
+                }
+            }
+            .font(.caption2)
+            .foregroundStyle(.warningText)
+            .lineLimit(2)
         }
     }
 
     @ViewBuilder
     private func State(_ origin: Origin) -> some View {
         switch origin.availability {
-        case .available where origin.priority == 0: Badge(text: "PRIMARY", tone: .brand)
+        case .available where origin.failing: Badge(text: "FAILING", tone: .warning, size: .compact)
+        case .available where origin.priority == 0: Badge(text: "PRIMARY", tone: .brand, size: .compact)
         case .available: EmptyView()
-        case .disabled: Badge(text: "DISABLED", tone: .warning)
-        case .disconnected: Badge(text: "DISCONNECTED", tone: .danger)
-        case .missing: Badge(text: "NOT INSTALLED", tone: .neutral)
+        case .disabled: Badge(text: "DISABLED", tone: .warning, size: .compact)
+        case .disconnected: Badge(text: "DISCONNECTED", tone: .danger, size: .compact)
+        case .missing: Badge(text: "NOT INSTALLED", tone: .neutral, size: .compact)
         }
     }
 
@@ -195,8 +216,12 @@ extension DetailsSources {
         let chapterCount: Int
         let fetchedDate: Date?
         let availability: Availability
+        let failureReason: String?
+        let failedDate: Date?
 
         var unavailable: Bool { availability != .available }
+
+        var failing: Bool { failureReason != nil && availability == .available }
 
         enum Availability {
             case available, disabled, disconnected, missing

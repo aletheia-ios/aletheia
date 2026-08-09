@@ -40,6 +40,12 @@ final class ReaderViewModel {
     private var icons: [ReaderChapter.ID: ImageResource] = [:]
     @ObservationIgnored private var numbers: [ChapterRecord.ID: Double] = [:]
 
+    @ObservationIgnored private var seriesTitle = ""
+
+    @ObservationIgnored private var sessionStart: Date?
+    @ObservationIgnored private var entered: [ChapterRecord.ID: Int] = [:]
+    @ObservationIgnored private var sessionChaptersRead = 0
+
     func sourceIcon(for chapter: ReaderChapter.ID?) -> ImageResource? {
         chapter.flatMap { icons[$0] }
     }
@@ -85,7 +91,7 @@ final class ReaderViewModel {
                 return
             }
 
-            let (orientation, tags) = try await database.reader.read { [seriesId] db in
+            let (orientation, tags, title) = try await database.reader.read { [seriesId] db in
                 let orientation = try SeriesRecord
                     .fetchOne(db, key: seriesId.rawValue)?.orientation ?? .unknown
                 let tags = try TagRecord
@@ -93,8 +99,18 @@ final class ReaderViewModel {
                         .filter(SeriesTagRecord.Columns.seriesId == seriesId.rawValue))
                     .select(TagRecord.Columns.normalizedName, as: String.self)
                     .fetchSet(db)
-                return (orientation, tags)
+                let title = try String.fetchOne(
+                    db,
+                    sql: """
+                        SELECT \(EntryView.Columns.title.name)
+                        FROM \(EntryView.databaseTableName)
+                        WHERE \(EntryView.Columns.seriesId.name) = ?
+                        """,
+                    arguments: [seriesId.rawValue]
+                ) ?? ""
+                return (orientation, tags, title)
             }
+            seriesTitle = title
 
             loaded.forEach { chapter in
                 stored[ChapterRecord.ID(rawValue: chapter.id)] = chapter.progress
@@ -123,17 +139,34 @@ final class ReaderViewModel {
             bind(engine)
             self.engine = engine
             isReady = true
+            sessionStart = .now
 
             let opening = try await resolve(startingChapter, among: loaded)
             let progress = stored[ChapterRecord.ID(rawValue: opening)]
             await engine.open(opening, progress: progress)
         } catch {
             failure = Failure(error, fallback: "Couldn't Open This Series")
+            AppLog.shared.log("reader open failed - \(error)", category: "reader")
         }
     }
 
     func close() async {
         await flush()
+        await endSession()
+    }
+
+    // MARK: Scene lifecycle
+
+    func background() async {
+        await flush()
+        await endSession()
+    }
+
+    func foreground() {
+        guard engine != nil, sessionStart == nil else { return }
+        sessionStart = .now
+        entered = reached.mapValues(\.page)
+        sessionChaptersRead = 0
     }
 
     // MARK: Source switching
@@ -376,6 +409,7 @@ final class ReaderViewModel {
 
     private func track(chapter: ReaderChapter, page: Int, total: Int) {
         let id = ChapterRecord.ID(rawValue: chapter.id)
+        if entered[id] == nil { entered[id] = page }
         let best = max(reached[id]?.page ?? 0, page)
         reached[id] = (best, total)
 
@@ -389,10 +423,55 @@ final class ReaderViewModel {
 
         reached[id] = (total - 1, total)
         await save(id, throttled: false)
-        AppLog.shared.log(
-            "finished chapter \(chapter.number.formatted()) - TODO tracker sync",
-            category: "reader"
-        )
+        await record(chapter)
+    }
+
+    private func record(_ chapter: ReaderChapter) async {
+        engine?.setEvent(.recording, for: chapter.id)
+
+        do {
+            try await database.writer.write { [seriesId, seriesTitle] db in
+                var event = ReadingEventRecord(
+                    kind: .chapterCompleted,
+                    seriesId: seriesId,
+                    seriesTitle: seriesTitle,
+                    chapterNumber: chapter.number
+                )
+                try event.insert(db)
+            }
+            sessionChaptersRead += 1
+            engine?.setEvent(.recorded, for: chapter.id)
+        } catch {
+            engine?.setEvent(nil, for: chapter.id)
+            AppLog.shared.log("failed to record reading event - \(error)", category: "reader")
+        }
+    }
+
+    private func endSession() async {
+        guard let start = sessionStart else { return }
+        sessionStart = nil
+
+        let pages = reached.reduce(0) { sum, item in
+            sum + max(0, item.value.page - (entered[item.key] ?? 0))
+        }
+        let chapters = sessionChaptersRead
+        guard pages > 0 || chapters > 0 else { return }
+
+        do {
+            try await database.writer.write { [seriesId, seriesTitle] db in
+                var session = ReadingSessionRecord(
+                    seriesId: seriesId,
+                    seriesTitle: seriesTitle,
+                    pagesRead: pages,
+                    chaptersRead: chapters,
+                    startedDate: start,
+                    endedDate: .now
+                )
+                try session.insert(db)
+            }
+        } catch {
+            AppLog.shared.log("failed to record reading session - \(error)", category: "reader")
+        }
     }
 
     private func flush() async {

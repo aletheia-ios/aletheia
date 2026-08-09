@@ -8,8 +8,14 @@
 import SwiftUI
 
 struct Badge: View {
+    enum Size {
+        case standalone
+        case compact
+    }
+
     private let label: Text
     private let tone: Palette.Tone
+    private let size: Size
 
     @Environment(\.dimensions) private var dimensions
 
@@ -19,23 +25,25 @@ struct Badge: View {
         static let stroke: CGFloat = 0.5
     }
 
-    init(text: String, tone: Palette.Tone = .brand) {
+    init(text: String, tone: Palette.Tone = .brand, size: Size = .standalone) {
         self.label = Text(text)
         self.tone = tone
+        self.size = size
     }
 
-    init(_ key: LocalizedStringKey, tone: Palette.Tone = .brand) {
+    init(_ key: LocalizedStringKey, tone: Palette.Tone = .brand, size: Size = .standalone) {
         self.label = Text(key)
         self.tone = tone
+        self.size = size
     }
 
     var body: some View {
         label
-            .font(.subheadline)
+            .font(font)
             .fontWeight(.semibold)
             .foregroundStyle(tone.text)
-            .padding(.horizontal, dimensions.spacing.space12)
-            .padding(.vertical, dimensions.spacing.space8)
+            .padding(.horizontal, horizontal)
+            .padding(.vertical, vertical)
             .background {
                 ZStack {
                     Capsule().fill(.ultraThinMaterial)
@@ -45,6 +53,27 @@ struct Badge: View {
             .overlay {
                 Capsule().strokeBorder(tone.text.opacity(Layout.border), lineWidth: Layout.stroke)
             }
+    }
+
+    private var font: Font {
+        switch size {
+        case .standalone: .subheadline
+        case .compact: .caption2
+        }
+    }
+
+    private var horizontal: CGFloat {
+        switch size {
+        case .standalone: dimensions.spacing.space12
+        case .compact: dimensions.spacing.space8
+        }
+    }
+
+    private var vertical: CGFloat {
+        switch size {
+        case .standalone: dimensions.spacing.space8
+        case .compact: dimensions.spacing.space4
+        }
     }
 }
 

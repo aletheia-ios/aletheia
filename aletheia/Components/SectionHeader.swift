@@ -18,6 +18,8 @@ struct SectionHeader<Trailing: View>: View {
             Text(title)
                 .font(.title2)
                 .fontWeight(.bold)
+                .lineLimit(1)
+                .layoutPriority(1)
 
             Rectangle()
                 .fill(.primary.opacity(0.1))
