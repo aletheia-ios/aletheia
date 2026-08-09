@@ -9,7 +9,11 @@ import Foundation
 import GRDB
 
 final class DatabaseClient: Sendable {
+    #if DEBUG
+    static let client = (try? DatabaseClient()) ?? preview
+    #else
     static let client = try! DatabaseClient()
+    #endif
 
     let reader: DatabaseReader
     let writer: DatabaseWriter
@@ -32,6 +36,8 @@ final class DatabaseClient: Sendable {
         ChapterRecord.self,
         OriginScanlatorPriorityRecord.self,
         SeriesLanguagePriorityRecord.self,
+        ReadingEventRecord.self,
+        ReadingSessionRecord.self,
     ]
 
     private static let allViews: [any ViewRecord.Type] = [
@@ -78,4 +84,19 @@ final class DatabaseClient: Sendable {
         self.reader = pool
         self.writer = pool
     }
+
+    #if DEBUG
+    static let preview: DatabaseClient = try! DatabaseClient(inMemory: ())
+
+    private init(inMemory: Void) throws {
+        let queue = try DatabaseQueue(configuration: DatabaseClient.configuration)
+
+        var migrator = DatabaseMigrator()
+        Migrations.register(with: &migrator, records: DatabaseClient.allRecords, views: DatabaseClient.allViews)
+        try migrator.migrate(queue)
+
+        self.reader = queue
+        self.writer = queue
+    }
+    #endif
 }

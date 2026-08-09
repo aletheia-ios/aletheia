@@ -25,8 +25,15 @@ struct OriginRecord: Codable, DatabaseRecord {
     var metadataFetchedDate: Date = .distantPast
     var chaptersFetchedDate: Date = .distantPast
 
+    var fetchAttemptedDate: Date = .distantPast
+    var fetchError: String?
+
     var disconnected: Bool {
         sourceId == nil
+    }
+
+    var failing: Bool {
+        fetchError != nil
     }
 }
 
@@ -51,6 +58,8 @@ extension OriginRecord {
 
         static let metadataFetchedDate = Column(CodingKeys.metadataFetchedDate)
         static let chaptersFetchedDate = Column(CodingKeys.chaptersFetchedDate)
+        static let fetchAttemptedDate = Column(CodingKeys.fetchAttemptedDate)
+        static let fetchError = Column(CodingKeys.fetchError)
     }
 
     static func createTable(db: Database) throws {
@@ -70,6 +79,8 @@ extension OriginRecord {
 
             t.column(Columns.metadataFetchedDate.name, .datetime).notNull()
             t.column(Columns.chaptersFetchedDate.name, .datetime).notNull()
+            t.column(Columns.fetchAttemptedDate.name, .datetime).notNull()
+            t.column(Columns.fetchError.name, .text)
         }
     }
 
@@ -105,6 +116,14 @@ extension OriginRecord {
             Columns.seriesId.name,
             Columns.sourceId.name
         ], ifNotExists: true)
+
+        try db.create(
+            index: "idx_origin_failing",
+            on: databaseTableName,
+            columns: [Columns.seriesId.name],
+            options: .ifNotExists,
+            condition: Columns.fetchError != nil
+        )
     }
 
     mutating func didInsert(_ inserted: InsertionSuccess) {

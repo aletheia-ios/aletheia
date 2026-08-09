@@ -26,8 +26,9 @@ extension Failure {
             isRetryable = true
         } else {
             title = fallback
-            message = error.localizedDescription
+            message = "Something unexpected went wrong. Try again."
             isRetryable = true
+            AppLog.shared.log("unpresentable error reached a screen - \(error)", category: "failure")
         }
     }
 }

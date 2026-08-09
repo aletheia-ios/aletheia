@@ -9,23 +9,11 @@ import Foundation
 
 struct AssetStore: AssetStoring {
     private let network: NetworkConfiguration
-    private let throttler: RequestThrottler
     private let log: AppLog
 
     init(network: NetworkConfiguration, log: AppLog = .shared) {
         self.network = network
-        self.throttler = RequestThrottler(
-            maxConcurrent: Limits.concurrent,
-            staggerDelay: Limits.stagger,
-            timeout: Limits.timeout
-        )
         self.log = log
-    }
-
-    private enum Limits {
-        static let concurrent = 3
-        static let stagger: Duration = .milliseconds(250)
-        static let timeout: Duration = .seconds(30)
     }
 
     func store(_ asset: Asset, progress: (@Sendable (Int, Int) -> Void)? = nil) async throws -> String {
@@ -49,9 +37,7 @@ struct AssetStore: AssetStoring {
                 continue
             }
 
-            let data: Data = try await throttler.execute { [network] in
-                try await network.get(url: remote, headers: headers)
-            }
+            let data: Data = try await network.get(url: remote, headers: headers)
 
             guard let format = Self.format(of: data) else { throw AssetError.notAnImage(remote) }
 
