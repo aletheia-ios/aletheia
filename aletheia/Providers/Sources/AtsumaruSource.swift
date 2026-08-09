@@ -110,13 +110,15 @@ struct AtsumaruSource: SourceService {
 
     var presets: [SourcePreset] {
         [
-            .init(id: "popular", name: "Popular", subtitle: "Most read on Atsumaru", order: 0,
-                  sort: .init(optionID: "views:desc")),
-            .init(id: "trending", name: "Trending", subtitle: "Climbing right now", order: 1,
-                  sort: .init(optionID: "trending:desc")),
-            .init(id: "new", name: "Recently Added", subtitle: "Newest to the catalogue", order: 2,
+            .init(id: "new", name: "Recently Added", subtitle: "Newest to the catalogue", order: 0,
                   sort: .init(optionID: "dateAdded:desc")),
-            .init(id: "top", name: "Top Rated", subtitle: "Highest rated series", order: 3,
+            .init(id: "updated", name: "Recently Updated", subtitle: "Freshly released chapters", order: 1,
+                  route: "recentlyUpdated"),
+            .init(id: "trending", name: "Trending", subtitle: "Climbing right now", order: 2,
+                  sort: .init(optionID: "trending:desc")),
+            .init(id: "popular", name: "Popular", subtitle: "Most read on Atsumaru", order: 3,
+                  sort: .init(optionID: "views:desc")),
+            .init(id: "top", name: "Top Rated", subtitle: "Highest rated series", order: 4,
                   sort: .init(optionID: "mbRating:desc"))
         ]
     }
@@ -155,6 +157,10 @@ extension AtsumaruSource {
 
 extension AtsumaruSource {
     func search(_ query: SearchQuery) async throws -> SearchPage<SeriesStub> {
+        if query.route == "recentlyUpdated" {
+            return try await recentlyUpdated(page: query.page)
+        }
+
         let response: Documents<Stub> = try await fetch(
             Self.searchURL(query, sort: resolvedSort(for: query), fields: Self.stubFields, gateOpen: allowsAdult(for: query))
         )
@@ -163,6 +169,26 @@ extension AtsumaruSource {
         return SearchPage(
             items: response.hits.map { Self.stub(from: $0.document) },
             next: seen < response.found ? query.page + 1 : nil
+        )
+    }
+
+    private func recentlyUpdated(page: Int) async throws -> SearchPage<SeriesStub> {
+        let response: HomeShelf = try await fetch(Self.api("home2/recentlyUpdated", [
+            .init(name: "offset", value: String(max(0, page - 1) * Self.window)),
+            .init(name: "limit", value: String(Self.window))
+        ]))
+
+        let comics = response.items.filter { $0.medium == "Comic" }
+        return SearchPage(
+            items: comics.map { item in
+                SeriesStub(
+                    slug: item.id,
+                    title: item.title,
+                    cover: Self.poster(item.mediumImage ?? item.image),
+                    adult: item.isAdult ?? false
+                )
+            },
+            next: response.items.count == Self.window ? page + 1 : nil
         )
     }
 
@@ -403,6 +429,19 @@ private extension AtsumaruSource {
         let posterMedium: String?
         let mbContentRating: String?
         let isAdult: Bool?
+    }
+
+    struct HomeShelf: Decodable, Sendable {
+        let items: [Item]
+
+        struct Item: Decodable, Sendable {
+            let id: String
+            let title: String
+            let image: String?
+            let mediumImage: String?
+            let isAdult: Bool?
+            let medium: String?
+        }
     }
 
     struct Detail: Decodable, Sendable {

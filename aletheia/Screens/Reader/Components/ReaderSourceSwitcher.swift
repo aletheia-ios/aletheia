@@ -24,8 +24,8 @@ struct ReaderSourceSwitcher: View {
         static let currentOpacity: Double = 0.15
         static let rowSpacing: CGFloat = 2
         static let indent: CGFloat = 44
-        static let settle: Animation = .smooth(duration: 0.35)
         static let expand: Animation = .snappy(duration: 0.25)
+        static let skeletonRows = 6
     }
 
     private struct Source: Identifiable {
@@ -71,28 +71,40 @@ struct ReaderSourceSwitcher: View {
         .presentationDetents([.medium, .large])
         .presentationDragIndicator(.visible)
         .environment(\.colorScheme, .dark)
-        .animation(Layout.settle, value: slot?.options.count ?? 0)
+        .animation(.settle, value: phase)
     }
 }
 
 // MARK: - Content
 
 private extension ReaderSourceSwitcher {
+    var phase: LoadPhase {
+        if let slot, slot.options.count > 1 { .content }
+        else if isLoading { .pending }
+        else { .empty }
+    }
+
     @ViewBuilder
     var Content: some View {
-        if let slot, slot.options.count > 1 {
-            Options(slot)
-        } else if isLoading {
-            ProgressView()
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-        } else {
+        switch phase {
+        case .content:
+            if let slot {
+                Options(slot)
+                    .transition(.opacity)
+            }
+        case .pending:
+            SheetSkeleton(rows: Layout.skeletonRows)
+                .transition(.opacity)
+        case .empty, .failed:
             ContentUnavailableView(
                 "Only One Source",
                 systemImage: "square.stack.3d.up.slash",
                 description: Text("No other source has this chapter. Add another source to the series to read it from elsewhere.")
             )
+            .transition(.opacity)
         }
     }
+
 
     func Options(_ slot: ChapterSlot) -> some View {
         ScrollView {
@@ -112,7 +124,7 @@ private extension ReaderSourceSwitcher {
         }
         .scrollContentBackground(.hidden)
         .animation(Layout.expand, value: expanded)
-        .animation(Layout.settle, value: active)
+        .animation(.settle, value: active)
         .onAppear {
             guard let source = sources(of: slot).first(where: { holds($0) }) else { return }
             expanded.insert(source.id)

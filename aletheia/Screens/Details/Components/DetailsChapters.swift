@@ -67,7 +67,6 @@ struct DetailsChapters: View {
         static let finishedOpacity: Double = 0.5
         static let disabledOpacity: Double = 0.35
         static let fillOpacity: Double = 0.1
-        static let settle: Animation = .smooth(duration: 0.35)
     }
 
     var body: some View {
@@ -75,7 +74,7 @@ struct DetailsChapters: View {
             Header
             Chapters
         }
-        .animation(Layout.settle, value: phase)
+        .animation(.settle, value: phase)
     }
 
     private var sorted: [Chapter] {
@@ -100,14 +99,8 @@ struct DetailsChapters: View {
         chapters.isEmpty && (isFetching || !hasFetched)
     }
 
-    fileprivate enum Phase {
-        case pending
-        case empty
-        case list
-    }
-
-    fileprivate var phase: Phase {
-        if !chapters.isEmpty { .list }
+    fileprivate var phase: LoadPhase {
+        if !chapters.isEmpty { .content }
         else if isPending { .pending }
         else { .empty }
     }
@@ -218,7 +211,7 @@ extension DetailsChapters {
         .font(.subheadline)
         .foregroundStyle(.muted)
         .contentTransition(.numericText())
-        .animation(Layout.settle, value: phase)
+        .animation(.settle, value: phase)
     }
 
     private var SortChip: some View {
@@ -265,11 +258,11 @@ extension DetailsChapters {
                 Skeleton
                     .transition(.opacity)
 
-            case .empty:
+            case .empty, .failed:
                 EmptyState
                     .transition(.opacity)
 
-            case .list:
+            case .content:
                 LazyVStack(spacing: 0) {
                     ForEach(displayed) { chapter in
                         Divider()
@@ -293,7 +286,9 @@ extension DetailsChapters {
                 SkeletonRow
             }
         }
+        .shimmer()
         .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 
     private var SkeletonRow: some View {

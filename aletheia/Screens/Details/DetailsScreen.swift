@@ -24,6 +24,7 @@ struct DetailsScreen: View {
     @State private var showingTitles = false
     @State private var searchingAll = false
     @State private var showingEdit = false
+    @State private var showingMerge = false
     @State private var showingCollection = false
     @State private var showingCollections = false
     @State private var removing: DetailsSources.Origin?
@@ -31,8 +32,13 @@ struct DetailsScreen: View {
     @State private var scroll = DetailsScroll()
 
     private enum Layout {
-        static let settle: Animation = .smooth(duration: 0.35)
         static let badgeSize: CGFloat = 20
+    }
+
+    private var phase: LoadPhase {
+        if vm?.isReady == true { .content }
+        else if vm?.failure != nil { .failed }
+        else { .pending }
     }
 
     var body: some View {
@@ -40,17 +46,23 @@ struct DetailsScreen: View {
             Palette.canvas
                 .ignoresSafeArea()
 
-            if let vm, vm.isReady {
-                Loaded(vm)
-            } else if let vm, let failure = vm.failure {
-                Unavailable(failure)
-                    .transition(.opacity)
-            } else {
+            switch phase {
+            case .content:
+                if let vm {
+                    Loaded(vm)
+                        .transition(.opacity)
+                }
+            case .failed:
+                if let vm, let failure = vm.failure {
+                    Unavailable(failure)
+                        .transition(.opacity)
+                }
+            default:
                 DetailsSkeleton()
                     .transition(.opacity)
             }
         }
-        .animation(Layout.settle, value: vm?.isReady ?? false)
+        .animation(.settle, value: phase)
         .navigationBarTitleDisplayMode(.inline)
         .navigationDestination(item: $reading) { target in
             ReaderScreen(
@@ -116,7 +128,9 @@ struct DetailsScreen: View {
                     collections: vm.availableCollections,
                     isSaving: vm.isSaving,
                     onToggle: { id in Task { await vm.toggleCollection(id) } },
-                    onCreate: { showingCollection = true }
+                    onCreate: { name, description in
+                        Task { await vm.createCollection(name: name, description: description) }
+                    }
                 )
             }
         }
@@ -125,6 +139,33 @@ struct DetailsScreen: View {
                 CollectionForm(isSaving: vm.isSaving) { name, description in
                     Task { await vm.createCollection(name: name, description: description) }
                 }
+            }
+        }
+        .sheet(isPresented: $showingMerge) {
+            if let vm {
+                DetailsMerge(
+                    source: .init(
+                        title: vm.title,
+                        authors: vm.authors.joined(separator: ", "),
+                        synopsis: vm.synopsis.map { String($0.characters) },
+                        cover: vm.cover,
+                        referer: vm.referer,
+                        status: vm.status,
+                        publication: vm.publication,
+                        origins: vm.origins.count,
+                        read: vm.readCount,
+                        total: vm.chapters.count
+                    ),
+                    candidates: vm.mergeCandidates,
+                    isLoading: vm.isLoadingMergeCandidates,
+                    onSearch: { query in await vm.loadMergeCandidates(query: query) },
+                    onMerge: { id in
+                        showingMerge = false
+                        Task { await vm.merge(into: id) }
+                    }
+                )
+                .presentationDetents([.medium, .large])
+                .presentationDragIndicator(.visible)
             }
         }
         .sheet(isPresented: $showingEdit) {
@@ -241,7 +282,7 @@ struct DetailsScreen: View {
             .padding(.horizontal, dimensions.screenMargin)
             .padding(.bottom, dimensions.spacing.space8)
         }
-        .animation(Layout.settle, value: vm.refreshState)
+        .animation(.settle, value: vm.refreshState)
     }
 
     private func Refreshing(_ state: DetailsViewModel.RefreshState) -> some View {
@@ -348,10 +389,11 @@ struct DetailsScreen: View {
                 onSetStatus: { status in Task { await vm.setStatus(status) } },
                 onRefreshChapters: { Task { await vm.refreshChapters() } },
                 onMarkAll: { read in Task { await vm.markAll(read: read) } },
-                onEditDetails: { showingEdit = true }
+                onEditDetails: { showingEdit = true },
+                onMerge: { showingMerge = true }
             )
 
-            if let synopsis = vm.synopsis, !synopsis.isEmpty {
+            if let synopsis = vm.synopsis {
                 DetailsSynopsis(synopsis: synopsis)
             }
 

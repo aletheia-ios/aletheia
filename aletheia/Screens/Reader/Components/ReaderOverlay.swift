@@ -25,6 +25,7 @@ struct ReaderOverlay: View {
     var onDismiss: () -> Void
 
     @Environment(\.dimensions) private var dimensions
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @State private var scrubbing = false
     @State private var scrubValue: Double = 0
@@ -112,13 +113,13 @@ private extension ReaderOverlay {
                     .fontWeight(.semibold)
                     .lineLimit(1)
                     .contentTransition(.numericText(value: chapter.number))
-                    .transition(.blurReplace)
+                    .transition(.replace(reduceMotion: reduceMotion))
             } else {
                 Capsule()
                     .fill(.white.opacity(Layout.placeholderFill))
                     .frame(width: Layout.placeholderWidth, height: Layout.placeholderHeight)
                     .shimmer()
-                    .transition(.blurReplace)
+                    .transition(.replace(reduceMotion: reduceMotion))
             }
 
             if let subtitle {

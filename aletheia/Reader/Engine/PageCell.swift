@@ -13,8 +13,8 @@ final class PageCell: UICollectionViewCell {
 
     private let scrollView = UIScrollView()
     private let imageView = UIImageView()
-    private let spinner = UIActivityIndicatorView(style: .medium)
-    private let failure = UIButton(configuration: .plain())
+    private let progress = PageProgressView()
+    private let failure = PageFailureView()
 
     private var token: URL?
     private var page: ReaderPage?
@@ -49,8 +49,8 @@ final class PageCell: UICollectionViewCell {
         page = nil
         reportedZoom = false
         resetZoom()
-        setFailed(false)
-        spinner.stopAnimating()
+        setFailure(nil)
+        progress.end()
     }
 
     override func layoutSubviews() {
@@ -67,8 +67,8 @@ final class PageCell: UICollectionViewCell {
         self.width = width
         self.token = page.url
 
-        setFailed(false)
-        spinner.startAnimating()
+        setFailure(nil)
+        progress.begin()
 
         imageView.kf.setImage(
             with: page.url,
@@ -76,19 +76,23 @@ final class PageCell: UICollectionViewCell {
                 headers: page.headers,
                 width: width,
                 scale: traitCollection.displayScale
-            )
+            ),
+            progressBlock: { [weak self] received, total in
+                guard let self, self.token == page.url else { return }
+                self.progress.update(received: received, total: total)
+            }
         ) { [weak self] result in
             guard let self, self.token == page.url else { return }
 
-            self.spinner.stopAnimating()
+            self.progress.end()
 
             switch result {
             case let .success(value):
-                self.setFailed(false)
+                self.setFailure(nil)
                 self.onSized?(page, value.image.size)
             case let .failure(error):
                 guard !error.isTaskCancelled else { return }
-                self.setFailed(true)
+                self.setFailure(ReaderPageError(error))
             }
         }
     }
@@ -117,17 +121,11 @@ final class PageCell: UICollectionViewCell {
         contentView.addSubview(scrollView)
         scrollView.addSubview(imageView)
 
-        spinner.translatesAutoresizingMaskIntoConstraints = false
-        spinner.hidesWhenStopped = true
-        contentView.addSubview(spinner)
+        progress.translatesAutoresizingMaskIntoConstraints = false
+        contentView.addSubview(progress)
 
         failure.translatesAutoresizingMaskIntoConstraints = false
-        failure.isHidden = true
-        failure.configuration?.image = UIImage(systemName: "arrow.clockwise")
-        failure.configuration?.title = "Tap to retry"
-        failure.configuration?.imagePadding = Dimensions.Spacing.space8
-        failure.configuration?.baseForegroundColor = .secondaryLabel
-        failure.addTarget(self, action: #selector(retry), for: .touchUpInside)
+        failure.onRetry = { [weak self] in self?.retry() }
         contentView.addSubview(failure)
 
         let doubleTap = UITapGestureRecognizer(target: self, action: #selector(handleDoubleTap))
@@ -135,16 +133,19 @@ final class PageCell: UICollectionViewCell {
         imageView.addGestureRecognizer(doubleTap)
 
         NSLayoutConstraint.activate([
-            spinner.centerXAnchor.constraint(equalTo: contentView.centerXAnchor),
-            spinner.centerYAnchor.constraint(equalTo: contentView.centerYAnchor),
-            failure.centerXAnchor.constraint(equalTo: contentView.centerXAnchor),
-            failure.centerYAnchor.constraint(equalTo: contentView.centerYAnchor)
+            progress.centerXAnchor.constraint(equalTo: contentView.centerXAnchor),
+            progress.centerYAnchor.constraint(equalTo: contentView.centerYAnchor),
+            failure.leadingAnchor.constraint(equalTo: contentView.leadingAnchor),
+            failure.trailingAnchor.constraint(equalTo: contentView.trailingAnchor),
+            failure.topAnchor.constraint(equalTo: contentView.topAnchor),
+            failure.bottomAnchor.constraint(equalTo: contentView.bottomAnchor)
         ])
     }
 
-    private func setFailed(_ failed: Bool) {
-        failure.isHidden = !failed
-        imageView.isHidden = failed
+    private func setFailure(_ error: ReaderPageError?) {
+        if let error { failure.configure(with: error) }
+        failure.isHidden = error == nil
+        imageView.isHidden = error != nil
     }
 
     private func resetZoom() {
@@ -155,7 +156,7 @@ final class PageCell: UICollectionViewCell {
         scrollView.isScrollEnabled = false
     }
 
-    @objc private func retry() {
+    private func retry() {
         guard let page else { return }
         configure(with: page, width: width)
         onRetry?(page)

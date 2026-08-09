@@ -16,6 +16,8 @@ final class ReaderEngine {
     private let boundaries: [ReaderChapter.ID: ReaderBoundaryInfo]
     private var loading: Set<ReaderChapter.ID> = []
 
+    private var navigating = 0
+
     private var resident: Set<ReaderChapter.ID> = []
     private var failures: [ReaderChapter.ID: ReaderError] = [:]
 
@@ -118,26 +120,28 @@ final class ReaderEngine {
         }
 
         isLoading = true
+        navigating += 1
         defer { isLoading = false }
 
         do {
             let load = try await window.load(chapter)
-            await controller?.apply(load.pages, for: chapter)
-            resident.insert(chapter)
 
             current = target
             pageCount = load.pages.count
             page = Self.startingPage(progress: progress, of: load.pages.count)
+
+            await controller?.apply(load.pages, for: chapter)
+            resident.insert(chapter)
+
             controller?.scroll(to: chapter, page: page, animated: false)
             error = nil
-
-            if load.pages.count == 1 {
-                preload(.end)
-                preload(.start)
-            }
         } catch {
             self.error = Self.reason(from: error, chapter: chapter)
         }
+
+        navigating -= 1
+        preload(.end)
+        preload(.start)
     }
 
     func jump(to chapter: ReaderChapter.ID) async {
@@ -145,20 +149,23 @@ final class ReaderEngine {
         guard target.id != current?.id else { return }
 
         isLoading = true
+        navigating += 1
         defer { isLoading = false }
 
         do {
             let load = try await window.load(chapter)
             await window.clear(keeping: chapter)
-            await controller?.clear()
-            resident = []
-            await controller?.apply(load.pages, for: chapter)
-            resident.insert(chapter)
 
             let previous = current
             current = target
             pageCount = load.pages.count
             page = 0
+
+            await controller?.clear()
+            resident = []
+            await controller?.apply(load.pages, for: chapter)
+            resident.insert(chapter)
+
             controller?.scroll(to: chapter, page: 0, animated: false)
             error = nil
 
@@ -168,6 +175,10 @@ final class ReaderEngine {
         } catch {
             self.error = Self.reason(from: error, chapter: chapter)
         }
+
+        navigating -= 1
+        preload(.end)
+        preload(.start)
     }
 
     func reload(_ chapter: ReaderChapter.ID) async {
@@ -177,6 +188,7 @@ final class ReaderEngine {
         let restore = isCurrent ? page : 0
 
         isLoading = true
+        navigating += 1
         defer { isLoading = false }
 
         await window.evict(chapter)
@@ -195,6 +207,7 @@ final class ReaderEngine {
             }
 
             if isCurrent {
+                current = chapters.first { $0.id == chapter } ?? current
                 pageCount = load.pages.count
                 page = min(restore, max(0, load.pages.count - 1))
                 controller?.scroll(to: chapter, page: page, animated: false)
@@ -205,6 +218,10 @@ final class ReaderEngine {
         } catch {
             self.error = Self.reason(from: error, chapter: chapter)
         }
+
+        navigating -= 1
+        preload(.end)
+        preload(.start)
     }
 
     func previousChapter() async {
@@ -258,6 +275,8 @@ final class ReaderEngine {
     // MARK: Private
 
     private func handleVisiblePage(_ visible: ReaderPage, index: Int, total: Int) {
+        guard navigating == 0 else { return }
+
         page = index
         pageCount = total
 
@@ -343,6 +362,7 @@ final class ReaderEngine {
     }
 
     private func preload(_ position: ReaderController.Position) {
+        guard navigating == 0 else { return }
         guard let current, let index = chapters.firstIndex(where: { $0.id == current.id }) else { return }
 
         let target: ReaderChapter?
@@ -351,7 +371,7 @@ final class ReaderEngine {
         case .start: target = index > 0 ? chapters[index - 1] : nil
         }
 
-        guard let target, !loading.contains(target.id) else { return }
+        guard let target, !loading.contains(target.id), !resident.contains(target.id) else { return }
 
         Task { [weak self] in
             guard let self else { return }

@@ -50,6 +50,7 @@ struct LanguageOrder: View {
                 }
         }
         .presentationDetents([.medium, .large])
+        .animation(.settle, value: phase)
         .onChange(of: languages) { _, latest in
             guard !working.isEmpty else {
                 working = latest
@@ -65,17 +66,24 @@ struct LanguageOrder: View {
 // MARK: - Content
 
 private extension LanguageOrder {
+    var phase: LoadPhase {
+        if !working.isEmpty { .content }
+        else if isLoading { .pending }
+        else { .empty }
+    }
+
     @ViewBuilder
     var Content: some View {
         if working.isEmpty, isLoading {
-            ProgressView()
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            SheetSkeleton(rows: 4)
+                .transition(.opacity)
         } else if working.isEmpty {
             ContentUnavailableView(
                 "No Languages Yet",
                 systemImage: "character.bubble",
                 description: Text("No chapters have been fetched for this series yet.")
             )
+            .transition(.opacity)
         } else {
             List {
                 Section {
@@ -88,6 +96,7 @@ private extension LanguageOrder {
                 }
             }
             .environment(\.editMode, .constant(.active))
+            .transition(.opacity)
         }
     }
 

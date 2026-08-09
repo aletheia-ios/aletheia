@@ -57,6 +57,7 @@ struct ScanlatorOrder: View {
                 }
         }
         .presentationDetents([.medium, .large])
+        .animation(.settle, value: phase)
         .onChange(of: groups) { _, latest in
             guard working.isEmpty else { return }
             working = latest
@@ -67,17 +68,24 @@ struct ScanlatorOrder: View {
 // MARK: - Content
 
 private extension ScanlatorOrder {
+    var phase: LoadPhase {
+        if !working.isEmpty { .content }
+        else if isLoading { .pending }
+        else { .empty }
+    }
+
     @ViewBuilder
     var Content: some View {
         if working.isEmpty, isLoading {
-            ProgressView()
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            SheetSkeleton(rows: 6)
+                .transition(.opacity)
         } else if working.isEmpty {
             ContentUnavailableView(
                 "No Scanlators Yet",
                 systemImage: "person.2.slash",
                 description: Text("No chapters have been fetched for this series yet.")
             )
+            .transition(.opacity)
         } else {
             List {
                 ForEach($working) { $group in
@@ -94,6 +102,7 @@ private extension ScanlatorOrder {
                 }
             }
             .environment(\.editMode, .constant(.active))
+            .transition(.opacity)
         }
     }
 

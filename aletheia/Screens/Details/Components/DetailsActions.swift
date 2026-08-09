@@ -18,6 +18,7 @@ struct DetailsActions: View {
     var onRefreshChapters: () -> Void
     var onMarkAll: (Bool) -> Void
     var onEditDetails: () -> Void
+    var onMerge: () -> Void
 
     @Environment(\.dimensions) private var dimensions
     @Environment(\.colorScheme) private var colorScheme
@@ -97,6 +98,11 @@ struct DetailsActions: View {
                 Label("Refresh Chapters", systemImage: "arrow.clockwise")
             }
             .disabled(!canRefresh)
+
+            Button(action: onMerge) {
+                Label("Merge Into", systemImage: "arrow.triangle.merge")
+            }
+            .disabled(!inLibrary)
 
             Divider()
 

@@ -42,7 +42,6 @@ final class ReaderController: UIViewController {
     private var separatorExtents: [ReaderBoundary: CGFloat] = [:]
     private var separatorDirections: [ReaderBoundary: ReadingDirection] = [:]
 
-    private var lastPosition: ReadingPosition?
     private(set) var lastDirection: ReadingDirection = .forward
 
     private var pendingInvalidation = false
@@ -50,6 +49,8 @@ final class ReaderController: UIViewController {
     private var requestedNext = false
     private var requestedPrevious = false
     private var lastReportedPage: ReaderPage?
+
+    private var mutations = 0
 
     var onVisiblePageChanged: ((ReaderPage, Int, Int) -> Void)?
     var separatorModel: ((ReaderBoundary, ReadingDirection) -> ReaderSeparatorModel)?
@@ -93,6 +94,10 @@ final class ReaderController: UIViewController {
     func apply(_ chapterPages: [ReaderPage], for chapter: ReaderChapter.ID) async {
         guard !chapterPages.isEmpty else { return }
         guard let slot = order.firstIndex(of: chapter) else { return }
+        guard !loaded.contains(chapter) else { return }
+
+        beginMutation()
+        defer { endMutation() }
 
         flushInvalidation()
 
@@ -131,13 +136,26 @@ final class ReaderController: UIViewController {
             }
             setOffsetWithoutAnimation(restored)
 
+            let centre = centremostPage()
+            let stale = collectionView.indexPathsForVisibleItems
+                .min { lhs, rhs in
+                    let mid = { (path: IndexPath) -> CGFloat in
+                        self.collectionView.layoutAttributesForItem(at: path)?.frame.midY ?? .greatestFiniteMagnitude
+                    }
+                    let target = collectionView.contentOffset.y + collectionView.bounds.height / 2
+                    return abs(mid(lhs) - target) < abs(mid(rhs) - target)
+                }
+                .flatMap { dataSource.itemIdentifier(for: $0)?.page }
+
             AppLog.shared.log(
                 """
                 prepend ch\(chapter): \(chapterPages.count) pages, \(measured) measured - \
                 size \(Int(size.height)) -> \(Int(collectionView.contentSize.height)) \
                 inserted \(Int(inserted)), \
                 offset \(Int(offset.y)) -> \(Int(restored.y)), \
-                settled at \(Int(collectionView.contentOffset.y))
+                settled at \(Int(collectionView.contentOffset.y)), \
+                centre ch\(centre?.chapter.description ?? "-") \
+                (visible set said ch\(stale?.chapter.description ?? "-"))
                 """,
                 category: "reader.layout"
             )
@@ -153,6 +171,10 @@ final class ReaderController: UIViewController {
 
     func remove(_ chapter: ReaderChapter.ID) async {
         guard pages[chapter] != nil else { return }
+
+        beginMutation()
+        defer { endMutation() }
+
         flushInvalidation()
 
         let width = pageWidth
@@ -204,6 +226,9 @@ final class ReaderController: UIViewController {
     }
 
     func clear() async {
+        beginMutation()
+        defer { endMutation() }
+
         flushInvalidation()
         pendingOffsetAdjustment = 0
 
@@ -703,6 +728,16 @@ final class ReaderController: UIViewController {
         onSingleTap?(gesture.location(in: nil))
     }
 
+    private func beginMutation() {
+        mutations += 1
+    }
+
+    private func endMutation() {
+        mutations = max(0, mutations - 1)
+        guard mutations == 0 else { return }
+        reportVisiblePage()
+    }
+
     private func resetPreloadRequests() {
         requestedNext = false
         requestedPrevious = false
@@ -836,12 +871,14 @@ extension ReaderController: UICollectionViewDelegate {
     // MARK: Private
 
     private func reportVisiblePage() {
+        guard mutations == 0 else { return }
         guard let page = centremostPage() else { return }
         guard page != lastReportedPage else { return }
-        lastReportedPage = page
 
         let chapterPages = pages[page.chapter] ?? []
         guard let index = chapterPages.firstIndex(of: page) else { return }
+
+        lastReportedPage = page
         onVisiblePageChanged?(page, index, chapterPages.count)
     }
 
@@ -850,21 +887,19 @@ extension ReaderController: UICollectionViewDelegate {
     }
 
     private func centremostPath() -> IndexPath? {
-        let visible = collectionView.indexPathsForVisibleItems
-        guard !visible.isEmpty else { return nil }
+        let bounds = collectionView.bounds
+        guard let candidates = collectionView.collectionViewLayout
+            .layoutAttributesForElements(in: bounds) else { return nil }
 
         let vertical = configuration.mode.isVertical
-        let centre = vertical
-            ? collectionView.contentOffset.y + collectionView.bounds.height / 2
-            : collectionView.contentOffset.x + collectionView.bounds.width / 2
+        let centre = vertical ? bounds.midY : bounds.midX
 
         var best: (path: IndexPath, distance: CGFloat)?
-        for path in visible {
-            guard let attributes = collectionView.layoutAttributesForItem(at: path) else { continue }
+        for attributes in candidates where attributes.representedElementCategory == .cell {
             let mid = vertical ? attributes.frame.midY : attributes.frame.midX
             let distance = abs(mid - centre)
             if best == nil || distance < best!.distance {
-                best = (path, distance)
+                best = (attributes.indexPath, distance)
             }
         }
 

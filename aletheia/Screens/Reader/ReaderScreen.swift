@@ -20,8 +20,10 @@ struct ReaderScreen: View {
     @State private var showingSources = false
     @State private var showingSettings = false
 
-    private enum Layout {
-        static let settle: Animation = .easeOut(duration: 0.2)
+    private var phase: LoadPhase {
+        if vm?.engine != nil { .content }
+        else if vm?.failure != nil { .failed }
+        else { .pending }
     }
 
     var body: some View {
@@ -29,11 +31,18 @@ struct ReaderScreen: View {
             Color.black
                 .ignoresSafeArea()
 
-            if let vm, let engine = vm.engine {
-                Reading(vm, engine)
-            } else if let vm, let failure = vm.failure {
-                Unavailable(failure)
-            } else {
+            switch phase {
+            case .content:
+                if let vm, let engine = vm.engine {
+                    Reading(vm, engine)
+                        .transition(.opacity)
+                }
+            case .failed:
+                if let vm, let failure = vm.failure {
+                    Unavailable(failure)
+                        .transition(.opacity)
+                }
+            default:
                 ReaderSkeleton()
                     .transition(.opacity)
             }
@@ -41,7 +50,7 @@ struct ReaderScreen: View {
         .statusBarHidden(!(vm?.isOverlayVisible ?? true))
         .toolbarVisibility(.hidden, for: .navigationBar)
         .toolbarVisibility(.hidden, for: .tabBar)
-        .animation(Layout.settle, value: vm?.isOverlayVisible ?? true)
+        .animation(.settle, value: phase)
         .task {
             guard vm == nil else { return }
             let model = ReaderViewModel(

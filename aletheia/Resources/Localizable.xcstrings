@@ -2,7 +2,18 @@
   "sourceLanguage" : "en",
   "strings" : {
     "" : {},
+    "\"%@\" is deleted" : {},
     "\"%@\" is used by the library itself. Pick another name." : {},
+    "%@ · ^[%lld chapter](inflect: true)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ · ^[%2$lld chapter](inflect: true)"
+          }
+        }
+      }
+    },
     "%@ · ^[%lld chapter](inflect: true)%@" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -10,6 +21,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@ · ^[%2$lld chapter](inflect: true)%3$@"
+          }
+        }
+      }
+    },
+    "%@: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@: %2$@"
           }
         }
       }
@@ -25,9 +46,31 @@
         }
       }
     },
+    "%lld of %lld read" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld of %2$lld read"
+          }
+        }
+      }
+    },
+    "%lld → %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld → %2$lld"
+          }
+        }
+      }
+    },
+    "%lld%% match" : {},
     "%lld+" : {},
     "%lld+ results" : {},
     "%lldms" : {},
+    "+%lld" : {},
     "18+" : {},
     "About & Settings" : {},
     "Active" : {},
@@ -81,7 +124,10 @@
     "Close options" : {},
     "Collapses this group" : {},
     "Collections" : {},
+    "Combined" : {},
+    "Confirm Merge" : {},
     "Continue Reading" : {},
+    "Continue to confirmation" : {},
     "Copy Link" : {},
     "Copy Title" : {},
     "Couldn't Load Chapter" : {},
@@ -93,7 +139,6 @@
     "Create" : {},
     "Create Collection" : {},
     "Create a collection to organise your library" : {},
-    "Create collection" : {},
     "Decided by source priority" : {},
     "Delete" : {},
     "Description" : {},
@@ -102,6 +147,7 @@
     "Download" : {},
     "Edit Details" : {},
     "Enable" : {},
+    "Everything this series has moves to the one you pick" : {},
     "Expands this group" : {},
     "Field" : {},
     "Filters" : {},
@@ -126,6 +172,9 @@
     "Mark as Unread" : {},
     "Medium" : {},
     "Menu Darkness" : {},
+    "Merge" : {},
+    "Merge Into" : {},
+    "Merge into %@?" : {},
     "Merge with selected series" : {},
     "More actions" : {},
     "Name" : {},
@@ -147,9 +196,11 @@
     "No matches" : {},
     "No new chapters" : {},
     "No other source has this chapter. Add another source to the series to read it from elsewhere." : {},
+    "None yet" : {},
     "Nothing from %@ matched." : {},
     "Nothing in your library matches." : {},
     "Nothing readable was found for this series." : {},
+    "Nothing to Merge Into" : {},
     "OK" : {},
     "Off" : {},
     "On" : {},
@@ -167,7 +218,6 @@
         }
       }
     },
-    "Pick a collection" : {},
     "Pin" : {},
     "Read Above" : {},
     "Read All" : {},
@@ -183,10 +233,11 @@
     "Remove Source" : {},
     "Remove as Preferred Cover" : {},
     "Remove as preferred cover" : {},
+    "Remove from %@" : {},
     "Removes its chapters too. Progress from other sources stays." : {},
     "Rename" : {},
     "Returning from" : {},
-    "Save" : {},
+    "Review Merge" : {},
     "Save to Photos" : {},
     "Saved across all your series" : {},
     "Scanlator Priority" : {},
@@ -214,6 +265,7 @@
     "Start Reading" : {},
     "Start of series" : {},
     "Tap Zones" : {},
+    "This cannot be undone." : {},
     "This series has no alternative titles stored yet" : {},
     "This series has no covers stored yet" : {},
     "Titles" : {},
@@ -231,6 +283,7 @@
     "Verify" : {},
     "View Fullscreen" : {},
     "You're all caught up" : {},
+    "Your library has no other series to receive this one." : {},
     "^[%lld chapter](inflect: true)" : {
       "localizations" : {
         "en" : {
@@ -241,6 +294,7 @@
         }
       }
     },
+    "^[%lld chapter](inflect: true) kept" : {},
     "^[%lld chapter](inflect: true) read" : {},
     "^[%lld chapter](inflect: true) · on %@" : {
       "localizations" : {
@@ -284,6 +338,7 @@
     },
     "^[%lld filter](inflect: true) applied" : {},
     "^[%lld item](inflect: true)" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -370,6 +425,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "^[%1$lld source](inflect: true) hidden"
+          }
+        }
+      }
+    },
+    "^[%lld source](inflect: true) · No chapters" : {},
+    "^[%lld source](inflect: true) · ^[%lld chapter](inflect: true)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "^[%1$lld source](inflect: true) · ^[%2$lld chapter](inflect: true)"
           }
         }
       }
