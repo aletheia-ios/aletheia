@@ -139,6 +139,7 @@
     "Chapter recorded" : {},
     "Chapters" : {},
     "Chapters you finish and time you spend reading will appear here." : {},
+    "Check Automatically" : {},
     "Checked %@" : {},
     "Checked before source priority" : {},
     "Checking" : {},
@@ -158,7 +159,6 @@
     "Copy Title" : {},
     "Couldn't Load Chapter" : {},
     "Couldn't search" : {},
-    "Couldn't update %@" : {},
     "Cover" : {},
     "Cover from %@" : {},
     "Covers" : {},
@@ -170,14 +170,15 @@
     "Description" : {},
     "Dim" : {},
     "Disable" : {},
-    "Dismiss" : {},
     "Download" : {},
     "Downloading · ^[%lld chapter](inflect: true)" : {},
     "Downloads" : {},
     "Edit Details" : {},
     "Enable" : {},
     "Everything this series has moves to the one you pick" : {},
+    "Everything's Working" : {},
     "Expands this group" : {},
+    "Failing Sources" : {},
     "Field" : {},
     "Filters" : {},
     "Filters applied" : {},
@@ -193,9 +194,12 @@
     "Home" : {},
     "In Library" : {},
     "Language Priority" : {},
+    "Last tried %@" : {},
     "Less" : {},
     "Library" : {},
+    "Library Updates" : {},
     "Library options" : {},
+    "Library update settings" : {},
     "Loading Chapter %@" : {},
     "Loading chapter" : {},
     "Loading chapters" : {},
@@ -234,6 +238,7 @@
     "No downloads yet" : {},
     "No matches" : {},
     "No other source has this chapter. Add another source to the series to read it from elsewhere." : {},
+    "No source is currently failing to check for new chapters." : {},
     "None yet" : {},
     "Not checked yet" : {},
     "Nothing from %@ matched." : {},
@@ -258,6 +263,7 @@
       }
     },
     "Pin" : {},
+    "Queued" : {},
     "Range" : {},
     "Read Above" : {},
     "Read All" : {},
@@ -303,13 +309,18 @@
     "Showing everything" : {},
     "Shown" : {},
     "Side Padding" : {},
+    "Skip Finished Series" : {},
+    "Skip Series You Haven't Started" : {},
+    "Skip Series with Unread Chapters" : {},
     "Sort" : {},
     "Sort By" : {},
     "Source Priority" : {},
     "Sources" : {},
     "Start Reading" : {},
     "Start of series" : {},
+    "Stopped" : {},
     "Tap Zones" : {},
+    "Their series aren't getting new chapters" : {},
     "This cannot be undone." : {},
     "This clears your reading progress on %lld of them. This can't be undone." : {},
     "This series has no alternative titles stored yet" : {},
@@ -326,13 +337,16 @@
     "Unread Below" : {},
     "Up next" : {},
     "Up to date" : {},
+    "Updating %@" : {},
     "Updating Library" : {},
     "Used everywhere in the app." : {},
     "Verify" : {},
     "View Fullscreen" : {},
     "View Series" : {},
+    "What to Check" : {},
     "You're all caught up" : {},
     "Your library has no other series to receive this one." : {},
+    "Your library is only checked when you pull to refresh." : {},
     "^[%lld chapter](inflect: true)" : {
       "localizations" : {
         "en" : {
@@ -472,6 +486,7 @@
         }
       }
     },
+    "^[%lld source](inflect: true) failing" : {},
     "^[%lld source](inflect: true) hidden" : {
       "localizations" : {
         "en" : {
@@ -503,6 +518,7 @@
         }
       }
     },
+    "iOS chooses when to run this, so it may be later than the interval. If it never runs, the check happens next time you open the app." : {},
     "•" : {}
   },
   "version" : "1.1"

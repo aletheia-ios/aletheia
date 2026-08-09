@@ -8,6 +8,12 @@
 import Foundation
 
 extension Constants {
+    enum Tasks {
+        static let refresh = "moe.aletheia.refresh"
+
+        static let scheduledRefresh = "moe.aletheia.refresh.scheduled"
+    }
+
     enum App {
         static let identifier = "group.moe.aletheia"
 

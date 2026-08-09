@@ -68,6 +68,7 @@ struct SearchScreen: View {
             NavigationStack {
                 GlobalContent
                     .toolbarVisibility(vm.active ? .visible : .hidden, for: .navigationBar)
+                    .toolbarTitleDisplayMode(.large)
             }
             .modifier(GlobalLifecycle(vm: vm, seed: query, compositor: compositor))
             .onChange(of: reset) {

@@ -14,6 +14,7 @@ struct ActivityScreen: View {
 
     @State private var vm: ActivityViewModel?
     @State private var reading: ReadingTarget?
+    @State private var showingFailures = false
 
     private struct ReadingTarget: Identifiable, Hashable {
         let seriesId: SeriesRecord.ID
@@ -83,9 +84,13 @@ struct ActivityScreen: View {
             }
             .animation(.settle, value: phase)
             .navigationTitle("Activity")
+            .toolbarTitleDisplayMode(.large)
             .navigationDestination(for: SeriesEntry.self) { DetailsScreen(entry: $0) }
             .navigationDestination(item: $reading) { target in
                 ReaderScreen(seriesId: target.seriesId, chapterId: target.chapterId)
+            }
+            .navigationDestination(isPresented: $showingFailures) {
+                FailuresScreen()
             }
             .toolbar {
                 if let vm, phase == .content {
@@ -142,10 +147,25 @@ private extension ActivityScreen {
     }
 
     func Now(_ snapshot: ActivityViewModel.Snapshot) -> some View {
-        ActivityNowSection(model: .init(
-            refresh: .idle(lastChecked: snapshot.lastChecked),
-            downloads: .idle(stored: snapshot.downloadedChapters)
-        ))
+        let refresh = compositor.refresh
+
+        return ActivityNowSection(
+            model: .init(
+                refresh: refresh.isRunning
+                    ? .running(
+                        scope: refresh.scope,
+                        seriesTitle: refresh.current,
+                        completed: refresh.completed,
+                        total: refresh.total
+                    )
+                    : .idle(lastChecked: snapshot.lastChecked),
+                downloads: .idle(stored: snapshot.downloadedChapters),
+                failing: snapshot.failingSources
+            ),
+            onCancelRefresh: { refresh.cancel() },
+            onOpenFailures: { showingFailures = true }
+        )
+        .animation(.settle, value: refresh.isRunning)
     }
 
     func DaySection(_ group: ActivityViewModel.DayGroup) -> some View {

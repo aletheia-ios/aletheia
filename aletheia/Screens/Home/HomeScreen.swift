@@ -75,7 +75,7 @@ struct HomeScreen: View {
             .animation(.settle, value: phase)
             .navigationTitle("Home")
             .navigationSubtitle(subtitle)
-            .toolbarTitleDisplayMode(.inlineLarge)
+            .toolbarTitleDisplayMode(.large)
             .toolbarTitleMenu {
                 if phase == .content, let vm {
                     RangePicker(vm)

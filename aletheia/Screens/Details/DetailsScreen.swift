@@ -6,6 +6,7 @@
 //
 
 import SwiftUI
+import Tagged
 
 struct DetailsScreen: View {
     let entry: SeriesEntry
@@ -296,7 +297,10 @@ struct DetailsScreen: View {
         .refreshable { await vm.refresh() }
         .overlay(alignment: .bottomTrailing) {
             if vm.refreshState != .idle {
-                Refreshing(vm.refreshState)
+                Refreshing(vm.refreshState.outcomes)
+                    .transition(.move(edge: .trailing).combined(with: .opacity))
+            } else if case let rebuilt = live(vm), !rebuilt.isEmpty {
+                Refreshing(rebuilt)
                     .transition(.move(edge: .trailing).combined(with: .opacity))
             }
         }
@@ -310,11 +314,24 @@ struct DetailsScreen: View {
             .padding(.bottom, dimensions.spacing.space8)
         }
         .animation(.settle, value: vm.refreshState)
+        .animation(.settle, value: live(vm))
     }
 
-    private func Refreshing(_ state: DetailsViewModel.RefreshState) -> some View {
+    private func live(_ vm: DetailsViewModel) -> [DetailsViewModel.RefreshState.Outcome] {
+        let refresh = compositor.refresh
+        let waiting = vm.seriesId.map {
+            refresh.isQueued(series: $0.rawValue) || refresh.isChecking(series: $0.rawValue)
+        } ?? false
+
+        return vm.refreshables.compactMap { target in
+            guard refresh.isChecking(origin: target.originId) || waiting else { return nil }
+            return .init(id: target.originId, name: target.name, icon: target.icon, result: nil)
+        }
+    }
+
+    private func Refreshing(_ outcomes: [DetailsViewModel.RefreshState.Outcome]) -> some View {
         VStack(alignment: .leading, spacing: dimensions.spacing.space8) {
-            ForEach(state.outcomes) { outcome in
+            ForEach(outcomes) { outcome in
                 Outcome(outcome)
             }
         }
@@ -326,28 +343,35 @@ struct DetailsScreen: View {
     }
 
     private func Outcome(_ outcome: DetailsViewModel.RefreshState.Outcome) -> some View {
-        HStack(spacing: dimensions.spacing.space8) {
-            Icon(outcome)
+        let started = compositor.refresh.isChecking(origin: outcome.id)
+
+        return HStack(spacing: dimensions.spacing.space8) {
+            Icon(outcome, started: started)
 
             Text(outcome.name)
                 .font(.subheadline)
                 .fontWeight(.medium)
                 .lineLimit(1)
 
-            Message(outcome.result)
+            Message(outcome.result, started: started)
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
         }
     }
 
-    private func Icon(_ outcome: DetailsViewModel.RefreshState.Outcome) -> some View {
+    private func Icon(_ outcome: DetailsViewModel.RefreshState.Outcome, started: Bool) -> some View {
         Group {
             switch outcome.result {
+            case nil where !started:
+                Image(systemName: "clock")
+                    .foregroundStyle(.muted)
+                    .transition(reduceMotion ? .opacity : AnyTransition(.symbolEffect(.drawOn)))
+
             case nil:
                 Image(systemName: "progress.indicator")
                     .foregroundStyle(.secondary)
-                    .symbolEffect(.rotate, options: .repeat(.continuous))
+                    .symbolEffect(.rotate, options: .repeat(.continuous), isActive: !reduceMotion)
                     .transition(reduceMotion ? .opacity : AnyTransition(.symbolEffect(.drawOn)))
 
             case .added:
@@ -364,19 +388,26 @@ struct DetailsScreen: View {
                 Image(systemName: "exclamationmark.triangle.fill")
                     .foregroundStyle(.warning)
                     .transition(reduceMotion ? .opacity : AnyTransition(.symbolEffect(.drawOn)))
+
+            case .cancelled:
+                Image(systemName: "xmark.circle")
+                    .foregroundStyle(.muted)
+                    .transition(reduceMotion ? .opacity : AnyTransition(.symbolEffect(.drawOn)))
             }
         }
         .frame(width: Layout.badgeSize, height: Layout.badgeSize)
         .animation(.settle, value: outcome.result)
+        .animation(.settle, value: started)
     }
 
     @ViewBuilder
-    private func Message(_ result: Compositor.Refresh.Outcome?) -> some View {
+    private func Message(_ result: OriginRefresher.Outcome?, started: Bool) -> some View {
         switch result {
-        case nil: Text("Checking")
+        case nil: Text(started ? "Checking" : "Queued")
         case .added(let count): Text("^[\(count) new chapter](inflect: true)")
         case .unchanged: Text("Up to date")
         case .failed(let reason): Text(reason)
+        case .cancelled: Text("Stopped")
         }
     }
 

@@ -13,6 +13,8 @@ enum AppTab: Hashable {
 
 @main
 struct AletheiaApp: App {
+    @Environment(\.scenePhase) private var scenePhase
+
     @State private var bootstrap = Bootstrap()
     @State private var tab: AppTab = .home
     @State private var retaps: [AppTab: Int] = [:]
@@ -41,6 +43,10 @@ struct AletheiaApp: App {
                 }
             }
             .task { await bootstrap.run() }
+            .onChange(of: scenePhase) { _, phase in
+                guard phase == .active else { return }
+                bootstrap.compositor?.refresh.catchUp()
+            }
         }
     }
 

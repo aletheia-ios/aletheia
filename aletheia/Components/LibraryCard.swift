@@ -12,8 +12,15 @@ struct LibraryCard: View {
     var title: String?
     var cover: URL?
     var unreadCount: Int = 0
+    var activity: Activity?
+
+    enum Activity {
+        case queued
+        case checking
+    }
 
     @Environment(\.dimensions) private var dimensions
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private enum Layout {
         static let coverAspect: CGFloat = 11 / 16
@@ -23,6 +30,8 @@ struct LibraryCard: View {
         static let subtitleWidthFactor: CGFloat = 0.6
         static let placeholderOpacity: Double = 0.1
         static let badgeCap = 99
+        static let scrimOpacity: Double = 0.45
+        static let queuedScrimOpacity: Double = 0.3
     }
 
     var body: some View {
@@ -47,8 +56,37 @@ struct LibraryCard: View {
                     Placeholder
                 }
             }
+            .overlay { Checking }
             .clipShape(.rect(cornerRadius: dimensions.radius.radius12))
             .overlay(alignment: .topTrailing) { Unread }
+            .animation(.settle, value: activity)
+    }
+
+    @ViewBuilder
+    private var Checking: some View {
+        switch activity {
+        case .checking:
+            Color.black.opacity(Layout.scrimOpacity)
+                .overlay {
+                    Image(systemName: "arrow.triangle.2.circlepath")
+                        .font(.title)
+                        .foregroundStyle(.brand)
+                        .symbolEffect(.rotate, options: .repeat(.continuous), isActive: !reduceMotion)
+                }
+                .transition(.opacity)
+
+        case .queued:
+            Color.black.opacity(Layout.queuedScrimOpacity)
+                .overlay {
+                    Image(systemName: "clock")
+                        .font(.title)
+                        .foregroundStyle(.white.opacity(0.8))
+                }
+                .transition(.opacity)
+
+        case nil:
+            EmptyView()
+        }
     }
 
     @ViewBuilder

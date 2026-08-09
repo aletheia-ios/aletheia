@@ -43,6 +43,14 @@ enum Preferences {
         static let homeDismissed = "home.dismissed"
 
         static let homeStatRange = "home.statRange"
+
+        static let refreshSkipCompleted = "refresh.skipCompleted"
+        static let refreshSkipUnread = "refresh.skipUnread"
+        static let refreshSkipNotStarted = "refresh.skipNotStarted"
+
+        static let refreshInterval = "refresh.interval"
+        static let refreshedDate = "refresh.lastRun"
+        static let refreshedAutomaticallyDate = "refresh.lastAutomaticRun"
     }
 
     enum Default {
@@ -58,5 +66,11 @@ enum Preferences {
         static let librarySortAscending = false
 
         static let homeStatRange = StatRange.week
+
+        static let refreshSkipCompleted = false
+        static let refreshSkipUnread = false
+        static let refreshSkipNotStarted = false
+
+        static let refreshInterval = 0
     }
 }

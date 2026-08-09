@@ -6,6 +6,7 @@
 //
 
 import SwiftUI
+import Tagged
 
 struct LibraryScreen: View {
     @Environment(\.database) private var database
@@ -53,6 +54,13 @@ struct LibraryScreen: View {
                 .padding(.top, dimensions.spacing.space8)
                 .animation(.settle, value: phase)
             }
+            .refreshable {
+                guard let vm else { return }
+                compositor.refresh.start(
+                    collection: vm.selectedCollection,
+                    named: vm.selectedCollection == nil ? nil : vm.title
+                )
+            }
             .safeAreaBar(edge: .bottom) {
                 ZStack(alignment: .bottom) {
                     if let vm {
@@ -89,8 +97,18 @@ struct LibraryScreen: View {
             }
             .navigationTitle(vm?.title ?? "Library")
             .navigationSubtitle(subtitle)
-            .toolbarTitleDisplayMode(.inlineLarge)
+            .toolbarTitleDisplayMode(.large)
             .navigationDestination(for: SeriesEntry.self) { DetailsScreen(entry: $0) }
+            .toolbar {
+                ToolbarItem(placement: .primaryAction) {
+                    NavigationLink {
+                        RefreshSettingsScreen()
+                    } label: {
+                        Image(systemName: "gearshape")
+                    }
+                    .accessibilityLabel("Library update settings")
+                }
+            }
             .sheet(isPresented: $showingSort) {
                 if let vm {
                     LibrarySortSheet(
@@ -144,6 +162,15 @@ private extension LibraryScreen {
             get: { vm.selectedCollection },
             set: { vm.selectedCollection = $0 }
         )
+    }
+
+    func activity(for id: SeriesRecord.ID) -> LibraryCard.Activity? {
+        let refresh = compositor.refresh
+        let checking = refresh.isChecking(series: id.rawValue)
+        let queued = refresh.isQueued(series: id.rawValue)
+
+        if checking { return .checking }
+        return queued ? .queued : nil
     }
 
     func log(_ message: String) {
@@ -223,7 +250,8 @@ private extension LibraryScreen {
                         LibraryCard(
                             title: entry.title,
                             cover: entry.cover,
-                            unreadCount: entry.unreadCount
+                            unreadCount: entry.unreadCount,
+                            activity: activity(for: entry.id)
                         )
                     }
                     .buttonStyle(.plain)

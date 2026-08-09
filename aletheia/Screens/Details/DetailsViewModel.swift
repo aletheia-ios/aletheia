@@ -33,10 +33,11 @@ final class DetailsViewModel {
     func clearActionFailure() { actionFailure = nil }
 
 
-    private var seriesId: SeriesRecord.ID?
+    private(set) var seriesId: SeriesRecord.ID?
     private var held: SeriesRecord.ID?
     private var started = false
     private var primed = false
+    private var adopted = false
     private var stream: Task<Void, Never>?
     private var dismissal: Task<Void, Never>?
 
@@ -108,6 +109,8 @@ final class DetailsViewModel {
     var lastMetadataFetch: Date? { snapshot.flatMap { $0.metadataFetchedDate > .distantPast ? $0.metadataFetchedDate : nil } }
 
     var hasFetchedChapters: Bool { (snapshot?.chaptersFetchedDate ?? .distantPast) > .distantPast }
+
+    var refreshables: [Snapshot.Refreshable] { snapshot?.refreshables ?? [] }
 
     var canToggleLibrary: Bool { seriesId != nil && !isSaving }
     var needsDisambiguation: Bool { !candidates.isEmpty }
@@ -320,10 +323,13 @@ final class DetailsViewModel {
                         .fetchOne(db)
                 else { return nil }
 
+                let rows = try Self.chapters(for: id, in: db)
+
                 return Stored(
                     series: series,
                     entry: entry,
-                    chapters: try Self.chapters(for: id, in: db),
+                    chapters: rows,
+                    display: Self.display(rows, registry: registry),
                     origins: try Self.origins(for: id, in: db),
                     covers: try Self.covers(for: id, in: db),
                     titles: try Self.titles(for: id, in: db),
@@ -338,7 +344,8 @@ final class DetailsViewModel {
                     self.snapshot = Snapshot(stored, registry: registry) { remote, path in
                         self.artwork(remote, path: path)
                     }
-                    await self.prime()
+                    self.adopt()
+                    self.prime()
                 }
             } catch {
                 AppLog.shared.log("observation failed - \(error)", category: "details")
@@ -369,12 +376,14 @@ final class DetailsViewModel {
         isFetchingChapters = true
         defer { isFetchingChapters = false }
 
+        if let seriesId { refresher.dequeue(series: seriesId.rawValue) }
+
         var outcomes = targets.map {
             RefreshState.Outcome(id: $0.originId, name: $0.name, icon: $0.icon, result: nil)
         }
         refreshState = .running(outcomes)
 
-        await withTaskGroup(of: (Int64, Compositor.Refresh.Outcome).self) { group in
+        await withTaskGroup(of: (Int64, OriginRefresher.Outcome).self) { group in
             for target in targets {
                 guard let source = registry.source(slug: target.sourceSlug) else { continue }
                 let originId = OriginRecord.ID(rawValue: target.originId)
@@ -422,7 +431,42 @@ final class DetailsViewModel {
         }
     }
 
-    private func prime() async {
+    private func adopt() {
+        guard !adopted, !isRefreshing else { return }
+
+        let live = refreshables.filter { refresher.isChecking(origin: $0.originId) }
+        guard !live.isEmpty else { return }
+
+        adopted = true
+        Task { [weak self] in await self?.join(live) }
+    }
+
+    private func join(_ live: [Snapshot.Refreshable]) async {
+        var outcomes = live.map {
+            RefreshState.Outcome(id: $0.originId, name: $0.name, icon: $0.icon, result: nil)
+        }
+        refreshState = .running(outcomes)
+
+        await withTaskGroup(of: (Int64, OriginRefresher.Outcome?).self) { group in
+            for target in live {
+                let originId = OriginRecord.ID(rawValue: target.originId)
+                group.addTask { [refresher] in
+                    (target.originId, await refresher.join(originId: originId))
+                }
+            }
+
+            for await (originId, outcome) in group {
+                guard let outcome, let index = outcomes.firstIndex(where: { $0.id == originId }) else { continue }
+                outcomes[index].result = outcome
+                refreshState = .running(outcomes)
+            }
+        }
+
+        refreshState = .finished(outcomes)
+        schedule()
+    }
+
+    private func prime() {
         guard !primed, !isFetchingChapters else { return }
         guard let snapshot, snapshot.chaptersFetchedDate == .distantPast else { return }
         guard let target = snapshot.refreshables.first else { return }
@@ -430,13 +474,15 @@ final class DetailsViewModel {
 
         primed = true
         isFetchingChapters = true
-        defer { isFetchingChapters = false }
 
-        _ = await refresher.chapters(
-            source: source,
-            seriesSlug: target.slug,
-            originId: OriginRecord.ID(rawValue: target.originId)
-        )
+        Task { [weak self, refresher] in
+            _ = await refresher.chapters(
+                source: source,
+                seriesSlug: target.slug,
+                originId: OriginRecord.ID(rawValue: target.originId)
+            )
+            self?.isFetchingChapters = false
+        }
     }
 
     // MARK: - Reading
@@ -1028,7 +1074,7 @@ extension DetailsViewModel {
             let id: Int64
             let name: String
             let icon: ImageResource?
-            var result: Compositor.Refresh.Outcome?
+            var result: OriginRefresher.Outcome?
         }
     }
 
@@ -1112,21 +1158,7 @@ private extension DetailsViewModel.Snapshot {
         lastReadDate = entry.lastReadDate
         rows = stored.chapters
 
-        chapters = stored.chapters.map { row in
-            let source = row.sourceSlug.flatMap { registry.source(slug: $0) }
-            return DetailsChapters.Chapter(
-                id: row.id,
-                number: row.number,
-                title: row.title,
-                scanlator: row.scanlator,
-                language: row.language,
-                publishedDate: row.publishedDate,
-                progress: row.progress,
-                url: row.url,
-                sourceIcon: source?.descriptor.icon,
-                canRead: source != nil
-            )
-        }
+        chapters = stored.display
 
         origins = stored.origins.map { row in
             let availability: DetailsSources.Origin.Availability =
@@ -1258,6 +1290,27 @@ extension DetailsViewModel {
             """
 
         return try StoredChapter.fetchAll(db, sql: sql, arguments: [seriesId])
+    }
+
+    nonisolated fileprivate static func display(
+        _ rows: [StoredChapter],
+        registry: Compositor.Registry
+    ) -> [DetailsChapters.Chapter] {
+        rows.map { row in
+            let source = row.sourceSlug.flatMap { registry.source(slug: $0) }
+            return DetailsChapters.Chapter(
+                id: row.id,
+                number: row.number,
+                title: row.title,
+                scanlator: row.scanlator,
+                language: row.language,
+                publishedDate: row.publishedDate,
+                progress: row.progress,
+                url: row.url,
+                sourceIcon: source?.descriptor.icon,
+                canRead: source != nil
+            )
+        }
     }
 
     nonisolated fileprivate static func origins(
@@ -1723,6 +1776,7 @@ private struct Stored: Sendable {
     let series: SeriesRecord
     let entry: RichfulEntryView
     let chapters: [StoredChapter]
+    let display: [DetailsChapters.Chapter]
     let origins: [StoredOrigin]
     let covers: [StoredCover]
     let titles: [StoredTitle]

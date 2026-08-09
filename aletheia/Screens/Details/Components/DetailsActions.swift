@@ -71,6 +71,8 @@ struct DetailsActions: View {
             }
         } label: {
             Label(status.label, systemImage: status.icon)
+                .contentTransition(.symbolEffect(.replace))
+                .animation(.settle, value: status)
                 .lineLimit(Layout.contentLines)
                 .fontWeight(.medium)
                 .foregroundStyle(status.tint)
