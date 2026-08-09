@@ -66,6 +66,10 @@ final class Bootstrap {
 
             compositor.assets.sweep()
 
+            compositor.refresh.register()
+            compositor.refresh.catchUp()
+            await Notifier.prepare()
+
             self.compositor = compositor
             phase = .ready
         } catch {

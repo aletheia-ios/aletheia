@@ -6,145 +6,692 @@
 //
 
 import Foundation
+import BackgroundTasks
 import GRDB
+import UIKit
 import Tagged
+import Observation
 
 extension Compositor {
-    actor Refresh {
+    @MainActor
+    @Observable
+    final class Refresh {
         private let database: DatabaseClient
+        private let registry: Registry
+        private let worker: OriginRefresher
         private let log: AppLog
-        private var inFlight: [OriginRecord.ID: Task<Outcome, Never>] = [:]
 
-        init(database: DatabaseClient, log: AppLog = .shared) {
+        private(set) var scope: String?
+        private(set) var current: String?
+        private(set) var completed = 0
+        private(set) var total = 0
+        private(set) var failures = 0
+
+        private(set) var active: Set<Int64> = []
+
+        private(set) var queued: Set<Int64> = []
+
+        private var fetching: [Int64: Int] = [:]
+
+        func isChecking(origin: Int64) -> Bool {
+            fetching[origin] != nil
+        }
+
+        func isChecking(series: Int64) -> Bool {
+            active.contains(series)
+        }
+
+        func isQueued(series: Int64) -> Bool {
+            queued.contains(series)
+        }
+
+        @ObservationIgnored private var run: Task<Void, Never>?
+        @ObservationIgnored private var task: BGContinuedProcessingTask?
+        @ObservationIgnored private var added = 0
+        @ObservationIgnored private var touched = 0
+        @ObservationIgnored private var automatic = false
+        @ObservationIgnored private var pending: [Series] = []
+        @ObservationIgnored private var drift: [Int64: Int64] = [:]
+        @ObservationIgnored private var heart: Task<Void, Never>?
+
+        var isRunning: Bool { run != nil }
+
+        private enum Limits {
+            static let width = 6
+
+            static let scale: Int64 = 1000
+
+            static let ceiling: Int64 = 900
+
+            static let beat: Duration = .seconds(5)
+        }
+
+        nonisolated init(
+            database: DatabaseClient,
+            registry: Registry,
+            log: AppLog = .shared
+        ) {
             self.database = database
+            self.registry = registry
+            self.worker = OriginRefresher(database: database, log: log)
             self.log = log
         }
 
-        enum Outcome: Equatable, Sendable {
-            case added(Int)
-            case unchanged
-            case failed(String)
-
-            var count: Int {
-                if case let .added(count) = self { count } else { 0 }
-            }
-        }
+        // MARK: One origin
 
         func chapters(
             source: Source,
             seriesSlug: String,
             originId: OriginRecord.ID
-        ) async -> Outcome {
-            if let existing = inFlight[originId] {
-                return await existing.value
-            }
+        ) async -> OriginRefresher.Outcome {
+            mark(originId.rawValue, by: 1)
+            defer { mark(originId.rawValue, by: -1) }
 
-            let task = Task { [weak self] in
-                guard let self else { return Outcome.failed("Refresh was cancelled.") }
-                let outcome = await self.perform(source: source, seriesSlug: seriesSlug, originId: originId)
-                await self.finish(originId)
-                return outcome
-            }
-            inFlight[originId] = task
+            return await worker.chapters(source: source, seriesSlug: seriesSlug, originId: originId)
+        }
 
-            return await task.value
+        func join(originId: OriginRecord.ID) async -> OriginRefresher.Outcome? {
+            mark(originId.rawValue, by: 1)
+            defer { mark(originId.rawValue, by: -1) }
+
+            return await worker.join(originId: originId)
+        }
+
+        private func mark(_ origin: Int64, by delta: Int) {
+            let count = (fetching[origin] ?? 0) + delta
+            fetching[origin] = count > 0 ? count : nil
         }
 
         func metadata(source: Source, seriesSlug: String, originId: OriginRecord.ID) async {
+            await worker.metadata(source: source, seriesSlug: seriesSlug, originId: originId)
+        }
+
+        // MARK: The library walk
+
+        func start(
+            collection: CollectionRecord.ID? = nil,
+            named name: String? = nil,
+            automatic: Bool = false
+        ) {
+            guard run == nil else { return }
+            self.automatic = automatic
+
+            let sort = LibrarySort(
+                rawValue: UserDefaults.standard.string(forKey: Preferences.Key.librarySort) ?? ""
+            ) ?? Preferences.Default.librarySort
+            let ascending = UserDefaults.standard.object(forKey: Preferences.Key.librarySortAscending) as? Bool
+                ?? Preferences.Default.librarySortAscending
+
+            scope = name
+            current = nil
+            completed = 0
+            total = 0
+            failures = 0
+            added = 0
+            touched = 0
+
+            run = Task { [weak self] in
+                await self?.walk(collection: collection, sort: sort, ascending: ascending)
+                await self?.report()
+                self?.finish()
+            }
+
+            if !automatic { submit(named: name) }
+        }
+
+        func cancel() {
+            guard isRunning else { return }
+            log.log("run cancelled at \(completed) of \(total)", category: "refresh")
+            run?.cancel()
+            Task { [worker] in await worker.cancelAll() }
+        }
+
+        private func finish() {
+            stamp()
+            heart?.cancel()
+            heart = nil
+            drift = [:]
+            run = nil
+            pending = []
+            active = []
+            queued = []
+            current = nil
+            scope = nil
+            total = 0
+
+            task?.setTaskCompleted(success: true)
+            task = nil
+        }
+
+        private func report() async {
+            guard added > 0, UIApplication.shared.applicationState != .active else { return }
+            await Notifier.newChapters(added, series: touched)
+        }
+
+        private func walk(collection: CollectionRecord.ID?, sort: LibrarySort, ascending: Bool) async {
+            let work: [Series]
             do {
-                let detail = try await source.details(seriesSlug: seriesSlug)
-                try await database.writer.write { db in
-                    try Self.write(detail, for: originId, in: db)
+                work = try await database.reader.read { [registry] db in
+                    try Self.work(collection: collection, sort: sort, ascending: ascending, registry: registry, in: db)
                 }
             } catch {
-                log.log("origin \(originId.rawValue) metadata refresh failed - \(error)", category: "refresh")
+                log.log("library refresh could not build its work list - \(error)", category: "refresh")
+                return
+            }
+
+            guard !work.isEmpty else { return }
+            total = work.count
+            queued = Set(work.map(\.id))
+            log.log("library refresh walking \(work.count) series", category: "refresh")
+
+            await withTaskGroup(of: Completion.self) { group in
+                pending = work
+
+                for _ in 0..<min(Limits.width, work.count) {
+                    guard let series = take() else { break }
+                    dispatch(series)
+                    group.addTask { [worker] in await Self.check(series, with: worker) }
+                }
+
+                while let result = await group.next() {
+                    active.remove(result.id)
+                    drift[result.id] = nil
+                    completed += 1
+                    failures += result.failures
+                    added += result.added
+                    if result.added > 0 { touched += 1 }
+                    advance()
+
+                    guard !Task.isCancelled else { continue }
+
+                    if let series = take() {
+                        dispatch(series)
+                        group.addTask { [worker] in await Self.check(series, with: worker) }
+                    }
+                }
             }
         }
 
-        func cancel(originId: OriginRecord.ID) {
-            inFlight[originId]?.cancel()
+        private func take() -> Series? {
+            pending.isEmpty ? nil : pending.removeFirst()
         }
 
-        func cancelAll() {
-            for task in inFlight.values { task.cancel() }
+        func dequeue(series id: Int64) {
+            guard let index = pending.firstIndex(where: { $0.id == id }) else { return }
+            pending.remove(at: index)
+            queued.remove(id)
+            completed += 1
+            advance()
+            log.log("series \(id) refreshed elsewhere - dropped from the walk", category: "refresh")
         }
 
-        private func finish(_ originId: OriginRecord.ID) {
-            inFlight[originId] = nil
+        private func dispatch(_ series: Series) {
+            queued.remove(series.id)
+            active.insert(series.id)
+            drift[series.id] = 0
+            current = series.title
+            advance()
         }
 
-        private func perform(
-            source: Source,
-            seriesSlug: String,
-            originId: OriginRecord.ID
-        ) async -> Outcome {
+        // MARK: The schedule
+
+        private func stamp() {
+            let defaults = UserDefaults.standard
+            defaults.set(Date.now, forKey: Preferences.Key.refreshedDate)
+            if automatic { defaults.set(Date.now, forKey: Preferences.Key.refreshedAutomaticallyDate) }
+            automatic = false
+
+            schedule()
+        }
+
+        func schedule() {
+            let hours = UserDefaults.standard.integer(forKey: Preferences.Key.refreshInterval)
+
+            #if !targetEnvironment(simulator)
+            BGTaskScheduler.shared.cancel(taskRequestWithIdentifier: Constants.Tasks.scheduledRefresh)
+            guard hours > 0 else { return }
+
+            let request = BGProcessingTaskRequest(identifier: Constants.Tasks.scheduledRefresh)
+            request.requiresNetworkConnectivity = true
+            request.requiresExternalPower = false
+            request.earliestBeginDate = anchor.addingTimeInterval(TimeInterval(hours) * 3600)
+
             do {
-                let stored = try await database.reader.read { db in
-                    try ChapterRecord
-                        .filter(ChapterRecord.Columns.originId == originId.rawValue)
-                        .fetchCount(db)
-                }
-
-                let listing: ChapterRevalidation
-                if let revalidating = source as? any RevalidatingSource {
-                    listing = try await revalidating.chapters(seriesSlug: seriesSlug, stored: stored)
-                } else {
-                    listing = .changed(try await source.chapters(seriesSlug: seriesSlug))
-                }
-                let fetched = Date.now
-
-                let added = try await database.writer.write { db -> Int in
-                    var inserted = 0
-                    if case let .changed(entries) = listing, !entries.isEmpty {
-                        inserted = try Self.upsert(entries, for: originId, in: db)
-                    }
-
-                    _ = try OriginRecord
-                        .filter(key: originId.rawValue)
-                        .updateAll(
-                            db,
-                            OriginRecord.Columns.chaptersFetchedDate.set(to: fetched),
-                            OriginRecord.Columns.fetchAttemptedDate.set(to: fetched),
-                            OriginRecord.Columns.fetchError.set(to: nil)
-                        )
-
-                    if let origin = try OriginRecord.fetchOne(db, key: originId.rawValue) {
-                        try SeriesLanguagePriorityRecord.seedDefaults(for: origin.seriesId, in: db)
-                    }
-
-                    return inserted
-                }
-
-                log.log(
-                    "origin \(originId.rawValue) \(listing.summary), \(added) new, had \(stored)",
-                    category: "refresh"
-                )
-
-                return added > 0 ? .added(added) : .unchanged
+                try BGTaskScheduler.shared.submit(request)
             } catch {
-                let failure = Failure(error, fallback: "Couldn't Load Chapters")
-                let reason = failure.message.isEmpty ? failure.title : failure.message
+                log.log("scheduled refresh not accepted - \(error)", category: "refresh")
+            }
+            #endif
+        }
 
-                try? await database.writer.write { db in
-                    _ = try OriginRecord
-                        .filter(key: originId.rawValue)
-                        .updateAll(
-                            db,
-                            OriginRecord.Columns.fetchAttemptedDate.set(to: Date.now),
-                            OriginRecord.Columns.fetchError.set(to: reason)
+        func catchUp() {
+            let defaults = UserDefaults.standard
+            let hours = defaults.integer(forKey: Preferences.Key.refreshInterval)
+            guard hours > 0, !isRunning else { return }
+
+            guard let last = defaults.object(forKey: Preferences.Key.refreshedAutomaticallyDate) as? Date else {
+                defaults.set(Date.now, forKey: Preferences.Key.refreshedAutomaticallyDate)
+                schedule()
+                return
+            }
+
+            let due = last.addingTimeInterval(TimeInterval(hours) * 3600)
+            guard Date.now >= due else { return }
+
+            log.log("automatic refresh was due \(due.formatted()) - running now", category: "refresh")
+            start(automatic: true)
+        }
+
+        private var anchor: Date {
+            UserDefaults.standard.object(forKey: Preferences.Key.refreshedAutomaticallyDate) as? Date ?? .now
+        }
+
+        // MARK: The background task
+
+        nonisolated func register() {
+            #if !targetEnvironment(simulator)
+            BGTaskScheduler.shared.register(
+                forTaskWithIdentifier: Constants.Tasks.refresh,
+                using: nil
+            ) { task in
+                guard let task = task as? BGContinuedProcessingTask else {
+                    task.setTaskCompleted(success: false)
+                    return
+                }
+                Task { @MainActor [weak self] in self?.adopt(task) }
+            }
+
+            BGTaskScheduler.shared.register(
+                forTaskWithIdentifier: Constants.Tasks.scheduledRefresh,
+                using: nil
+            ) { task in
+                Task { @MainActor [weak self] in
+                    guard let self else { return task.setTaskCompleted(success: false) }
+
+                    task.expirationHandler = { Task { @MainActor in self.cancel() } }
+                    self.start(automatic: true)
+
+                    while self.isRunning {
+                        try? await Task.sleep(for: .seconds(1))
+                    }
+                    task.setTaskCompleted(success: true)
+                }
+            }
+            #endif
+        }
+
+        private func adopt(_ task: BGContinuedProcessingTask) {
+            guard isRunning else {
+                task.setTaskCompleted(success: true)
+                return
+            }
+
+            task.expirationHandler = { [weak self] in
+                Task { @MainActor in self?.cancel() }
+            }
+
+            self.task = task
+            beat()
+            advance()
+        }
+
+        private func submit(named name: String?) {
+            #if !targetEnvironment(simulator)
+            let request = BGContinuedProcessingTaskRequest(
+                identifier: Constants.Tasks.refresh,
+                title: name.map { "Updating \($0)" } ?? "Updating Library",
+                subtitle: "Checking for new chapters"
+            )
+
+            do {
+                try BGTaskScheduler.shared.submit(request)
+            } catch {
+                log.log("continued-processing task not granted - \(error)", category: "refresh")
+            }
+            #endif
+        }
+
+        private func advance() {
+            guard let task, total > 0 else { return }
+
+            let done = Int64(completed) * Limits.scale + drift.values.reduce(0, +)
+
+            task.progress.totalUnitCount = Int64(total) * Limits.scale
+            task.progress.completedUnitCount = min(done, Int64(total) * Limits.scale)
+            task.updateTitle(task.title, subtitle: "\(completed) of \(total)")
+        }
+
+        private func beat() {
+            heart?.cancel()
+            heart = Task { [weak self] in
+                while !Task.isCancelled {
+                    try? await Task.sleep(for: Limits.beat)
+                    guard let self, self.isRunning, !Task.isCancelled else { return }
+
+                    for id in self.active {
+                        let current = self.drift[id] ?? 0
+                        self.drift[id] = current + (Limits.ceiling - current) / 4
+                    }
+                    self.advance()
+                }
+            }
+        }
+
+        nonisolated private static func check(_ series: Series, with worker: OriginRefresher) async -> Completion {
+            await withTaskGroup(of: OriginRefresher.Outcome.self) { group in
+                for origin in series.origins {
+                    group.addTask {
+                        await worker.chapters(
+                            source: origin.source,
+                            seriesSlug: origin.slug,
+                            originId: origin.id
                         )
+                    }
                 }
 
-                log.log("origin \(originId.rawValue) chapter fetch FAILED - \(error)", category: "refresh")
-                return .failed(reason)
+                var failures = 0
+                var added = 0
+                for await outcome in group {
+                    if case .failed = outcome { failures += 1 }
+                    added += outcome.count
+                }
+                return Completion(id: series.id, failures: failures, added: added)
             }
+        }
+
+        private struct Completion: Sendable {
+            let id: Int64
+            let failures: Int
+            let added: Int
+        }
+    }
+}
+
+// MARK: - The work list
+
+extension Compositor.Refresh {
+    fileprivate struct Series: Sendable {
+        let id: Int64
+        let title: String
+        let origins: [Origin]
+    }
+
+    fileprivate struct Origin: Sendable {
+        let id: OriginRecord.ID
+        let slug: String
+        let source: Source
+    }
+
+    private struct Row: Decodable, FetchableRecord {
+        let seriesId: Int64
+        let title: String
+        let originId: Int64
+        let originSlug: String
+        let sourceSlug: String
+    }
+
+    nonisolated fileprivate static func work(
+        collection: CollectionRecord.ID?,
+        sort: LibrarySort,
+        ascending: Bool,
+        registry: Compositor.Registry,
+        in db: Database
+    ) throws -> [Series] {
+        let ordering = "e.\(column(for: sort)) \(ascending ? "ASC" : "DESC")"
+        let skips = Skips.stored.clauses
+        let scope = collection == nil ? "" : """
+            AND EXISTS(
+                SELECT 1 FROM \(SeriesCollectionRecord.databaseTableName) sc
+                WHERE sc.\(SeriesCollectionRecord.Columns.seriesId.name) = e.\(EntryView.Columns.seriesId.name)
+                  AND sc.\(SeriesCollectionRecord.Columns.collectionId.name) = ?
+            )
+            """
+
+        let sql = """
+            SELECT
+                e.\(EntryView.Columns.seriesId.name) AS seriesId,
+                e.\(EntryView.Columns.title.name) AS title,
+                o.id AS originId,
+                o.\(OriginRecord.Columns.slug.name) AS originSlug,
+                src.\(SourceRecord.Columns.slug.name) AS sourceSlug
+            FROM \(EntryView.databaseTableName) e
+            JOIN \(OriginRecord.databaseTableName) o
+              ON o.\(OriginRecord.Columns.seriesId.name) = e.\(EntryView.Columns.seriesId.name)
+            JOIN \(SourceRecord.databaseTableName) src
+              ON src.id = o.\(OriginRecord.Columns.sourceId.name)
+            WHERE e.\(EntryView.Columns.inLibrary.name) = 1
+              AND src.\(SourceRecord.Columns.installed.name) = 1
+              AND src.\(SourceRecord.Columns.disabled.name) = 0
+              \(scope)
+              \(skips)
+            ORDER BY \(ordering), e.\(EntryView.Columns.seriesId.name) ASC,
+                     o.\(OriginRecord.Columns.priority.name) ASC, o.id ASC
+            """
+
+        let rows = try Row.fetchAll(
+            db,
+            sql: sql,
+            arguments: collection.map { StatementArguments([$0.rawValue]) } ?? StatementArguments()
+        )
+
+        var series: [Series] = []
+        var currentId: Int64?
+        var currentTitle = ""
+        var origins: [Origin] = []
+
+        func flush() {
+            guard let id = currentId, !origins.isEmpty else { return }
+            series.append(Series(id: id, title: currentTitle, origins: origins))
+        }
+
+        for row in rows {
+            if row.seriesId != currentId {
+                flush()
+                currentId = row.seriesId
+                currentTitle = row.title
+                origins = []
+            }
+
+            guard let source = registry.source(slug: row.sourceSlug) else { continue }
+            origins.append(
+                Origin(id: OriginRecord.ID(rawValue: row.originId), slug: row.originSlug, source: source)
+            )
+        }
+        flush()
+
+        return series
+    }
+
+    struct Skips: Sendable {
+        var completed = false
+        var unread = false
+        var notStarted = false
+
+        static var stored: Skips {
+            let defaults = UserDefaults.standard
+            return Skips(
+                completed: defaults.bool(forKey: Preferences.Key.refreshSkipCompleted),
+                unread: defaults.bool(forKey: Preferences.Key.refreshSkipUnread),
+                notStarted: defaults.bool(forKey: Preferences.Key.refreshSkipNotStarted)
+            )
+        }
+
+        var clauses: String {
+            var parts: [String] = []
+
+            if completed {
+                parts.append("AND e.\(EntryView.Columns.publication.name) != '\(Publication.Completed.rawValue)'")
+            }
+
+            if unread {
+                parts.append("AND e.\(EntryView.Columns.unreadCount.name) = 0")
+            }
+
+            if notStarted {
+                parts.append("AND e.\(EntryView.Columns.lastReadDate.name) > '1970-01-01 00:00:00.000'")
+            }
+
+            return parts.joined(separator: "\n              ")
+        }
+    }
+
+    nonisolated private static func column(for sort: LibrarySort) -> String {
+        switch sort {
+        case .added: EntryView.Columns.addedDate.name
+        case .updated: EntryView.Columns.updatedDate.name
+        case .lastRead: EntryView.Columns.lastReadDate.name
+        case .unread: EntryView.Columns.unreadCount.name
+        case .title: EntryView.Columns.title.name
+        }
+    }
+}
+
+// MARK: - The worker
+
+actor OriginRefresher {
+    private let database: DatabaseClient
+    private let log: AppLog
+    private var inFlight: [OriginRecord.ID: Task<Outcome, Never>] = [:]
+
+    init(database: DatabaseClient, log: AppLog = .shared) {
+        self.database = database
+        self.log = log
+    }
+
+    enum Outcome: Equatable, Sendable {
+        case added(Int)
+        case unchanged
+        case failed(String)
+        case cancelled
+
+        var count: Int {
+            if case let .added(count) = self { count } else { 0 }
+        }
+    }
+
+    func chapters(
+        source: Source,
+        seriesSlug: String,
+        originId: OriginRecord.ID
+    ) async -> Outcome {
+        if let existing = inFlight[originId] {
+            return await existing.value
+        }
+
+        let task = Task { [weak self] in
+            guard let self else { return Outcome.failed("Refresh was cancelled.") }
+            let outcome = await self.perform(source: source, seriesSlug: seriesSlug, originId: originId)
+            await self.finish(originId)
+            return outcome
+        }
+        inFlight[originId] = task
+
+        return await task.value
+    }
+
+    func metadata(source: Source, seriesSlug: String, originId: OriginRecord.ID) async {
+        do {
+            let detail = try await source.details(seriesSlug: seriesSlug)
+            try await database.writer.write { db in
+                try Self.write(detail, for: originId, in: db)
+            }
+        } catch {
+            log.log("origin \(originId.rawValue) metadata refresh failed - \(error)", category: "refresh")
+        }
+    }
+
+    func join(originId: OriginRecord.ID) async -> Outcome? {
+        guard let existing = inFlight[originId] else { return nil }
+        return await existing.value
+    }
+
+    func cancel(originId: OriginRecord.ID) {
+        inFlight[originId]?.cancel()
+    }
+
+    func cancelAll() {
+        for task in inFlight.values { task.cancel() }
+    }
+
+    private func finish(_ originId: OriginRecord.ID) {
+        inFlight[originId] = nil
+    }
+
+    private func perform(
+        source: Source,
+        seriesSlug: String,
+        originId: OriginRecord.ID
+    ) async -> Outcome {
+        do {
+            let stored = try await database.reader.read { db in
+                try ChapterRecord
+                    .filter(ChapterRecord.Columns.originId == originId.rawValue)
+                    .fetchCount(db)
+            }
+
+            let listing: ChapterRevalidation
+            if let revalidating = source as? any RevalidatingSource {
+                listing = try await revalidating.chapters(seriesSlug: seriesSlug, stored: stored)
+            } else {
+                listing = .changed(try await source.chapters(seriesSlug: seriesSlug))
+            }
+            let fetched = Date.now
+
+            let added = try await database.writer.write { db -> Int in
+                var inserted = 0
+                if case let .changed(entries) = listing, !entries.isEmpty {
+                    inserted = try Self.upsert(entries, for: originId, in: db)
+                }
+
+                _ = try OriginRecord
+                    .filter(key: originId.rawValue)
+                    .updateAll(
+                        db,
+                        OriginRecord.Columns.chaptersFetchedDate.set(to: fetched),
+                        OriginRecord.Columns.fetchAttemptedDate.set(to: fetched),
+                        OriginRecord.Columns.fetchError.set(to: nil)
+                    )
+
+                if let origin = try OriginRecord.fetchOne(db, key: originId.rawValue) {
+                    try SeriesLanguagePriorityRecord.seedDefaults(for: origin.seriesId, in: db)
+                }
+
+                return inserted
+            }
+
+            log.log(
+                "origin \(originId.rawValue) \(listing.summary), \(added) new, had \(stored)",
+                category: "refresh"
+            )
+
+            return added > 0 ? .added(added) : .unchanged
+        } catch is CancellationError {
+            return .cancelled
+        } catch NetworkError.cancelled {
+            return .cancelled
+        } catch {
+            let failure = Failure(error, fallback: "Couldn't Load Chapters")
+            let reason = failure.message.isEmpty ? failure.title : failure.message
+
+            try? await database.writer.write { db in
+                _ = try OriginRecord
+                    .filter(key: originId.rawValue)
+                    .updateAll(
+                        db,
+                        OriginRecord.Columns.fetchAttemptedDate.set(to: Date.now),
+                        OriginRecord.Columns.fetchError.set(to: reason)
+                    )
+            }
+
+            log.log("origin \(originId.rawValue) chapter fetch FAILED - \(error)", category: "refresh")
+            return .failed(reason)
         }
     }
 }
 
 // MARK: - Writes
 
-extension Compositor.Refresh {
+extension OriginRefresher {
     nonisolated fileprivate static func write(
         _ detail: SeriesDetail,
         for originId: OriginRecord.ID,
