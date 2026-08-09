@@ -26,6 +26,30 @@ protocol SourceService: Sendable {
 extension SourceService {
     var presets: [SourcePreset] { [] }
 
+    var requestHeaders: [String: String] {
+        var headers = [
+            "Referer": descriptor.referer.absoluteString,
+            "User-Agent": Constants.Network.userAgent
+        ]
+
+        guard let source = self as? any AuthenticatingSource,
+              let credential = try? Keychain.sources.load(
+                  SourceCredential.self,
+                  account: source.descriptor.slug
+              )
+        else { return headers }
+
+        headers["User-Agent"] = credential.userAgent
+
+        if !credential.cookies.isEmpty {
+            headers["Cookie"] = credential.cookies
+                .map { "\($0.key)=\($0.value)" }
+                .joined(separator: "; ")
+        }
+
+        return headers
+    }
+
     func resolvedSort(for query: SearchQuery) -> SortSelection {
         query.sort ?? descriptor.supportedSort.defaultSelection
     }

@@ -7,6 +7,7 @@
 
 import SwiftUI
 import Foundation
+import Tagged
 
 struct DetailsChapters: View {
     let chapters: [Chapter]
@@ -21,6 +22,10 @@ struct DetailsChapters: View {
     var onScanlators: () -> Void
     var onLanguages: () -> Void
     var onMark: (_ read: Bool, _ numbers: [Double]) -> Void
+    var downloads: Compositor.Downloads?
+    var onDownload: (_ id: Int64) -> Void = { _ in }
+    var onCancelDownload: (_ id: Int64) -> Void = { _ in }
+    var onDelete: (_ id: Int64) -> Void = { _ in }
     var onOpen: (Chapter) -> Void
 
     @Environment(\.dimensions) private var dimensions
@@ -67,6 +72,31 @@ struct DetailsChapters: View {
         static let finishedOpacity: Double = 0.5
         static let disabledOpacity: Double = 0.35
         static let fillOpacity: Double = 0.1
+        static let ringWidth: CGFloat = 2
+        static let ringTrackOpacity: Double = 0.3
+        static let ringDuration: Double = 0.1
+    }
+
+    private enum DownloadPhase: Equatable {
+        case idle
+        case queued
+        case downloading
+        case failed
+        case completed
+
+        var tracked: Bool {
+            self == .queued || self == .downloading
+        }
+
+        var label: String {
+            switch self {
+            case .idle: "Download"
+            case .queued: "Waiting to download, tap to cancel"
+            case .downloading: "Downloading, tap to cancel"
+            case .failed: "Download failed, tap to retry"
+            case .completed: "Downloaded"
+            }
+        }
     }
 
     var body: some View {
@@ -352,8 +382,90 @@ extension DetailsChapters {
         HStack(alignment: .center, spacing: dimensions.spacing.space12) {
             SourceIcon(chapter)
             Details(chapter)
+            Storage(chapter)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func Storage(_ chapter: Chapter) -> some View {
+        let download = downloads?.index[ChapterRecord.ID(rawValue: chapter.id)]
+        let state = state(for: chapter, download)
+        let fraction = download?.fraction ?? 0
+
+        return ZStack {
+            Circle()
+                .stroke(lineWidth: Layout.ringWidth)
+                .foregroundStyle(.brand)
+                .opacity(state.tracked ? Layout.ringTrackOpacity : 0)
+
+            Circle()
+                .trim(from: 0, to: fraction)
+                .stroke(style: StrokeStyle(lineWidth: Layout.ringWidth, lineCap: .round, lineJoin: .round))
+                .foregroundStyle(.brand)
+                .rotationEffect(.degrees(-90))
+                .opacity(state == .downloading ? 1 : 0)
+                .animation(.linear(duration: Layout.ringDuration), value: fraction)
+
+            Glyph(state)
+        }
+        .frame(width: dimensions.size.icon20, height: dimensions.size.icon20)
+        .frame(width: dimensions.touchTarget, height: dimensions.touchTarget)
+        .opacity(state == .idle && !chapter.canRead ? Layout.disabledOpacity : 1)
+        .contentShape(.rect)
+        .tappable { act(state, on: chapter) }
+        .disabled(state == .completed || (state == .idle && !chapter.canRead))
+        .accessibilityLabel(state.label)
+        .animation(.settle, value: state)
+    }
+
+    @ViewBuilder
+    private func Glyph(_ state: DownloadPhase) -> some View {
+        Group {
+            switch state {
+            case .idle:
+                Image(systemName: "arrow.down.circle")
+                    .foregroundStyle(.muted)
+
+            case .queued:
+                Image(systemName: "clock.fill")
+                    .foregroundStyle(.brand)
+
+            case .downloading:
+                Image(systemName: "stop.fill")
+                    .font(.caption2)
+                    .foregroundStyle(.brand)
+
+            case .failed:
+                Image(systemName: "exclamationmark.circle.fill")
+                    .foregroundStyle(.danger)
+
+            case .completed:
+                Image(systemName: "checkmark.circle.fill")
+                    .foregroundStyle(.success)
+            }
+        }
+        .font(.title3)
+        .contentTransition(.symbolEffect(.replace))
+    }
+
+    private func state(for chapter: Chapter, _ download: Download?) -> DownloadPhase {
+        if chapter.downloaded { return .completed }
+
+        guard let download else { return .idle }
+
+        switch download.state {
+        case .queued, .preparing: return .queued
+        case .downloading: return .downloading
+        case .failed: return .failed
+        }
+    }
+
+    private func act(_ state: DownloadPhase, on chapter: Chapter) {
+        switch state {
+        case .idle, .failed: onDownload(chapter.id)
+        case .queued, .downloading: onCancelDownload(chapter.id)
+        case .completed: break
+        }
     }
 
     @ViewBuilder
@@ -374,10 +486,26 @@ extension DetailsChapters {
             .disabled(chapter.progress == 0)
         }
 
-        Button {} label: {
-            Label("Download", systemImage: "arrow.down.circle")
+        if chapter.downloaded {
+            Button(role: .destructive) {
+                onDelete(chapter.id)
+            } label: {
+                Label("Delete Download", systemImage: "trash")
+            }
+        } else if downloads?.index[ChapterRecord.ID(rawValue: chapter.id)] != nil {
+            Button(role: .destructive) {
+                onCancelDownload(chapter.id)
+            } label: {
+                Label("Cancel Download", systemImage: "xmark.circle")
+            }
+        } else {
+            Button {
+                onDownload(chapter.id)
+            } label: {
+                Label("Download", systemImage: "arrow.down.circle")
+            }
+            .disabled(!chapter.canRead)
         }
-        .disabled(true)
 
         Link(destination: chapter.url) {
             Label("Open in Browser", systemImage: "safari")
@@ -535,6 +663,8 @@ extension DetailsChapters {
         let sourceIcon: ImageResource?
 
         let canRead: Bool
+
+        let downloaded: Bool
 
         var finished: Bool { progress >= 1 }
     }

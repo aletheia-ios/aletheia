@@ -13,19 +13,15 @@ extension Constants {
             directory("Database").appendingPathComponent("aletheia.db")
         }
         
-        static var downloads: URL {
-            directory("Downloads")
-        }
-        
-        static var covers: URL {
-            directory("Covers")
-        }
+        static let downloads: URL = directory("Downloads", backedUp: false)
+
+        static let covers: URL = directory("Covers", backedUp: false)
 
         static func relative(_ url: URL) -> String {
             let base = containerURL.path(percentEncoded: false)
             let full = url.path(percentEncoded: false)
-            guard full.hasPrefix(base) else { return full }
-            return String(full.dropFirst(base.count).drop { $0 == "/" })
+            guard full.hasPrefix(base) else { return trimmed(full) }
+            return trimmed(String(full.dropFirst(base.count).drop { $0 == "/" }))
         }
 
         static func resolve(_ relative: String?) -> URL? {
@@ -36,7 +32,13 @@ extension Constants {
     }
     
     // MARK: Private
-    
+
+    private static func trimmed(_ path: String) -> String {
+        var path = path
+        while path.hasSuffix("/") { path.removeLast() }
+        return path
+    }
+
     private static let containerURL: URL = {
         guard let url = FileManager.default.containerURL(
             forSecurityApplicationGroupIdentifier: Constants.App.identifier
@@ -47,13 +49,19 @@ extension Constants {
         return url
     }()
     
-    private static func directory(_ name: String) -> URL {
-        let url = containerURL.appendingPathComponent(name, isDirectory: true)
+    private static func directory(_ name: String, backedUp: Bool = true) -> URL {
+        var url = containerURL.appendingPathComponent(name, isDirectory: true)
         try? FileManager.default.createDirectory(
             at: url,
             withIntermediateDirectories: true
         )
-        
+
+        if !backedUp {
+            var values = URLResourceValues()
+            values.isExcludedFromBackup = true
+            try? url.setResourceValues(values)
+        }
+
         return url
     }
     

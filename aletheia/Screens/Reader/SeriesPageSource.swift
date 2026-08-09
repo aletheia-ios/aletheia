@@ -43,7 +43,7 @@ struct SeriesPageSource: ReaderPageSource {
         )
         guard !content.isEmpty else { throw ReaderError.noPages(chapter) }
 
-        let headers = Self.headers(for: source)
+        let headers = source.requestHeaders
 
         for page in content {
             AppLog.shared.log(
@@ -64,30 +64,6 @@ struct SeriesPageSource: ReaderPageSource {
     }
 
     // MARK: Private
-
-    private static func headers(for source: Source) -> [String: String] {
-        var headers = [
-            "Referer": source.descriptor.referer.absoluteString,
-            "User-Agent": Constants.Network.userAgent
-        ]
-
-        guard let source = source as? any AuthenticatingSource,
-              let credential = try? Keychain.sources.load(
-                  SourceCredential.self,
-                  account: source.descriptor.slug
-              )
-        else { return headers }
-
-        headers["User-Agent"] = credential.userAgent
-
-        if !credential.cookies.isEmpty {
-            headers["Cookie"] = credential.cookies
-                .map { "\($0.key)=\($0.value)" }
-                .joined(separator: "; ")
-        }
-
-        return headers
-    }
 
     private struct Located: Decodable, FetchableRecord, Sendable {
         let slug: String

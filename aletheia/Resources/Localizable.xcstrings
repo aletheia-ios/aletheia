@@ -66,6 +66,16 @@
         }
       }
     },
+    "%lld of %lld pages" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld of %2$lld pages"
+          }
+        }
+      }
+    },
     "%lld of %lld read" : {
       "localizations" : {
         "en" : {
@@ -112,6 +122,8 @@
     "Blurred" : {},
     "Browse Sources" : {},
     "Cancel" : {},
+    "Cancel All" : {},
+    "Cancel Download" : {},
     "Cancel library update" : {},
     "Change Priority" : {},
     "Chapter %@" : {},
@@ -138,6 +150,7 @@
     "Chapter number" : {},
     "Chapter recorded" : {},
     "Chapters" : {},
+    "Chapters you download will appear here while they're being saved." : {},
     "Chapters you finish and time you spend reading will appear here." : {},
     "Check Automatically" : {},
     "Checked %@" : {},
@@ -167,10 +180,14 @@
     "Create a collection to organise your library" : {},
     "Decided by source priority" : {},
     "Delete" : {},
+    "Delete Download" : {},
+    "Delete Downloads" : {},
     "Description" : {},
     "Dim" : {},
     "Disable" : {},
     "Download" : {},
+    "Download Unread" : {},
+    "Downloaded" : {},
     "Downloading · ^[%lld chapter](inflect: true)" : {},
     "Downloads" : {},
     "Edit Details" : {},
@@ -263,6 +280,8 @@
       }
     },
     "Pin" : {},
+    "Preparing" : {},
+    "Queue Is Empty" : {},
     "Queued" : {},
     "Range" : {},
     "Read Above" : {},
@@ -284,6 +303,7 @@
     "Remove as Preferred Cover" : {},
     "Remove as preferred cover" : {},
     "Remove from %@" : {},
+    "Remove from queue" : {},
     "Removes its chapters too. Progress from other sources stays." : {},
     "Rename" : {},
     "Returning from" : {},
@@ -343,6 +363,7 @@
     "Verify" : {},
     "View Fullscreen" : {},
     "View Series" : {},
+    "Waiting" : {},
     "What to Check" : {},
     "You're all caught up" : {},
     "Your library has no other series to receive this one." : {},

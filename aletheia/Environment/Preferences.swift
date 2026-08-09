@@ -51,6 +51,8 @@ enum Preferences {
         static let refreshInterval = "refresh.interval"
         static let refreshedDate = "refresh.lastRun"
         static let refreshedAutomaticallyDate = "refresh.lastAutomaticRun"
+
+        static let downloadQueue = "downloads.queue"
     }
 
     enum Default {

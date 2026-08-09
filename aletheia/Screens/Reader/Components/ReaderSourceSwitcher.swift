@@ -187,6 +187,8 @@ private extension ReaderSourceSwitcher {
                 .font(.subheadline)
                 .lineLimit(1)
                 .frame(maxWidth: .infinity, alignment: .leading)
+
+            Stored(option.downloaded)
         }
         .padding(dimensions.spacing.space12)
         .padding(.leading, Layout.indent)
@@ -198,6 +200,16 @@ private extension ReaderSourceSwitcher {
             dismiss()
         }
         .transition(.opacity.combined(with: .move(edge: .top)))
+    }
+
+    @ViewBuilder
+    func Stored(_ shown: Bool) -> some View {
+        if shown {
+            Image(systemName: "arrow.down.circle.fill")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .accessibilityLabel("Downloaded")
+        }
     }
 
     @ViewBuilder
