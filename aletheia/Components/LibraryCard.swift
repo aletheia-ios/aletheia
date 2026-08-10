@@ -13,6 +13,7 @@ struct LibraryCard: View {
     var cover: URL?
     var unreadCount: Int = 0
     var activity: Activity?
+    var obscured: Bool = false
 
     enum Activity {
         case queued
@@ -56,6 +57,7 @@ struct LibraryCard: View {
                     Placeholder
                 }
             }
+            .obscured(obscured)
             .overlay { Checking }
             .clipShape(.rect(cornerRadius: dimensions.radius.radius12))
             .overlay(alignment: .topTrailing) { Unread }

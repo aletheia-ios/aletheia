@@ -13,8 +13,10 @@ struct DetailsActions: View {
     let canToggle: Bool
     let canRefresh: Bool
     let status: Status
+    let collectionCount: Int
     var onToggleLibrary: () -> Void
     var onSetStatus: (Status) -> Void
+    var onManageCollections: () -> Void
     var onRefreshChapters: () -> Void
     var onMarkAll: (Bool) -> Void
     var onEditDetails: () -> Void
@@ -23,30 +25,58 @@ struct DetailsActions: View {
     var onDeleteDownloads: () -> Void = {}
 
     @Environment(\.dimensions) private var dimensions
-    @Environment(\.colorScheme) private var colorScheme
 
     private enum Layout {
         static let contentLines = 1
         static let detachedOpacity: Double = 0.5
     }
 
+    private struct Square: ViewModifier {
+        var tint: Color?
+        var label: Color?
+        var detached = false
+
+        @Environment(\.dimensions) private var dimensions
+
+        func body(content: Content) -> some View {
+            content
+                .fontWeight(.medium)
+                .foregroundStyle(label ?? .primary)
+                .frame(width: dimensions.size.controlL, height: dimensions.size.controlL)
+                .glassEffect(
+                    glass,
+                    in: .rect(cornerRadius: dimensions.radius.radius12, style: .continuous)
+                )
+                .opacity(detached ? Layout.detachedOpacity : 1)
+        }
+
+        private var glass: Glass {
+            guard let tint else { return .regular.interactive() }
+            return .regular.tint(tint).interactive()
+        }
+    }
+
     var body: some View {
-        HStack(spacing: dimensions.spacing.space8) {
-            Primary
-            StatusAction
-            Overflow
+        GlassEffectContainer(spacing: dimensions.spacing.space8) {
+            HStack(spacing: dimensions.spacing.space8) {
+                Primary
+                StatusAction
+                CollectionsAction
+                Overflow
+            }
         }
         .frame(height: dimensions.size.controlL)
         .animation(.snappy, value: inLibrary)
         .animation(.snappy, value: isSaving)
         .animation(.snappy, value: status)
+        .animation(.snappy, value: collectionCount)
     }
 
     private var Primary: some View {
         Group {
             if isSaving {
                 ProgressView()
-                    .tint(foreground)
+                    .tint(label(inLibrary))
             } else {
                 Label(
                     inLibrary ? "In Library" : "Add to Library",
@@ -58,10 +88,21 @@ struct DetailsActions: View {
         .fontWeight(.medium)
         .padding(.horizontal, dimensions.spacing.space8)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .foregroundStyle(foreground)
-        .background(background, in: .rect(cornerRadius: dimensions.radius.radius12, style: .continuous))
+        .foregroundStyle(label(inLibrary))
+        .glassEffect(
+            inLibrary ? .regular.tint(Palette.textPrimary).interactive() : .regular.interactive(),
+            in: .rect(cornerRadius: dimensions.radius.radius12, style: .continuous)
+        )
         .tappable(action: onToggleLibrary)
         .disabled(!canToggle)
+    }
+
+    private func fill(_ on: Bool) -> Color? {
+        on ? .textPrimary : nil
+    }
+
+    private func label(_ on: Bool) -> Color {
+        on ? .canvas : .textPrimary
     }
 
     private var StatusAction: some View {
@@ -72,24 +113,37 @@ struct DetailsActions: View {
                 }
             }
         } label: {
-            Label(status.label, systemImage: status.icon)
+            Image(systemName: status.icon)
                 .contentTransition(.symbolEffect(.replace))
                 .animation(.settle, value: status)
-                .lineLimit(Layout.contentLines)
-                .fontWeight(.medium)
-                .foregroundStyle(status.tint)
-                .environment(\.colorScheme, inverted)
-                .padding(.horizontal, dimensions.spacing.space8)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background(.textPrimary, in: .rect(cornerRadius: dimensions.radius.radius12, style: .continuous))
-                .opacity(inLibrary ? 1 : Layout.detachedOpacity)
+                .modifier(Square(tint: status.surface, label: status.onSurface, detached: !inLibrary))
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .menuStyle(.button)
+        .buttonStyle(.plain)
+        .accessibilityLabel("Reading status")
+        .accessibilityValue(status.label)
         .disabled(!inLibrary || isSaving)
     }
 
     private var statusBinding: Binding<Status> {
         Binding(get: { status }, set: onSetStatus)
+    }
+
+    private var CollectionsAction: some View {
+        Image(systemName: collectionCount > 0 ? "rectangle.stack.fill" : "rectangle.stack")
+            .contentTransition(.symbolEffect(.replace))
+            .animation(.settle, value: collectionCount > 0)
+            .modifier(
+                Square(
+                    tint: fill(collectionCount > 0),
+                    label: collectionCount > 0 ? label(true) : nil,
+                    detached: !inLibrary
+                )
+            )
+            .tappable(action: onManageCollections)
+            .disabled(!inLibrary || isSaving)
+            .accessibilityLabel("Collections")
+            .accessibilityValue("^[\(collectionCount) collection](inflect: true) joined")
     }
 
     private var Overflow: some View {
@@ -130,24 +184,17 @@ struct DetailsActions: View {
             }
         } label: {
             Image(systemName: "ellipsis")
-                .fontWeight(.medium)
-                .frame(width: dimensions.size.controlL, height: dimensions.size.controlL)
-                .foregroundStyle(.canvas)
-                .background(.textPrimary, in: .rect(cornerRadius: dimensions.radius.radius12, style: .continuous))
+                .modifier(Square(tint: fill(true), label: label(true)))
         }
+        .menuStyle(.button)
+        .buttonStyle(.plain)
+        .accessibilityLabel("More actions")
     }
 
-    private var foreground: Color {
-        inLibrary ? .canvas : .textPrimary
-    }
+}
 
-    private var background: Color {
-        inLibrary ? .textPrimary : .surface
-    }
-
-    private var inverted: ColorScheme {
-        colorScheme == .dark ? .light : .dark
-    }
+private enum Tint {
+    static let opacity: Double = 0.25
 }
 
 extension Status {
@@ -171,6 +218,26 @@ extension Status {
         }
     }
 
+    var surface: Color? {
+        switch self {
+        case .reading: Palette.brand.opacity(Tint.opacity)
+        case .completed: Palette.success.opacity(Tint.opacity)
+        case .paused: Palette.warning.opacity(Tint.opacity)
+        case .dropped: Palette.danger.opacity(Tint.opacity)
+        case .planning: nil
+        }
+    }
+
+    var onSurface: Color? {
+        switch self {
+        case .reading: Palette.brandText
+        case .completed: Palette.successText
+        case .paused: Palette.warningText
+        case .dropped: Palette.dangerText
+        case .planning: nil
+        }
+    }
+
     var icon: String {
         switch self {
         case .reading: "book"
@@ -180,4 +247,90 @@ extension Status {
         case .planning: "clock"
         }
     }
+}
+
+// MARK: - Previews
+
+private struct ActionsPreview: View {
+    var inLibrary = true
+    var isSaving = false
+    var canToggle = true
+    var canRefresh = true
+    var status: Status = .reading
+    var collectionCount = 2
+    let caption: String
+
+    @State private var live: Status?
+    @State private var joined: Int?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(caption)
+                .font(.caption)
+                .foregroundStyle(.muted)
+
+            DetailsActions(
+                inLibrary: inLibrary,
+                isSaving: isSaving,
+                canToggle: canToggle,
+                canRefresh: canRefresh,
+                status: live ?? status,
+                collectionCount: joined ?? collectionCount,
+                onToggleLibrary: {},
+                onSetStatus: { live = $0 },
+                onManageCollections: { joined = (joined ?? collectionCount) > 0 ? 0 : 3 },
+                onRefreshChapters: {},
+                onMarkAll: { _ in },
+                onEditDetails: {},
+                onMerge: {}
+            )
+        }
+    }
+}
+
+#Preview("States") {
+    ScrollView {
+        VStack(alignment: .leading, spacing: 20) {
+            ActionsPreview(inLibrary: false, collectionCount: 0, caption: "Not in library")
+            ActionsPreview(collectionCount: 0, caption: "In library, no collections")
+            ActionsPreview(caption: "In library, 2 collections")
+            ActionsPreview(isSaving: true, caption: "Saving")
+            ActionsPreview(inLibrary: false, canToggle: false, collectionCount: 0, caption: "Can't toggle yet")
+            ActionsPreview(canRefresh: false, caption: "No refreshable origin")
+        }
+        .padding(16)
+    }
+    .background(.canvas)
+}
+
+#Preview("Status") {
+    ScrollView {
+        VStack(alignment: .leading, spacing: 20) {
+            ForEach(Status.allCases, id: \.self) { value in
+                ActionsPreview(status: value, collectionCount: 1, caption: value.label)
+            }
+        }
+        .padding(16)
+    }
+    .background(.canvas)
+}
+
+#Preview("Dark") {
+    ScrollView {
+        VStack(alignment: .leading, spacing: 20) {
+            ActionsPreview(inLibrary: false, collectionCount: 0, caption: "Not in library")
+            ActionsPreview(caption: "In library, 2 collections")
+            ActionsPreview(status: .dropped, collectionCount: 0, caption: "Dropped, no collections")
+        }
+        .padding(16)
+    }
+    .background(.canvas)
+    .environment(\.colorScheme, .dark)
+}
+
+#Preview("Narrow") {
+    ActionsPreview(caption: "320pt")
+        .padding(16)
+        .frame(width: 320)
+        .background(.canvas)
 }

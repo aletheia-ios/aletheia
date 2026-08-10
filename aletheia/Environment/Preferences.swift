@@ -29,7 +29,9 @@ enum Preferences {
     enum Key {
         static let gridColumns = "gridColumns"
 
-        static let blurAdultContent = "content.blurAdult.state"
+        static let blurAdultSearch = "content.blurAdult.state"
+        static let blurAdultLibrary = "content.blurAdult.library"
+        static let blurAdultHome = "content.blurAdult.home"
 
         static let includeAdultSources = "search.includeAdultSources"
 
@@ -58,7 +60,9 @@ enum Preferences {
     enum Default {
         static let gridColumns = 3
 
-        static let blurAdultContent = AdultBlur.unset
+        static let blurAdultSearch = AdultBlur.unset
+        static let blurAdultLibrary = AdultBlur.unset
+        static let blurAdultHome = AdultBlur.unset
 
         static let includeAdultSources = false
 

@@ -14,6 +14,7 @@ struct LibraryScreen: View {
     @Environment(\.compositor) private var compositor
 
     @AppStorage(Preferences.Key.gridColumns) private var gridColumns = Preferences.Default.gridColumns
+    @AppStorage(Preferences.Key.blurAdultLibrary) private var blurAdult = Preferences.Default.blurAdultLibrary
     @State private var vm: LibraryViewModel?
     @State private var showingCollectionForm = false
     @State private var showingSort = false
@@ -100,7 +101,19 @@ struct LibraryScreen: View {
             .toolbarTitleDisplayMode(.large)
             .navigationDestination(for: SeriesEntry.self) { DetailsScreen(entry: $0) }
             .toolbar {
-                ToolbarItem(placement: .primaryAction) {
+                ToolbarItem(placement: .topBarTrailing) {
+                    if hasExplicit {
+                        BlurToggle(
+                            isOn: !obscured,
+                            label: "Adult content",
+                            action: { blurAdult = blurAdult.toggled(adultSource: false) }
+                        )
+                    }
+                }
+
+                ToolbarSpacer(.fixed, placement: .topBarTrailing)
+
+                ToolbarItem(placement: .topBarTrailing) {
                     NavigationLink {
                         RefreshSettingsScreen()
                     } label: {
@@ -239,6 +252,12 @@ private extension LibraryScreen {
         }
     }
 
+    private var obscured: Bool { blurAdult.blurs(adultSource: false) }
+
+    private var hasExplicit: Bool {
+        vm?.filtered.contains { $0.classification == .Explicit } ?? false
+    }
+
     @ViewBuilder
     func Grid(_ vm: LibraryViewModel) -> some View {
         let entries = vm.filtered
@@ -251,7 +270,8 @@ private extension LibraryScreen {
                             title: entry.title,
                             cover: entry.cover,
                             unreadCount: entry.unreadCount,
-                            activity: activity(for: entry.id)
+                            activity: activity(for: entry.id),
+                            obscured: obscured && entry.classification == .Explicit
                         )
                     }
                     .buttonStyle(.plain)

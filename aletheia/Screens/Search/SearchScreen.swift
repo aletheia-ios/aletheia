@@ -20,7 +20,7 @@ struct SearchScreen: View {
     @State private var vm = SearchViewModel()
     @AppStorage(Preferences.Key.includeAdultSources) private var includeAdult = Preferences.Default.includeAdultSources
     @AppStorage(Preferences.Key.bypassAdultSources) private var bypassAdult = Preferences.Default.bypassAdultSources
-    @AppStorage(Preferences.Key.blurAdultContent) private var blurAdult = Preferences.Default.blurAdultContent
+    @AppStorage(Preferences.Key.blurAdultSearch) private var blurAdult = Preferences.Default.blurAdultSearch
     @State private var seriesRoute: SeriesRoute?
     @State private var gridRoute: GridRoute?
     @State private var gvm: SearchGridViewModel?
@@ -195,22 +195,6 @@ struct SearchScreen: View {
                     .foregroundStyle(.muted)
             }
             .animation(.smooth(duration: 0.25), value: vm.hiddenAdultCount)
-        }
-    }
-
-    private struct BlurToggle: View {
-        let isOn: Bool
-        let label: String
-        let action: () -> Void
-
-        var body: some View {
-            Button(action: action) {
-                Image(systemName: isOn ? "aqi.low" : "aqi.high")
-                    .foregroundStyle(isOn ? AnyShapeStyle(.danger) : AnyShapeStyle(.muted))
-            }
-            .contentTransition(.symbolEffect(.replace))
-            .accessibilityLabel(label)
-            .accessibilityValue(isOn ? "Shown" : "Blurred")
         }
     }
 
