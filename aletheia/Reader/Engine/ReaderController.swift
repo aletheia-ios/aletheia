@@ -56,6 +56,8 @@ final class ReaderController: UIViewController {
     var separatorModel: ((ReaderBoundary, ReadingDirection) -> ReaderSeparatorModel)?
     var onSeparatorReached: ((ReaderBoundary, ReadingDirection) -> Void)?
     var onSeparatorRetry: ((ReaderBoundary) -> Void)?
+    var onSeparatorComplete: (() -> Void)?
+    var onSeparatorGap: ((ReaderSeparatorModel.Gap) -> Void)?
     var onNeedsChapter: ((Position) -> Void)?
     var onSingleTap: ((CGPoint) -> Void)?
     var onZoomChanged: ((Bool) -> Void)?
@@ -78,6 +80,11 @@ final class ReaderController: UIViewController {
         super.viewDidLoad()
         buildCollectionView()
         buildDataSource()
+
+        registerForTraitChanges([UITraitPreferredContentSizeCategory.self]) { (self: Self, _) in
+            self.refreshSeparatorExtents()
+            self.collectionView.collectionViewLayout.invalidateLayout()
+        }
     }
 
     override func viewDidLayoutSubviews() {
@@ -447,6 +454,12 @@ final class ReaderController: UIViewController {
                 cell.onRetry = { [weak self] in
                     self?.onSeparatorRetry?(boundary)
                 }
+                cell.onComplete = { [weak self] in
+                    self?.onSeparatorComplete?()
+                }
+                cell.onExplainGap = { [weak self] gap in
+                    self?.onSeparatorGap?(gap)
+                }
                 return cell
             }
         }
@@ -573,7 +586,8 @@ final class ReaderController: UIViewController {
         var extents: [ReaderBoundary: CGFloat] = [:]
         for item in flatItems() {
             guard case let .separator(boundary) = item else { continue }
-            extents[boundary] = separatorModel?(boundary, .forward).height
+            extents[boundary] = separatorModel?(boundary, .forward)
+                .height(for: traitCollection.preferredContentSizeCategory)
                 ?? ReaderSeparatorModel.Metrics.destination
         }
         separatorExtents = extents

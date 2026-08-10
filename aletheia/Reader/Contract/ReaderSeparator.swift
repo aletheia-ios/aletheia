@@ -6,6 +6,8 @@
 //
 
 import Foundation
+import SwiftUI
+import UIKit
 
 struct ReaderSeparatorModel: Equatable, Sendable {
     let boundary: ReaderBoundary
@@ -18,9 +20,27 @@ struct ReaderSeparatorModel: Equatable, Sendable {
 
     var event: EventStatus?
 
+    var completable: Bool = false
+
+    var trackers: [Tracker] = []
+
     struct Terminal: Equatable, Sendable {
         let number: Double
         let title: String
+    }
+
+    struct Tracker: Equatable, Sendable, Identifiable {
+        let id: String
+        let name: String
+        var icon: String?
+        var state: State
+
+        enum State: Equatable, Sendable {
+            case loading
+            case tracked
+            case skipped
+            case errored
+        }
     }
 
     enum EventStatus: Equatable, Sendable {
@@ -38,10 +58,13 @@ struct ReaderSeparatorModel: Equatable, Sendable {
         }
     }
 
-    struct Gap: Equatable, Sendable {
+    struct Gap: Equatable, Sendable, Identifiable {
+        var id: String { "\(from)-\(to)" }
+
         let from: Double
         let to: Double
         let count: Int
+        var sources: [String] = []
     }
 
     enum Destination: Equatable, Sendable {
@@ -53,12 +76,16 @@ struct ReaderSeparatorModel: Equatable, Sendable {
     }
 
     var action: Action? {
-        guard case let .failed(error) = destination else { return nil }
-        return error.isRetryable ? .retry : nil
+        switch destination {
+        case let .failed(error): error.isRetryable ? .retry : nil
+        case .caughtUp: completable ? .complete : nil
+        default: nil
+        }
     }
 
     enum Action: Equatable, Sendable {
         case retry
+        case complete
     }
 }
 
@@ -68,30 +95,77 @@ extension ReaderSeparatorModel {
     enum Metrics {
         static let padding: CGFloat = 12
         static let spacing: CGFloat = 16
+        static let group: CGFloat = 6
         static let terminal: CGFloat = 52
-        static let continuity: CGFloat = 28
-        static let gap: CGFloat = 44
+        static let continuity: CGFloat = 20
+        static let trackerRow: CGFloat = 22
+        static let trackerGap: CGFloat = 4
         static let rule: CGFloat = 24
-        static let destination: CGFloat = 96
+        static let destination: CGFloat = 64
         static let action: CGFloat = 44
+
+        static func scaled(_ value: CGFloat, _ category: UIContentSizeCategory) -> CGFloat {
+            UIFontMetrics.default.scaledValue(
+                for: value,
+                compatibleWith: UITraitCollection(preferredContentSizeCategory: category)
+            )
+        }
     }
 
-    var height: CGFloat {
+    var height: CGFloat { height(for: .large) }
+
+    func height(for category: UIContentSizeCategory) -> CGFloat {
         var slots: [CGFloat] = []
 
         if terminal != nil {
-            slots.append(Metrics.terminal)
+            slots.append(behind(for: category))
             slots.append(Metrics.rule)
         }
-        if continuity?.isEmpty == false { slots.append(Metrics.continuity) }
-        if gap != nil { slots.append(Metrics.gap) }
 
-        slots.append(Metrics.destination)
-        slots.append(Metrics.action)
+        slots.append(ahead(for: category))
+        slots.append(Metrics.scaled(Metrics.action, category))
 
         let content = slots.reduce(0, +)
         let gaps = Metrics.spacing * CGFloat(max(0, slots.count - 1))
         return Metrics.padding * 2 + content + gaps
+    }
+
+    func behind(for category: UIContentSizeCategory) -> CGFloat {
+        let terminalHeight = Metrics.scaled(Metrics.terminal, category)
+        guard !trackers.isEmpty else { return terminalHeight }
+
+        let row = Metrics.scaled(Metrics.trackerRow, category)
+        let rows = CGFloat(trackers.count) * row
+        let gaps = Metrics.trackerGap * CGFloat(trackers.count - 1)
+        return terminalHeight + Metrics.group + rows + gaps
+    }
+
+    private func ahead(for category: UIContentSizeCategory) -> CGFloat {
+        var height = Metrics.scaled(Metrics.destination, category)
+        if continuity?.isEmpty == false {
+            height += Metrics.group + Metrics.scaled(Metrics.continuity, category)
+        }
+        return height
+    }
+}
+
+extension UIContentSizeCategory {
+    init(_ size: DynamicTypeSize) {
+        self = switch size {
+        case .xSmall: .extraSmall
+        case .small: .small
+        case .medium: .medium
+        case .large: .large
+        case .xLarge: .extraLarge
+        case .xxLarge: .extraExtraLarge
+        case .xxxLarge: .extraExtraExtraLarge
+        case .accessibility1: .accessibilityMedium
+        case .accessibility2: .accessibilityLarge
+        case .accessibility3: .accessibilityExtraLarge
+        case .accessibility4: .accessibilityExtraExtraLarge
+        case .accessibility5: .accessibilityExtraExtraExtraLarge
+        @unknown default: .large
+        }
     }
 }
 

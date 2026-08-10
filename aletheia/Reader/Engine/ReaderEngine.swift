@@ -25,6 +25,8 @@ final class ReaderEngine {
 
     private var events: [ReaderChapter.ID: ReaderSeparatorModel.EventStatus] = [:]
 
+    private var completable = false
+
     @ObservationIgnored private weak var controller: ReaderController?
 
     private(set) var configuration: ReaderConfiguration
@@ -42,6 +44,8 @@ final class ReaderEngine {
     var onPageChanged: ((ReaderChapter, Int, Int) -> Void)?
     var onChapterFinished: ((ReaderChapter, Int) -> Void)?
     var onSingleTap: ((CGPoint) -> Void)?
+    var onMarkCompleted: (() -> Void)?
+    var onExplainGap: ((ReaderSeparatorModel.Gap) -> Void)?
 
     var chapterList: [ReaderChapter] { chapters }
 
@@ -108,6 +112,12 @@ final class ReaderEngine {
         }
         controller.onSeparatorReached = { [weak self] boundary, direction in
             self?.reachedBoundary(boundary, direction: direction)
+        }
+        controller.onSeparatorComplete = { [weak self] in
+            self?.onMarkCompleted?()
+        }
+        controller.onSeparatorGap = { [weak self] gap in
+            self?.onExplainGap?(gap)
         }
         controller.onSeparatorRetry = { [weak self] boundary in
             guard case let .after(chapter) = boundary else { return }
@@ -324,9 +334,16 @@ final class ReaderEngine {
                 continuity: info.continuity,
                 gap: info.gap,
                 destination: destination(after: id),
-                event: events[id]
+                event: events[id],
+                completable: completable
             )
         }
+    }
+
+    func setCompletable(_ value: Bool) {
+        guard completable != value else { return }
+        completable = value
+        controller?.reloadSeparators()
     }
 
     func setEvent(_ status: ReaderSeparatorModel.EventStatus?, for chapter: ReaderChapter.ID) {
