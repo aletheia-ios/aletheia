@@ -13,6 +13,7 @@ struct AddedCard: View {
     let cover: URL?
     let unreadCount: Int
     let addedDate: Date?
+    var obscured: Bool = false
 
     @Environment(\.dimensions) private var dimensions
 
@@ -46,6 +47,7 @@ struct AddedCard: View {
                     Placeholder
                 }
             }
+            .obscured(obscured)
             .clipShape(.rect(cornerRadius: dimensions.radius.radius12))
             .overlay(alignment: .topTrailing) { Unread }
     }

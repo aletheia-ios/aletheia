@@ -14,6 +14,7 @@ struct ContinueCard: View {
     let cover: URL?
     let unreadCount: Int
     let target: ContinueTarget
+    var obscured: Bool = false
 
     @Environment(\.dimensions) private var dimensions
 
@@ -75,6 +76,7 @@ struct ContinueCard: View {
                     Rectangle().fill(.primary.opacity(Layout.placeholderOpacity))
                 }
             }
+            .obscured(obscured)
             .clipShape(.rect(cornerRadius: dimensions.radius.radius8))
     }
 }
