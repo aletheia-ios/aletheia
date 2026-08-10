@@ -101,6 +101,7 @@
     "%lld+ results" : {},
     "%lldms" : {},
     "+%lld" : {},
+    "16-week average" : {},
     "18+" : {},
     "About & Settings" : {},
     "Active" : {},
@@ -108,11 +109,11 @@
     "Add as New Series" : {},
     "Add to Library" : {},
     "Added %@" : {},
-    "All" : {},
     "All Caught Up" : {},
     "All Covers" : {},
     "Any" : {},
     "Automatic" : {},
+    "Average" : {},
     "Back" : {},
     "Back to" : {},
     "Back to Chapter %@" : {},
@@ -203,6 +204,7 @@
     "Finished" : {},
     "Flip Sides" : {},
     "Go Back" : {},
+    "Group by" : {},
     "Grouping" : {},
     "Hide from Continue Reading" : {},
     "High" : {},
@@ -211,7 +213,6 @@
     "In Library" : {},
     "Language Priority" : {},
     "Last tried %@" : {},
-    "Less" : {},
     "Library" : {},
     "Library Updates" : {},
     "Library options" : {},
@@ -232,7 +233,7 @@
     "Merge Into" : {},
     "Merge into %@?" : {},
     "Merge with selected series" : {},
-    "More" : {},
+    "Metric" : {},
     "More actions" : {},
     "Name" : {},
     "Never" : {},
@@ -244,6 +245,7 @@
     "No Covers" : {},
     "No Languages Yet" : {},
     "No Matching Series" : {},
+    "No New Chapters" : {},
     "No Reading Activity Yet" : {},
     "No Results" : {},
     "No Scanlators Yet" : {},
@@ -256,8 +258,12 @@
     "No downloads yet" : {},
     "No matches" : {},
     "No other source has this chapter. Add another source to the series to read it from elsewhere." : {},
+    "No reading" : {},
+    "No reading in this hour" : {},
+    "No reading on this day" : {},
     "No source is currently failing to check for new chapters." : {},
     "No source you have installed has these chapters. Nothing has been removed from your library." : {},
+    "None" : {},
     "None yet" : {},
     "Not checked yet" : {},
     "Nothing from %@ matched." : {},
@@ -269,6 +275,9 @@
     "On" : {},
     "Only One Source" : {},
     "Open in Browser" : {},
+    "Opens %@" : {},
+    "Opens the list of sources needing attention" : {},
+    "Opens the series" : {},
     "Optional" : {},
     "Order" : {},
     "Page %lld of %lld" : {
@@ -285,7 +294,6 @@
     "Preparing" : {},
     "Queue Is Empty" : {},
     "Queued" : {},
-    "Range" : {},
     "Read Above" : {},
     "Read All" : {},
     "Read Below" : {},
@@ -294,7 +302,6 @@
     "Reading Mode" : {},
     "Reading Status" : {},
     "Reading activity over the last %lld weeks" : {},
-    "Reading activity. Opens details." : {},
     "Reading status" : {},
     "Recording chapter" : {},
     "Refine" : {},
@@ -313,10 +320,12 @@
     "Save to Photos" : {},
     "Saved across all your series" : {},
     "Scanlator Priority" : {},
+    "Scope" : {},
     "Search" : {},
     "Search All Sources" : {},
     "Search every source to find a series." : {},
     "Searching" : {},
+    "Series in your library will appear here when they get new chapters." : {},
     "Series you add from a source appear here." : {},
     "Series you read and add to your library will appear here." : {},
     "Set as Preferred Cover" : {},
@@ -325,6 +334,7 @@
     "Share" : {},
     "Show All" : {},
     "Show All %lld Chapters" : {},
+    "Show All %lld Sessions" : {},
     "Show Half" : {},
     "Show Less" : {},
     "Show More" : {},
@@ -360,6 +370,7 @@
     "Unread Below" : {},
     "Up next" : {},
     "Up to date" : {},
+    "Updates" : {},
     "Updating %@" : {},
     "Updating Library" : {},
     "Used everywhere in the app." : {},
@@ -368,6 +379,7 @@
     "View Series" : {},
     "Waiting" : {},
     "What to Check" : {},
+    "When" : {},
     "You're all caught up" : {},
     "Your library has no other series to receive this one." : {},
     "Your library is only checked when you pull to refresh." : {},
@@ -427,6 +439,7 @@
       }
     },
     "^[%lld day](inflect: true)" : {},
+    "^[%lld day](inflect: true) running" : {},
     "^[%lld filter](inflect: true) applied" : {},
     "^[%lld item](inflect: true)" : {
       "extractionState" : "stale",
@@ -469,6 +482,7 @@
         }
       }
     },
+    "^[%lld page](inflect: true)" : {},
     "^[%lld result](inflect: true)" : {
       "localizations" : {
         "en" : {
@@ -500,7 +514,6 @@
       }
     },
     "^[%lld source](inflect: true)" : {
-      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -510,6 +523,7 @@
         }
       }
     },
+    "^[%lld source](inflect: true) couldn't update" : {},
     "^[%lld source](inflect: true) failing" : {},
     "^[%lld source](inflect: true) hidden" : {
       "localizations" : {
@@ -542,7 +556,11 @@
         }
       }
     },
+    "down from" : {},
     "iOS chooses when to run this, so it may be later than the interval. If it never runs, the check happens next time you open the app." : {},
+    "read on ^[%lld day](inflect: true)" : {},
+    "the %@ before" : {},
+    "up from" : {},
     "•" : {}
   },
   "version" : "1.1"

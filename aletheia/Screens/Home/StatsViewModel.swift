@@ -14,7 +14,6 @@ import Observation
 @Observable
 final class StatsViewModel {
     private let database: DatabaseClient
-    private let registry: Compositor.Registry
 
     private(set) var snapshot: Snapshot?
     private(set) var failure: Failure?
@@ -23,12 +22,13 @@ final class StatsViewModel {
 
     private enum Rule {
         static let heatWeeks = 16
-        static let sessionLimit = 60
+        static let sessionLimit = 20
+        static let chartDays = 16 * 7
+        static let chartLimit = 500
     }
 
-    init(database: DatabaseClient, registry: Compositor.Registry) {
+    init(database: DatabaseClient) {
         self.database = database
-        self.registry = registry
     }
 
     func observe() {
@@ -38,14 +38,10 @@ final class StatsViewModel {
             byAdding: .weekOfYear, value: -(Rule.heatWeeks - 1), to: asOf
         )?.localDayKey ?? 0
 
-        let adultSlugs = UserDefaults.standard.bool(forKey: Preferences.Key.bypassAdultSources)
-            ? []
-            : registry.sources.filter(\.descriptor.adultOnly).map(\.descriptor.slug)
-
         stream = Task { [weak self, database] in
             let observation = ValueObservation
                 .tracking { db in
-                    try Self.stored(asOf: asOf, heatKey: heatKey, adultSlugs: adultSlugs, in: db)
+                    try Self.stored(asOf: asOf, heatKey: heatKey, in: db)
                 }
                 .removeDuplicates()
 
@@ -75,20 +71,14 @@ final class StatsViewModel {
     nonisolated private static func stored(
         asOf: Date,
         heatKey: Int,
-        adultSlugs: [String],
         in db: Database
     ) throws -> Snapshot {
-        let excluded = try excludedSeries(adultSlugs: adultSlugs, in: db)
-        let exclusion = excluded.isEmpty
-            ? ""
-            : "AND seriesId NOT IN (\(excluded.map(String.init).joined(separator: ", ")))"
-
         let chapters = try Int.fetchOne(
             db,
             sql: """
                 SELECT COUNT(*)
                 FROM \(ReadingEventRecord.databaseTableName)
-                WHERE \(ReadingEventRecord.Columns.kind.name) = ? \(exclusion)
+                WHERE \(ReadingEventRecord.Columns.kind.name) = ?
                 """,
             arguments: [ReadingEventRecord.Kind.chapterCompleted.rawValue]
         ) ?? 0
@@ -103,7 +93,6 @@ final class StatsViewModel {
                     ), 0) AS seconds,
                     IFNULL(SUM(\(ReadingSessionRecord.Columns.pagesRead.name)), 0) AS pages
                 FROM \(ReadingSessionRecord.databaseTableName)
-                WHERE 1 \(exclusion)
                 """
         ).map { ($0["seconds"] as Int? ?? 0, $0["pages"] as Int? ?? 0) } ?? (0, 0)
 
@@ -111,10 +100,10 @@ final class StatsViewModel {
             db,
             sql: """
                 SELECT DISTINCT \(ReadingEventRecord.Columns.localDayKey.name)
-                FROM \(ReadingEventRecord.databaseTableName) WHERE 1 \(exclusion)
+                FROM \(ReadingEventRecord.databaseTableName)
                 UNION
                 SELECT DISTINCT \(ReadingSessionRecord.Columns.localDayKey.name)
-                FROM \(ReadingSessionRecord.databaseTableName) WHERE 1 \(exclusion)
+                FROM \(ReadingSessionRecord.databaseTableName)
                 """
         )
         let daySet = Set(days)
@@ -122,23 +111,38 @@ final class StatsViewModel {
         let heatRows = try Row.fetchAll(
             db,
             sql: """
-                SELECT \(ReadingEventRecord.Columns.localDayKey.name) AS day, COUNT(*) AS count
-                FROM \(ReadingEventRecord.databaseTableName)
-                WHERE \(ReadingEventRecord.Columns.kind.name) = ?
-                  AND \(ReadingEventRecord.Columns.localDayKey.name) >= ?
-                  \(exclusion)
+                SELECT
+                    \(ReadingSessionRecord.Columns.localDayKey.name) AS day,
+                    IFNULL(SUM(\(ReadingSessionRecord.Columns.pagesRead.name)), 0) AS pages,
+                    IFNULL(SUM(\(ReadingSessionRecord.Columns.chaptersRead.name)), 0) AS chapters
+                FROM \(ReadingSessionRecord.databaseTableName)
+                WHERE \(ReadingSessionRecord.Columns.localDayKey.name) >= ?
                 GROUP BY day
                 """,
-            arguments: [ReadingEventRecord.Kind.chapterCompleted.rawValue, heatKey]
+            arguments: [heatKey]
         )
         let heat = Dictionary(
-            uniqueKeysWithValues: heatRows.map { ($0["day"] as Int? ?? 0, $0["count"] as Int? ?? 0) }
+            uniqueKeysWithValues: heatRows.map { ($0["day"] as Int? ?? 0, $0["pages"] as Int? ?? 0) }
+        )
+        let heatChapters = Dictionary(
+            uniqueKeysWithValues: heatRows.map { ($0["day"] as Int? ?? 0, $0["chapters"] as Int? ?? 0) }
         )
 
         let sessions = try ReadingSessionEntry.fetch(
             sinceKey: 0,
-            excluded: excluded,
+            excluded: [],
             limit: Rule.sessionLimit,
+            in: db
+        )
+
+        let chartKey = Calendar.current.date(
+            byAdding: .day, value: -(Rule.chartDays - 1), to: asOf
+        )?.localDayKey ?? 0
+
+        let recent = try ReadingSessionEntry.fetch(
+            sinceKey: chartKey,
+            excluded: [],
+            limit: Rule.chartLimit,
             in: db
         )
 
@@ -149,25 +153,11 @@ final class StatsViewModel {
             currentRun: ReadingStreak.current(days: daySet, asOf: asOf),
             longestRun: ReadingStreak.longest(days: daySet),
             heat: heat,
+            heatChapters: heatChapters,
             heatStartKey: heatKey,
-            sessions: sessions
+            sessions: sessions,
+            recent: recent
         )
-    }
-
-    nonisolated private static func excludedSeries(
-        adultSlugs: [String],
-        in db: Database
-    ) throws -> Set<Int64> {
-        guard !adultSlugs.isEmpty else { return [] }
-
-        let marks = adultSlugs.map { _ in "?" }.joined(separator: ", ")
-        let sql = """
-            SELECT DISTINCT o.\(OriginRecord.Columns.seriesId.name)
-            FROM \(OriginRecord.databaseTableName) o
-            JOIN \(SourceRecord.databaseTableName) s ON s.id = o.\(OriginRecord.Columns.sourceId.name)
-            WHERE s.\(SourceRecord.Columns.slug.name) IN (\(marks))
-            """
-        return Set(try Int64.fetchAll(db, sql: sql, arguments: StatementArguments(adultSlugs)))
     }
 }
 
@@ -181,8 +171,17 @@ extension StatsViewModel {
         let currentRun: Int
         let longestRun: Int
         let heat: [Int: Int]
+        let heatChapters: [Int: Int]
         let heatStartKey: Int
+
+        func heat(for metric: ReadingMetric) -> [Int: Int] {
+            switch metric {
+            case .pages: heat
+            case .chapters: heatChapters
+            }
+        }
         let sessions: [ReadingSessionEntry]
+        let recent: [ReadingSessionEntry]
 
         var isEmpty: Bool {
             chaptersAllTime == 0 && secondsAllTime == 0 && sessions.isEmpty
@@ -190,3 +189,17 @@ extension StatsViewModel {
     }
 
 }
+
+// MARK: - Previews
+
+#if DEBUG
+extension StatsViewModel {
+    static func preview(snapshot: Snapshot? = nil, failure: Failure? = nil) -> StatsViewModel {
+        let database = DatabaseClient.preview
+        let model = StatsViewModel(database: database)
+        model.snapshot = snapshot
+        model.failure = failure
+        return model
+    }
+}
+#endif

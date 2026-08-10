@@ -13,10 +13,34 @@ struct StatsScreen: View {
     @Environment(\.dimensions) private var dimensions
 
     @State private var vm: StatsViewModel?
+    @AppStorage(Preferences.Key.statsScope) private var scope = Preferences.Default.statsScope
+    @AppStorage(Preferences.Key.statsMetric) private var metric = Preferences.Default.statsMetric
+
+    @State private var anchor: Date = .now
+    @State private var selected: Date?
+    @State private var route: SeriesEntry?
+    @State private var expanded = false
+
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    init(vm: StatsViewModel? = nil) {
+        _vm = State(initialValue: vm)
+    }
 
     private enum Layout {
         static let heatWeeks = 16
         static let fillOpacity = 0.05
+        static let collapsedSessions = 5
+
+        static var heatStart: Date {
+            Calendar.current.date(byAdding: .weekOfYear, value: -(heatWeeks - 1), to: .now) ?? .now
+        }
+    }
+
+    private var highlight: DateInterval? {
+        let calendar = Calendar.current
+        return calendar.dateInterval(of: scope == .day ? .day : .weekOfYear, for: anchor)
     }
 
     private var phase: LoadPhase {
@@ -65,14 +89,12 @@ struct StatsScreen: View {
             }
         }
         .animation(.settle, value: phase)
+        .navigationDestination(item: $route) { DetailsScreen(entry: $0) }
         .navigationTitle("Reading Activity")
         .navigationBarTitleDisplayMode(.inline)
         .task {
             guard vm == nil else { return }
-            let model = StatsViewModel(
-                database: compositor.database,
-                registry: compositor.registry
-            )
+            let model = StatsViewModel(database: compositor.database)
             vm = model
             model.observe()
         }
@@ -85,35 +107,99 @@ private extension StatsScreen {
     func Content(_ snapshot: StatsViewModel.Snapshot) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: dimensions.spacing.space24) {
-                Totals(snapshot)
+                VStack(alignment: .leading, spacing: dimensions.spacing.space16) {
+                    SectionHeader("Last 16 Weeks")
 
-                VStack(alignment: .leading, spacing: dimensions.spacing.space12) {
-                    SectionHeader("Reading Days")
-                    ReadingHeatmap(heat: snapshot.heat, weeks: Layout.heatWeeks, asOf: .now)
+                    ReadingHeatmap(
+                        heat: snapshot.heat(for: metric),
+                        weeks: Layout.heatWeeks,
+                        asOf: .now,
+                        highlight: highlight,
+                        metric: metric,
+                        onSelect: { anchor = $0 }
+                    )
+
                     Runs(snapshot)
+
+                    ReadingChart(
+                        sessions: snapshot.recent,
+                        scope: $scope,
+                        metric: $metric,
+                        anchor: $anchor,
+                        asOf: .now,
+                        earliest: Layout.heatStart,
+                        selected: $selected
+                    )
                 }
 
-                if !snapshot.sessions.isEmpty {
-                    Sessions(snapshot.sessions)
+                .onChange(of: anchor) { selected = nil }
+
+                Group {
+                    if let bucket = selectedBucket(snapshot) {
+                        BucketSessions(bucket, sessions: snapshot.recent)
+                            .transition(.replace(reduceMotion: reduceMotion))
+                    } else if !snapshot.sessions.isEmpty {
+                        Sessions(snapshot.sessions)
+                            .transition(.replace(reduceMotion: reduceMotion))
+                    }
+                }
+                .animation(.settle, value: selected)
+
+                VStack(alignment: .leading, spacing: dimensions.spacing.space12) {
+                    SectionHeader("All Time")
+                    Totals(snapshot)
                 }
             }
             .padding(.horizontal, dimensions.screenMargin)
             .padding(.vertical, dimensions.spacing.space16)
         }
+        .scrollIndicators(.hidden)
+        .scrollEdgeEffectStyle(.hard, for: .top)
+        .scrollEdgeEffectStyle(.soft, for: .bottom)
     }
 
+    @ViewBuilder
     func Totals(_ snapshot: StatsViewModel.Snapshot) -> some View {
-        HStack(spacing: dimensions.spacing.space12) {
-            Tile(value: Text("\(snapshot.chaptersAllTime)"), label: "Chapters")
-            Tile(value: Text(ReadingFormat.duration(snapshot.secondsAllTime)), label: "Time Read")
-            Tile(value: Text("\(snapshot.pagesAllTime)"), label: "Pages")
+        let tiles = [
+            (Text("\(snapshot.chaptersAllTime)"), "Chapters"),
+            (Text(ReadingFormat.duration(snapshot.secondsAllTime)), "Time Read"),
+            (Text("\(snapshot.pagesAllTime)"), "Pages")
+        ]
+
+        if dynamicTypeSize >= .accessibility1 {
+            VStack(spacing: dimensions.spacing.space12) {
+                ForEach(Array(tiles.enumerated()), id: \.offset) { _, tile in
+                    Tile(value: tile.0, label: tile.1)
+                }
+            }
+        } else {
+            HStack(spacing: dimensions.spacing.space12) {
+                ForEach(Array(tiles.enumerated()), id: \.offset) { _, tile in
+                    Tile(value: tile.0, label: tile.1)
+                }
+            }
         }
     }
 
+    @ViewBuilder
     func Runs(_ snapshot: StatsViewModel.Snapshot) -> some View {
-        HStack(spacing: dimensions.spacing.space12) {
-            Tile(value: Text("^[\(snapshot.currentRun) day](inflect: true)"), label: "Current Run")
-            Tile(value: Text("^[\(snapshot.longestRun) day](inflect: true)"), label: "Best Run")
+        if snapshot.currentRun > 1, snapshot.currentRun < snapshot.heat.count {
+            HStack(spacing: dimensions.spacing.space4) {
+                Text("^[\(snapshot.currentRun) day](inflect: true) running")
+                    .fontWeight(.medium)
+                    .foregroundStyle(.secondary)
+
+                Text(verbatim: "·")
+                    .foregroundStyle(.muted)
+
+                Text("read on ^[\(snapshot.heat.count) day](inflect: true)")
+                    .foregroundStyle(.muted)
+            }
+            .font(.caption)
+        } else {
+            Text("read on ^[\(snapshot.heat.count) day](inflect: true)")
+                .font(.caption)
+                .foregroundStyle(.secondary)
         }
     }
 
@@ -132,11 +218,68 @@ private extension StatsScreen {
         .background(.primary.opacity(Layout.fillOpacity), in: .rect(cornerRadius: dimensions.radius.radius12))
     }
 
-    func Sessions(_ sessions: [ReadingSessionEntry]) -> some View {
-        VStack(alignment: .leading, spacing: dimensions.spacing.space12) {
-            SectionHeader("Sessions")
+    var granularity: Calendar.Component { scope == .day ? .hour : .day }
 
-            let byDay = Dictionary(grouping: sessions, by: \.localDayKey)
+    func selectedBucket(_ snapshot: StatsViewModel.Snapshot) -> ReadingBuckets.Bucket? {
+        guard let selected else { return nil }
+
+        let buckets = scope == .day
+            ? ReadingBuckets.hourly(snapshot.recent, on: anchor)
+            : ReadingBuckets.daily(snapshot.recent, weekOf: anchor)
+
+        return buckets.first { $0.start == selected }
+    }
+
+    func BucketSessions(_ bucket: ReadingBuckets.Bucket, sessions: [ReadingSessionEntry]) -> some View {
+        let rows = ReadingBuckets.sittings(sessions, in: bucket, of: granularity)
+
+        return VStack(alignment: .leading, spacing: dimensions.spacing.space12) {
+            VStack(alignment: .leading, spacing: dimensions.spacing.space4) {
+                SectionHeader(bucketTitle(bucket))
+                    .contentTransition(.opacity)
+
+                Amount(bucket.value(metric))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .contentTransition(.numericText())
+            }
+
+            if rows.isEmpty {
+                Text(scope == .day ? "No reading in this hour" : "No reading on this day")
+                    .font(.subheadline)
+                    .foregroundStyle(.muted)
+                    .frame(maxWidth: .infinity, alignment: .center)
+                    .padding(.vertical, dimensions.spacing.space16)
+            } else {
+                ForEach(rows) { session in
+                    SessionRow(session: session) { route = $0 }
+                }
+            }
+        }
+    }
+
+    func bucketTitle(_ bucket: ReadingBuckets.Bucket) -> String {
+        switch scope {
+        case .day: bucket.start.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated).hour())
+        case .week: bucket.start.formatted(.dateTime.weekday(.wide).day().month(.abbreviated))
+        }
+    }
+
+    @ViewBuilder
+    func Amount(_ count: Int) -> some View {
+        switch metric {
+        case .pages: Text("^[\(count) page](inflect: true)")
+        case .chapters: Text("^[\(count) chapter](inflect: true)")
+        }
+    }
+
+    func Sessions(_ sessions: [ReadingSessionEntry]) -> some View {
+        let visible = expanded ? sessions : Array(sessions.prefix(Layout.collapsedSessions))
+        let byDay = Dictionary(grouping: visible, by: \.localDayKey)
+
+        return VStack(alignment: .leading, spacing: dimensions.spacing.space12) {
+            SectionHeader("Recent Reading")
+
             ForEach(byDay.keys.sorted(by: >), id: \.self) { day in
                 VStack(alignment: .leading, spacing: dimensions.spacing.space8) {
                     Text(ReadingFormat.dayLabel(for: day))
@@ -145,11 +288,153 @@ private extension StatsScreen {
                         .foregroundStyle(.secondary)
 
                     ForEach(byDay[day] ?? []) { session in
-                        SessionRow(session: session)
+                        SessionRow(session: session) { route = $0 }
                     }
                 }
+            }
+
+            if sessions.count > Layout.collapsedSessions {
+                ExpandToggle(sessions.count)
             }
         }
     }
 
+    func ExpandToggle(_ count: Int) -> some View {
+        HStack(spacing: dimensions.spacing.space8) {
+            Image(systemName: expanded ? "chevron.up" : "chevron.down")
+                .contentTransition(.symbolEffect(.replace))
+
+            Text(expanded ? "Show Less" : "Show All \(count) Sessions")
+        }
+        .font(.subheadline)
+        .foregroundStyle(.brand)
+        .frame(maxWidth: .infinity)
+        .padding(dimensions.spacing.space16)
+        .background(Palette.brand.opacity(Layout.fillOpacity), in: .rect(cornerRadius: dimensions.radius.radius8))
+        .tappable {
+            withAnimation { expanded.toggle() }
+        }
+    }
+
 }
+
+// MARK: - Previews
+
+#if DEBUG
+private enum Mock {
+    static func heat(days: Int, over span: Int = 100) -> [Int: Int] {
+        var heat: [Int: Int] = [:]
+        let calendar = Calendar.current
+        var placed = 0
+        var offset = 0
+        while placed < days, offset < span {
+            if let date = calendar.date(byAdding: .day, value: -offset, to: .now) {
+                heat[date.localDayKey] = [1, 2, 3, 5, 9][placed % 5]
+                placed += 1
+            }
+            offset += offset.isMultiple(of: 3) ? 1 : 2
+        }
+        return heat
+    }
+
+    static func sessions(_ count: Int) -> [ReadingSessionEntry] {
+        (0..<count).map { index in
+            let started: Date = .now.addingTimeInterval(TimeInterval(-index * 7_200))
+            let length = index == 0 ? 40 : 900 + index * 300
+            return ReadingSessionEntry(
+                id: Int64(index + 1),
+                seriesId: Int64(index + 1),
+                seriesTitle: ["Berserk", "Vagabond", "Blade of the Waning Moon"][index % 3],
+                pagesRead: 49 - index * 6,
+                chaptersRead: index.isMultiple(of: 2) ? 1 : 0,
+                startedDate: started,
+                endedDate: started.addingTimeInterval(TimeInterval(length)),
+                localDayKey: started.localDayKey,
+                alive: true
+            )
+        }
+    }
+
+    static func recent(days: Int) -> [ReadingSessionEntry] {
+        var rows: [ReadingSessionEntry] = []
+        let calendar = Calendar.current
+
+        for day in 0..<max(days, 0) {
+            for slot in 0..<3 {
+                let hour = [8, 13, 20][slot]
+                guard let base = calendar.date(byAdding: .day, value: -day, to: .now),
+                      let start = calendar.date(bySettingHour: hour, minute: 5, second: 0, of: base)
+                else { continue }
+
+                rows.append(
+                    ReadingSessionEntry(
+                        id: Int64(1_000 + day * 10 + slot),
+                        seriesId: 1,
+                        seriesTitle: "Berserk",
+                        pagesRead: 22 + slot * 11 - day,
+                        chaptersRead: 1 + slot % 2,
+                        startedDate: start,
+                        endedDate: start.addingTimeInterval(TimeInterval(700 + slot * 800)),
+                        localDayKey: start.localDayKey,
+                        alive: true
+                    )
+                )
+            }
+        }
+        return rows
+    }
+
+    static func snapshot(
+        heatDays: Int = 34,
+        chapters: Int = 412,
+        seconds: Int = 187_000,
+        pages: Int = 9_640,
+        currentRun: Int = 6,
+        longestRun: Int = 18,
+        sessions sessionCount: Int = 4
+    ) -> StatsViewModel.Snapshot {
+        .init(
+            chaptersAllTime: chapters,
+            secondsAllTime: seconds,
+            pagesAllTime: pages,
+            currentRun: currentRun,
+            longestRun: longestRun,
+            heat: heat(days: heatDays),
+            heatChapters: heat(days: heatDays).mapValues { max(1, $0 / 18) },
+            heatStartKey: 0,
+            sessions: sessions(sessionCount),
+            recent: recent(days: min(heatDays, 13))
+        )
+    }
+}
+
+#Preview("Populated") {
+    NavigationStack {
+        StatsScreen(vm: .preview(snapshot: Mock.snapshot()))
+    }
+}
+
+#Preview("Sparse") {
+    NavigationStack {
+        StatsScreen(
+            vm: .preview(
+                snapshot: Mock.snapshot(
+                    heatDays: 1,
+                    chapters: 1,
+                    seconds: 40,
+                    pages: 49,
+                    currentRun: 1,
+                    longestRun: 1,
+                    sessions: 1
+                )
+            )
+        )
+    }
+}
+
+#Preview("Empty") {
+    NavigationStack {
+        StatsScreen(vm: .preview(snapshot: Mock.snapshot(heatDays: 0, chapters: 0, seconds: 0, pages: 0, currentRun: 0, longestRun: 0, sessions: 0)))
+    }
+}
+#endif

@@ -6,6 +6,7 @@
 //
 
 import SwiftUI
+import Kingfisher
 import Tagged
 
 struct FailuresScreen: View {
@@ -15,9 +16,16 @@ struct FailuresScreen: View {
     @State private var vm: FailuresViewModel?
     @State private var route: SeriesEntry?
 
+    @State private var grouping: FailuresViewModel.Grouping = .source
+
     private enum Layout {
         static let fillOpacity = 0.05
         static let iconSize: CGFloat = 36
+        static let headerIconSize: CGFloat = 24
+        static let coverAspect: CGFloat = 11 / 16
+        static let coverWidth: CGFloat = 96
+        static let headerCoverHeight: CGFloat = 24
+        static let placeholderOpacity = 0.1
     }
 
     private var phase: LoadPhase {
@@ -67,58 +75,198 @@ struct FailuresScreen: View {
 
 private extension FailuresScreen {
     func List(_ vm: FailuresViewModel) -> some View {
-        ScrollView {
-            VStack(spacing: dimensions.spacing.space12) {
-                ForEach(vm.entries ?? []) { entry in
-                    Row(entry, vm: vm)
-                }
+        VStack(spacing: 0) {
+            if (vm.entries?.count ?? 0) > 1 {
+                GroupingControl
             }
-            .padding(.horizontal, dimensions.screenMargin)
-            .padding(.vertical, dimensions.spacing.space16)
+
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: dimensions.spacing.space24) {
+                    ForEach(vm.sections(by: grouping)) { section in
+                        VStack(alignment: .leading, spacing: dimensions.spacing.space12) {
+                            Header(section)
+
+                            ForEach(section.entries) { entry in
+                                Row(entry, vm: vm)
+                            }
+                        }
+                    }
+                }
+                .padding(.horizontal, dimensions.screenMargin)
+                .padding(.vertical, dimensions.spacing.space16)
+            }
+        }
+        .animation(.settle, value: grouping)
+    }
+
+    var GroupingControl: some View {
+        Picker("Group by", selection: $grouping) {
+            ForEach(FailuresViewModel.Grouping.allCases) { option in
+                Text(option.label).tag(option)
+            }
+        }
+        .pickerStyle(.segmented)
+        .padding(.horizontal, dimensions.screenMargin)
+        .padding(.vertical, dimensions.spacing.space8)
+    }
+
+    @ViewBuilder
+    func Header(_ section: FailuresViewModel.Section) -> some View {
+        if grouping == .series, let entry = section.entries.first {
+            HeaderContent(section)
+                .contentShape(.rect)
+                .tappable { route = SeriesEntry.library(SeriesRecord.ID(rawValue: entry.seriesId)) }
+                .accessibilityHint("Opens the series")
+        } else {
+            HeaderContent(section)
         }
     }
 
-    func Row(_ entry: FailuresViewModel.Entry, vm: FailuresViewModel) -> some View {
-        VStack(alignment: .leading, spacing: dimensions.spacing.space8) {
-            HStack(spacing: dimensions.spacing.space12) {
-                Icon(entry)
-
-                VStack(alignment: .leading, spacing: dimensions.spacing.space2) {
-                    Text(entry.title)
-                        .font(.subheadline)
-                        .fontWeight(.semibold)
-                        .lineLimit(1)
-
-                    Text(entry.sourceName)
-                        .font(.caption2)
-                        .foregroundStyle(.muted)
+    func HeaderContent(_ section: FailuresViewModel.Section) -> some View {
+        HStack(spacing: dimensions.spacing.space8) {
+            if let slug = section.sourceSlug {
+                if let icon = compositor.registry.source(slug: slug)?.descriptor.icon {
+                    Image(icon)
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: Layout.headerIconSize, height: Layout.headerIconSize)
+                        .clipShape(.rect(cornerRadius: dimensions.radius.radius4))
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
+            } else if let entry = section.entries.first {
+                HeaderCover(entry)
+            }
 
+            Text(section.title)
+                .font(.subheadline)
+                .fontWeight(.semibold)
+                .lineLimit(1)
+
+            Spacer(minLength: 0)
+
+            Count(section)
+
+            if grouping == .series {
                 Image(systemName: "chevron.right")
                     .font(.caption)
                     .foregroundStyle(.tertiary)
             }
-
-            Text(entry.reason)
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                .frame(maxWidth: .infinity, alignment: .leading)
-
-            HStack {
-                Text("Last tried \(entry.attemptedDate.formatted(.relative(presentation: .named)))")
-                    .font(.caption2)
-                    .foregroundStyle(.muted)
-
-                Spacer(minLength: 0)
-
-                Retry(entry, vm: vm)
-            }
         }
-        .padding(dimensions.spacing.space12)
-        .background(.primary.opacity(Layout.fillOpacity), in: .rect(cornerRadius: dimensions.radius.radius12))
-        .contentShape(.rect)
-        .tappable { route = SeriesEntry.library(SeriesRecord.ID(rawValue: entry.seriesId)) }
+        .frame(minHeight: dimensions.touchTarget)
+        .accessibilityElement(children: .combine)
+    }
+
+    @ViewBuilder
+    func Count(_ section: FailuresViewModel.Section) -> some View {
+        if grouping == .source {
+            Text("^[\(section.count) series](inflect: true)")
+                .font(.caption)
+                .foregroundStyle(.muted)
+        } else {
+            Text("^[\(section.count) source](inflect: true)")
+                .font(.caption)
+                .foregroundStyle(.muted)
+        }
+    }
+
+    @ViewBuilder
+    func Row(_ entry: FailuresViewModel.Entry, vm: FailuresViewModel) -> some View {
+        if grouping == .source {
+            RowCard(entry, vm: vm)
+                .contentShape(.rect)
+                .tappable { route = SeriesEntry.library(SeriesRecord.ID(rawValue: entry.seriesId)) }
+        } else {
+            RowCard(entry, vm: vm)
+        }
+    }
+
+    func RowCard(_ entry: FailuresViewModel.Entry, vm: FailuresViewModel) -> some View {
+        HStack(spacing: 0) {
+            if grouping == .source {
+                Cover(entry)
+            }
+
+            VStack(alignment: .leading, spacing: dimensions.spacing.space8) {
+                HStack(spacing: dimensions.spacing.space12) {
+                    if grouping == .series {
+                        Icon(entry)
+                    }
+
+                    Text(grouping == .source ? entry.title : entry.sourceName)
+                        .font(.subheadline)
+                        .fontWeight(.semibold)
+                        .lineLimit(2)
+                        .multilineTextAlignment(.leading)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+
+                    if grouping == .source {
+                        Image(systemName: "chevron.right")
+                            .font(.caption)
+                            .foregroundStyle(.tertiary)
+                    }
+                }
+
+                Text(entry.reason)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+
+                HStack {
+                    Text("Last tried \(entry.attemptedDate.formatted(.relative(presentation: .named)))")
+                        .font(.caption2)
+                        .foregroundStyle(.muted)
+
+                    Spacer(minLength: 0)
+
+                    Retry(entry, vm: vm)
+                }
+            }
+            .padding(dimensions.spacing.space12)
+        }
+        .clipShape(.rect(cornerRadius: dimensions.radius.radius12, style: .continuous))
+        .glassEffect(
+            grouping == .source ? .regular.interactive() : .regular,
+            in: .rect(cornerRadius: dimensions.radius.radius12, style: .continuous)
+        )
+    }
+
+    func Cover(_ entry: FailuresViewModel.Entry) -> some View {
+        let local = compositor.assets.local(for: entry.path)
+
+        return Color.clear
+            .frame(width: Layout.coverWidth)
+            .frame(maxHeight: .infinity)
+            .overlay {
+                if let cover = local ?? entry.cover {
+                    KFImage(cover)
+                        .resizable()
+                        .placeholder { Rectangle().fill(.primary.opacity(Layout.placeholderOpacity)).shimmer() }
+                        .fade(duration: 0.25)
+                        .scaledToFill()
+                } else {
+                    Rectangle().fill(.primary.opacity(Layout.placeholderOpacity))
+                }
+            }
+            .clipped()
+    }
+
+    func HeaderCover(_ entry: FailuresViewModel.Entry) -> some View {
+        let local = compositor.assets.local(for: entry.path)
+
+        return Color.clear
+            .aspectRatio(Layout.coverAspect, contentMode: .fit)
+            .frame(height: Layout.headerCoverHeight)
+            .overlay {
+                if let cover = local ?? entry.cover {
+                    KFImage(cover)
+                        .resizable()
+                        .placeholder { Rectangle().fill(.primary.opacity(Layout.placeholderOpacity)).shimmer() }
+                        .fade(duration: 0.25)
+                        .scaledToFill()
+                } else {
+                    Rectangle().fill(.primary.opacity(Layout.placeholderOpacity))
+                }
+            }
+            .clipShape(.rect(cornerRadius: dimensions.radius.radius4))
     }
 
     @ViewBuilder

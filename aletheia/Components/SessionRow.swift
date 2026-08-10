@@ -10,6 +10,7 @@ import Tagged
 
 struct SessionRow: View {
     let session: ReadingSessionEntry
+    let open: (SeriesEntry) -> Void
 
     @Environment(\.dimensions) private var dimensions
 
@@ -19,10 +20,9 @@ struct SessionRow: View {
 
     var body: some View {
         if session.alive {
-            NavigationLink(value: SeriesEntry.library(SeriesRecord.ID(rawValue: session.seriesId))) {
-                Row
-            }
-            .buttonStyle(.plain)
+            Row
+                .contentShape(.rect)
+                .tappable { open(.library(SeriesRecord.ID(rawValue: session.seriesId))) }
         } else {
             Row
         }
@@ -46,6 +46,7 @@ struct SessionRow: View {
             VStack(alignment: .trailing, spacing: dimensions.spacing.space2) {
                 Text(ReadingFormat.duration(session.seconds))
                     .font(.subheadline)
+                    .foregroundStyle(session.seconds >= 60 ? .primary : .secondary)
 
                 Text(session.startedDate.formatted(date: .omitted, time: .shortened))
                     .font(.caption2)

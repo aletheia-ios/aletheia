@@ -24,23 +24,18 @@ final class HomeViewModel {
 
     private var dismissed: [SeriesRecord.ID: Date]
 
-    private(set) var range: StatRange
-
     private enum Rule {
         static let window: TimeInterval = 30 * 24 * 60 * 60
         static let continueLimit = 10
         static let continueBatch = 20
         static let addedLimit = 12
-        static let sessionLimit = 5
+        static let updateLimit = 3
     }
 
     init(database: DatabaseClient, assets: Compositor.Assets, registry: Compositor.Registry) {
         self.database = database
         self.assets = assets
         self.registry = registry
-
-        range = UserDefaults.standard.string(forKey: Preferences.Key.homeStatRange)
-            .flatMap(StatRange.init(rawValue:)) ?? Preferences.Default.homeStatRange
 
         if let data = UserDefaults.standard.data(forKey: Preferences.Key.homeDismissed),
            let stored = try? JSONDecoder().decode([Int64: Date].self, from: data) {
@@ -54,12 +49,12 @@ final class HomeViewModel {
 
     var recentlyAdded: [AddedEntry] { snapshot?.recentlyAdded ?? [] }
 
-    var sessions: [ReadingSessionEntry] { snapshot?.sessions ?? [] }
+    var updates: [UpdateEntry] { snapshot?.updates ?? [] }
 
-    var stats: StatTiles? { snapshot?.stats }
+    var failingSources: Int { snapshot?.failingSources ?? 0 }
 
     var isEmpty: Bool {
-        snapshot != nil && continueReading.isEmpty && recentlyAdded.isEmpty
+        snapshot != nil && continueReading.isEmpty && updates.isEmpty && recentlyAdded.isEmpty
     }
 
     func dismiss(_ id: SeriesRecord.ID) {
@@ -73,26 +68,14 @@ final class HomeViewModel {
         observe()
     }
 
-    func select(_ range: StatRange) {
-        guard range != self.range else { return }
-        self.range = range
-        UserDefaults.standard.set(range.rawValue, forKey: Preferences.Key.homeStatRange)
-        stream?.cancel()
-        stream = nil
-        observe()
-    }
-
     // MARK: Observation
 
     func observe() {
         guard stream == nil else { return }
         let asOf = Date.now
         let cutoff = asOf.addingTimeInterval(-Rule.window)
-        let sinceKey = range.sinceKey(from: asOf)
 
-        let adultSlugs = UserDefaults.standard.bool(forKey: Preferences.Key.bypassAdultSources)
-            ? []
-            : registry.sources.filter(\.descriptor.adultOnly).map(\.descriptor.slug)
+        let adultSlugs = AdultGate.slugs(in: registry)
 
         let hidden = Dictionary(uniqueKeysWithValues: dismissed.map { ($0.key.rawValue, $0.value) })
 
@@ -101,8 +84,6 @@ final class HomeViewModel {
                 .tracking { db in
                     try Self.stored(
                         cutoff: cutoff,
-                        sinceKey: sinceKey,
-                        asOf: asOf,
                         adultSlugs: adultSlugs,
                         hidden: hidden,
                         in: db
@@ -135,22 +116,19 @@ final class HomeViewModel {
 
     fileprivate struct Stored: Equatable, Sendable {
         var continueRows: [ContinueRow]
+        var updateRows: [UpdateRow]
         var addedRows: [EntryRow]
-        var sessions: [ReadingSessionEntry]
-        var stats: StatTiles
+        var failingSources: Int
     }
 
-    struct StatTiles: Equatable, Sendable {
-        let chaptersInRange: Int
-        let secondsInRange: Int
-        let currentRun: Int
-
-        var isEmpty: Bool {
-            chaptersInRange == 0 && secondsInRange == 0 && currentRun == 0
-        }
+    struct UpdateRow: Equatable, Sendable {
+        let entry: EntryRow
+        let count: Int
+        let latest: Date
+        let target: ContinueTarget
     }
 
-    fileprivate struct EntryRow: Equatable, Sendable {
+    struct EntryRow: Equatable, Sendable {
         let seriesId: Int64
         let title: String
         let cover: URL?
@@ -180,13 +158,11 @@ final class HomeViewModel {
 
     nonisolated private static func stored(
         cutoff: Date,
-        sinceKey: Int,
-        asOf: Date,
         adultSlugs: [String],
         hidden: [Int64: Date],
         in db: Database
     ) throws -> Stored {
-        let excluded = try excludedSeries(adultSlugs: adultSlugs, in: db)
+        let excluded = try AdultGate.excluded(slugs: adultSlugs, in: db)
 
         let library = EntryView
             .filter(EntryView.Columns.inLibrary == true)
@@ -201,15 +177,54 @@ final class HomeViewModel {
 
         return Stored(
             continueRows: continueRows,
+            updateRows: try updating(excluded: excluded, limit: Rule.updateLimit, in: db),
             addedRows: added.map { EntryRow($0) },
-            sessions: try ReadingSessionEntry.fetch(
-                sinceKey: sinceKey,
-                excluded: excluded,
-                limit: Rule.sessionLimit,
-                in: db
-            ),
-            stats: try stats(sinceKey: sinceKey, asOf: asOf, excluded: excluded, in: db)
+            failingSources: try failing(excluded: excluded, in: db)
         )
+    }
+
+    nonisolated static func updating(
+        excluded: Set<Int64>,
+        limit: Int,
+        in db: Database
+    ) throws -> [UpdateRow] {
+        let sql = """
+            SELECT
+                bc.seriesId AS seriesId,
+                COUNT(*) AS count,
+                MAX(c.\(ChapterRecord.Columns.addedDate.name)) AS latest
+            FROM \(BestChapterView.databaseTableName) bc
+            JOIN \(ChapterRecord.databaseTableName) c ON c.id = bc.chapterId
+            JOIN \(SeriesRecord.databaseTableName) s ON s.id = bc.seriesId
+            WHERE bc.rank = 1
+              AND (bc.showHalfChapters = 1 OR bc.number = CAST(bc.number AS INTEGER))
+              AND s.\(SeriesRecord.Columns.inLibrary.name) = 1
+              AND c.\(ChapterRecord.Columns.addedDate.name) > s.\(SeriesRecord.Columns.addedDate.name)
+              AND c.\(ChapterRecord.Columns.progress.name) < 1.0
+            GROUP BY bc.seriesId
+            ORDER BY latest DESC
+            LIMIT \(limit + excluded.count)
+            """
+
+        let grouped = try Row.fetchAll(db, sql: sql).compactMap { row -> (Int64, Int, Date)? in
+            let id: Int64 = row["seriesId"]
+            guard !excluded.contains(id) else { return nil }
+            return (id, row["count"], row["latest"])
+        }
+        guard !grouped.isEmpty else { return [] }
+
+        let ids = grouped.map { $0.0 }
+        let entries = try EntryView
+            .filter(ids.contains(EntryView.Columns.seriesId))
+            .fetchAll(db)
+            .reduce(into: [Int64: EntryView]()) { $0[$1.seriesId] = $1 }
+
+        let targets = try ContinueTarget.resolve(for: ids, in: db)
+
+        return grouped.prefix(limit).compactMap { id, count, latest in
+            guard let entry = entries[id], let target = targets[id] else { return nil }
+            return UpdateRow(entry: EntryRow(entry), count: count, latest: latest, target: target)
+        }
     }
 
     nonisolated private static func continuing(
@@ -247,74 +262,26 @@ final class HomeViewModel {
         return Array(rows.prefix(Rule.continueLimit))
     }
 
-    nonisolated private static func excludedSeries(
-        adultSlugs: [String],
-        in db: Database
-    ) throws -> Set<Int64> {
-        guard !adultSlugs.isEmpty else { return [] }
-
-        let marks = adultSlugs.map { _ in "?" }.joined(separator: ", ")
-        let sql = """
-            SELECT DISTINCT o.\(OriginRecord.Columns.seriesId.name)
-            FROM \(OriginRecord.databaseTableName) o
-            JOIN \(SourceRecord.databaseTableName) s ON s.id = o.\(OriginRecord.Columns.sourceId.name)
-            WHERE s.\(SourceRecord.Columns.slug.name) IN (\(marks))
-            """
-        return Set(try Int64.fetchAll(db, sql: sql, arguments: StatementArguments(adultSlugs)))
-    }
-
-    nonisolated private static func stats(
-        sinceKey: Int,
-        asOf: Date,
+    nonisolated private static func failing(
         excluded: Set<Int64>,
         in db: Database
-    ) throws -> StatTiles {
+    ) throws -> Int {
         let exclusion = excluded.isEmpty
             ? ""
-            : "AND seriesId NOT IN (\(excluded.map(String.init).joined(separator: ", ")))"
+            : "AND o.\(OriginRecord.Columns.seriesId.name) NOT IN (\(excluded.map(String.init).joined(separator: ", ")))"
 
-        let chapters = try Int.fetchOne(
+        return try Int.fetchOne(
             db,
             sql: """
-                SELECT COUNT(*)
-                FROM \(ReadingEventRecord.databaseTableName)
-                WHERE \(ReadingEventRecord.Columns.kind.name) = ?
-                  AND \(ReadingEventRecord.Columns.localDayKey.name) >= ?
+                SELECT COUNT(DISTINCT o.\(OriginRecord.Columns.sourceId.name))
+                FROM \(OriginRecord.databaseTableName) o
+                JOIN \(EntryView.databaseTableName) e
+                  ON e.\(EntryView.Columns.seriesId.name) = o.\(OriginRecord.Columns.seriesId.name)
+                WHERE o.\(OriginRecord.Columns.fetchError.name) IS NOT NULL
+                  AND e.\(EntryView.Columns.inLibrary.name) = 1
                   \(exclusion)
-                """,
-            arguments: [ReadingEventRecord.Kind.chapterCompleted.rawValue, sinceKey]
-        ) ?? 0
-
-        let seconds = try Int.fetchOne(
-            db,
-            sql: """
-                SELECT IFNULL(SUM(
-                    strftime('%s', \(ReadingSessionRecord.Columns.endedDate.name))
-                    - strftime('%s', \(ReadingSessionRecord.Columns.startedDate.name))
-                ), 0)
-                FROM \(ReadingSessionRecord.databaseTableName)
-                WHERE \(ReadingSessionRecord.Columns.localDayKey.name) >= ?
-                  \(exclusion)
-                """,
-            arguments: [sinceKey]
-        ) ?? 0
-
-        let days = try Int.fetchAll(
-            db,
-            sql: """
-                SELECT DISTINCT \(ReadingEventRecord.Columns.localDayKey.name)
-                FROM \(ReadingEventRecord.databaseTableName) WHERE 1 \(exclusion)
-                UNION
-                SELECT DISTINCT \(ReadingSessionRecord.Columns.localDayKey.name)
-                FROM \(ReadingSessionRecord.databaseTableName) WHERE 1 \(exclusion)
                 """
-        )
-
-        return StatTiles(
-            chaptersInRange: chapters,
-            secondsInRange: seconds,
-            currentRun: ReadingStreak.current(days: Set(days), asOf: asOf)
-        )
+        ) ?? 0
     }
 
 }
@@ -324,27 +291,37 @@ final class HomeViewModel {
 extension HomeViewModel {
     struct Snapshot: Equatable {
         let continueReading: [ContinueEntry]
+        let updates: [UpdateEntry]
         let recentlyAdded: [AddedEntry]
-        let sessions: [ReadingSessionEntry]
-        let stats: StatTiles
+        let failingSources: Int
 
         #if DEBUG
         init(
             continueReading: [ContinueEntry],
+            updates: [UpdateEntry],
             recentlyAdded: [AddedEntry],
-            sessions: [ReadingSessionEntry],
-            stats: StatTiles
+            failingSources: Int = 0
         ) {
             self.continueReading = continueReading
+            self.updates = updates
             self.recentlyAdded = recentlyAdded
-            self.sessions = sessions
-            self.stats = stats
+            self.failingSources = failingSources
         }
         #endif
 
         fileprivate init(_ stored: Stored, assets: Compositor.Assets) {
-            stats = stored.stats
-            sessions = stored.sessions
+            failingSources = stored.failingSources
+            updates = stored.updateRows.map {
+                UpdateEntry(
+                    id: SeriesRecord.ID(rawValue: $0.entry.seriesId),
+                    title: $0.entry.title,
+                    cover: assets.local(for: $0.entry.path) ?? $0.entry.cover,
+                    count: $0.count,
+                    latest: $0.latest,
+                    target: $0.target,
+                    adult: $0.entry.adult
+                )
+            }
             continueReading = stored.continueRows.map {
                 ContinueEntry(
                     id: SeriesRecord.ID(rawValue: $0.entry.seriesId),
@@ -379,6 +356,16 @@ extension HomeViewModel {
         let adult: Bool
     }
 
+    struct UpdateEntry: Identifiable, Hashable {
+        let id: SeriesRecord.ID
+        let title: String
+        let cover: URL?
+        let count: Int
+        let latest: Date
+        let target: ContinueTarget
+        let adult: Bool
+    }
+
     struct AddedEntry: Identifiable, Hashable {
         let id: SeriesRecord.ID
         let title: String
@@ -395,8 +382,7 @@ extension HomeViewModel {
 extension HomeViewModel {
     static func preview(
         snapshot: Snapshot? = nil,
-        failure: Failure? = nil,
-        range: StatRange = .week
+        failure: Failure? = nil
     ) -> HomeViewModel {
         let database = DatabaseClient.preview
         let registry = Compositor.Registry(sources: [], database: database)
@@ -407,7 +393,6 @@ extension HomeViewModel {
         )
         model.snapshot = snapshot
         model.failure = failure
-        model.range = range
         return model
     }
 }

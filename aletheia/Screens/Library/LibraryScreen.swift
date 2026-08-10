@@ -15,6 +15,7 @@ struct LibraryScreen: View {
 
     @AppStorage(Preferences.Key.gridColumns) private var gridColumns = Preferences.Default.gridColumns
     @AppStorage(Preferences.Key.blurAdultLibrary) private var blurAdult = Preferences.Default.blurAdultLibrary
+    @AppStorage(Preferences.Key.bypassAdultSources) private var bypassAdult = Preferences.Default.bypassAdultSources
     @State private var vm: LibraryViewModel?
     @State private var showingCollectionForm = false
     @State private var showingSort = false
@@ -157,6 +158,9 @@ struct LibraryScreen: View {
             }
             .task(id: vm?.searchText) {
                 await vm?.search()
+            }
+            .onChange(of: bypassAdult) {
+                Task { await vm?.load() }
             }
         }
     }

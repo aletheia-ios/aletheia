@@ -44,7 +44,8 @@ enum Preferences {
 
         static let homeDismissed = "home.dismissed"
 
-        static let homeStatRange = "home.statRange"
+        static let statsMetric = "stats.metric"
+        static let statsScope = "stats.scope"
 
         static let refreshSkipCompleted = "refresh.skipCompleted"
         static let refreshSkipUnread = "refresh.skipUnread"
@@ -71,7 +72,8 @@ enum Preferences {
         static let librarySort = LibrarySort.added
         static let librarySortAscending = false
 
-        static let homeStatRange = StatRange.week
+        static let statsMetric = ReadingMetric.chapters
+        static let statsScope = ReadingChart.Scope.week
 
         static let refreshSkipCompleted = false
         static let refreshSkipUnread = false

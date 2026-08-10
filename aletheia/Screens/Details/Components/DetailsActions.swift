@@ -35,6 +35,7 @@ struct DetailsActions: View {
         var tint: Color?
         var label: Color?
         var detached = false
+        var wide = false
 
         @Environment(\.dimensions) private var dimensions
 
@@ -42,7 +43,9 @@ struct DetailsActions: View {
             content
                 .fontWeight(.medium)
                 .foregroundStyle(label ?? .primary)
-                .frame(width: dimensions.size.controlL, height: dimensions.size.controlL)
+                .lineLimit(Layout.contentLines)
+                .padding(.horizontal, wide ? dimensions.spacing.space12 : 0)
+                .frame(width: wide ? nil : dimensions.size.controlL, height: dimensions.size.controlL)
                 .glassEffect(
                     glass,
                     in: .rect(cornerRadius: dimensions.radius.radius12, style: .continuous)
@@ -113,10 +116,17 @@ struct DetailsActions: View {
                 }
             }
         } label: {
-            Image(systemName: status.icon)
+            Label(status.label, systemImage: status.icon)
                 .contentTransition(.symbolEffect(.replace))
                 .animation(.settle, value: status)
-                .modifier(Square(tint: status.surface, label: status.onSurface, detached: !inLibrary))
+                .modifier(
+                    Square(
+                        tint: status.surface,
+                        label: status.onSurface,
+                        detached: !inLibrary,
+                        wide: true
+                    )
+                )
         }
         .menuStyle(.button)
         .buttonStyle(.plain)
@@ -201,10 +211,10 @@ extension Status {
     var label: String {
         switch self {
         case .reading: "Reading"
-        case .completed: "Completed"
-        case .paused: "Paused"
-        case .dropped: "Dropped"
-        case .planning: "Plan to Read"
+        case .completed: "Finished"
+        case .paused: "Set Aside"
+        case .dropped: "Not for Me"
+        case .planning: "Want to Read"
         }
     }
 

@@ -74,6 +74,8 @@ final class FailuresViewModel {
                 o.\(OriginRecord.Columns.fetchError.name) AS reason,
                 o.\(OriginRecord.Columns.fetchAttemptedDate.name) AS attemptedDate,
                 e.\(EntryView.Columns.title.name) AS title,
+                e.\(EntryView.Columns.cover.name) AS cover,
+                e.\(EntryView.Columns.path.name) AS path,
                 src.\(SourceRecord.Columns.name.name) AS sourceName,
                 src.\(SourceRecord.Columns.slug.name) AS sourceSlug
             FROM \(OriginRecord.databaseTableName) o
@@ -90,6 +92,73 @@ final class FailuresViewModel {
     }
 }
 
+// MARK: - Grouping
+
+extension FailuresViewModel {
+    enum Grouping: String, CaseIterable, Identifiable {
+        case source
+        case series
+
+        var id: String { rawValue }
+
+        var label: String {
+            switch self {
+            case .source: "By Source"
+            case .series: "By Series"
+            }
+        }
+    }
+
+    struct Section: Identifiable, Equatable {
+        let id: String
+        let title: String
+        let count: Int
+        let sourceSlug: String?
+        let entries: [Entry]
+    }
+
+    func sections(by grouping: Grouping) -> [Section] {
+        let entries = entries ?? []
+
+        switch grouping {
+        case .source:
+            return group(entries, by: \.sourceSlug) { slug, rows in
+                Section(
+                    id: slug,
+                    title: rows[0].sourceName,
+                    count: rows.count,
+                    sourceSlug: slug,
+                    entries: rows.sorted { $0.title.localizedStandardCompare($1.title) == .orderedAscending }
+                )
+            }
+
+        case .series:
+            return group(entries, by: { String($0.seriesId) }) { id, rows in
+                Section(
+                    id: id,
+                    title: rows[0].title,
+                    count: rows.count,
+                    sourceSlug: nil,
+                    entries: rows.sorted { $0.sourceName.localizedStandardCompare($1.sourceName) == .orderedAscending }
+                )
+            }
+        }
+    }
+
+    private func group(
+        _ entries: [Entry],
+        by key: (Entry) -> String,
+        into section: (String, [Entry]) -> Section
+    ) -> [Section] {
+        Dictionary(grouping: entries, by: key)
+            .map { section($0.key, $0.value) }
+            .sorted {
+                guard $0.count == $1.count else { return $0.count > $1.count }
+                return $0.title.localizedStandardCompare($1.title) == .orderedAscending
+            }
+    }
+}
+
 extension FailuresViewModel {
     struct Entry: Decodable, FetchableRecord, Identifiable, Equatable, Sendable {
         let id: Int64
@@ -98,6 +167,8 @@ extension FailuresViewModel {
         let reason: String
         let attemptedDate: Date
         let title: String
+        let cover: URL?
+        let path: String?
         let sourceName: String
         let sourceSlug: String
     }

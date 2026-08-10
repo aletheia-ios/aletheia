@@ -13,12 +13,15 @@ struct HomeScreen: View {
     @Environment(\.dimensions) private var dimensions
 
     @AppStorage(Preferences.Key.blurAdultHome) private var blurAdult = Preferences.Default.blurAdultHome
+    @AppStorage(Preferences.Key.bypassAdultSources) private var bypassAdult = Preferences.Default.bypassAdultSources
 
     @State private var vm: HomeViewModel?
     @State private var path = NavigationPath()
     @State private var reading: ReadingTarget?
     @State private var browsing = false
     @State private var showingStats = false
+    @State private var showingUpdates = false
+    @State private var showingFailures = false
 
     init(vm: HomeViewModel? = nil) {
         _vm = State(initialValue: vm)
@@ -31,14 +34,11 @@ struct HomeScreen: View {
     }
 
     private enum Layout {
-        static let addedColumns = 2
-        static let addedRows = 2
+        static let addedWidth: CGFloat = 116
+        static let skeletonUpdates = 3
         static let heroSpan = 8
-    }
 
-    private var subtitle: Text {
-        guard phase == .content, let vm else { return Text(verbatim: "") }
-        return Text(vm.range.label)
+        static let bannerFill = 0.12
     }
 
     private var obscured: Bool { blurAdult.blurs(adultSource: false) }
@@ -46,6 +46,7 @@ struct HomeScreen: View {
     private var hasExplicit: Bool {
         guard let snapshot = vm?.snapshot else { return false }
         return snapshot.continueReading.contains(where: \.adult)
+            || snapshot.updates.contains(where: \.adult)
             || snapshot.recentlyAdded.contains(where: \.adult)
     }
 
@@ -84,13 +85,7 @@ struct HomeScreen: View {
             }
             .animation(.settle, value: phase)
             .navigationTitle("Home")
-            .navigationSubtitle(subtitle)
             .toolbarTitleDisplayMode(.large)
-            .toolbarTitleMenu {
-                if phase == .content, let vm {
-                    RangePicker(vm)
-                }
-            }
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     if hasExplicit {
@@ -112,6 +107,12 @@ struct HomeScreen: View {
             .navigationDestination(isPresented: $showingStats) {
                 StatsScreen()
             }
+            .navigationDestination(isPresented: $showingUpdates) {
+                UpdatesScreen()
+            }
+            .navigationDestination(isPresented: $showingFailures) {
+                FailuresScreen()
+            }
             .task {
                 guard vm == nil else { return }
                 let model = HomeViewModel(
@@ -122,6 +123,7 @@ struct HomeScreen: View {
                 vm = model
                 model.observe()
             }
+            .onChange(of: bypassAdult) { vm?.retry() }
         }
     }
 }
@@ -132,35 +134,37 @@ private extension HomeScreen {
     func Content(_ vm: HomeViewModel) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: dimensions.spacing.space24) {
+                let failing = vm.failingSources
+                if failing > 0 {
+                    FailingBanner(failing)
+                }
+
                 let continueReading = vm.continueReading
                 if !continueReading.isEmpty {
                     ContinueSection(vm, entries: continueReading)
                 }
 
-                if let stats = vm.stats, !stats.isEmpty {
-                    StatStrip(stats)
-                        .padding(.horizontal, dimensions.screenMargin)
+                let updates = vm.updates
+                if !updates.isEmpty {
+                    UpdatesSection(updates)
                 }
 
                 let added = vm.recentlyAdded
                 if !added.isEmpty {
                     AddedSection(entries: added)
                 }
-
-                let sessions = vm.sessions
-                if !sessions.isEmpty {
-                    SessionsSection(sessions)
-                        .padding(.horizontal, dimensions.screenMargin)
-                }
             }
             .padding(.vertical, dimensions.spacing.space16)
         }
+        .scrollIndicators(.hidden)
     }
 
     func ContinueSection(_ vm: HomeViewModel, entries: [HomeViewModel.ContinueEntry]) -> some View {
         VStack(alignment: .leading, spacing: dimensions.spacing.space12) {
-            SectionHeader("Continue Reading")
-                .padding(.horizontal, dimensions.screenMargin)
+            SectionHeader(title: "Continue Reading") {
+                Action("chart.bar.xaxis", label: "Reading Activity") { showingStats = true }
+            }
+            .padding(.horizontal, dimensions.screenMargin)
 
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: dimensions.spacing.space12) {
@@ -204,89 +208,114 @@ private extension HomeScreen {
         }
     }
 
-    func RangePicker(_ vm: HomeViewModel) -> some View {
-        let range = vm.range
 
-        return Picker("Range", selection: Binding(get: { range }, set: { vm.select($0) })) {
-            ForEach(StatRange.allCases) { option in
-                Text(option.label).tag(option)
-            }
-        }
-        .pickerStyle(.inline)
-    }
-
-    func StatStrip(_ stats: HomeViewModel.StatTiles) -> some View {
-        HStack(spacing: dimensions.spacing.space12) {
-            StatTile(value: Text("\(stats.chaptersInRange)"), label: "Chapters")
-            StatTile(value: Text(ReadingFormat.duration(stats.secondsInRange)), label: "Time Read")
-            StatTile(value: Text("^[\(stats.currentRun) day](inflect: true)"), label: "Current Run")
-        }
-        .contentShape(.rect)
-        .tappable { showingStats = true }
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel("Reading activity. Opens details.")
-    }
-
-    func StatTile(value: Text, label: String) -> some View {
-        VStack(spacing: dimensions.spacing.space4) {
-            value
-                .font(.title3)
-                .fontWeight(.bold)
-
-            Text(label)
-                .font(.caption2)
-                .foregroundStyle(.secondary)
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, dimensions.spacing.space12)
-        .background(.primary.opacity(0.05), in: .rect(cornerRadius: dimensions.radius.radius12))
-    }
-
-    func AddedSection(entries: [HomeViewModel.AddedEntry]) -> some View {
+    func UpdatesSection(_ updates: [HomeViewModel.UpdateEntry]) -> some View {
         VStack(alignment: .leading, spacing: dimensions.spacing.space12) {
-            SectionHeader("Recently Added")
+            SectionHeader(title: "New Chapters") {
+                Action("list.bullet", label: "All Updates") { showingUpdates = true }
+            }
 
-            LazyVGrid(
-                columns: Array(
-                    repeating: GridItem(.flexible(), spacing: dimensions.screenMargin),
-                    count: Layout.addedColumns
-                ),
-                alignment: .leading,
-                spacing: dimensions.spacing.space24
-            ) {
-                ForEach(entries.prefix(Layout.addedColumns * Layout.addedRows)) { entry in
-                    NavigationLink(value: SeriesEntry.library(entry.id)) {
-                        AddedCard(
-                            title: entry.title,
-                            cover: entry.cover,
-                            unreadCount: entry.unreadCount,
-                            addedDate: entry.addedDate,
+            GlassEffectContainer(spacing: dimensions.spacing.space12) {
+                VStack(spacing: dimensions.spacing.space12) {
+                    ForEach(updates) { entry in
+                        UpdateCard(
+                        title: entry.title,
+                        cover: entry.cover,
+                            count: entry.count,
+                            latest: entry.latest,
                             obscured: obscured && entry.adult
                         )
                         .contentShape(.rect)
+                        .tappable {
+                            reading = ReadingTarget(seriesId: entry.id, chapterId: entry.target.chapterId)
+                        }
+                        .contextMenu {
+                            Button {
+                                path.append(SeriesEntry.library(entry.id))
+                            } label: {
+                                Label("View Series", systemImage: "book")
+                            }
+                        }
                     }
-                    .buttonStyle(.plain)
                 }
             }
         }
         .padding(.horizontal, dimensions.screenMargin)
     }
 
-    func SessionsSection(_ sessions: [ReadingSessionEntry]) -> some View {
-        VStack(alignment: .leading, spacing: dimensions.spacing.space12) {
-            SectionHeader(title: "Recent Sessions") {
-                Text("All")
+    func FailingBanner(_ count: Int) -> some View {
+        HStack(spacing: dimensions.spacing.space12) {
+            Image(systemName: "exclamationmark.triangle.fill")
+                .font(.subheadline)
+                .foregroundStyle(Palette.warningText)
+
+            VStack(alignment: .leading, spacing: dimensions.spacing.space2) {
+                Text("^[\(count) source](inflect: true) couldn't update")
                     .font(.subheadline)
-                    .foregroundStyle(.brand)
-                    .contentShape(.rect)
-                    .tappable { showingStats = true }
+                    .fontWeight(.medium)
+
+                Text("Series on them are missing new chapters")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
             }
 
-            ForEach(sessions) { session in
-                SessionRow(session: session)
+            Spacer(minLength: 0)
+
+            Image(systemName: "chevron.forward")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        }
+        .padding(dimensions.spacing.space12)
+        .frame(minHeight: dimensions.touchTarget)
+        .background(Palette.warningText.opacity(Layout.bannerFill), in: .rect(cornerRadius: dimensions.radius.radius12))
+        .padding(.horizontal, dimensions.screenMargin)
+        .contentShape(.rect)
+        .tappable { showingFailures = true }
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("^[\(count) source](inflect: true) couldn't update")
+        .accessibilityHint("Opens the list of sources needing attention")
+    }
+
+    func Action(_ glyph: String, label: String, action: @escaping () -> Void) -> some View {
+        Image(systemName: glyph)
+            .font(.subheadline)
+            .foregroundStyle(.secondary)
+            .frame(width: dimensions.touchTarget, height: dimensions.touchTarget)
+            .glassEffect(.regular.interactive(), in: .circle)
+            .contentShape(.circle)
+            .tappable(action: action)
+            .accessibilityLabel(label)
+    }
+
+    func AddedSection(entries: [HomeViewModel.AddedEntry]) -> some View {
+        VStack(alignment: .leading, spacing: dimensions.spacing.space12) {
+            SectionHeader("Recently Added")
+                .padding(.horizontal, dimensions.screenMargin)
+
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(alignment: .top, spacing: dimensions.spacing.space12) {
+                    ForEach(entries) { entry in
+                        NavigationLink(value: SeriesEntry.library(entry.id)) {
+                            AddedCard(
+                                title: entry.title,
+                                cover: entry.cover,
+                                unreadCount: entry.unreadCount,
+                                addedDate: entry.addedDate,
+                                obscured: obscured && entry.adult
+                            )
+                            .frame(width: Layout.addedWidth)
+                            .contentShape(.rect)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+                .scrollTargetLayout()
+                .padding(.horizontal, dimensions.screenMargin)
             }
+            .scrollTargetBehavior(.viewAligned)
         }
     }
+
 }
 
 // MARK: - States
@@ -344,18 +373,11 @@ private extension HomeScreen {
                 }
 
                 VStack(alignment: .leading, spacing: dimensions.spacing.space12) {
-                    SectionHeader("Recently Added")
+                    SectionHeader("New Chapters")
 
-                    LazyVGrid(
-                        columns: Array(
-                            repeating: GridItem(.flexible(), spacing: dimensions.screenMargin),
-                            count: Layout.addedColumns
-                        ),
-                        alignment: .leading,
-                        spacing: dimensions.spacing.space24
-                    ) {
-                        ForEach(0..<(Layout.addedColumns * Layout.addedRows), id: \.self) { _ in
-                            AddedCard(title: nil, cover: nil, unreadCount: 0, addedDate: nil)
+                    VStack(spacing: dimensions.spacing.space16) {
+                        ForEach(0..<Layout.skeletonUpdates, id: \.self) { _ in
+                            UpdateCard(title: "", cover: nil, count: 0, latest: .distantPast)
                         }
                     }
                 }
@@ -384,8 +406,6 @@ private enum Mock {
         "Omniscient Reader",
         "Lookism"
     ]
-
-    static let stats = HomeViewModel.StatTiles(chaptersInRange: 23, secondsInRange: 9_240, currentRun: 12)
 
     static func title(_ index: Int) -> String {
         titles[index % titles.count]
@@ -431,20 +451,17 @@ private enum Mock {
         }
     }
 
-    static func sessions(_ count: Int) -> [ReadingSessionEntry] {
+    static func updates(_ count: Int) -> [HomeViewModel.UpdateEntry] {
         (0..<count).map { index in
-            let started: Date = .now.addingTimeInterval(TimeInterval(-index * 7_200))
-            let ended: Date = started.addingTimeInterval(TimeInterval(900 + index * 300))
-            return ReadingSessionEntry(
-                id: Int64(index + 1),
-                seriesId: Int64(index + 1),
-                seriesTitle: title(index + 1),
-                pagesRead: 18 + index * 4,
-                chaptersRead: index.isMultiple(of: 2) ? 1 : 0,
-                startedDate: started,
-                endedDate: ended,
-                localDayKey: started.localDayKey,
-                alive: index != 3
+            let id = SeriesRecord.ID(rawValue: Int64(200 + index))
+            return HomeViewModel.UpdateEntry(
+                id: id,
+                title: title(index + 1),
+                cover: nil,
+                count: [3, 1, 12, 2, 7][index % 5],
+                latest: .now.addingTimeInterval(TimeInterval(-index * 5_400)),
+                target: target(index),
+                adult: index.isMultiple(of: 4)
             )
         }
     }
@@ -452,14 +469,14 @@ private enum Mock {
     static func snapshot(
         continuing count: Int = 4,
         added addedCount: Int = 8,
-        sessions sessionCount: Int = 5,
-        stats tiles: HomeViewModel.StatTiles = stats
+        updates updateCount: Int = 5,
+        failing: Int = 0
     ) -> HomeViewModel.Snapshot {
         HomeViewModel.Snapshot(
             continueReading: continuing(count),
+            updates: updates(updateCount),
             recentlyAdded: added(addedCount),
-            sessions: sessions(sessionCount),
-            stats: tiles
+            failingSources: failing
         )
     }
 }
@@ -468,29 +485,12 @@ private enum Mock {
     HomeScreen(vm: .preview(snapshot: Mock.snapshot()))
 }
 
-#Preview("No Activity Yet") {
-    HomeScreen(
-        vm: .preview(
-            snapshot: Mock.snapshot(sessions: 0, stats: .init(chaptersInRange: 0, secondsInRange: 0, currentRun: 0))
-        )
-    )
+#Preview("Nothing Waiting") {
+    HomeScreen(vm: .preview(snapshot: Mock.snapshot(updates: 0)))
 }
 
-#Preview("All Time") {
-    HomeScreen(
-        vm: .preview(
-            snapshot: Mock.snapshot(stats: .init(chaptersInRange: 1_284, secondsInRange: 512_000, currentRun: 3)),
-            range: .all
-        )
-    )
-}
-
-#Preview("Continue Only") {
-    HomeScreen(vm: .preview(snapshot: Mock.snapshot(continuing: 2, added: 0)))
-}
-
-#Preview("Empty") {
-    HomeScreen(vm: .preview(snapshot: Mock.snapshot(continuing: 0, added: 0, sessions: 0)))
+#Preview("Sources Failing") {
+    HomeScreen(vm: .preview(snapshot: Mock.snapshot(failing: 3)))
 }
 
 #Preview("Failed") {

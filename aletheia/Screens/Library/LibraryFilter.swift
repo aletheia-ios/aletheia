@@ -32,12 +32,12 @@ struct LibraryFilter: Equatable, Codable {
             + sources.count
     }
 
-    func matches(_ entry: LibraryViewModel.Entry) -> Bool {
+    func matches(_ entry: LibraryViewModel.Entry, asOf: Date) -> Bool {
         if !statuses.isEmpty, !statuses.contains(entry.status) {
             return false
         }
 
-        if !readStates.isEmpty, !readStates.contains(where: { $0.matches(entry) }) {
+        if !readStates.isEmpty, !readStates.contains(where: { $0.matches(entry, asOf: asOf) }) {
             return false
         }
 
@@ -82,25 +82,35 @@ enum ReadState: String, CaseIterable, Codable {
     case unread
     case inProgress
     case finished
+    case stale
+
+    private enum Rule {
+        static let stale: TimeInterval = 60 * 24 * 60 * 60
+    }
 
     var label: String {
         switch self {
         case .unread: "Unread"
         case .inProgress: "In Progress"
         case .finished: "Caught Up"
+        case .stale: "Not Read Lately"
         }
     }
 
-    func matches(_ entry: LibraryViewModel.Entry) -> Bool {
+    func matches(_ entry: LibraryViewModel.Entry, asOf: Date) -> Bool {
         switch self {
         case .unread: entry.lastReadDate == .distantPast
         case .inProgress: entry.lastReadDate > .distantPast && entry.unreadCount > 0
         case .finished: entry.unreadCount == 0
+        case .stale:
+            entry.status == .reading
+                && entry.lastReadDate > .distantPast
+                && asOf.timeIntervalSince(entry.lastReadDate) > Rule.stale
         }
     }
 
     static var ordered: [ReadState] {
-        [.unread, .inProgress, .finished]
+        [.unread, .inProgress, .finished, .stale]
     }
 }
 
