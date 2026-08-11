@@ -23,8 +23,24 @@ struct DetailsHeader: View {
     private enum Layout {
         static let coverWidth: CGFloat = 160
         static let coverAspect: CGFloat = 11 / 16
+        static let coverMaxWidth: CGFloat = 200
+        static var coverMaxHeight: CGFloat { coverWidth / coverAspect }
         static let fadeDuration: Double = 0.25
         static let placeholderOpacity: Double = 0.1
+    }
+
+    @State private var measured: CGSize = .zero
+
+    private var coverFrame: CGSize {
+        guard measured.width > 0, measured.height > 0 else {
+            return CGSize(width: Layout.coverWidth, height: Layout.coverMaxHeight)
+        }
+
+        let scale = min(
+            Layout.coverMaxWidth / measured.width,
+            Layout.coverMaxHeight / measured.height
+        )
+        return CGSize(width: measured.width * scale, height: measured.height * scale)
     }
 
     var body: some View {
@@ -40,20 +56,19 @@ struct DetailsHeader: View {
     }
 
     private var Cover: some View {
-        Color.clear
-            .aspectRatio(Layout.coverAspect, contentMode: .fit)
-            .frame(width: Layout.coverWidth)
-            .overlay {
-                KFImage(cover)
-                    .requestModifier(AnyModifier.referer(referer))
-                    .resizable()
-                    .placeholder { Placeholder }
-                    .fade(duration: Layout.fadeDuration)
-                    .scaledToFill()
-                    .id(cover)
-                    .transition(.opacity)
-            }
+        KFImage(cover)
+            .requestModifier(AnyModifier.referer(referer))
+            .onSuccess { measured = $0.image.size }
+            .resizable()
+            .placeholder { Placeholder }
+            .fade(duration: Layout.fadeDuration)
+            .scaledToFill()
+            .id(cover)
+            .transition(.opacity)
+            .frame(width: coverFrame.width, height: coverFrame.height)
             .clipShape(.rect(cornerRadius: dimensions.radius.radius16, style: .continuous))
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .animation(.settle, value: coverFrame)
             .animation(.settle, value: cover)
             .tappable(action: onOpenCovers)
     }

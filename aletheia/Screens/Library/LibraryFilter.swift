@@ -7,6 +7,7 @@
 
 import Foundation
 import Tagged
+import SwiftUI
 
 struct LibraryFilter: Equatable, Codable {
     var statuses: Set<Status> = []
@@ -16,6 +17,7 @@ struct LibraryFilter: Equatable, Codable {
 
     var tags: Set<TagRecord.ID> = []
     var sources: Set<SourceRecord.ID> = []
+    var trackers: Set<TrackerFilter> = []
 
     static let detachedSource = SourceRecord.ID(rawValue: -1)
 
@@ -30,6 +32,7 @@ struct LibraryFilter: Equatable, Codable {
             + readStates.count
             + tags.count
             + sources.count
+            + trackers.count
     }
 
     func matches(_ entry: LibraryViewModel.Entry, asOf: Date) -> Bool {
@@ -56,12 +59,20 @@ struct LibraryFilter: Equatable, Codable {
         return true
     }
 
-    func matches(tagIDs: Set<TagRecord.ID>, sourceIDs: Set<SourceRecord.ID>) -> Bool {
+    func matches(
+        tagIDs: Set<TagRecord.ID>,
+        sourceIDs: Set<SourceRecord.ID>,
+        linked: Set<Tracker>
+    ) -> Bool {
         if !tags.isEmpty, tags.isDisjoint(with: tagIDs) {
             return false
         }
 
         if !sources.isEmpty, sources.isDisjoint(with: sourceIDs) {
+            return false
+        }
+
+        if !trackers.isEmpty, !trackers.contains(where: { $0.matches(linked) }) {
             return false
         }
 
@@ -75,6 +86,38 @@ struct LibraryFilter: Equatable, Codable {
         readStates = []
         tags = []
         sources = []
+        trackers = []
+    }
+}
+
+enum TrackerFilter: String, CaseIterable, Codable, Hashable {
+    case anilist
+    case myAnimeList
+    case untracked
+
+    var tracker: Tracker? {
+        switch self {
+        case .anilist: .anilist
+        case .myAnimeList: .myAnimeList
+        case .untracked: nil
+        }
+    }
+
+    var label: String {
+        tracker?.name ?? "Not Linked"
+    }
+
+    var artwork: ImageResource? {
+        tracker.flatMap { ImageResource(name: $0.icon, bundle: .main) }
+    }
+
+    func matches(_ linked: Set<Tracker>) -> Bool {
+        guard let tracker else { return linked.isEmpty }
+        return linked.contains(tracker)
+    }
+
+    static var ordered: [TrackerFilter] {
+        [.anilist, .myAnimeList, .untracked]
     }
 }
 

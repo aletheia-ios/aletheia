@@ -158,16 +158,7 @@ final class NetworkService: NetworkConfiguration {
     }
 
     private func perform(_ request: URLRequest) async throws -> (Data, URLResponse) {
-        let queued = Date.now
-        return try await gate.execute(host: request.url?.host()) { [session] in
-            let admitted = Date.now
-            defer {
-                AppLog.shared.log(
-                    "\(request.httpMethod ?? "GET") \(request.url?.host() ?? "?") - gate \(Timing.ms(queued, admitted)), wire \(Timing.ms(admitted))",
-                    category: "trackers.timing"
-                )
-            }
-
+        try await gate.execute(host: request.url?.host()) { [session] in
             do {
                 return try await session.data(for: request)
             } catch let urlError as URLError {

@@ -9,7 +9,7 @@ import Foundation
 
 enum ReadingFormat {
     static func duration(_ seconds: Int) -> String {
-        guard seconds >= 60 else { return seconds > 0 ? "<1m" : "0m" }
+        guard seconds >= 60 else { return "\(max(0, seconds))s" }
 
         return Duration.seconds(seconds).formatted(
             .units(allowed: [.hours, .minutes], width: .narrow, maximumUnitCount: 2)

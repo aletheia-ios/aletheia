@@ -186,7 +186,6 @@
     "Chapters 1 to %lld are marked read across every source on this series, dated today. Unmarking them later will not remove them from your reading stats." : {},
     "Chapters Read" : {},
     "Chapters you download will appear here while they're being saved." : {},
-    "Chapters you finish and time you spend reading will appear here." : {},
     "Check Automatically" : {},
     "Checked %@" : {},
     "Checked before source priority" : {},
@@ -221,6 +220,7 @@
     "Create Collection" : {},
     "Create a collection to group this series with others." : {},
     "Create a collection to organise your library" : {},
+    "Days" : {},
     "Decided by source priority" : {},
     "Decrease" : {},
     "Delete" : {},
@@ -244,7 +244,7 @@
     "Everything's Working" : {},
     "Expands this group" : {},
     "Explains why these chapters are not here" : {},
-    "Failing Sources" : {},
+    "Failures" : {},
     "Field" : {},
     "Filters" : {},
     "Filters applied" : {},
@@ -268,9 +268,9 @@
     "Library" : {},
     "Library Updates" : {},
     "Library options" : {},
-    "Library update settings" : {},
     "Link this series to sync your progress. You can also do it later." : {},
     "Link to %@" : {},
+    "Linked to %@" : {},
     "Linking adds it at chapter %lld." : {},
     "Linking adds it with no progress yet." : {},
     "Linking here means both series push their own progress to it" : {},
@@ -299,8 +299,8 @@
     "New Collection" : {},
     "Next" : {},
     "No Accounts Connected" : {},
-    "No Activity Yet" : {},
     "No Chapters" : {},
+    "No Chapters Yet" : {},
     "No Collections Yet" : {},
     "No Covers" : {},
     "No Languages Yet" : {},
@@ -312,16 +312,16 @@
     "No Series Yet" : {},
     "No Titles" : {},
     "No chapters" : {},
-    "No chapters available" : {},
     "No chapters have been fetched for this series yet." : {},
     "No description available" : {},
     "No downloads yet" : {},
+    "No failures right now." : {},
     "No matches" : {},
     "No other source has this chapter. Add another source to the series to read it from elsewhere." : {},
     "No reading" : {},
     "No reading in this hour" : {},
     "No reading on this day" : {},
-    "No source is currently failing to check for new chapters." : {},
+    "No source has chapters for this series." : {},
     "No source you have installed has these chapters. Nothing has been removed from your library." : {},
     "None" : {},
     "None yet" : {},
@@ -339,6 +339,7 @@
     "Only One Source" : {},
     "Open in Browser" : {},
     "Open on %@" : {},
+    "Opens the list of failures" : {},
     "Opens the list of sources needing attention" : {},
     "Opens the series" : {},
     "Opens this entry" : {},
@@ -364,7 +365,6 @@
     "Read All" : {},
     "Read Below" : {},
     "Read From" : {},
-    "Reading Activity" : {},
     "Reading Mode" : {},
     "Reading Status" : {},
     "Reading activity over the last %lld weeks" : {},
@@ -398,6 +398,7 @@
     "Search every source to find a series." : {},
     "Searching" : {},
     "Sends chapter %lld to every service this series is linked to. You can change their entries back on their own websites." : {},
+    "Series" : {},
     "Series in your library will appear here when they get new chapters." : {},
     "Series you add from a source appear here." : {},
     "Series you read and add to your library will appear here." : {},
@@ -407,8 +408,17 @@
     "Set as preferred cover" : {},
     "Share" : {},
     "Show All" : {},
+    "Show All %lld %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Show All %1$lld %2$@"
+          }
+        }
+      }
+    },
     "Show All %lld Chapters" : {},
-    "Show All %lld Sessions" : {},
     "Show Half" : {},
     "Show Less" : {},
     "Show More" : {},
@@ -436,6 +446,7 @@
     "This clears your reading progress on %lld of them. This can't be undone." : {},
     "This series has no alternative titles stored yet" : {},
     "This series has no covers stored yet" : {},
+    "This series hasn't been checked for chapters yet. Pull down to refresh." : {},
     "Titles" : {},
     "Top group wins a chapter more than one posted" : {},
     "Top source supplies the title, cover and chapters" : {},
@@ -471,6 +482,7 @@
     "You're all caught up" : {},
     "Your library has no other series to receive this one." : {},
     "Your library is only checked when you pull to refresh." : {},
+    "Your progress hasn't reached the tracker yet" : {},
     "Your progress isn't syncing until you sign in again" : {},
     "^[%lld chapter](inflect: true)" : {
       "localizations" : {
@@ -527,7 +539,6 @@
         }
       }
     },
-    "^[%lld day](inflect: true)" : {},
     "^[%lld day](inflect: true) running" : {},
     "^[%lld filter](inflect: true) applied" : {},
     "^[%lld item](inflect: true)" : {
@@ -602,7 +613,9 @@
         }
       }
     },
+    "^[%lld series](inflect: true) isn't syncing" : {},
     "^[%lld service](inflect: true) linked" : {},
+    "^[%lld sitting](inflect: true)" : {},
     "^[%lld source](inflect: true)" : {
       "localizations" : {
         "en" : {

@@ -18,6 +18,8 @@ struct ReadingSessionEntry: Identifiable, Hashable, Decodable, FetchableRecord, 
     let endedDate: Date
     let localDayKey: Int
     let alive: Bool
+    let cover: URL?
+    let path: String?
 
     var seconds: Int {
         Int(endedDate.timeIntervalSince(startedDate))
@@ -45,9 +47,12 @@ struct ReadingSessionEntry: Identifiable, Hashable, Decodable, FetchableRecord, 
                     rs.\(ReadingSessionRecord.Columns.startedDate.name) AS startedDate,
                     rs.\(ReadingSessionRecord.Columns.endedDate.name) AS endedDate,
                     rs.\(ReadingSessionRecord.Columns.localDayKey.name) AS localDayKey,
-                    (s.id IS NOT NULL) AS alive
+                    (s.id IS NOT NULL) AS alive,
+                    e.\(EntryView.Columns.cover.name) AS cover,
+                    e.\(EntryView.Columns.path.name) AS path
                 FROM \(ReadingSessionRecord.databaseTableName) rs
                 LEFT JOIN \(SeriesRecord.databaseTableName) s ON s.id = rs.\(ReadingSessionRecord.Columns.seriesId.name)
+                LEFT JOIN \(EntryView.databaseTableName) e ON e.\(EntryView.Columns.seriesId.name) = rs.\(ReadingSessionRecord.Columns.seriesId.name)
                 WHERE rs.\(ReadingSessionRecord.Columns.localDayKey.name) >= ?
                   \(exclusion)
                 ORDER BY rs.\(ReadingSessionRecord.Columns.startedDate.name) DESC

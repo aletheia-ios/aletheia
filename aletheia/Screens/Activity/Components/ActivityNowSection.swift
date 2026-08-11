@@ -72,9 +72,11 @@ private extension ActivityNowSection {
                         .fontWeight(.medium)
 
                     if let lastChecked {
-                        Text("Checked \(lastChecked.formatted(.relative(presentation: .named)))")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
+                        LiveRelative(date: lastChecked) { relative in
+                            Text("Checked \(relative)")
+                        }
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
                     } else {
                         Text("Not checked yet")
                             .font(.caption)

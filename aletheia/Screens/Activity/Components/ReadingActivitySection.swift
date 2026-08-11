@@ -1,5 +1,5 @@
 //
-//  StatsScreen.swift
+//  ReadingActivitySection.swift
 //  aletheia
 //
 //  Created by Angelo Carasig on 9/8/2026.
@@ -7,8 +7,9 @@
 
 import SwiftUI
 import Tagged
+import Kingfisher
 
-struct StatsScreen: View {
+struct ReadingActivitySection: View {
     @Environment(\.compositor) private var compositor
     @Environment(\.dimensions) private var dimensions
 
@@ -20,6 +21,7 @@ struct StatsScreen: View {
     @State private var selected: Date?
     @State private var route: SeriesEntry?
     @State private var expanded = false
+    @State private var bySeries = false
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -31,6 +33,10 @@ struct StatsScreen: View {
     private enum Layout {
         static let heatWeeks = 16
         static let fillOpacity = 0.05
+        static let groupingWidth: CGFloat = 140
+        static let coverWidth: CGFloat = 58
+        static let coverHeight: CGFloat = 70
+        static let placeholderOpacity = 0.1
         static let collapsedSessions = 5
 
         static var heatStart: Date {
@@ -90,8 +96,6 @@ struct StatsScreen: View {
         }
         .animation(.settle, value: phase)
         .navigationDestination(item: $route) { DetailsScreen(entry: $0) }
-        .navigationTitle("Reading Activity")
-        .navigationBarTitleDisplayMode(.inline)
         .task {
             guard vm == nil else { return }
             let model = StatsViewModel(database: compositor.database)
@@ -103,10 +107,14 @@ struct StatsScreen: View {
 
 // MARK: - Content
 
-private extension StatsScreen {
+private extension ReadingActivitySection {
     func Content(_ snapshot: StatsViewModel.Snapshot) -> some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: dimensions.spacing.space24) {
+        VStack(alignment: .leading, spacing: dimensions.spacing.space24) {
+                VStack(alignment: .leading, spacing: dimensions.spacing.space12) {
+                    SectionHeader("All Time")
+                    Totals(snapshot)
+                }
+
                 VStack(alignment: .leading, spacing: dimensions.spacing.space16) {
                     SectionHeader("Last 16 Weeks")
 
@@ -145,17 +153,7 @@ private extension StatsScreen {
                 }
                 .animation(.settle, value: selected)
 
-                VStack(alignment: .leading, spacing: dimensions.spacing.space12) {
-                    SectionHeader("All Time")
-                    Totals(snapshot)
-                }
-            }
-            .padding(.horizontal, dimensions.screenMargin)
-            .padding(.vertical, dimensions.spacing.space16)
         }
-        .scrollIndicators(.hidden)
-        .scrollEdgeEffectStyle(.hard, for: .top)
-        .scrollEdgeEffectStyle(.soft, for: .bottom)
     }
 
     @ViewBuilder
@@ -192,12 +190,12 @@ private extension StatsScreen {
                 Text(verbatim: "·")
                     .foregroundStyle(.muted)
 
-                Text("read on ^[\(snapshot.heat.count) day](inflect: true)")
+                Text("Read on ^[\(snapshot.heat.count) day](inflect: true)")
                     .foregroundStyle(.muted)
             }
             .font(.caption)
         } else {
-            Text("read on ^[\(snapshot.heat.count) day](inflect: true)")
+            Text("Read on ^[\(snapshot.heat.count) day](inflect: true)")
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }
@@ -274,12 +272,34 @@ private extension StatsScreen {
     }
 
     func Sessions(_ sessions: [ReadingSessionEntry]) -> some View {
+        VStack(alignment: .leading, spacing: dimensions.spacing.space12) {
+            SectionHeader(title: "Recent Reading") {
+                Grouping
+            }
+
+            if bySeries {
+                SeriesList(sessions)
+            } else {
+                DayList(sessions)
+            }
+        }
+        .animation(.settle, value: bySeries)
+    }
+
+    var Grouping: some View {
+        Picker("Grouping", selection: $bySeries) {
+            Text("Days").tag(false)
+            Text("Series").tag(true)
+        }
+        .pickerStyle(.segmented)
+        .frame(width: Layout.groupingWidth)
+    }
+
+    func DayList(_ sessions: [ReadingSessionEntry]) -> some View {
         let visible = expanded ? sessions : Array(sessions.prefix(Layout.collapsedSessions))
         let byDay = Dictionary(grouping: visible, by: \.localDayKey)
 
         return VStack(alignment: .leading, spacing: dimensions.spacing.space12) {
-            SectionHeader("Recent Reading")
-
             ForEach(byDay.keys.sorted(by: >), id: \.self) { day in
                 VStack(alignment: .leading, spacing: dimensions.spacing.space8) {
                     Text(ReadingFormat.dayLabel(for: day))
@@ -299,12 +319,121 @@ private extension StatsScreen {
         }
     }
 
-    func ExpandToggle(_ count: Int) -> some View {
+    func SeriesList(_ sessions: [ReadingSessionEntry]) -> some View {
+        let groups = Self.series(from: sessions)
+        let visible = expanded ? groups : Array(groups.prefix(Layout.collapsedSessions))
+
+        return VStack(alignment: .leading, spacing: dimensions.spacing.space8) {
+            ForEach(visible) { group in
+                SeriesRow(group)
+            }
+
+            if groups.count > Layout.collapsedSessions {
+                ExpandToggle(groups.count, noun: "Series")
+            }
+        }
+    }
+
+    func SeriesRow(_ group: SeriesTotal) -> some View {
+        let row = HStack(spacing: dimensions.spacing.space12) {
+            Cover(group)
+
+            VStack(alignment: .leading, spacing: dimensions.spacing.space2) {
+                HStack(alignment: .firstTextBaseline, spacing: dimensions.spacing.space8) {
+                    Text(group.title)
+                        .font(.subheadline)
+                        .fontWeight(.semibold)
+                        .lineLimit(1)
+                        .foregroundStyle(group.alive ? .primary : .secondary)
+
+                    Spacer(minLength: 0)
+
+                    Text("^[\(group.sittings) sitting](inflect: true)")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .layoutPriority(1)
+                }
+
+                Text(summary(group))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+            }
+        }
+        .padding(dimensions.spacing.space12)
+        .background(.primary.opacity(Layout.fillOpacity), in: .rect(cornerRadius: dimensions.radius.radius12))
+
+        return Group {
+            if group.alive {
+                row
+                    .contentShape(.rect)
+                    .tappable { route = .library(SeriesRecord.ID(rawValue: group.seriesId)) }
+            } else {
+                row
+            }
+        }
+    }
+
+    func Cover(_ group: SeriesTotal) -> some View {
+        let local = compositor.assets.local(for: group.path)
+
+        return Color.clear
+            .frame(width: Layout.coverWidth, height: Layout.coverHeight)
+            .overlay {
+                if let cover = local ?? group.cover {
+                    KFImage(cover)
+                        .resizable()
+                        .placeholder { Rectangle().fill(.primary.opacity(Layout.placeholderOpacity)).shimmer() }
+                        .fade(duration: 0.25)
+                        .scaledToFill()
+                } else {
+                    Rectangle()
+                        .fill(.primary.opacity(Layout.placeholderOpacity))
+                        .overlay {
+                            Image(systemName: "book.closed")
+                                .font(.caption2)
+                                .foregroundStyle(.tertiary)
+                        }
+                }
+            }
+            .clipped()
+            .clipShape(.rect(cornerRadius: dimensions.radius.radius8))
+    }
+
+    func summary(_ group: SeriesTotal) -> String {
+        var parts: [String] = []
+        if group.chapters > 0 { parts.append("\(group.chapters) finished") }
+        if group.pages > 0 { parts.append("\(group.pages) pages") }
+        if group.seconds > 0 { parts.append(ReadingFormat.duration(group.seconds)) }
+        return parts.isEmpty ? "Read" : parts.joined(separator: " · ")
+    }
+
+    static func series(from sessions: [ReadingSessionEntry]) -> [SeriesTotal] {
+        Dictionary(grouping: sessions, by: \.seriesId)
+            .compactMap { id, rows -> SeriesTotal? in
+                guard let newest = rows.max(by: { $0.endedDate < $1.endedDate }) else { return nil }
+                return SeriesTotal(
+                    seriesId: id,
+                    title: newest.seriesTitle,
+                    alive: newest.alive,
+                    cover: newest.cover,
+                    path: newest.path,
+                    chapters: rows.reduce(0) { $0 + $1.chaptersRead },
+                    pages: rows.reduce(0) { $0 + $1.pagesRead },
+                    seconds: rows.reduce(0) { $0 + $1.seconds },
+                    latest: newest.endedDate,
+                    sittings: rows.count
+                )
+            }
+            .sorted { $0.latest > $1.latest }
+    }
+
+    func ExpandToggle(_ count: Int, noun: String = "Sessions") -> some View {
         HStack(spacing: dimensions.spacing.space8) {
             Image(systemName: expanded ? "chevron.up" : "chevron.down")
                 .contentTransition(.symbolEffect(.replace))
 
-            Text(expanded ? "Show Less" : "Show All \(count) Sessions")
+            Text(expanded ? "Show Less" : "Show All \(count) \(noun)")
         }
         .font(.subheadline)
         .foregroundStyle(.brand)
@@ -350,7 +479,9 @@ private enum Mock {
                 startedDate: started,
                 endedDate: started.addingTimeInterval(TimeInterval(length)),
                 localDayKey: started.localDayKey,
-                alive: true
+                alive: true,
+                cover: nil,
+                path: nil
             )
         }
     }
@@ -376,7 +507,9 @@ private enum Mock {
                         startedDate: start,
                         endedDate: start.addingTimeInterval(TimeInterval(700 + slot * 800)),
                         localDayKey: start.localDayKey,
-                        alive: true
+                        alive: true,
+                        cover: nil,
+                        path: nil
                     )
                 )
             }
@@ -410,31 +543,52 @@ private enum Mock {
 
 #Preview("Populated") {
     NavigationStack {
-        StatsScreen(vm: .preview(snapshot: Mock.snapshot()))
+        ScrollView { ReadingActivitySection(vm: .preview(snapshot: Mock.snapshot())).padding(16) }
     }
 }
 
 #Preview("Sparse") {
     NavigationStack {
-        StatsScreen(
-            vm: .preview(
-                snapshot: Mock.snapshot(
-                    heatDays: 1,
-                    chapters: 1,
-                    seconds: 40,
-                    pages: 49,
-                    currentRun: 1,
-                    longestRun: 1,
-                    sessions: 1
+        ScrollView {
+            ReadingActivitySection(
+                vm: .preview(
+                    snapshot: Mock.snapshot(
+                        heatDays: 1,
+                        chapters: 1,
+                        seconds: 40,
+                        pages: 49,
+                        currentRun: 1,
+                        longestRun: 1,
+                        sessions: 1
+                    )
                 )
             )
-        )
+            .padding(16)
+        }
     }
 }
 
 #Preview("Empty") {
     NavigationStack {
-        StatsScreen(vm: .preview(snapshot: Mock.snapshot(heatDays: 0, chapters: 0, seconds: 0, pages: 0, currentRun: 0, longestRun: 0, sessions: 0)))
+        ScrollView {
+            ReadingActivitySection(vm: .preview(snapshot: Mock.snapshot(heatDays: 0, chapters: 0, seconds: 0, pages: 0, currentRun: 0, longestRun: 0, sessions: 0)))
+                .padding(16)
+        }
     }
 }
 #endif
+
+struct SeriesTotal: Identifiable {
+    let seriesId: Int64
+    let title: String
+    let alive: Bool
+    let cover: URL?
+    let path: String?
+    let chapters: Int
+    let pages: Int
+    let seconds: Int
+    let latest: Date
+    let sittings: Int
+
+    var id: Int64 { seriesId }
+}

@@ -23,9 +23,11 @@ final class LibraryViewModel {
 
     private(set) var tags: [Option<TagRecord.ID>] = []
     private(set) var sources: [Option<SourceRecord.ID>] = []
+    private(set) var trackers: [TrackerFilter] = []
 
     private var tagMembership: [SeriesRecord.ID: Set<TagRecord.ID>] = [:]
     private var sourceMembership: [SeriesRecord.ID: Set<SourceRecord.ID>] = [:]
+    private var trackerMembership: [SeriesRecord.ID: Set<Tracker>] = [:]
     private(set) var isLoading = false
     private(set) var isSaving = false
     private(set) var failure: Failure?
@@ -111,7 +113,8 @@ final class LibraryViewModel {
                 filter.matches($0, asOf: asOf)
                     && filter.matches(
                         tagIDs: tagMembership[$0.id] ?? [],
-                        sourceIDs: sourceMembership[$0.id] ?? []
+                        sourceIDs: sourceMembership[$0.id] ?? [],
+                        linked: trackerMembership[$0.id] ?? []
                     )
             }
         }
@@ -167,18 +170,21 @@ final class LibraryViewModel {
         guard !library.isEmpty else {
             tags = []
             sources = []
+            trackers = []
             tagMembership = [:]
             sourceMembership = [:]
+            trackerMembership = [:]
             return
         }
 
         do {
-            let (tagRows, tagLinks, sourceRows, origins) = try await database.reader.read { db in
+            let (tagRows, tagLinks, sourceRows, origins, links) = try await database.reader.read { db in
                 (
                     try TagRecord.fetchAll(db),
                     try SeriesTagRecord.fetchAll(db),
                     try SourceRecord.fetchAll(db),
-                    try OriginRecord.fetchAll(db)
+                    try OriginRecord.fetchAll(db),
+                    try SeriesTrackerRecord.fetchAll(db)
                 )
             }
 
@@ -216,6 +222,12 @@ final class LibraryViewModel {
             options.append(Option(id: LibraryFilter.detachedSource, name: "Disconnected"))
 
             sources = options
+
+            let ownedLinks = links.filter { library.contains($0.seriesId) }
+            trackerMembership = Dictionary(grouping: ownedLinks, by: \.seriesId)
+                .mapValues { Set($0.map(\.tracker)) }
+
+            trackers = trackerMembership.isEmpty ? [] : TrackerFilter.ordered
         } catch {
             AppLog.shared.log("library vocabularies failed - \(error)", category: "library")
         }

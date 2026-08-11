@@ -354,9 +354,11 @@ extension DetailsChapters {
 
     private var EmptyState: some View {
         ContentUnavailableView(
-            "No Chapters",
-            systemImage: "book.closed",
-            description: Text("No chapters available")
+            hasFetched ? "No Chapters" : "No Chapters Yet",
+            systemImage: hasFetched ? "book.closed" : "arrow.clockwise",
+            description: hasFetched
+                ? Text("No source has chapters for this series.")
+                : Text("This series hasn't been checked for chapters yet. Pull down to refresh.")
         )
         .frame(height: Layout.emptyStateHeight)
     }

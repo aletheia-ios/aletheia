@@ -63,6 +63,11 @@ struct LibraryScreen: View {
                     named: vm.selectedCollection == nil ? nil : vm.title
                 )
             }
+            .overlay {
+                if collectionsExpanded || actionsExpanded {
+                    Dismisser
+                }
+            }
             .safeAreaBar(edge: .bottom) {
                 ZStack(alignment: .bottom) {
                     if let vm {
@@ -111,17 +116,6 @@ struct LibraryScreen: View {
                         )
                     }
                 }
-
-                ToolbarSpacer(.fixed, placement: .topBarTrailing)
-
-                ToolbarItem(placement: .topBarTrailing) {
-                    NavigationLink {
-                        RefreshSettingsScreen()
-                    } label: {
-                        Image(systemName: "gearshape")
-                    }
-                    .accessibilityLabel("Library update settings")
-                }
             }
             .sheet(isPresented: $showingSort) {
                 if let vm {
@@ -136,7 +130,8 @@ struct LibraryScreen: View {
                     LibraryFilterSheet(
                         filter: Binding(get: { vm.filter }, set: { vm.filter = $0 }),
                         tags: vm.tags,
-                        sources: vm.sources
+                        sources: vm.sources,
+                        trackers: vm.trackers
                     )
                 }
             }
@@ -174,6 +169,21 @@ struct LibraryScreen: View {
 // MARK: - Chrome
 
 private extension LibraryScreen {
+    var Dismisser: some View {
+        Color.clear
+            .contentShape(.rect)
+            .gesture(
+                DragGesture(minimumDistance: 0).onChanged { _ in
+                    guard collectionsExpanded || actionsExpanded else { return }
+                    withAnimation(.smooth) {
+                        collectionsExpanded = false
+                        actionsExpanded = false
+                    }
+                }
+            )
+            .accessibilityHidden(true)
+    }
+
     func selection(_ vm: LibraryViewModel) -> Binding<CollectionRecord.ID?> {
         Binding(
             get: { vm.selectedCollection },

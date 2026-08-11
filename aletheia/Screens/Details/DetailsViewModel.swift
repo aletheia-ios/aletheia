@@ -638,19 +638,29 @@ final class DetailsViewModel {
 
     private func prime() {
         guard !primed, !isFetchingChapters else { return }
-        guard let snapshot, snapshot.chaptersFetchedDate == .distantPast else { return }
-        guard let target = snapshot.refreshables.first else { return }
-        guard let source = registry.source(slug: target.sourceSlug) else { return }
+        guard case .source = entry else { return }
+        guard let snapshot else { return }
+        guard snapshot.chaptersFetchedDate < Date.now.addingTimeInterval(-Constants.Refresh.staleAfter) else { return }
+
+        let targets = snapshot.refreshables
+        guard !targets.isEmpty else { return }
 
         primed = true
         isFetchingChapters = true
 
-        Task { [weak self, refresher] in
-            _ = await refresher.chapters(
-                source: source,
-                seriesSlug: target.slug,
-                originId: OriginRecord.ID(rawValue: target.originId)
-            )
+        Task { [weak self, refresher, registry] in
+            await withTaskGroup(of: Void.self) { group in
+                for target in targets {
+                    guard let source = registry.source(slug: target.sourceSlug) else { continue }
+                    group.addTask {
+                        _ = await refresher.chapters(
+                            source: source,
+                            seriesSlug: target.slug,
+                            originId: OriginRecord.ID(rawValue: target.originId)
+                        )
+                    }
+                }
+            }
             self?.isFetchingChapters = false
         }
     }

@@ -7,10 +7,34 @@
 
 import SwiftUI
 
+private extension EnvironmentValues {
+    @Entry var stepPressed = false
+}
+
+private struct StepButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .environment(\.stepPressed, configuration.isPressed)
+            .scaleEffect(configuration.isPressed ? Layout.pressedScale : 1)
+            .opacity(configuration.isPressed ? Layout.pressedOpacity : 1)
+            .animation(.spring(response: 0.2, dampingFraction: 0.8), value: configuration.isPressed)
+    }
+}
+
 private enum Layout {
     static let glyphWidth: CGFloat = 28
     static let fillOpacity: Double = 0.05
     static let savingOpacity: Double = 0.6
+    static let overlineTracking: CGFloat = 1.2
+    static let streakCount = 3
+    static let streakOffset: CGFloat = 5
+    static let streakOpacity: Double = 0.35
+    static let streakBlur: CGFloat = 0.6
+    static let streakEntry: CGFloat = 3
+    static let streakPressed: CGFloat = 2.6
+    static let headLean: CGFloat = 3
+    static let pressedScale: CGFloat = 0.95
+    static let pressedOpacity: Double = 0.8
 }
 
 struct DetailsSetup<LinkSheet: View>: View {
@@ -34,6 +58,7 @@ struct DetailsSetup<LinkSheet: View>: View {
     @State private var linking: Tracker?
     @State private var connecting = false
     @State private var adopted: Status?
+    @State private var streaked = false
 
     var body: some View {
         NavigationStack {
@@ -55,7 +80,7 @@ struct DetailsSetup<LinkSheet: View>: View {
                     onClose: dismiss.callAsFunction
                 ) {
                     NavigationLink { Reading } label: { Next("Reading Status") }
-                        .buttonStyle(.plain)
+                        .buttonStyle(StepButtonStyle())
                 }
             )
         .sheet(item: $linking) { tracker in
@@ -148,7 +173,7 @@ struct DetailsSetup<LinkSheet: View>: View {
                 onClose: dismiss.callAsFunction
             ) {
                 NavigationLink { Collections } label: { Next("Collections") }
-                    .buttonStyle(.plain)
+                    .buttonStyle(StepButtonStyle())
             }
         )
     }
@@ -198,7 +223,7 @@ struct DetailsSetup<LinkSheet: View>: View {
                     subtitle: Text("^[\(joinedCount) collection](inflect: true) joined"),
                     isSaving: isSaving,
                     onClose: dismiss.callAsFunction
-                ) { EmptyView() }
+                ) { Finish() }
             )
     }
 
@@ -256,13 +281,27 @@ struct DetailsSetup<LinkSheet: View>: View {
     // MARK: Chrome
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.stepPressed) private var pressed
 
     private func Next(_ title: String) -> some View {
+        Step(overline: "Next", title: title, glyph: "arrow.right", tone: .brand)
+    }
+
+    private func Finish() -> some View {
+        Button { dismiss() } label: {
+            Step(overline: "All set", title: "Done", glyph: "checkmark", tone: .success)
+        }
+        .buttonStyle(StepButtonStyle())
+    }
+
+    private func Step(overline: String, title: String, glyph: String, tone: Palette.Tone) -> some View {
         HStack(spacing: dimensions.spacing.space12) {
-            VStack(alignment: .leading, spacing: dimensions.spacing.space2) {
-                Text("Next")
+            VStack(alignment: .leading, spacing: dimensions.spacing.space4) {
+                Text(overline.uppercased())
                     .font(.caption2)
                     .fontWeight(.semibold)
+                    .tracking(Layout.overlineTracking)
                     .foregroundStyle(.secondary)
 
                 Text(title)
@@ -272,19 +311,54 @@ struct DetailsSetup<LinkSheet: View>: View {
 
             Spacer(minLength: 0)
 
-            Image(systemName: "arrow.right")
-                .font(.subheadline)
-                .fontWeight(.semibold)
+            Glyph(glyph, trailing: tone == .brand)
         }
-        .foregroundStyle(Palette.brandText)
+        .foregroundStyle(tone.text)
         .padding(.horizontal, dimensions.spacing.space16)
         .padding(.vertical, dimensions.spacing.space12)
         .frame(minHeight: dimensions.touchTarget)
         .background(
-            Palette.brandSubtle,
+            tone.subtle,
             in: .rect(cornerRadius: dimensions.radius.radius12, style: .continuous)
         )
         .contentShape(.rect)
+        .onAppear {
+            guard !reduceMotion else {
+                streaked = true
+                return
+            }
+            withAnimation(.smooth(duration: 0.45)) { streaked = true }
+        }
+    }
+
+    private func Glyph(_ glyph: String, trailing streak: Bool) -> some View {
+        let base = Image(systemName: glyph)
+            .font(.subheadline)
+            .fontWeight(.semibold)
+            .contentTransition(.symbolEffect(.replace))
+
+        let reach: CGFloat =
+            if !streaked { Layout.streakEntry }
+            else if pressed { Layout.streakPressed }
+            else { 1 }
+
+        return ZStack(alignment: .trailing) {
+            if streak {
+                ForEach(1...Layout.streakCount, id: \.self) { step in
+                    let distance = Layout.streakOffset * CGFloat(step)
+
+                    base
+                        .opacity(Layout.streakOpacity / Double(step))
+                        .blur(radius: Layout.streakBlur * CGFloat(step))
+                        .offset(x: -distance * reach)
+                        .opacity(streaked ? 1 : 0)
+                }
+            }
+
+            base.offset(x: streak && pressed ? Layout.headLean : 0)
+        }
+        .animation(.spring(response: 0.25, dampingFraction: 0.6), value: pressed)
+        .accessibilityHidden(true)
     }
 
     private struct Chrome<Footer: View>: ViewModifier {

@@ -532,10 +532,6 @@ final class ReaderViewModel {
             do {
                 for try await links in observation.values(in: database.reader) {
                     guard let self else { return }
-                    AppLog.shared.log(
-                        "links changed: \(links.map { "\($0.tracker.rawValue):\($0.isDirty ? "dirty" : "clean")" }.joined(separator: " "))",
-                        category: "trackers.timing"
-                    )
                     self.settle(links)
                 }
             } catch {
@@ -565,11 +561,6 @@ final class ReaderViewModel {
             engine?.setTrackerState(state, for: chapter.id, service: row.id)
             waiting = waiting || state == .loading
         }
-
-        AppLog.shared.log(
-            "ch \(chapter.number) done, \(waiting ? "waiting on push" : "nothing to push")",
-            category: "trackers.timing"
-        )
 
         if waiting { awaitingTrackers.insert(chapter.id) }
     }

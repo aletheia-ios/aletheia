@@ -19,7 +19,6 @@ struct HomeScreen: View {
     @State private var path = NavigationPath()
     @State private var reading: ReadingTarget?
     @State private var browsing = false
-    @State private var showingStats = false
     @State private var showingUpdates = false
     @State private var showingFailures = false
     @State private var showingSettings = false
@@ -89,8 +88,9 @@ struct HomeScreen: View {
             .toolbarTitleDisplayMode(.large)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Image(systemName: "gearshape")
+                    Image(systemName: "person.crop.circle")
                         .tappable { showingSettings = true }
+                        .accessibilityLabel("Settings")
                 }
 
                 ToolbarItem(placement: .topBarTrailing) {
@@ -109,9 +109,6 @@ struct HomeScreen: View {
             }
             .navigationDestination(isPresented: $browsing) {
                 SearchScreen(query: "", embedded: true)
-            }
-            .navigationDestination(isPresented: $showingStats) {
-                StatsScreen()
             }
             .navigationDestination(isPresented: $showingUpdates) {
                 UpdatesScreen()
@@ -148,6 +145,11 @@ private extension HomeScreen {
                     FailingBanner(failing)
                 }
 
+                let stalled = vm.failingTrackers
+                if stalled > 0 {
+                    StalledBanner(stalled)
+                }
+
                 let added = vm.recentlyAdded
                 let settled = !added.isEmpty
 
@@ -176,9 +178,7 @@ private extension HomeScreen {
 
     func ContinueSection(_ vm: HomeViewModel, entries: [HomeViewModel.ContinueEntry]) -> some View {
         VStack(alignment: .leading, spacing: dimensions.spacing.space12) {
-            SectionHeader(title: "Continue Reading") {
-                Action("chart.bar.xaxis", label: "Reading Activity") { showingStats = true }
-            }
+            SectionHeader("Continue Reading")
             .padding(.horizontal, dimensions.screenMargin)
 
             ScrollView(.horizontal, showsIndicators: false) {
@@ -227,9 +227,6 @@ private extension HomeScreen {
     var ContinueEmpty: some View {
         Section(
             title: "Continue Reading",
-            glyph: "chart.bar.xaxis",
-            label: "Reading Activity",
-            action: { showingStats = true },
             message: "Series you open from your library are listed here."
         )
     }
@@ -237,24 +234,13 @@ private extension HomeScreen {
     var UpdatesEmpty: some View {
         Section(
             title: "New Chapters",
-            glyph: "list.bullet",
-            label: "All Updates",
-            action: { showingUpdates = true },
             message: "New chapters from your sources land here after a refresh."
         )
     }
 
-    func Section(
-        title: String,
-        glyph: String,
-        label: String,
-        action: @escaping () -> Void,
-        message: String
-    ) -> some View {
+    func Section(title: String, message: String) -> some View {
         VStack(alignment: .leading, spacing: dimensions.spacing.space12) {
-            SectionHeader(title: title) {
-                Action(glyph, label: label, action: action)
-            }
+            SectionHeader(title)
 
             Text(message)
                 .font(.caption)
@@ -271,9 +257,7 @@ private extension HomeScreen {
 
     func UpdatesSection(_ updates: [HomeViewModel.UpdateEntry]) -> some View {
         VStack(alignment: .leading, spacing: dimensions.spacing.space12) {
-            SectionHeader(title: "New Chapters") {
-                Action("list.bullet", label: "All Updates") { showingUpdates = true }
-            }
+            SectionHeader("New Chapters")
 
             GlassEffectContainer(spacing: dimensions.spacing.space12) {
                 VStack(spacing: dimensions.spacing.space12) {
@@ -314,15 +298,15 @@ private extension HomeScreen {
         .accessibilityHint("Opens the list of sources needing attention")
     }
 
-    func Action(_ glyph: String, label: String, action: @escaping () -> Void) -> some View {
-        Image(systemName: glyph)
-            .font(.subheadline)
-            .foregroundStyle(.secondary)
-            .frame(width: dimensions.touchTarget, height: dimensions.touchTarget)
-            .glassEffect(.regular.interactive(), in: .circle)
-            .contentShape(.circle)
-            .tappable(action: action)
-            .accessibilityLabel(label)
+    func StalledBanner(_ count: Int) -> some View {
+        Banner(
+            "^[\(count) series](inflect: true) isn't syncing",
+            message: "Your progress hasn't reached the tracker yet",
+            systemImage: "app.connected.to.app.below.fill",
+            action: { showingFailures = true }
+        )
+        .padding(.horizontal, dimensions.screenMargin)
+        .accessibilityHint("Opens the list of failures")
     }
 
     func AddedSection(entries: [HomeViewModel.AddedEntry]) -> some View {
