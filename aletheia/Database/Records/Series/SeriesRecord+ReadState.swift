@@ -20,5 +20,7 @@ extension SeriesRecord {
         _ = try SeriesRecord
             .filter(key: seriesId.rawValue)
             .updateAll(db, Columns.lastReadDate.set(to: date))
+
+        try SeriesTrackerRecord.enqueue(for: seriesId, status: .reading, in: db)
     }
 }

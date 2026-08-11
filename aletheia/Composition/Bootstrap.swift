@@ -17,7 +17,7 @@ final class Bootstrap {
         case seeding
         case cleaning
         case ready
-        case failed(String)
+        case failed(Failure)
 
         var label: String {
             switch self {
@@ -72,13 +72,17 @@ final class Bootstrap {
             compositor.refresh.catchUp()
 
             compositor.downloads.restore()
+
+            compositor.trackers.hydrate()
+            compositor.trackers.restore()
+
             await Notifier.prepare()
 
             self.compositor = compositor
             phase = .ready
         } catch {
             AppLog.shared.log("bootstrap FAILED - \(error)", category: "bootstrap")
-            phase = .failed(error.localizedDescription)
+            phase = .failed(Failure(error, fallback: "Couldn't Start"))
         }
     }
 

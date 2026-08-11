@@ -12,6 +12,10 @@ struct Failure: Equatable, Sendable {
     let message: String
 
     let isRetryable: Bool
+
+    var sentence: String {
+        message.isEmpty ? title : message
+    }
 }
 
 extension Failure {

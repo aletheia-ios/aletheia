@@ -17,21 +17,26 @@ final class DetailsScroll {
 extension DetailsBackdrop {
     static let heroHeight: CGFloat = 200
 
-    static let rampDistance: CGFloat = 200
+    static let blurDistance: CGFloat = 200
 
-    static let rampStep: CGFloat = 8
+    static let blurStep: CGFloat = 8
 }
 
 struct DetailsBackdrop: View {
     let cover: URL?
     let referer: URL?
     let scroll: DetailsScroll
+    var blurDistance: CGFloat = DetailsBackdrop.blurDistance
+
+    var fadeStart: CGFloat = Layout.fadeStart
+    var fadeEnd: CGFloat = Layout.fadeEnd
 
     @Environment(\.colorScheme) private var colorScheme
 
-    private enum Layout {
+    fileprivate enum Layout {
         static let height: CGFloat = 700
-        static let scrimStart: CGFloat = 0.50
+        static let fadeStart: CGFloat = 0.50
+        static let fadeEnd: CGFloat = 1
         static let fadeDuration: Double = 0.25
         static let placeholderOpacity: Double = 0.1
         static let sample = CGSize(width: 120, height: 180)
@@ -47,7 +52,7 @@ struct DetailsBackdrop: View {
         DownsamplingImageProcessor(size: Layout.sample) |> BlurImageProcessor(blurRadius: Layout.radius)
 
     private var progress: Double {
-        min(max(scroll.offset / Self.rampDistance, 0), 1)
+        min(max(scroll.offset / blurDistance, 0), 1)
     }
 
     private var dim: Double {
@@ -63,7 +68,7 @@ struct DetailsBackdrop: View {
                 Artwork(geometry.size, processor: Self.softened)
                     .opacity(progress)
 
-                Scrim
+                Fade
 
                 Palette.canvas
                     .opacity(dim)
@@ -98,11 +103,11 @@ struct DetailsBackdrop: View {
             .shimmer()
     }
 
-    private var Scrim: some View {
+    private var Fade: some View {
         LinearGradient(
             colors: [.clear, Palette.canvas],
-            startPoint: UnitPoint(x: 0.5, y: Layout.scrimStart),
-            endPoint: .bottom
+            startPoint: UnitPoint(x: 0.5, y: fadeStart),
+            endPoint: UnitPoint(x: 0.5, y: fadeEnd)
         )
     }
 }

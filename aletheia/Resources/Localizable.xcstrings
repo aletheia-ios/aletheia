@@ -14,6 +14,17 @@
         }
       }
     },
+    "%@ is already linked to this entry" : {},
+    "%@ is at chapter %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ is at chapter %2$lld"
+          }
+        }
+      }
+    },
     "%@ · ^[%lld chapter](inflect: true)" : {
       "localizations" : {
         "en" : {
@@ -56,6 +67,16 @@
         }
       }
     },
+    "%lld here · %lld on %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld here · %2$lld on %3$@"
+          }
+        }
+      }
+    },
     "%lld of %lld" : {
       "localizations" : {
         "en" : {
@@ -86,6 +107,7 @@
         }
       }
     },
+    "%lld read" : {},
     "%lld → %lld" : {
       "localizations" : {
         "en" : {
@@ -99,6 +121,16 @@
     "%lld%% match" : {},
     "%lld+" : {},
     "%lld+ results" : {},
+    "%lld/%lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld/%2$lld"
+          }
+        }
+      }
+    },
     "%lldms" : {},
     "+%lld" : {},
     "16-week average" : {},
@@ -111,6 +143,8 @@
     "Added %@" : {},
     "All Caught Up" : {},
     "All Covers" : {},
+    "Already linked to %@. Opens this entry" : {},
+    "AniList logins expire after a year, just sign in again." : {},
     "Any" : {},
     "Automatic" : {},
     "Average" : {},
@@ -123,6 +157,7 @@
     "Cancel All" : {},
     "Cancel Download" : {},
     "Cancel library update" : {},
+    "Change Link" : {},
     "Change Priority" : {},
     "Chapter %@" : {},
     "Chapter %@ · %@" : {
@@ -148,12 +183,15 @@
     "Chapter number" : {},
     "Chapter recorded" : {},
     "Chapters" : {},
+    "Chapters 1 to %lld are marked read across every source on this series, dated today. Unmarking them later will not remove them from your reading stats." : {},
+    "Chapters Read" : {},
     "Chapters you download will appear here while they're being saved." : {},
     "Chapters you finish and time you spend reading will appear here." : {},
     "Check Automatically" : {},
     "Checked %@" : {},
     "Checked before source priority" : {},
     "Checking" : {},
+    "Checking your list" : {},
     "Clear All" : {},
     "Clear Filters" : {},
     "Clear search" : {},
@@ -164,11 +202,17 @@
     "Collections" : {},
     "Combined" : {},
     "Confirm Merge" : {},
+    "Connect" : {},
+    "Connect %@" : {},
+    "Connect %@ to sync your reading progress to your list." : {},
+    "Connect an Account" : {},
+    "Connect an account to sync your reading progress to your lists." : {},
     "Continue Reading" : {},
     "Continue to confirmation" : {},
     "Copy Link" : {},
     "Copy Title" : {},
     "Couldn't Load Chapter" : {},
+    "Couldn't reach %@" : {},
     "Couldn't search" : {},
     "Cover" : {},
     "Cover from %@" : {},
@@ -178,12 +222,15 @@
     "Create a collection to group this series with others." : {},
     "Create a collection to organise your library" : {},
     "Decided by source priority" : {},
+    "Decrease" : {},
     "Delete" : {},
     "Delete Download" : {},
     "Delete Downloads" : {},
     "Description" : {},
     "Dim" : {},
     "Disable" : {},
+    "Disconnect" : {},
+    "Disconnect %@?" : {},
     "Download" : {},
     "Download Unread" : {},
     "Downloaded" : {},
@@ -191,6 +238,8 @@
     "Downloads" : {},
     "Edit Details" : {},
     "Enable" : {},
+    "Enter a number" : {},
+    "Enter the chapter you are up to on %@." : {},
     "Everything this series has moves to the one you pick" : {},
     "Everything's Working" : {},
     "Expands this group" : {},
@@ -202,6 +251,7 @@
     "Find Series" : {},
     "Finish a chapter and it will be recorded here." : {},
     "Finished" : {},
+    "Finished chapters get sent to your lists. Nothing gets pulled back unless you ask." : {},
     "Flip Sides" : {},
     "Go Back" : {},
     "Group by" : {},
@@ -211,13 +261,20 @@
     "History" : {},
     "Home" : {},
     "In Library" : {},
+    "In step" : {},
+    "Increase" : {},
     "Language Priority" : {},
-    "Last tried %@" : {},
+    "Last tried" : {},
     "Library" : {},
     "Library Updates" : {},
     "Library options" : {},
     "Library update settings" : {},
-    "Linking a service to sync your progress isn't available yet. Your reading status is next." : {},
+    "Link this series to sync your progress. You can also do it later." : {},
+    "Link to %@" : {},
+    "Linking adds it at chapter %lld." : {},
+    "Linking adds it with no progress yet." : {},
+    "Linking here means both series push their own progress to it" : {},
+    "Links and list entries are kept. Syncing stops until you sign in again." : {},
     "Loading Chapter %@" : {},
     "Loading chapter" : {},
     "Loading chapters" : {},
@@ -227,6 +284,7 @@
     "Mark as Completed" : {},
     "Mark as Read" : {},
     "Mark as Unread" : {},
+    "Mark chapters up to %lld as read here" : {},
     "Medium" : {},
     "Menu Darkness" : {},
     "Merge" : {},
@@ -239,6 +297,8 @@
     "Never" : {},
     "New" : {},
     "New Collection" : {},
+    "Next" : {},
+    "No Accounts Connected" : {},
     "No Activity Yet" : {},
     "No Chapters" : {},
     "No Collections Yet" : {},
@@ -266,6 +326,9 @@
     "None" : {},
     "None yet" : {},
     "Not checked yet" : {},
+    "Not connected" : {},
+    "Not linked" : {},
+    "Not on your %@ list yet." : {},
     "Nothing from %@ matched." : {},
     "Nothing in your library matches." : {},
     "Nothing readable was found for this series." : {},
@@ -275,9 +338,11 @@
     "On" : {},
     "Only One Source" : {},
     "Open in Browser" : {},
-    "Opens %@" : {},
+    "Open on %@" : {},
     "Opens the list of sources needing attention" : {},
     "Opens the series" : {},
+    "Opens this entry" : {},
+    "Opens tracking options" : {},
     "Optional" : {},
     "Order" : {},
     "Page %lld of %lld" : {
@@ -292,6 +357,7 @@
     },
     "Pin" : {},
     "Preparing" : {},
+    "Previous" : {},
     "Queue Is Empty" : {},
     "Queued" : {},
     "Read Above" : {},
@@ -303,6 +369,7 @@
     "Reading Status" : {},
     "Reading activity over the last %lld weeks" : {},
     "Reading status" : {},
+    "Reconnect %@" : {},
     "Recording chapter" : {},
     "Refine" : {},
     "Refine, filters applied" : {},
@@ -315,19 +382,26 @@
     "Remove from queue" : {},
     "Removes its chapters too. Progress from other sources stays." : {},
     "Rename" : {},
+    "Retry syncing to %@" : {},
     "Returning from" : {},
     "Review Merge" : {},
+    "Save to %@" : {},
     "Save to Photos" : {},
+    "Saved" : {},
     "Saved across all your series" : {},
+    "Saving" : {},
     "Scanlator Priority" : {},
     "Scope" : {},
+    "Score" : {},
     "Search" : {},
     "Search All Sources" : {},
     "Search every source to find a series." : {},
     "Searching" : {},
+    "Sends chapter %lld to every service this series is linked to. You can change their entries back on their own websites." : {},
     "Series in your library will appear here when they get new chapters." : {},
     "Series you add from a source appear here." : {},
     "Series you read and add to your library will appear here." : {},
+    "Set" : {},
     "Set as Preferred Cover" : {},
     "Set as Primary" : {},
     "Set as preferred cover" : {},
@@ -341,6 +415,9 @@
     "Showing everything" : {},
     "Shown" : {},
     "Side Padding" : {},
+    "Sign In Again" : {},
+    "Sign in again to keep tracking" : {},
+    "Sign in to %@ again" : {},
     "Skip Finished Series" : {},
     "Skip Series You Haven't Started" : {},
     "Skip Series with Unread Chapters" : {},
@@ -351,7 +428,9 @@
     "Start Reading" : {},
     "Start of series" : {},
     "Stopped" : {},
+    "Synced" : {},
     "Tap Zones" : {},
+    "The one you pick is shown everywhere: your library, search results, and this screen." : {},
     "Their series aren't getting new chapters" : {},
     "This cannot be undone." : {},
     "This clears your reading progress on %lld of them. This can't be undone." : {},
@@ -360,29 +439,39 @@
     "Titles" : {},
     "Top group wins a chapter more than one posted" : {},
     "Top source supplies the title, cover and chapters" : {},
-    "Trackers" : {},
+    "Tracking" : {},
     "Try Again" : {},
+    "Try syncing again" : {},
     "Type to find a tag" : {},
     "Type to search, or use Refine to browse." : {},
+    "Unlink" : {},
+    "Unlink and Delete Entry" : {},
+    "Unlink from %@" : {},
+    "Unlink from %@?" : {},
+    "Unlinking stops syncing and leaves your %@ entry as it is. Deleting removes it from your list entirely, along with its score and dates. That can't be undone." : {},
     "Unpin" : {},
     "Unread Above" : {},
     "Unread All" : {},
     "Unread Below" : {},
     "Up next" : {},
     "Up to date" : {},
+    "Update" : {},
+    "Update %@ to match" : {},
     "Updates" : {},
     "Updating %@" : {},
     "Updating Library" : {},
-    "Used everywhere in the app." : {},
     "Verify" : {},
     "View Fullscreen" : {},
     "View Series" : {},
     "Waiting" : {},
     "What to Check" : {},
     "When" : {},
+    "You are at chapter %lld here" : {},
+    "You can still link it. Your entry gets pulled in on the next sync" : {},
     "You're all caught up" : {},
     "Your library has no other series to receive this one." : {},
     "Your library is only checked when you pull to refresh." : {},
+    "Your progress isn't syncing until you sign in again" : {},
     "^[%lld chapter](inflect: true)" : {
       "localizations" : {
         "en" : {
@@ -513,6 +602,7 @@
         }
       }
     },
+    "^[%lld service](inflect: true) linked" : {},
     "^[%lld source](inflect: true)" : {
       "localizations" : {
         "en" : {
@@ -558,6 +648,7 @@
     },
     "down from" : {},
     "iOS chooses when to run this, so it may be later than the interval. If it never runs, the check happens next time you open the app." : {},
+    "of %lld" : {},
     "read on ^[%lld day](inflect: true)" : {},
     "the %@ before" : {},
     "up from" : {},

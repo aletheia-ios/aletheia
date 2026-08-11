@@ -22,6 +22,7 @@ struct HomeScreen: View {
     @State private var showingStats = false
     @State private var showingUpdates = false
     @State private var showingFailures = false
+    @State private var showingSettings = false
 
     init(vm: HomeViewModel? = nil) {
         _vm = State(initialValue: vm)
@@ -38,7 +39,7 @@ struct HomeScreen: View {
         static let skeletonUpdates = 3
         static let heroSpan = 8
 
-        static let bannerFill = 0.12
+        static let emptyFillOpacity = 0.05
     }
 
     private var obscured: Bool { blurAdult.blurs(adultSource: false) }
@@ -88,6 +89,11 @@ struct HomeScreen: View {
             .toolbarTitleDisplayMode(.large)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
+                    Image(systemName: "gearshape")
+                        .tappable { showingSettings = true }
+                }
+
+                ToolbarItem(placement: .topBarTrailing) {
                     if hasExplicit {
                         BlurToggle(
                             isOn: !obscured,
@@ -112,6 +118,9 @@ struct HomeScreen: View {
             }
             .navigationDestination(isPresented: $showingFailures) {
                 FailuresScreen()
+            }
+            .navigationDestination(isPresented: $showingSettings) {
+                SettingsScreen()
             }
             .task {
                 guard vm == nil else { return }
@@ -139,17 +148,23 @@ private extension HomeScreen {
                     FailingBanner(failing)
                 }
 
+                let added = vm.recentlyAdded
+                let settled = !added.isEmpty
+
                 let continueReading = vm.continueReading
                 if !continueReading.isEmpty {
                     ContinueSection(vm, entries: continueReading)
+                } else if settled {
+                    ContinueEmpty
                 }
 
                 let updates = vm.updates
                 if !updates.isEmpty {
                     UpdatesSection(updates)
+                } else if settled {
+                    UpdatesEmpty
                 }
 
-                let added = vm.recentlyAdded
                 if !added.isEmpty {
                     AddedSection(entries: added)
                 }
@@ -209,6 +224,51 @@ private extension HomeScreen {
     }
 
 
+    var ContinueEmpty: some View {
+        Section(
+            title: "Continue Reading",
+            glyph: "chart.bar.xaxis",
+            label: "Reading Activity",
+            action: { showingStats = true },
+            message: "Series you open from your library are listed here."
+        )
+    }
+
+    var UpdatesEmpty: some View {
+        Section(
+            title: "New Chapters",
+            glyph: "list.bullet",
+            label: "All Updates",
+            action: { showingUpdates = true },
+            message: "New chapters from your sources land here after a refresh."
+        )
+    }
+
+    func Section(
+        title: String,
+        glyph: String,
+        label: String,
+        action: @escaping () -> Void,
+        message: String
+    ) -> some View {
+        VStack(alignment: .leading, spacing: dimensions.spacing.space12) {
+            SectionHeader(title: title) {
+                Action(glyph, label: label, action: action)
+            }
+
+            Text(message)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(dimensions.spacing.space12)
+                .background(
+                    .primary.opacity(Layout.emptyFillOpacity),
+                    in: .rect(cornerRadius: dimensions.radius.radius12, style: .continuous)
+                )
+        }
+        .padding(.horizontal, dimensions.screenMargin)
+    }
+
     func UpdatesSection(_ updates: [HomeViewModel.UpdateEntry]) -> some View {
         VStack(alignment: .leading, spacing: dimensions.spacing.space12) {
             SectionHeader(title: "New Chapters") {
@@ -244,35 +304,13 @@ private extension HomeScreen {
     }
 
     func FailingBanner(_ count: Int) -> some View {
-        HStack(spacing: dimensions.spacing.space12) {
-            Image(systemName: "exclamationmark.triangle.fill")
-                .font(.subheadline)
-                .foregroundStyle(Palette.warningText)
-
-            VStack(alignment: .leading, spacing: dimensions.spacing.space2) {
-                Text("^[\(count) source](inflect: true) couldn't update")
-                    .font(.subheadline)
-                    .fontWeight(.medium)
-
-                Text("Series on them are missing new chapters")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
-
-            Spacer(minLength: 0)
-
-            Image(systemName: "chevron.forward")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-        }
-        .padding(dimensions.spacing.space12)
-        .frame(minHeight: dimensions.touchTarget)
-        .background(Palette.warningText.opacity(Layout.bannerFill), in: .rect(cornerRadius: dimensions.radius.radius12))
+        Banner(
+            "^[\(count) source](inflect: true) couldn't update",
+            message: "Their series aren't getting new chapters",
+            systemImage: "exclamationmark.triangle.fill",
+            action: { showingFailures = true }
+        )
         .padding(.horizontal, dimensions.screenMargin)
-        .contentShape(.rect)
-        .tappable { showingFailures = true }
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel("^[\(count) source](inflect: true) couldn't update")
         .accessibilityHint("Opens the list of sources needing attention")
     }
 

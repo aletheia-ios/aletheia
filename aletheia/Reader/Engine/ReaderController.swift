@@ -56,6 +56,7 @@ final class ReaderController: UIViewController {
     var separatorModel: ((ReaderBoundary, ReadingDirection) -> ReaderSeparatorModel)?
     var onSeparatorReached: ((ReaderBoundary, ReadingDirection) -> Void)?
     var onSeparatorRetry: ((ReaderBoundary) -> Void)?
+    var onSeparatorRetryTracker: ((ReaderBoundary, String) -> Void)?
     var onSeparatorComplete: (() -> Void)?
     var onSeparatorGap: ((ReaderSeparatorModel.Gap) -> Void)?
     var onNeedsChapter: ((Position) -> Void)?
@@ -453,6 +454,9 @@ final class ReaderController: UIViewController {
                 }
                 cell.onRetry = { [weak self] in
                     self?.onSeparatorRetry?(boundary)
+                }
+                cell.onRetryTracker = { [weak self] service in
+                    self?.onSeparatorRetryTracker?(boundary, service)
                 }
                 cell.onComplete = { [weak self] in
                     self?.onSeparatorComplete?()

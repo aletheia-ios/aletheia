@@ -7,25 +7,33 @@
 
 import SwiftUI
 
-struct DetailsSetup: View {
+private enum Layout {
+    static let glyphWidth: CGFloat = 28
+    static let fillOpacity: Double = 0.05
+    static let savingOpacity: Double = 0.6
+}
+
+struct DetailsSetup<LinkSheet: View>: View {
     let title: String
     let status: Status
     let collections: [CollectionPicker.Item]
     let isSaving: Bool
-    let trackedStatus: Status?
+    let accounts: [Tracker]
+    let links: [DetailsTracking.Link]
+    let localProgress: Int
+    let needingSignIn: Set<Tracker>
+    let syncing: Set<Tracker>
     var onSetStatus: (Status) -> Void
     var onToggleCollection: (Int64) -> Void
     var onCreateCollection: (String, String?) -> Void
+    @ViewBuilder var linkSheet: (Tracker, @escaping () -> Void) -> LinkSheet
 
     @Environment(\.dimensions) private var dimensions
 
     @State private var creating = false
-
-    private enum Layout {
-        static let glyphWidth: CGFloat = 28
-        static let fillOpacity: Double = 0.05
-        static let savingOpacity: Double = 0.6
-    }
+    @State private var linking: Tracker?
+    @State private var connecting = false
+    @State private var adopted: Status?
 
     var body: some View {
         NavigationStack {
@@ -38,16 +46,78 @@ struct DetailsSetup: View {
     // MARK: Trackers
 
     private var Trackers: some View {
-        ContentUnavailableView {
-            Label("Trackers", systemImage: "arrow.trianglehead.2.clockwise.rotate.90")
-        } description: {
-            Text("Linking a service to sync your progress isn't available yet. Your reading status is next.")
+        TrackersContent
+            .modifier(
+                Chrome(
+                    title: "Trackers",
+                    subtitle: trackersSubtitle,
+                    isSaving: isSaving,
+                    onClose: dismiss.callAsFunction
+                ) {
+                    NavigationLink { Reading } label: { Next("Reading Status") }
+                        .buttonStyle(.plain)
+                }
+            )
+        .sheet(item: $linking) { tracker in
+            linkSheet(tracker) { linking = nil }
         }
-        .modifier(Chrome(title: "Trackers", subtitle: Text(title), isSaving: isSaving) {
-            NavigationLink { Reading } label: { Forward("Continue") }
-                .buttonStyle(.glassProminent)
-                .controlSize(.large)
-        })
+        .navigationDestination(isPresented: $connecting) {
+            TrackingScreen()
+                .containerBackground(.clear, for: .navigation)
+        }
+        .onChange(of: links) { was, now in
+            guard let fresh = now.first(where: { link in
+                !was.contains { $0.tracker == link.tracker }
+            }) else { return }
+
+            adopted = fresh.status
+        }
+    }
+
+    @ViewBuilder
+    private var TrackersContent: some View {
+        if accounts.isEmpty, links.isEmpty {
+            ContentUnavailableView {
+                Label("No Accounts Connected", systemImage: "person.crop.circle.badge.plus")
+            } description: {
+                Text("Connect AniList or MyAnimeList to keep your list in step with what you read here.")
+            } actions: {
+                Button("Connect an Account") { connecting = true }
+                    .buttonStyle(.glassProminent)
+            }
+        } else {
+            ScrollView {
+                VStack(alignment: .leading, spacing: dimensions.spacing.space16) {
+                    Text("Link this series to sync your progress. You can also do it later.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+
+                    DetailsTracking(
+                        accounts: accounts,
+                        links: links,
+                        localProgress: localProgress,
+                        showsHeader: false,
+                        needingSignIn: needingSignIn,
+                        syncing: syncing,
+                        onLink: { linking = $0 },
+                        onOpen: { linking = $0.tracker },
+                        onConnect: { connecting = true },
+                        onRetry: { _ in }
+                    )
+                }
+                .padding(.horizontal, dimensions.screenMargin)
+                .padding(.vertical, dimensions.spacing.space8)
+            }
+            .scrollEdgeEffectStyle(.soft, for: .bottom)
+        }
+    }
+
+    private var trackersSubtitle: Text {
+        if accounts.isEmpty {
+            Text(title)
+        } else {
+            Text("^[\(links.count) tracker](inflect: true) linked")
+        }
     }
 
     // MARK: Reading status
@@ -61,19 +131,26 @@ struct DetailsSetup: View {
                 }
             }
             .padding(.horizontal, dimensions.screenMargin)
+            .padding(.bottom, dimensions.screenMargin)
             .animation(.settle, value: status)
         }
         .scrollEdgeEffectStyle(.soft, for: .bottom)
         .task {
-            guard let trackedStatus, status == .planning else { return }
-            onSetStatus(trackedStatus)
+            guard let adopted, status == .planning else { return }
+            onSetStatus(adopted)
         }
         .sensoryFeedback(.selection, trigger: status)
-        .modifier(Chrome(title: "Reading Status", subtitle: Text(status.label), isSaving: isSaving) {
-            NavigationLink { Collections } label: { Forward("Continue") }
-                .buttonStyle(.glassProminent)
-                .controlSize(.large)
-        })
+        .modifier(
+            Chrome(
+                title: "Reading Status",
+                subtitle: Text(status.label),
+                isSaving: isSaving,
+                onClose: dismiss.callAsFunction
+            ) {
+                NavigationLink { Collections } label: { Next("Collections") }
+                    .buttonStyle(.plain)
+            }
+        )
     }
 
     private func StatusRow(_ value: Status) -> some View {
@@ -180,44 +257,63 @@ struct DetailsSetup: View {
 
     @Environment(\.dismiss) private var dismiss
 
-    private func Forward(_ label: String) -> some View {
-        Text(label)
-            .fontWeight(.semibold)
-            .frame(maxWidth: .infinity)
+    private func Next(_ title: String) -> some View {
+        HStack(spacing: dimensions.spacing.space12) {
+            VStack(alignment: .leading, spacing: dimensions.spacing.space2) {
+                Text("Next")
+                    .font(.caption2)
+                    .fontWeight(.semibold)
+                    .foregroundStyle(.secondary)
+
+                Text(title)
+                    .font(.subheadline)
+                    .fontWeight(.semibold)
+            }
+
+            Spacer(minLength: 0)
+
+            Image(systemName: "arrow.right")
+                .font(.subheadline)
+                .fontWeight(.semibold)
+        }
+        .foregroundStyle(Palette.brandText)
+        .padding(.horizontal, dimensions.spacing.space16)
+        .padding(.vertical, dimensions.spacing.space12)
+        .frame(minHeight: dimensions.touchTarget)
+        .background(
+            Palette.brandSubtle,
+            in: .rect(cornerRadius: dimensions.radius.radius12, style: .continuous)
+        )
+        .contentShape(.rect)
     }
 
     private struct Chrome<Footer: View>: ViewModifier {
         let title: String
         let subtitle: Text
         let isSaving: Bool
-        var onClose: (() -> Void)?
-        @ViewBuilder let footer: () -> Footer
+        var onClose: () -> Void
+        @ViewBuilder var footer: () -> Footer
 
         @Environment(\.dimensions) private var dimensions
 
         func body(content: Content) -> some View {
             content
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .opacity(isSaving ? DetailsSetup.Layout.savingOpacity : 1)
+                .opacity(isSaving ? Layout.savingOpacity : 1)
                 .animation(.settle, value: isSaving)
                 .navigationTitle(title)
                 .navigationSubtitle(subtitle)
                 .toolbarTitleDisplayMode(.inline)
                 .containerBackground(.clear, for: .navigation)
-                .containerBackground(.clear, for: .navigation)
                 .safeAreaInset(edge: .bottom) {
-                    if onClose == nil {
-                        footer()
-                            .padding(.horizontal, dimensions.screenMargin)
-                            .padding(.bottom, dimensions.spacing.space8)
-                    }
+                    footer()
+                        .padding(.horizontal, dimensions.screenMargin)
+                        .padding(.bottom, dimensions.spacing.space8)
                 }
                 .toolbar {
-                    if let onClose {
-                        ToolbarItem(placement: .topBarTrailing) {
-                            Button("Close", systemImage: "xmark", action: onClose)
-                                .labelStyle(.iconOnly)
-                        }
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button("Close", systemImage: "xmark", action: onClose)
+                            .labelStyle(.iconOnly)
                     }
                 }
         }
@@ -228,7 +324,9 @@ struct DetailsSetup: View {
 
 private struct SetupPreview: View {
     var seed: [CollectionPicker.Item] = Sample.collections
-    var trackedStatus: Status?
+    var accounts: [Tracker] = [.anilist, .myAnimeList]
+    var links: [DetailsTracking.Link] = []
+    var needsSignIn: Set<Tracker> = []
 
     @State private var status: Status = .planning
     @State private var joined: Set<Int64> = [2]
@@ -242,12 +340,17 @@ private struct SetupPreview: View {
                     .init(id: $0.id, name: $0.name, count: $0.count, contains: joined.contains($0.id))
                 },
                 isSaving: false,
-                trackedStatus: trackedStatus,
+                accounts: accounts,
+                links: links,
+                localProgress: 42,
+                needingSignIn: needsSignIn,
+                syncing: [],
                 onSetStatus: { status = $0 },
                 onToggleCollection: { id in
                     if joined.contains(id) { joined.remove(id) } else { joined.insert(id) }
                 },
-                onCreateCollection: { _, _ in }
+                onCreateCollection: { _, _ in },
+                linkSheet: { tracker, _ in Text("Link to \(tracker.name)") }
             )
         }
     }
@@ -260,14 +363,37 @@ private enum Sample {
         .init(id: 3, name: "Finished", count: 106, contains: false),
         .init(id: 4, name: "Recommended by Ren", count: 1, contains: false)
     ]
+
+    static let linked = DetailsTracking.Link(
+        id: 1,
+        tracker: .anilist,
+        remoteId: 101177,
+        remoteTitle: "Vagabond",
+        status: .reading,
+        progress: 42,
+        total: 327,
+        score: 90,
+        scoreFormat: .point10,
+        syncedDate: .now,
+        attemptedDate: .now,
+        failureReason: nil
+    )
 }
 
 #Preview("Flow") {
     SetupPreview()
 }
 
-#Preview("Tracked") {
-    SetupPreview(trackedStatus: .reading)
+#Preview("No accounts") {
+    SetupPreview(accounts: [])
+}
+
+#Preview("Linked") {
+    SetupPreview(links: [Sample.linked])
+}
+
+#Preview("Needs signing in") {
+    SetupPreview(needsSignIn: [.anilist, .myAnimeList])
 }
 
 #Preview("No collections") {

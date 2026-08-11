@@ -652,10 +652,7 @@ extension ChapterDownloader {
     }
 
     nonisolated private static func reason(for error: Error) -> String {
-        if let describable = error as? any DescribableError {
-            return describable.failureReason ?? describable.errorDescription ?? "\(error)"
-        }
-        return error.localizedDescription
+        Failure(error, fallback: "Couldn't download").sentence
     }
 
     nonisolated private static func locations(

@@ -17,6 +17,7 @@ final class ReaderViewModel {
     private let startingChapter: ChapterRecord.ID
     private let database: DatabaseClient
     private let registry: Compositor.Registry
+    private let trackers: Compositor.Trackers
 
     private let fill = ChapterFill()
 
@@ -54,6 +55,10 @@ final class ReaderViewModel {
     @ObservationIgnored private var entered: [ChapterRecord.ID: Int] = [:]
     @ObservationIgnored private var sessionChaptersRead = 0
 
+    @ObservationIgnored private var trackerRows: [ReaderSeparatorModel.Tracker] = []
+    @ObservationIgnored private var awaitingTrackers: Set<ReaderChapter.ID> = []
+    @ObservationIgnored private var trackerWatch: Task<Void, Never>?
+
     func sourceIcon(for chapter: ReaderChapter.ID?) -> ImageResource? {
         chapter.flatMap { icons[$0] }
     }
@@ -73,12 +78,14 @@ final class ReaderViewModel {
         seriesId: SeriesRecord.ID,
         chapterId: ChapterRecord.ID,
         database: DatabaseClient,
-        registry: Compositor.Registry
+        registry: Compositor.Registry,
+        trackers: Compositor.Trackers
     ) {
         self.seriesId = seriesId
         self.startingChapter = chapterId
         self.database = database
         self.registry = registry
+        self.trackers = trackers
     }
 
     // MARK: Lifecycle
@@ -122,6 +129,21 @@ final class ReaderViewModel {
             seriesTitle = title
             completable = offer
 
+            trackerRows = try await database.reader.read { [seriesId] db in
+                try SeriesTrackerRecord
+                    .filter(SeriesTrackerRecord.Columns.seriesId == seriesId.rawValue)
+                    .fetchAll(db)
+            }
+            .sorted { $0.tracker.rawValue < $1.tracker.rawValue }
+            .map { link in
+                ReaderSeparatorModel.Tracker(
+                    id: link.tracker.rawValue,
+                    name: link.tracker.name,
+                    icon: link.tracker.icon,
+                    state: .skipped
+                )
+            }
+
             sourceNames = loaded
                 .compactMap(\.sourceSlug)
                 .reduce(into: [String]()) { names, slug in
@@ -158,6 +180,8 @@ final class ReaderViewModel {
             bind(engine)
             self.engine = engine
             engine.setCompletable(completable)
+            engine.setTrackers(trackerRows)
+            watchTrackers()
             isReady = true
             sessionStart = .now
 
@@ -171,6 +195,8 @@ final class ReaderViewModel {
     }
 
     func close() async {
+        trackerWatch?.cancel()
+        trackerWatch = nil
         await flush()
         await endSession()
     }
@@ -428,6 +454,9 @@ final class ReaderViewModel {
             Task { await self?.markCompleted() }
         }
 
+        engine.onRetryTracker = { [weak self] chapter, service in
+            self?.retryTracker(service, on: chapter)
+        }
         engine.onExplainGap = { [weak self] gap in
             guard let self else { return }
             explainingGap = .init(
@@ -464,7 +493,7 @@ final class ReaderViewModel {
         engine?.setEvent(.recording, for: chapter.id)
 
         do {
-            try await database.writer.write { [seriesId, seriesTitle] db in
+            let links = try await database.writer.write { [seriesId, seriesTitle] db -> [SeriesTrackerRecord] in
                 var event = ReadingEventRecord(
                     kind: .chapterCompleted,
                     seriesId: seriesId,
@@ -474,13 +503,137 @@ final class ReaderViewModel {
                 try event.insert(db)
 
                 try SeriesRecord.markRead(seriesId, at: .now, db: db)
+
+                return try SeriesTrackerRecord
+                    .filter(SeriesTrackerRecord.Columns.seriesId == seriesId.rawValue)
+                    .fetchAll(db)
             }
             sessionChaptersRead += 1
             engine?.setEvent(.recorded, for: chapter.id)
+            mark(chapter, links: links)
         } catch {
             engine?.setEvent(nil, for: chapter.id)
             AppLog.shared.log("failed to record reading event - \(error)", category: "reader")
         }
+    }
+
+    // MARK: Trackers
+
+    private func watchTrackers() {
+        guard !trackerRows.isEmpty, trackerWatch == nil else { return }
+
+        trackerWatch = Task { [weak self, database, seriesId] in
+            let observation = ValueObservation.tracking { db in
+                try SeriesTrackerRecord
+                    .filter(SeriesTrackerRecord.Columns.seriesId == seriesId.rawValue)
+                    .fetchAll(db)
+            }
+
+            do {
+                for try await links in observation.values(in: database.reader) {
+                    guard let self else { return }
+                    AppLog.shared.log(
+                        "links changed: \(links.map { "\($0.tracker.rawValue):\($0.isDirty ? "dirty" : "clean")" }.joined(separator: " "))",
+                        category: "trackers.timing"
+                    )
+                    self.settle(links)
+                }
+            } catch {
+                AppLog.shared.log("tracker observation failed: \(error)", category: "reader")
+            }
+        }
+    }
+
+    private func mark(_ chapter: ReaderChapter, links: [SeriesTrackerRecord]) {
+        guard !trackerRows.isEmpty else { return }
+
+        var waiting = false
+
+        for row in trackerRows {
+            let tracker = Tracker(rawValue: row.id)
+            let link = tracker.flatMap { value in links.first { $0.tracker == value } }
+
+            guard let link, let tracker else {
+                engine?.setTrackerState(.skipped, for: chapter.id, service: row.id)
+                continue
+            }
+
+            let state = Self.initialState(
+                of: link,
+                stalled: trackers.needingSignIn.contains(tracker)
+            )
+            engine?.setTrackerState(state, for: chapter.id, service: row.id)
+            waiting = waiting || state == .loading
+        }
+
+        AppLog.shared.log(
+            "ch \(chapter.number) done, \(waiting ? "waiting on push" : "nothing to push")",
+            category: "trackers.timing"
+        )
+
+        if waiting { awaitingTrackers.insert(chapter.id) }
+    }
+
+    func retryTracker(_ service: String, on chapter: ReaderChapter.ID) {
+        guard let tracker = Tracker(rawValue: service),
+              trackerRows.contains(where: { $0.id == service })
+        else { return }
+
+        engine?.setTrackerState(.loading, for: chapter, service: service)
+        awaitingTrackers.insert(chapter)
+
+        Task { [seriesId, database, trackers] in
+            guard let link = try? await database.reader.read({ db in
+                try SeriesTrackerRecord
+                    .filter(SeriesTrackerRecord.Columns.seriesId == seriesId.rawValue)
+                    .filter(SeriesTrackerRecord.Columns.tracker == tracker.rawValue)
+                    .fetchOne(db)
+            }) ?? nil else { return }
+
+            trackers.retry(link)
+        }
+    }
+
+    private func settle(_ links: [SeriesTrackerRecord]) {
+        guard !awaitingTrackers.isEmpty else { return }
+
+        for chapter in Array(awaitingTrackers) {
+            guard let number = numbers[ChapterRecord.ID(rawValue: chapter)] else {
+                awaitingTrackers.remove(chapter)
+                continue
+            }
+
+            var waiting = false
+            for link in links {
+                let state = Self.state(of: link, forChapter: number, stalled: trackers.needingSignIn.contains(link.tracker))
+                engine?.setTrackerState(state, for: chapter, service: link.tracker.rawValue)
+                waiting = waiting || state == .loading
+            }
+
+            if !waiting { awaitingTrackers.remove(chapter) }
+        }
+    }
+
+    nonisolated private static func initialState(
+        of link: SeriesTrackerRecord,
+        stalled: Bool
+    ) -> ReaderSeparatorModel.Tracker.State {
+        if let reason = link.syncError { return .errored(reason) }
+        if stalled { return .signedOut }
+        if link.isDirty { return .loading }
+        return .skipped
+    }
+
+    nonisolated private static func state(
+        of link: SeriesTrackerRecord,
+        forChapter number: Double,
+        stalled: Bool
+    ) -> ReaderSeparatorModel.Tracker.State {
+        if let reason = link.syncError { return .errored(reason) }
+        if stalled { return .signedOut }
+        if link.isDirty { return .loading }
+        if Double(link.remoteProgress) >= number.rounded(.down) { return .tracked }
+        return .skipped
     }
 
     private func endSession() async {

@@ -35,7 +35,6 @@ struct DetailsActions: View {
         var tint: Color?
         var label: Color?
         var detached = false
-        var wide = false
 
         @Environment(\.dimensions) private var dimensions
 
@@ -44,8 +43,7 @@ struct DetailsActions: View {
                 .fontWeight(.medium)
                 .foregroundStyle(label ?? .primary)
                 .lineLimit(Layout.contentLines)
-                .padding(.horizontal, wide ? dimensions.spacing.space12 : 0)
-                .frame(width: wide ? nil : dimensions.size.controlL, height: dimensions.size.controlL)
+                .frame(width: dimensions.size.controlL, height: dimensions.size.controlL)
                 .glassEffect(
                     glass,
                     in: .rect(cornerRadius: dimensions.radius.radius12, style: .continuous)
@@ -117,14 +115,14 @@ struct DetailsActions: View {
             }
         } label: {
             Label(status.label, systemImage: status.icon)
+                .labelStyle(.iconOnly)
                 .contentTransition(.symbolEffect(.replace))
                 .animation(.settle, value: status)
                 .modifier(
                     Square(
                         tint: status.surface,
                         label: status.onSurface,
-                        detached: !inLibrary,
-                        wide: true
+                        detached: !inLibrary
                     )
                 )
         }
@@ -225,6 +223,16 @@ extension Status {
         case .paused: .warningText
         case .dropped: .dangerText
         case .planning: .textPrimary
+        }
+    }
+
+    var tone: Palette.Tone {
+        switch self {
+        case .reading: .brand
+        case .completed: .success
+        case .paused: .warning
+        case .dropped: .danger
+        case .planning: .neutral
         }
     }
 

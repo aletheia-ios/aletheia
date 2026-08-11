@@ -36,6 +36,7 @@ final class DatabaseClient: Sendable {
         ChapterRecord.self,
         OriginScanlatorPriorityRecord.self,
         SeriesLanguagePriorityRecord.self,
+        SeriesTrackerRecord.self,
         ReadingEventRecord.self,
         ReadingSessionRecord.self,
     ]

@@ -27,6 +27,10 @@ final class ReaderEngine {
 
     private var completable = false
 
+    private var trackers: [ReaderSeparatorModel.Tracker] = []
+
+    private var trackerStates: [ReaderChapter.ID: [String: ReaderSeparatorModel.Tracker.State]] = [:]
+
     @ObservationIgnored private weak var controller: ReaderController?
 
     private(set) var configuration: ReaderConfiguration
@@ -46,6 +50,7 @@ final class ReaderEngine {
     var onSingleTap: ((CGPoint) -> Void)?
     var onMarkCompleted: (() -> Void)?
     var onExplainGap: ((ReaderSeparatorModel.Gap) -> Void)?
+    var onRetryTracker: ((ReaderChapter.ID, String) -> Void)?
 
     var chapterList: [ReaderChapter] { chapters }
 
@@ -122,6 +127,10 @@ final class ReaderEngine {
         controller.onSeparatorRetry = { [weak self] boundary in
             guard case let .after(chapter) = boundary else { return }
             Task { await self?.retryNext(after: chapter) }
+        }
+        controller.onSeparatorRetryTracker = { [weak self] boundary, service in
+            guard case let .after(chapter) = boundary else { return }
+            self?.onRetryTracker?(chapter, service)
         }
     }
 
@@ -335,7 +344,8 @@ final class ReaderEngine {
                 gap: info.gap,
                 destination: destination(after: id),
                 event: events[id],
-                completable: completable
+                completable: completable,
+                trackers: trackerRows(for: id)
             )
         }
     }
@@ -350,6 +360,33 @@ final class ReaderEngine {
         guard events[chapter] != status else { return }
         events[chapter] = status
         controller?.reloadSeparators()
+    }
+
+    func setTrackers(_ value: [ReaderSeparatorModel.Tracker]) {
+        guard trackers != value else { return }
+        trackers = value
+        controller?.reloadSeparators()
+    }
+
+    func setTrackerState(
+        _ state: ReaderSeparatorModel.Tracker.State,
+        for chapter: ReaderChapter.ID,
+        service: String
+    ) {
+        guard trackerStates[chapter]?[service] != state else { return }
+        trackerStates[chapter, default: [:]][service] = state
+        controller?.reloadSeparators()
+    }
+
+    private func trackerRows(for chapter: ReaderChapter.ID) -> [ReaderSeparatorModel.Tracker] {
+        guard !trackers.isEmpty else { return [] }
+
+        let states = trackerStates[chapter] ?? [:]
+        return trackers.map { row in
+            var resolved = row
+            resolved.state = states[row.id] ?? .skipped
+            return resolved
+        }
     }
 
     private func destination(after id: ReaderChapter.ID) -> ReaderSeparatorModel.Destination {
@@ -430,7 +467,7 @@ final class ReaderEngine {
     private static func reason(from error: Error, chapter: ReaderChapter.ID) -> ReaderError {
         if let error = error as? ReaderError { return error }
         if let error = error as? NetworkError, case .offline = error { return .offline(chapter) }
-        return .fetchFailed(chapter, reason: error.localizedDescription)
+        return .fetchFailed(chapter, reason: Failure(error, fallback: "Failed to Load").sentence)
     }
 
     static func startingPage(progress: Double?, of total: Int) -> Int {

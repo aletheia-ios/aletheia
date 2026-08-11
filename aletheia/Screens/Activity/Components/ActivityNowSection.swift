@@ -12,6 +12,7 @@ struct ActivityNowSection: View {
     var onCancelRefresh: () -> Void = {}
     var onOpenDownloads: () -> Void = {}
     var onOpenFailures: () -> Void = {}
+    var onOpenTracking: () -> Void = {}
 
     @Environment(\.dimensions) private var dimensions
 
@@ -19,6 +20,7 @@ struct ActivityNowSection: View {
         var refresh: RefreshState = .idle(lastChecked: nil)
         var downloads: DownloadState = .idle(stored: 0)
         var failing: Int = 0
+        var signedOut: [Tracker] = []
 
         enum RefreshState: Equatable {
             case idle(lastChecked: Date?)
@@ -43,6 +45,10 @@ struct ActivityNowSection: View {
 
             if model.failing > 0 {
                 FailingRow
+            }
+
+            ForEach(model.signedOut) { tracker in
+                SignedOutRow(tracker)
             }
         }
     }
@@ -197,6 +203,37 @@ private extension ActivityNowSection {
         .tappable { onOpenFailures() }
     }
 
+    func SignedOutRow(_ tracker: Tracker) -> some View {
+        HStack(spacing: dimensions.spacing.space12) {
+            Image(tracker.icon)
+                .resizable()
+                .scaledToFit()
+                .frame(width: dimensions.size.icon24, height: dimensions.size.icon24)
+                .clipShape(.rect(cornerRadius: dimensions.radius.radius8))
+
+            VStack(alignment: .leading, spacing: dimensions.spacing.space2) {
+                Text("Reconnect \(tracker.name)")
+                    .font(.subheadline)
+                    .fontWeight(.medium)
+                    .lineLimit(1)
+
+                Text("Your progress isn't syncing until you sign in again")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+
+            Image(systemName: "chevron.right")
+                .font(.caption)
+                .foregroundStyle(.tertiary)
+        }
+        .padding(dimensions.spacing.space12)
+        .background(.primary.opacity(Layout.fillOpacity), in: .rect(cornerRadius: dimensions.radius.radius12))
+        .contentShape(.rect)
+        .tappable { onOpenTracking() }
+    }
+
     func Card(@ViewBuilder content: () -> some View) -> some View {
         HStack(spacing: dimensions.spacing.space12, content: content)
             .padding(dimensions.spacing.space12)
@@ -211,6 +248,29 @@ private extension ActivityNowSection {
         model: .init(
             refresh: .idle(lastChecked: .now.addingTimeInterval(-7200)),
             downloads: .idle(stored: 12)
+        )
+    )
+    .padding()
+}
+
+#Preview("Account signed out") {
+    ActivityNowSection(
+        model: .init(
+            refresh: .idle(lastChecked: .now.addingTimeInterval(-3600)),
+            downloads: .idle(stored: 12),
+            signedOut: [.anilist]
+        )
+    )
+    .padding()
+}
+
+#Preview("Both accounts signed out") {
+    ActivityNowSection(
+        model: .init(
+            refresh: .idle(lastChecked: .now.addingTimeInterval(-3600)),
+            downloads: .idle(stored: 12),
+            failing: 2,
+            signedOut: [.anilist, .myAnimeList]
         )
     )
     .padding()

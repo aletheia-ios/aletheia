@@ -19,6 +19,7 @@ final class DetailsViewModel {
     private let registry: Compositor.Registry
     private let assets: Compositor.Assets
     private let refresher: Compositor.Refresh
+    private let trackers: Compositor.Trackers
 
     @ObservationIgnored private var resolved: [String: URL] = [:]
 
@@ -28,6 +29,7 @@ final class DetailsViewModel {
     private(set) var isSaving = false
     private(set) var isFetchingChapters = false
     private(set) var refreshState: RefreshState = .idle
+    private(set) var retrying: Set<Int64> = []
     private(set) var actionFailure: Failure?
 
     func clearActionFailure() { actionFailure = nil }
@@ -59,12 +61,14 @@ final class DetailsViewModel {
         registry: Compositor.Registry,
         assets: Compositor.Assets,
         refresher: Compositor.Refresh,
+        trackers: Compositor.Trackers,
         database: DatabaseClient
     ) {
         self.entry = entry
         self.registry = registry
         self.assets = assets
         self.refresher = refresher
+        self.trackers = trackers
         self.database = database
     }
 
@@ -124,6 +128,152 @@ final class DetailsViewModel {
     var referer: URL? { snapshot?.referer ?? opener?.descriptor.referer }
 
     var collections: [CollectionPicker.Item] { (snapshot?.collections ?? []).filter(\.contains) }
+
+    // MARK: - Tracking
+
+    var links: [DetailsTracking.Link] { snapshot?.links ?? [] }
+
+    var trackerAccounts: [Tracker] {
+        Tracker.allCases.filter { trackers.accounts[$0] != nil }
+    }
+
+    var trackersNeedingSignIn: Set<Tracker> {
+        trackers.needingSignIn
+    }
+
+    var syncingTrackers: Set<Tracker> {
+        guard let seriesId else { return [] }
+        return trackers.syncing(series: seriesId.rawValue)
+    }
+
+    var localProgress: Int { snapshot?.localProgress ?? 0 }
+
+    func searchTrackers(_ query: String, on tracker: Tracker, adult: Bool) async throws -> [TrackerCandidate] {
+        try await trackers.search(tracker, query: query, adult: adult)
+    }
+
+    func trackerConflicts(on tracker: Tracker) async -> [Int64: String] {
+        let current = seriesId
+        return (try? await database.reader.read { db -> [Int64: String] in
+            let rows = try SeriesTrackerRecord
+                .filter(SeriesTrackerRecord.Columns.tracker == tracker.rawValue)
+                .fetchAll(db)
+                .filter { $0.seriesId != current }
+
+            guard !rows.isEmpty else { return [:] }
+
+            let titles = try RichfulEntryView
+                .filter(rows.map(\.seriesId.rawValue).contains(RichfulEntryView.Columns.seriesId))
+                .fetchAll(db)
+                .reduce(into: [Int64: String]()) { out, entry in
+                    out[entry.seriesId] = entry.title
+                }
+
+            return rows.reduce(into: [Int64: String]()) { out, row in
+                out[row.remoteId] = titles[row.seriesId.rawValue] ?? "another series"
+            }
+        }) ?? [:]
+    }
+
+    func resolveTracker(_ text: String, on tracker: Tracker) async -> TrackerCandidate? {
+        guard let id = Self.remoteId(in: text) else { return nil }
+        guard let entry = try? await trackers.entry(tracker, remoteId: id) else { return nil }
+        return TrackerCandidate(
+            id: entry.remoteId,
+            title: entry.title,
+            totalChapters: entry.totalChapters
+        )
+    }
+
+    func trackerEntry(_ tracker: Tracker, remoteId: Int64) async throws -> TrackerEntry {
+        try await trackers.entry(tracker, remoteId: remoteId)
+    }
+
+    nonisolated static func remoteId(in text: String) -> Int64? {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard trimmed.contains("anilist.co") || trimmed.contains("myanimelist.net") else { return nil }
+
+        return trimmed
+            .split(whereSeparator: { "/?#".contains($0) })
+            .compactMap { Int64($0) }
+            .first
+    }
+
+    func scoreFormat(for tracker: Tracker) -> ScoreFormat {
+        tracker.fixedScoreFormat ?? trackers.accounts[tracker]?.scoreFormat ?? .point10
+    }
+
+    func link(_ candidate: TrackerCandidate, on tracker: Tracker, update: TrackerUpdate) async throws {
+        guard let seriesId else { return }
+        isSaving = true
+        defer { isSaving = false }
+
+        try await trackers.link(
+            series: seriesId,
+            tracker: tracker,
+            candidate: candidate,
+            status: update.status ?? status,
+            update: update
+        )
+    }
+
+    func unlink(_ link: DetailsTracking.Link, removeRemote: Bool = false) async {
+        guard let row = try? await stored(link) else { return }
+        isSaving = true
+        defer { isSaving = false }
+
+        do {
+            try await trackers.unlink(row, removeRemote: removeRemote)
+        } catch {
+            actionFailure = Failure(error, fallback: "Couldn't Unlink")
+        }
+    }
+
+    func editTracker(_ link: DetailsTracking.Link, update: TrackerUpdate) async throws {
+        guard let row = try await stored(link) else { throw TrackerError.unavailable }
+        isSaving = true
+        defer { isSaving = false }
+
+        try await trackers.edit(row, update: update)
+    }
+
+    func retryTracker(_ link: DetailsTracking.Link) async {
+        guard let row = try? await stored(link) else { return }
+        trackers.retry(row)
+    }
+
+    func catchUp(to link: DetailsTracking.Link) async {
+        await catchUp(to: link.progress)
+    }
+
+    func catchUp(to progress: Int) async {
+        let numbers = chapters
+            .map(\.number)
+            .filter { $0 <= Double(progress) }
+
+        await mark(read: true, numbers: numbers)
+    }
+
+    func pushLocalToTrackers() async {
+        guard let seriesId else { return }
+
+        do {
+            try await database.writer.write { db in
+                try SeriesTrackerRecord.enqueue(for: seriesId, in: db)
+            }
+        } catch {
+            actionFailure = Failure(error, fallback: "Couldn't Sync")
+            return
+        }
+
+        trackers.flush()
+    }
+
+    private func stored(_ link: DetailsTracking.Link) async throws -> SeriesTrackerRecord? {
+        try await database.reader.read { db in
+            try SeriesTrackerRecord.fetchOne(db, key: link.id)
+        }
+    }
     var availableCollections: [CollectionPicker.Item] { snapshot?.collections ?? [] }
 
     // MARK: - Entry
@@ -333,7 +483,11 @@ final class DetailsViewModel {
                     origins: try Self.origins(for: id, in: db),
                     covers: try Self.covers(for: id, in: db),
                     titles: try Self.titles(for: id, in: db),
-                    collections: try Self.collections(for: id, in: db)
+                    collections: try Self.collections(for: id, in: db),
+                    trackers: try SeriesTrackerRecord
+                        .filter(SeriesTrackerRecord.Columns.seriesId == id.rawValue)
+                        .fetchAll(db),
+                    watermark: try SeriesTrackerRecord.watermark(for: id, in: db)
                 )
             }
 
@@ -341,7 +495,8 @@ final class DetailsViewModel {
                 for try await stored in observation.values(in: database.reader) {
                     guard let self, !Task.isCancelled else { break }
                     guard let stored else { continue }
-                    self.snapshot = Snapshot(stored, registry: registry) { remote, path in
+                    let formats = self.trackers.accounts.mapValues(\.scoreFormat)
+                    self.snapshot = Snapshot(stored, registry: registry, formats: formats) { remote, path in
                         self.artwork(remote, path: path)
                     }
                     self.adopt()
@@ -466,6 +621,21 @@ final class DetailsViewModel {
         schedule()
     }
 
+    func retry(origin id: Int64) async {
+        guard !retrying.contains(id) else { return }
+        guard let target = refreshables.first(where: { $0.originId == id }) else { return }
+        guard let source = registry.source(slug: target.sourceSlug) else { return }
+
+        retrying.insert(id)
+        defer { retrying.remove(id) }
+
+        _ = await refresher.chapters(
+            source: source,
+            seriesSlug: target.slug,
+            originId: OriginRecord.ID(rawValue: id)
+        )
+    }
+
     private func prime() {
         guard !primed, !isFetchingChapters else { return }
         guard let snapshot, snapshot.chaptersFetchedDate == .distantPast else { return }
@@ -549,6 +719,8 @@ final class DetailsViewModel {
                     monotonic: read,
                     db: db
                 )
+
+                try SeriesTrackerRecord.enqueue(for: seriesId, in: db)
             }
         } catch {
             actionFailure = Failure(error, fallback: "Couldn't Update Progress")
@@ -1119,6 +1291,8 @@ extension DetailsViewModel {
         let choices: [DetailsEdit.Metadata]
         let collections: [CollectionPicker.Item]
         let refreshables: [Refreshable]
+        let links: [DetailsTracking.Link]
+        let localProgress: Int
 
         fileprivate let rows: [StoredChapter]
 
@@ -1140,6 +1314,7 @@ private extension DetailsViewModel.Snapshot {
     init(
         _ stored: Stored,
         registry: Compositor.Registry,
+        formats: [Tracker: ScoreFormat],
         artwork: (URL?, String?) -> URL?
     ) {
         let entry = stored.entry
@@ -1196,6 +1371,26 @@ private extension DetailsViewModel.Snapshot {
 
         collections = stored.collections.map {
             CollectionPicker.Item(id: $0.id, name: $0.name, count: $0.count, contains: $0.contains)
+        }
+
+        localProgress = stored.watermark
+
+        links = stored.trackers.compactMap { row in
+            guard let id = row.id else { return nil }
+            return DetailsTracking.Link(
+                id: id.rawValue,
+                tracker: row.tracker,
+                remoteId: row.remoteId,
+                remoteTitle: row.remoteTitle,
+                status: row.remoteStatus,
+                progress: row.remoteProgress,
+                total: row.totalChapters,
+                score: row.remoteScore,
+                scoreFormat: formats[row.tracker] ?? .point10,
+                syncedDate: row.syncedDate,
+                attemptedDate: row.attemptedDate,
+                failureReason: row.syncError
+            )
         }
 
         synopses = stored.origins.compactMap { row in
@@ -1666,6 +1861,8 @@ extension DetailsViewModel {
             """
         let numbers = try Double.fetchAll(db, sql: sql, arguments: [seriesId, seriesId])
         try ChapterRecord.apply(progress: 1.0, toNumbers: numbers, in: seriesId, monotonic: true, db: db)
+
+        try SeriesTrackerRecord.enqueue(for: seriesId, in: db)
     }
 
     nonisolated fileprivate static func reparent(
@@ -1784,6 +1981,8 @@ private struct Stored: Sendable {
     let covers: [StoredCover]
     let titles: [StoredTitle]
     let collections: [StoredCollection]
+    let trackers: [SeriesTrackerRecord]
+    let watermark: Int
 }
 
 private struct StoredCandidate: Decodable, FetchableRecord, Sendable {

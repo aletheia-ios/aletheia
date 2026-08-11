@@ -1,0 +1,53 @@
+//
+//  TrackerError.swift
+//  aletheia
+//
+//  Created by Angelo Carasig on 10/8/2026.
+//
+
+import Foundation
+
+enum TrackerError: DescribableError, Equatable {
+    case notConfigured
+    case signedOut
+    case reauthenticationRequired
+    case throttled(retryAfter: TimeInterval?)
+    case cancelled
+    case rejected(String)
+    case unavailable
+
+    var isTerminal: Bool {
+        switch self {
+        case .notConfigured, .signedOut, .reauthenticationRequired: true
+        default: false
+        }
+    }
+
+    var isRetryable: Bool {
+        !isTerminal && self != .cancelled
+    }
+
+    var errorDescription: String? {
+        switch self {
+        case .notConfigured: "Tracking isn't available in this build"
+        case .signedOut: "Not signed in"
+        case .reauthenticationRequired: "Sign in again to keep tracking"
+        case .throttled: "Too many requests"
+        case .cancelled: "Cancelled"
+        case let .rejected(reason): reason
+        case .unavailable: "The tracker isn't responding"
+        }
+    }
+
+    var failureReason: String? {
+        switch self {
+        case .notConfigured: "This copy of the app was built without tracking credentials."
+        case .signedOut: "Connect an account to sync your progress."
+        case .reauthenticationRequired: "Login expired. Sign in again to keep syncing."
+        case .throttled: "Rate limited. Will retry."
+        case .cancelled: nil
+        case .rejected: "The service refused the change."
+        case .unavailable: "Might be down. Will retry."
+        }
+    }
+}

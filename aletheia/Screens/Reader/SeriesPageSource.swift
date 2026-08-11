@@ -45,13 +45,6 @@ struct SeriesPageSource: ReaderPageSource {
 
         let headers = source.requestHeaders
 
-        for page in content {
-            AppLog.shared.log(
-                "page \(page.index + 1)/\(content.count) - \(page.url.absoluteString)",
-                category: "reader.pages"
-            )
-        }
-
         return content.map { page in
             ReaderPage(
                 chapter: chapter,

@@ -211,9 +211,12 @@ private extension FailuresScreen {
                     .frame(maxWidth: .infinity, alignment: .leading)
 
                 HStack {
-                    Text("Last tried \(entry.attemptedDate.formatted(.relative(presentation: .named)))")
-                        .font(.caption2)
-                        .foregroundStyle(.muted)
+                    HStack(spacing: dimensions.spacing.space4) {
+                        Text("Last tried")
+                        LiveRelativeText(date: entry.attemptedDate)
+                    }
+                    .font(.caption2)
+                    .foregroundStyle(.muted)
 
                     Spacer(minLength: 0)
 

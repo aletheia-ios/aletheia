@@ -24,14 +24,14 @@ enum NetworkError: DescribableError {
             return "No Internet Connection"
         case .timeout:
             return "Request Timed Out"
-        case .badResponse(let status, _):
-            return "Invalid response with status code: \(status)"
+        case .badResponse:
+            return "Server Returned an Error"
         case .encoding:
-            return "Failed to encode request body"
-        case .decoding(let type, _):
-            return "Failed to decode \(type)"
-        case .failed(let urlError):
-            return "Request failed: \(urlError.localizedDescription)"
+            return "Couldn't Send the Request"
+        case .decoding:
+            return "Unexpected Response"
+        case .failed:
+            return "Couldn't Reach the Server"
         }
     }
 
@@ -43,10 +43,12 @@ enum NetworkError: DescribableError {
             return "Check your connection and try again."
         case .timeout:
             return "The server took too long to respond. Try again in a moment."
-        case .badResponse(let status, _):
-            return "The server responded unexpectedly (status \(status))."
-        case .encoding, .decoding:
-            return "The response wasn't in a format this app understands."
+        case .badResponse:
+            return "The server responded unexpectedly."
+        case .encoding:
+            return "Couldn't build the request."
+        case .decoding:
+            return "Couldn't read the response."
         case .failed(let urlError):
             return urlError.localizedDescription
         }

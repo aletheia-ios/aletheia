@@ -16,6 +16,7 @@ struct ActivityScreen: View {
     @State private var reading: ReadingTarget?
     @State private var showingFailures = false
     @State private var showingDownloads = false
+    @State private var showingTracking = false
 
     private struct ReadingTarget: Identifiable, Hashable {
         let seriesId: SeriesRecord.ID
@@ -96,6 +97,9 @@ struct ActivityScreen: View {
             .navigationDestination(isPresented: $showingDownloads) {
                 DownloadQueueScreen(downloads: compositor.downloads)
             }
+            .navigationDestination(isPresented: $showingTracking) {
+                TrackingScreen()
+            }
             .toolbar {
                 if let vm, phase == .content {
                     ToolbarItem(placement: .primaryAction) {
@@ -170,14 +174,17 @@ private extension ActivityScreen {
                             : 0
                     )
                     : .idle(stored: snapshot.downloadedChapters),
-                failing: snapshot.failingSources
+                failing: snapshot.failingSources,
+                signedOut: Tracker.allCases.filter(compositor.trackers.needingSignIn.contains)
             ),
             onCancelRefresh: { refresh.cancel() },
             onOpenDownloads: { showingDownloads = true },
-            onOpenFailures: { showingFailures = true }
+            onOpenFailures: { showingFailures = true },
+            onOpenTracking: { showingTracking = true }
         )
         .animation(.settle, value: refresh.isRunning)
         .animation(.settle, value: queued > 0)
+        .animation(.settle, value: compositor.trackers.needingSignIn)
     }
 
     func DaySection(_ group: ActivityViewModel.DayGroup) -> some View {

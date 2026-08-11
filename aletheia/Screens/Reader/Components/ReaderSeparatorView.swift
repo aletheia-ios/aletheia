@@ -10,6 +10,7 @@ import SwiftUI
 struct ReaderSeparatorView: View {
     let model: ReaderSeparatorModel
     var onRetry: () -> Void
+    var onRetryTracker: (String) -> Void = { _ in }
     var onComplete: () -> Void = {}
     var onExplainGap: (ReaderSeparatorModel.Gap) -> Void = { _ in }
 
@@ -121,7 +122,17 @@ private extension ReaderSeparatorView {
         .animation(.settle, value: model.trackers)
     }
 
+    @ViewBuilder
     func TrackerRow(_ tracker: ReaderSeparatorModel.Tracker) -> some View {
+        if tracker.state.isRetryable {
+            TrackerContent(tracker)
+                .tappable { onRetryTracker(tracker.id) }
+        } else {
+            TrackerContent(tracker)
+        }
+    }
+
+    func TrackerContent(_ tracker: ReaderSeparatorModel.Tracker) -> some View {
         HStack(spacing: dimensions.spacing.space8) {
             if let icon = tracker.icon {
                 Image(icon)
@@ -142,13 +153,16 @@ private extension ReaderSeparatorView {
 
                 Text(tracker.state.label)
                     .font(.caption2)
+                    .lineLimit(1)
             }
             .foregroundStyle(tracker.state.tint)
         }
         .frame(height: slot(ReaderSeparatorModel.Metrics.trackerRow))
+        .contentShape(.rect)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(tracker.name)
         .accessibilityValue(tracker.state.label)
+        .accessibilityHint(tracker.state.isRetryable ? "Try syncing again" : "")
     }
 
     @ViewBuilder
@@ -170,7 +184,12 @@ private extension ReaderSeparatorView {
                     .transition(reduceMotion ? .opacity : AnyTransition(.symbolEffect(.drawOn)))
 
             case .errored:
-                Image(systemName: "exclamationmark.triangle")
+                Image(systemName: "arrow.clockwise")
+                    .fontWeight(.semibold)
+                    .transition(reduceMotion ? .opacity : AnyTransition(.symbolEffect(.drawOn)))
+
+            case .signedOut:
+                Image(systemName: "person.crop.circle.dashed")
                     .transition(reduceMotion ? .opacity : AnyTransition(.symbolEffect(.drawOn)))
             }
         }
@@ -340,7 +359,8 @@ private extension ReaderSeparatorModel.Tracker.State {
         case .loading: "Syncing"
         case .tracked: "Synced"
         case .skipped: "Skipped"
-        case .errored: "Failed"
+        case let .errored(reason): reason
+        case .signedOut: "Signed out"
         }
     }
 
@@ -348,8 +368,12 @@ private extension ReaderSeparatorModel.Tracker.State {
         switch self {
         case .loading, .tracked: Palette.muted
         case .skipped: Palette.muted
-        case .errored: Palette.warningText
+        case .errored, .signedOut: Palette.warningText
         }
+    }
+
+    var isRetryable: Bool {
+        if case .errored = self { true } else { false }
     }
 }
 
@@ -468,15 +492,7 @@ private struct Sheet<Content: View>: View {
         )
     }
 }
-
 #Preview("Chapter event") {
-    Sheet {
-        Specimen(title: "Recording", model: .sample(event: .recording))
-        Specimen(title: "Recorded", model: .sample(event: .recorded))
-    }
-}
-
-#Preview("Chapter event - live") {
     @Previewable @State var event: ReaderSeparatorModel.EventStatus?
 
     Sheet {
@@ -493,80 +509,58 @@ private struct Sheet<Content: View>: View {
         }
     }
 }
-
-#Preview("Gap") {
-    Sheet {
-        Specimen(title: "No gap", model: .sample())
-        Specimen(
-            title: "One chapter",
-            model: .sample(.chapter(number: 46, title: "Aftermath"), gap: .init(from: 45, to: 45, count: 1))
-        )
-        Specimen(
-            title: "Short range",
-            model: .sample(.chapter(number: 50, title: "Return"), gap: .init(from: 45, to: 49, count: 5))
-        )
-        Specimen(
-            title: "Long range, four figures",
-            model: .sample(.chapter(number: 1240, title: ""), gap: .init(from: 1102, to: 1239, count: 138))
-        )
-        Specimen(
-            title: "With continuity",
-            model: .sample(
-                .chapter(number: 50, title: "Return"),
-                continuity: .init(source: "MangaDex", scanlator: "Asura Scans", language: "EN"),
-                gap: .init(from: 45, to: 49, count: 5)
-            )
-        )
-        Specimen(
-            title: "Gap into the ending",
-            model: .sample(.caughtUp, gap: .init(from: 45, to: 49, count: 5), completable: true)
-        )
-    }
-}
-
 #Preview("Trackers") {
+    @Previewable @State var step = 0
+    @Previewable @State var backward = false
+
+    let phases: [(String, ReaderSeparatorModel.EventStatus?, [ReaderSeparatorModel.Tracker.State])] = [
+        ("Not crossed yet", nil, [.skipped, .skipped]),
+        ("Just crossed", .recording, [.loading, .loading]),
+        ("Recorded, still pushing", .recorded, [.loading, .loading]),
+        ("AniList landed", .recorded, [.tracked, .loading]),
+        ("Both landed", .recorded, [.tracked, .tracked]),
+        ("MyAnimeList came back failing", .recorded, [.tracked, .errored("You're offline")]),
+        ("MAL signed out", .recorded, [.tracked, .signedOut]),
+        ("Already finished", .recorded, [.tracked, .skipped])
+    ]
+
+    let phase = phases[step % phases.count]
+
     Sheet {
+        VStack(spacing: 12) {
+            Text(phase.0)
+                .font(.caption)
+                .fontWeight(.semibold)
+                .contentTransition(.opacity)
+
+            Button("Next phase") { withAnimation(.settle) { step += 1 } }
+                .buttonStyle(.glassProminent)
+
+            Toggle("Reading backward", isOn: $backward)
+                .font(.caption)
+        }
+        .padding(.horizontal, 16)
+
         Specimen(
-            title: "Every state",
+            title: "Step \(step % phases.count + 1) of \(phases.count)",
             model: .sample(
-                event: .recorded,
+                backward
+                    ? .chapter(number: 44, title: "The Gathering Storm")
+                    : .chapter(number: 45, title: "Aftermath"),
+                direction: backward ? .backward : .forward,
+                terminal: backward
+                    ? .init(number: 45, title: "Aftermath")
+                    : .init(number: 44, title: "The Gathering Storm"),
+                event: phase.1,
                 trackers: [
-                    .init(id: "a", name: "AniList", icon: "AniList", state: .loading),
-                    .init(id: "b", name: "MyAnimeList", icon: "MyAnimeList", state: .tracked),
-                    .init(id: "c", name: "Kitsu", state: .skipped),
-                    .init(id: "d", name: "MangaUpdates", state: .errored)
+                    .init(id: "anilist", name: "AniList", icon: "AniList", state: phase.2[0]),
+                    .init(id: "myanimelist", name: "MyAnimeList", icon: "MyAnimeList", state: phase.2[1])
                 ]
             )
         )
-        Specimen(
-            title: "Backward - no push",
-            model: .sample(
-                .chapter(number: 44, title: "The Gathering Storm"),
-                direction: .backward,
-                terminal: .init(number: 45, title: "Aftermath"),
-                trackers: ReaderSeparatorModel.linked
-            )
-        )
     }
 }
-
 #Preview("Ending") {
-    Sheet {
-        Specimen(title: "Offered", model: .sample(.caughtUp, completable: true))
-        Specimen(title: "Already completed", model: .sample(.caughtUp))
-        Specimen(
-            title: "With trackers",
-            model: .sample(
-                .caughtUp,
-                event: .recorded,
-                completable: true,
-                trackers: ReaderSeparatorModel.linked
-            )
-        )
-    }
-}
-
-#Preview("Ending - live") {
     @Previewable @State var completable = true
 
     Sheet {
@@ -577,17 +571,31 @@ private struct Sheet<Content: View>: View {
         )
     }
 }
-
 #Preview("Full stack") {
-    Sheet {
+    @Previewable @State var event = false
+    @Previewable @State var completable = false
+    @Previewable @State var trackers = false
+    @Previewable @State var gap = false
+
+    return Sheet {
+        VStack(alignment: .leading, spacing: 12) {
+            Toggle("Reading event", isOn: $event)
+            Toggle("Completion offer", isOn: $completable)
+            Toggle("Tracker rows", isOn: $trackers)
+            Toggle("Missing chapters", isOn: $gap)
+        }
+        .font(.caption)
+        .padding(.horizontal, 16)
+
         Specimen(
-            title: "All slots",
+            title: "Fixed height",
             model: .sample(
-                .chapter(number: 50, title: "Return"),
-                continuity: .init(source: "MangaDex", scanlator: "Asura Scans", language: "EN"),
-                gap: .init(from: 45, to: 49, count: 5),
-                event: .recorded,
-                trackers: ReaderSeparatorModel.linked
+                .caughtUp,
+                continuity: .init(source: "MangaDex", scanlator: "Tempest", language: nil),
+                gap: gap ? .init(from: 45, to: 49, count: 5, sources: ["MangaDex"]) : nil,
+                event: event ? .recorded : nil,
+                completable: completable,
+                trackers: trackers ? ReaderSeparatorModel.linked : []
             )
         )
     }

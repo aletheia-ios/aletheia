@@ -1,0 +1,498 @@
+//
+//  DetailsTracking.swift
+//  aletheia
+//
+//  Created by Angelo Carasig on 10/8/2026.
+//
+
+import SwiftUI
+
+struct DetailsTracking: View {
+    let accounts: [Tracker]
+    let links: [Link]
+    let localProgress: Int
+    var showsHeader: Bool = true
+    var needingSignIn: Set<Tracker> = []
+    let syncing: Set<Tracker>
+    var onLink: (Tracker) -> Void
+    var onOpen: (Link) -> Void
+    var onConnect: () -> Void
+    var onRetry: (Link) -> Void = { _ in }
+
+    @Environment(\.dimensions) private var dimensions
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private enum Layout {
+        static let tile: CGFloat = 44
+        static let fillOpacity: Double = 0.05
+        static let settle: Animation = .smooth(duration: 0.3)
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: dimensions.spacing.space16) {
+            if showsHeader {
+                SectionHeader("Tracking")
+            }
+
+            if services.isEmpty {
+                Empty
+            } else {
+                VStack(spacing: dimensions.spacing.space16) {
+                    ForEach(services) { tracker in
+                        Row(tracker)
+                    }
+                }
+            }
+        }
+        .animation(Layout.settle, value: links)
+        .animation(Layout.settle, value: accounts)
+    }
+
+    private var services: [Tracker] {
+        let linked = Set(links.map(\.tracker))
+        return Tracker.allCases.filter { accounts.contains($0) || linked.contains($0) }
+    }
+
+    private func unavailable(_ tracker: Tracker) -> Bool {
+        !accounts.contains(tracker) || needingSignIn.contains(tracker)
+    }
+
+    private var Empty: some View {
+        HStack(spacing: dimensions.spacing.space12) {
+            Text("Connect an account to sync your reading progress to your lists.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity, alignment: .leading)
+
+            Text("Connect")
+                .font(.subheadline)
+                .fontWeight(.semibold)
+                .foregroundStyle(.primary)
+                .padding(.horizontal, dimensions.spacing.space16)
+                .frame(height: dimensions.touchTarget)
+                .glassEffect(.regular.interactive(), in: .capsule)
+                .contentShape(.capsule)
+                .tappable(action: onConnect)
+        }
+        .padding(dimensions.spacing.space12)
+        .background(
+            .primary.opacity(Layout.fillOpacity),
+            in: .rect(cornerRadius: dimensions.radius.radius12, style: .continuous)
+        )
+    }
+
+    // MARK: Row
+
+    @ViewBuilder
+    private func Row(_ tracker: Tracker) -> some View {
+        let link = links.first { $0.tracker == tracker }
+
+        if let link {
+            Content(tracker, link: link)
+                .contentShape(.rect)
+                .tappable { onOpen(link) }
+                .accessibilityElement(children: .combine)
+                .accessibilityHint("Opens tracking options")
+        } else {
+            Content(tracker, link: nil)
+        }
+    }
+
+    private func Content(_ tracker: Tracker, link: Link?) -> some View {
+        HStack(spacing: dimensions.spacing.space12) {
+            Tile(tracker)
+            Details(tracker, link: link)
+
+            Spacer(minLength: 0)
+
+            Trailing(tracker, link: link)
+        }
+    }
+
+    private func Tile(_ tracker: Tracker) -> some View {
+        Image(tracker.icon)
+            .resizable()
+            .scaledToFit()
+            .frame(width: Layout.tile, height: Layout.tile)
+            .clipShape(.rect(cornerRadius: dimensions.radius.radius12))
+    }
+
+    @ViewBuilder
+    private func Details(_ tracker: Tracker, link: Link?) -> some View {
+        VStack(alignment: .leading, spacing: dimensions.spacing.space2) {
+            HStack(alignment: .firstTextBaseline, spacing: dimensions.spacing.space8) {
+                Text(link?.remoteTitle ?? tracker.name)
+                    .font(.subheadline)
+                    .fontWeight(.semibold)
+                    .lineLimit(1)
+
+                State(tracker, link: link)
+            }
+
+            Subtitle(tracker, link: link)
+
+            if let link, unavailable(tracker) || link.failing {
+                Trouble(tracker, link: link)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func State(_ tracker: Tracker, link: Link?) -> some View {
+        if link != nil, unavailable(tracker) || link?.failing == true {
+            Badge(text: "SYNC FAILED", tone: .warning, size: .compact)
+        } else if let status = link?.status {
+            Badge(text: status.label.uppercased(), tone: status.tone, size: .compact)
+        }
+    }
+
+    @ViewBuilder
+    private func Subtitle(_ tracker: Tracker, link: Link?) -> some View {
+        Group {
+            if let link {
+                if link.behind(localProgress) {
+                    Text("\(localProgress) here · \(link.progress) on \(tracker.name)")
+                } else {
+                    Text(link.summary)
+                }
+            } else if unavailable(tracker) {
+                Text("Sign in again to keep tracking")
+            } else {
+                Text("Not linked")
+            }
+        }
+        .font(.caption2)
+        .foregroundStyle(subtitleTint(tracker, link: link))
+        .lineLimit(1)
+    }
+
+    private func subtitleTint(_ tracker: Tracker, link: Link?) -> AnyShapeStyle {
+        if (unavailable(tracker) && link == nil) || link?.behind(localProgress) == true {
+            AnyShapeStyle(.warningText)
+        } else {
+            AnyShapeStyle(.muted)
+        }
+    }
+
+    @ViewBuilder
+    private func Trouble(_ tracker: Tracker, link: Link) -> some View {
+        if let reason = reason(tracker, link: link) {
+            Group {
+                if link.attemptedDate > .distantPast {
+                    LiveRelative(date: link.attemptedDate) { relative in
+                        Text("\(reason) Last tried \(relative).")
+                    }
+                } else {
+                    Text(reason)
+                }
+            }
+            .font(.caption2)
+            .foregroundStyle(.warningText)
+            .lineLimit(2)
+        }
+    }
+
+    private func reason(_ tracker: Tracker, link: Link) -> String? {
+        if unavailable(tracker) { return "Sign in again to keep tracking." }
+        return link.failureReason
+    }
+
+    @ViewBuilder
+    private func Trailing(_ tracker: Tracker, link: Link?) -> some View {
+        if unavailable(tracker) {
+            Glyph(for: tracker, link: link)
+                .glassEffect(.regular.interactive(), in: .circle)
+                .contentShape(.circle)
+                .tappable(action: onConnect)
+                .accessibilityLabel("Sign in to \(tracker.name) again")
+        } else if let link, link.failing, !syncing.contains(tracker) {
+            Glyph(for: tracker, link: link)
+                .glassEffect(.regular.interactive(), in: .circle)
+                .contentShape(.circle)
+                .tappable { onRetry(link) }
+                .accessibilityLabel("Retry syncing to \(tracker.name)")
+        } else if link == nil, !syncing.contains(tracker) {
+            Glyph(for: tracker, link: nil)
+                .glassEffect(.regular.interactive(), in: .circle)
+                .contentShape(.circle)
+                .tappable { onLink(tracker) }
+                .accessibilityLabel("Link to \(tracker.name)")
+        } else {
+            Glyph(for: tracker, link: link)
+                .accessibilityHidden(true)
+        }
+    }
+
+    private func Glyph(for tracker: Tracker, link: Link?) -> some View {
+        Image(systemName: glyph(for: tracker, link: link))
+            .font(.footnote)
+            .foregroundStyle(.secondary)
+            .contentTransition(.symbolEffect(.replace))
+            .symbolEffect(
+                .rotate,
+                options: .repeat(.continuous),
+                isActive: syncing.contains(tracker) && !reduceMotion
+            )
+            .frame(width: dimensions.touchTarget, height: dimensions.touchTarget)
+            .animation(.settle, value: syncing)
+    }
+
+    private func glyph(for tracker: Tracker, link: Link?) -> String {
+        if syncing.contains(tracker) { return "progress.indicator" }
+        if unavailable(tracker) { return "person.crop.circle.badge.exclamationmark" }
+        if link?.failing == true { return "arrow.clockwise" }
+        return link == nil ? "link" : "chevron.right"
+    }
+}
+
+// MARK: - Link
+
+extension DetailsTracking {
+    struct Link: Identifiable, Hashable {
+        let id: Int64
+        let tracker: Tracker
+        let remoteId: Int64
+        let remoteTitle: String
+        let status: Status?
+        let progress: Int
+        let total: Int?
+        let score: Int?
+        let scoreFormat: ScoreFormat
+        let syncedDate: Date
+        let attemptedDate: Date
+        let failureReason: String?
+
+        var url: URL? { tracker.url(for: remoteId) }
+
+        var failing: Bool { failureReason != nil }
+
+        func behind(_ local: Int) -> Bool {
+            local > progress + 1
+        }
+
+        var summary: String {
+            var parts: [String] = []
+            parts.append(total.map { "\(progress) of \($0)" } ?? "\(progress) read")
+            if let score, score > 0 { parts.append(scoreFormat.label(for: score)) }
+            if syncedDate > .distantPast {
+                parts.append(
+                    "synced \(syncedDate.formatted(.relative(presentation: .numeric, unitsStyle: .abbreviated)))"
+                )
+            }
+            return parts.joined(separator: " · ")
+        }
+    }
+}
+
+// MARK: - Previews
+
+private extension DetailsTracking.Link {
+    static func sample(
+        _ tracker: Tracker = .anilist,
+        title: String = "Girlfriend, Girlfriend",
+        status: Status? = .reading,
+        progress: Int = 42,
+        total: Int? = 120,
+        score: Int? = 80,
+        format: ScoreFormat = .point10,
+        synced: Date = .now.addingTimeInterval(-7200),
+        failure: String? = nil
+    ) -> Self {
+        .init(
+            id: Int64(tracker.hashValue),
+            tracker: tracker,
+            remoteId: 101177,
+            remoteTitle: title,
+            status: status,
+            progress: progress,
+            total: total,
+            score: score,
+            scoreFormat: format,
+            syncedDate: synced,
+            attemptedDate: .now.addingTimeInterval(-3600),
+            failureReason: failure
+        )
+    }
+}
+
+private struct TrackingPreview: View {
+    var accounts: [Tracker] = [.anilist, .myAnimeList]
+    var links: [DetailsTracking.Link] = []
+    var localProgress = 42
+    var syncing: Set<Tracker> = []
+    var needingSignIn: Set<Tracker> = []
+    let caption: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(caption)
+                .font(.caption)
+                .foregroundStyle(.muted)
+
+            DetailsTracking(
+                accounts: accounts,
+                links: links,
+                localProgress: localProgress,
+                needingSignIn: needingSignIn,
+                syncing: syncing,
+                onLink: { _ in },
+                onOpen: { _ in },
+                onConnect: {}
+            )
+        }
+    }
+}
+
+#Preview("States") {
+    ScrollView {
+        VStack(alignment: .leading, spacing: 32) {
+            TrackingPreview(accounts: [], caption: "No account connected")
+
+            TrackingPreview(caption: "Connected, nothing linked")
+
+            TrackingPreview(
+                links: [.sample()],
+                caption: "One linked, one not"
+            )
+
+            TrackingPreview(
+                links: [.sample(), .sample(.myAnimeList, status: .completed, progress: 120, score: 90)],
+                localProgress: 120,
+                caption: "Both linked"
+            )
+
+            TrackingPreview(
+                links: [.sample()],
+                syncing: [.anilist],
+                caption: "Syncing"
+            )
+
+            TrackingPreview(
+                accounts: [.myAnimeList],
+                links: [.sample()],
+                caption: "Signed out, still linked"
+            )
+
+            TrackingPreview(
+                links: [.sample()],
+                needingSignIn: [.anilist],
+                caption: "Connected, token run out"
+            )
+
+            TrackingPreview(
+                needingSignIn: [.anilist, .myAnimeList],
+                caption: "Both signed out"
+            )
+        }
+        .padding(16)
+    }
+    .background(.canvas)
+}
+
+#Preview("Trouble") {
+    ScrollView {
+        VStack(alignment: .leading, spacing: 32) {
+            TrackingPreview(
+                links: [.sample(failure: "Sign in again to keep tracking.")],
+                caption: "Failed, persisted"
+            )
+
+            TrackingPreview(
+                links: [.sample(progress: 38)],
+                localProgress: 60,
+                caption: "Local ahead"
+            )
+
+            TrackingPreview(
+                links: [.sample(progress: 41)],
+                localProgress: 42,
+                caption: "One behind, no warning"
+            )
+
+            TrackingPreview(
+                links: [.sample(status: nil, total: nil, score: nil)],
+                caption: "Ongoing, no score/status"
+            )
+        }
+        .padding(16)
+    }
+    .background(.canvas)
+}
+
+#Preview("Dark") {
+    ScrollView {
+        VStack(alignment: .leading, spacing: 32) {
+            TrackingPreview(accounts: [], caption: "No account connected")
+            TrackingPreview(links: [.sample()], caption: "One linked, one not")
+            TrackingPreview(
+                links: [.sample(failure: "MyAnimeList refused the change.")],
+                caption: "Failed"
+            )
+        }
+        .padding(16)
+    }
+    .background(.canvas)
+    .environment(\.colorScheme, .dark)
+}
+
+#Preview("Narrow") {
+    ScrollView {
+        VStack(alignment: .leading, spacing: 32) {
+            TrackingPreview(
+                links: [.sample(title: "The Dangers in My Heart, Volume Twelve")],
+                caption: "320pt"
+            )
+        }
+        .padding(16)
+    }
+    .frame(width: 320)
+    .background(.canvas)
+}
+
+#Preview("Live states") {
+    @Previewable @State var step = 0
+
+    let states: [(String, [Tracker], [DetailsTracking.Link], Set<Tracker>, Set<Tracker>)] = [
+        ("No account connected", [], [], [], []),
+        ("Connected, nothing linked", [.anilist, .myAnimeList], [], [], []),
+        ("One linked", [.anilist, .myAnimeList], [.sample()], [], []),
+        ("Pushing", [.anilist, .myAnimeList], [.sample()], [.anilist], []),
+        ("Service is behind", [.anilist, .myAnimeList], [.sample(progress: 12)], [], []),
+        ("Finished on the service", [.anilist, .myAnimeList], [.sample(status: .completed, progress: 122)], [], []),
+        ("Sync failed", [.anilist, .myAnimeList], [.sample(failure: "You're offline.")], [], []),
+        ("Token expired", [.anilist, .myAnimeList], [.sample()], [], [.anilist]),
+        ("Signed out, still linked", [.myAnimeList], [.sample()], [], [])
+    ]
+
+    let current = states[step % states.count]
+
+    return VStack(alignment: .leading, spacing: 24) {
+        VStack(alignment: .leading, spacing: 4) {
+            Text("\(step % states.count + 1) of \(states.count)")
+                .font(.caption2)
+                .foregroundStyle(.muted)
+
+            Text(current.0)
+                .font(.caption)
+                .fontWeight(.semibold)
+                .contentTransition(.opacity)
+        }
+
+        DetailsTracking(
+            accounts: current.1,
+            links: current.2,
+            localProgress: 42,
+            needingSignIn: current.4,
+            syncing: current.3,
+            onLink: { _ in },
+            onOpen: { _ in },
+            onConnect: {}
+        )
+
+        Button("Next state") { withAnimation(.settle) { step += 1 } }
+            .buttonStyle(.glassProminent)
+    }
+    .padding(16)
+    .frame(maxHeight: .infinity, alignment: .top)
+    .background(.canvas)
+}

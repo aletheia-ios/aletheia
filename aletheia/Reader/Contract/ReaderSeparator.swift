@@ -39,7 +39,8 @@ struct ReaderSeparatorModel: Equatable, Sendable {
             case loading
             case tracked
             case skipped
-            case errored
+            case errored(String)
+            case signedOut
         }
     }
 
