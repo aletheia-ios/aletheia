@@ -30,6 +30,8 @@ final class HomeViewModel {
         static let continueBatch = 20
         static let addedLimit = 12
         static let updateLimit = 3
+        static let shelfLimit = 4
+        static let shelfBatch = 60
     }
 
     init(database: DatabaseClient, assets: Compositor.Assets, registry: Compositor.Registry) {
@@ -50,6 +52,10 @@ final class HomeViewModel {
     var recentlyAdded: [AddedEntry] { snapshot?.recentlyAdded ?? [] }
 
     var updates: [UpdateEntry] { snapshot?.updates ?? [] }
+
+    var stalled: [ShelfEntry] { snapshot?.stalled ?? [] }
+
+    var waiting: [ShelfEntry] { snapshot?.waiting ?? [] }
 
     var failingSources: Int { snapshot?.failingSources ?? 0 }
     var failingTrackers: Int { snapshot?.failingTrackers ?? 0 }
@@ -119,6 +125,8 @@ final class HomeViewModel {
         var continueRows: [ContinueRow]
         var updateRows: [UpdateRow]
         var addedRows: [EntryRow]
+        var stalledRows: [ContinueRow]
+        var waitingRows: [ContinueRow]
         var failingSources: Int
         var failingTrackers: Int
     }
@@ -176,11 +184,14 @@ final class HomeViewModel {
             .fetchAll(db)
 
         let continueRows = try continuing(from: library, cutoff: cutoff, hidden: hidden, in: db)
+        let (stalled, waiting) = try shelves(from: library, cutoff: cutoff, in: db)
 
         return Stored(
             continueRows: continueRows,
             updateRows: try updating(excluded: excluded, limit: Rule.updateLimit, in: db),
             addedRows: added.map { EntryRow($0) },
+            stalledRows: stalled,
+            waitingRows: waiting,
             failingSources: try failing(excluded: excluded, in: db),
             failingTrackers: try failingLinks(excluded: excluded, in: db)
         )
@@ -265,6 +276,46 @@ final class HomeViewModel {
         return Array(rows.prefix(Rule.continueLimit))
     }
 
+    nonisolated private static func shelves(
+        from library: QueryInterfaceRequest<EntryView>,
+        cutoff: Date,
+        in db: Database
+    ) throws -> (stalled: [ContinueRow], waiting: [ContinueRow]) {
+        let cold = try library
+            .filter(EntryView.Columns.lastReadDate < cutoff)
+            .filter(EntryView.Columns.lastReadDate > Date.distantPast)
+            .order(EntryView.Columns.lastReadDate.desc)
+            .limit(Rule.shelfBatch)
+            .fetchAll(db)
+
+        guard !cold.isEmpty else { return ([], []) }
+
+        let targets = try ContinueTarget.resolve(for: cold.map(\.seriesId), in: db)
+
+        var stalled: [ContinueRow] = []
+        var waiting: [ContinueRow] = []
+
+        for entry in cold {
+            guard let target = targets[entry.seriesId] else { continue }
+            let row = ContinueRow(entry: EntryRow(entry), target: target)
+
+            switch target {
+            case .resume: stalled.append(row)
+            case .start where entry.unreadCount > 0: waiting.append(row)
+            case .start: continue
+            }
+        }
+
+        stalled = Array(stalled.prefix(Rule.shelfLimit))
+        waiting = Array(
+            waiting
+                .sorted { $0.entry.unreadCount > $1.entry.unreadCount }
+                .prefix(Rule.shelfLimit)
+        )
+
+        return (stalled, waiting)
+    }
+
     nonisolated private static func failing(
         excluded: Set<Int64>,
         in db: Database
@@ -318,6 +369,8 @@ extension HomeViewModel {
         let continueReading: [ContinueEntry]
         let updates: [UpdateEntry]
         let recentlyAdded: [AddedEntry]
+        let stalled: [ShelfEntry]
+        let waiting: [ShelfEntry]
         let failingSources: Int
         let failingTrackers: Int
 
@@ -326,12 +379,16 @@ extension HomeViewModel {
             continueReading: [ContinueEntry],
             updates: [UpdateEntry],
             recentlyAdded: [AddedEntry],
+            stalled: [ShelfEntry] = [],
+            waiting: [ShelfEntry] = [],
             failingSources: Int = 0,
             failingTrackers: Int = 0
         ) {
             self.continueReading = continueReading
             self.updates = updates
             self.recentlyAdded = recentlyAdded
+            self.stalled = stalled
+            self.waiting = waiting
             self.failingSources = failingSources
             self.failingTrackers = failingTrackers
         }
@@ -372,6 +429,8 @@ extension HomeViewModel {
                     adult: $0.adult
                 )
             }
+            stalled = stored.stalledRows.map { ShelfEntry($0, assets: assets) }
+            waiting = stored.waitingRows.map { ShelfEntry($0, assets: assets) }
         }
     }
 
@@ -393,6 +452,42 @@ extension HomeViewModel {
         let latest: Date
         let target: ContinueTarget
         let adult: Bool
+    }
+
+    struct ShelfEntry: Identifiable, Hashable {
+        let id: SeriesRecord.ID
+        let title: String
+        let cover: URL?
+        let unreadCount: Int
+        let target: ContinueTarget
+        let adult: Bool
+
+        #if DEBUG
+        init(
+            id: SeriesRecord.ID,
+            title: String,
+            cover: URL? = nil,
+            unreadCount: Int,
+            target: ContinueTarget,
+            adult: Bool = false
+        ) {
+            self.id = id
+            self.title = title
+            self.cover = cover
+            self.unreadCount = unreadCount
+            self.target = target
+            self.adult = adult
+        }
+        #endif
+
+        fileprivate init(_ row: ContinueRow, assets: Compositor.Assets) {
+            id = SeriesRecord.ID(rawValue: row.entry.seriesId)
+            title = row.entry.title
+            cover = assets.local(for: row.entry.path) ?? row.entry.cover
+            unreadCount = row.entry.unreadCount
+            target = row.target
+            adult = row.entry.adult
+        }
     }
 
     struct AddedEntry: Identifiable, Hashable {

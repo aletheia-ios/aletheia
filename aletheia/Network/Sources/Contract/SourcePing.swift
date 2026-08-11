@@ -21,15 +21,14 @@ struct PingResult: Sendable {
 extension SourceService {
     var pingURL: URL { descriptor.baseURL }
 
-    func ping(using network: NetworkConfiguration = NetworkService()) async -> PingResult {
-        var request = URLRequest(url: pingURL)
-        request.timeoutInterval = 1.5
-
+    func ping(using network: NetworkConfiguration) async -> PingResult {
         let clock = ContinuousClock()
         let start = clock.now
 
         do {
-            let (_, response) = try await network.send(request)
+            let response = try await withDeadline(Constants.Network.pingTimeout) {
+                try await network.send(URLRequest(url: pingURL)).1
+            }
             let elapsed = clock.now - start
 
             guard (200..<300).contains(response.statusCode) else {
@@ -40,6 +39,23 @@ extension SourceService {
         } catch {
             return PingResult(status: .down, latency: nil)
         }
+    }
+}
+
+private func withDeadline<Value: Sendable>(
+    _ limit: Duration,
+    _ work: @escaping @Sendable () async throws -> Value
+) async throws -> Value {
+    try await withThrowingTaskGroup(of: Value.self) { group in
+        group.addTask { try await work() }
+        group.addTask {
+            try await Task.sleep(for: limit)
+            throw CancellationError()
+        }
+
+        let first = try await group.next()!
+        group.cancelAll()
+        return first
     }
 }
 

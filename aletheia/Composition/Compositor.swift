@@ -17,6 +17,7 @@ struct Compositor: Sendable {
     let trackers: Trackers
     let requester: AuthRequester
     let presenter: AuthPresenter
+    let network: NetworkConfiguration
 
     init(database: DatabaseClient) {
         let network = NetworkService()
@@ -40,6 +41,7 @@ struct Compositor: Sendable {
         self.database = database
         self.presenter = presenter
         self.requester = requester
+        self.network = network
         let registry = Registry(sources: sources, database: database)
 
         self.registry = registry

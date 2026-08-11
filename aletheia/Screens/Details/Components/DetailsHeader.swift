@@ -30,6 +30,7 @@ struct DetailsHeader: View {
     }
 
     @State private var measured: CGSize = .zero
+    @State private var unavailable = false
 
     private var coverFrame: CGSize {
         guard measured.width > 0, measured.height > 0 else {
@@ -55,12 +56,35 @@ struct DetailsHeader: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
+    @ViewBuilder
     private var Cover: some View {
+        if unavailable {
+            Unavailable
+        } else {
+            Artwork
+        }
+    }
+
+    private var Unavailable: some View {
+        Placeholder
+            .overlay {
+                Image(systemName: "photo")
+                    .font(.title2)
+                    .foregroundStyle(.tertiary)
+            }
+            .frame(width: coverFrame.width, height: coverFrame.height)
+            .clipShape(.rect(cornerRadius: dimensions.radius.radius16, style: .continuous))
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .tappable(action: onOpenCovers)
+    }
+
+    private var Artwork: some View {
         KFImage(cover)
             .requestModifier(AnyModifier.referer(referer))
             .onSuccess { measured = $0.image.size }
             .resizable()
             .placeholder { Placeholder }
+            .onFailure { _ in unavailable = true }
             .fade(duration: Layout.fadeDuration)
             .scaledToFill()
             .id(cover)
@@ -71,6 +95,7 @@ struct DetailsHeader: View {
             .animation(.settle, value: coverFrame)
             .animation(.settle, value: cover)
             .tappable(action: onOpenCovers)
+            .onChange(of: cover) { unavailable = false }
     }
 
     private var Placeholder: some View {

@@ -21,6 +21,8 @@ struct LibraryCard: View {
     }
 
     @Environment(\.dimensions) private var dimensions
+
+    @State private var unavailable = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private enum Layout {
@@ -51,8 +53,12 @@ struct LibraryCard: View {
                     KFImage(cover)
                         .resizable()
                         .placeholder { Placeholder.shimmer() }
+                        .onFailure { _ in unavailable = true }
                         .fade(duration: 0.25)
                         .scaledToFill()
+                        .opacity(unavailable ? 0 : 1)
+                        .overlay { if unavailable { Missing } }
+                        .onChange(of: cover) { unavailable = false }
                 } else {
                     Placeholder
                 }
@@ -126,6 +132,14 @@ struct LibraryCard: View {
     private var Placeholder: some View {
         Rectangle()
             .fill(.primary.opacity(Layout.placeholderOpacity))
+    }
+
+    private var Missing: some View {
+        Placeholder.overlay {
+            Image(systemName: "photo")
+                .font(.title3)
+                .foregroundStyle(.tertiary)
+        }
     }
 
     private func Bar(height: CGFloat) -> some View {

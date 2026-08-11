@@ -145,9 +145,9 @@ private extension HomeScreen {
                     FailingBanner(failing)
                 }
 
-                let stalled = vm.failingTrackers
-                if stalled > 0 {
-                    StalledBanner(stalled)
+                let unsynced = vm.failingTrackers
+                if unsynced > 0 {
+                    StalledBanner(unsynced)
                 }
 
                 let added = vm.recentlyAdded
@@ -169,6 +169,26 @@ private extension HomeScreen {
 
                 if !added.isEmpty {
                     AddedSection(entries: added)
+                }
+
+                let stalled = vm.stalled
+                if !stalled.isEmpty {
+                    ShelfSection(
+                        title: "Pick Back Up",
+                        entries: stalled,
+                        detail: Self.position,
+                        accessory: { _ in nil }
+                    )
+                }
+
+                let waiting = vm.waiting
+                if !waiting.isEmpty {
+                    ShelfSection(
+                        title: "Waiting For You",
+                        entries: waiting,
+                        detail: Self.next,
+                        accessory: { Text("\($0.unreadCount)") }
+                    )
                 }
             }
             .padding(.vertical, dimensions.spacing.space16)
@@ -307,6 +327,49 @@ private extension HomeScreen {
         )
         .padding(.horizontal, dimensions.screenMargin)
         .accessibilityHint("Opens the list of failures")
+    }
+
+    func ShelfSection(
+        title: String,
+        entries: [HomeViewModel.ShelfEntry],
+        detail: @escaping (HomeViewModel.ShelfEntry) -> String,
+        accessory: @escaping (HomeViewModel.ShelfEntry) -> Text?
+    ) -> some View {
+        VStack(alignment: .leading, spacing: dimensions.spacing.space12) {
+            SectionHeader(title)
+
+            VStack(spacing: dimensions.spacing.space8) {
+                ForEach(entries) { entry in
+                    ShelfRow(
+                        title: entry.title,
+                        cover: entry.cover,
+                        detail: detail(entry),
+                        accessory: accessory(entry),
+                        obscured: obscured && entry.adult
+                    )
+                    .tappable {
+                        reading = ReadingTarget(seriesId: entry.id, chapterId: entry.target.chapterId)
+                    }
+                    .contextMenu {
+                        NavigationLink(value: SeriesEntry.library(entry.id)) {
+                            Label("View Series", systemImage: "book")
+                        }
+                    }
+                }
+            }
+        }
+        .padding(.horizontal, dimensions.screenMargin)
+    }
+
+    static func position(_ entry: HomeViewModel.ShelfEntry) -> String {
+        guard case let .resume(_, number, progress) = entry.target else {
+            return "Partway through"
+        }
+        return "\(Int(progress * 100))% through \(ReadingFormat.chapter(number))"
+    }
+
+    static func next(_ entry: HomeViewModel.ShelfEntry) -> String {
+        "Next up: \(ReadingFormat.chapter(entry.target.number))"
     }
 
     func AddedSection(entries: [HomeViewModel.AddedEntry]) -> some View {
@@ -488,16 +551,38 @@ private enum Mock {
         }
     }
 
+    static func shelf(_ count: Int, resuming: Bool) -> [HomeViewModel.ShelfEntry] {
+        (0..<count).map { index in
+            let chapter = ChapterRecord.ID(rawValue: Int64(900 + index))
+            let target: ContinueTarget = resuming
+                ? .resume(chapterId: chapter, number: Double(40 + index), progress: Double(20 + index * 17) / 100)
+                : .start(chapterId: chapter, number: Double(112 + index * 3))
+            let unread: Int = resuming ? index : (index + 1) * 7
+
+            return HomeViewModel.ShelfEntry(
+                id: SeriesRecord.ID(rawValue: Int64(500 + index)),
+                title: titles[(index + 3) % titles.count],
+                unreadCount: unread,
+                target: target,
+                adult: index.isMultiple(of: 4)
+            )
+        }
+    }
+
     static func snapshot(
         continuing count: Int = 4,
         added addedCount: Int = 8,
         updates updateCount: Int = 5,
+        stalled stalledCount: Int = 3,
+        waiting waitingCount: Int = 4,
         failing: Int = 0
     ) -> HomeViewModel.Snapshot {
         HomeViewModel.Snapshot(
             continueReading: continuing(count),
             updates: updates(updateCount),
             recentlyAdded: added(addedCount),
+            stalled: shelf(stalledCount, resuming: true),
+            waiting: shelf(waitingCount, resuming: false),
             failingSources: failing
         )
     }
@@ -509,6 +594,14 @@ private enum Mock {
 
 #Preview("Nothing Waiting") {
     HomeScreen(vm: .preview(snapshot: Mock.snapshot(updates: 0)))
+}
+
+#Preview("Shelves") {
+    HomeScreen(vm: .preview(snapshot: Mock.snapshot(continuing: 1, added: 2, updates: 0, stalled: 4, waiting: 4)))
+}
+
+#Preview("Caught Up") {
+    HomeScreen(vm: .preview(snapshot: Mock.snapshot(stalled: 0, waiting: 0)))
 }
 
 #Preview("Sources Failing") {

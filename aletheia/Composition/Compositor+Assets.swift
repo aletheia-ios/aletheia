@@ -7,6 +7,7 @@
 
 import Foundation
 import GRDB
+import Tagged
 
 extension Compositor {
     struct Assets: Sendable {
@@ -108,6 +109,49 @@ actor CoverDownloader {
         await download(backlog)
     }
 
+    private func promote(from row: Pending) async {
+        let dead = row.id
+        let series = row.seriesId
+        let exhausted = failures
+
+        do {
+            let promoted: Int64? = try await database.writer.write { db in
+                guard let current = try SeriesRecord.fetchOne(db, key: series),
+                      current.preferredCoverId?.rawValue == dead
+                else { return nil }
+
+                let alternates = try CoverRecord
+                    .filter(CoverRecord.Columns.seriesId == series)
+                    .filter(CoverRecord.Columns.id != dead)
+                    .order(CoverRecord.Columns.id)
+                    .fetchAll(db)
+
+                let next = alternates.first { $0.path != nil }
+                    ?? alternates.first { ($0.id?.rawValue).map { !exhausted.keys.contains($0) } ?? false }
+                    ?? alternates.first
+
+                guard let next, let id = next.id else { return nil }
+
+                _ = try SeriesRecord
+                    .filter(key: series)
+                    .updateAll(db, SeriesRecord.Columns.preferredCoverId.set(to: id.rawValue))
+
+                return id.rawValue
+            }
+
+            guard let promoted else {
+                log.log("cover \(dead) dead, no alternate", category: "assets")
+                return
+            }
+
+            log.log("cover \(dead) dead, \(series) -> \(promoted)", category: "assets")
+
+            await enqueue(SeriesRecord.ID(rawValue: series))
+        } catch {
+            log.log("promote failed for \(dead): \(error)", category: "assets")
+        }
+    }
+
     private func download(_ rows: [Pending]) async {
         let queued = rows.filter { row in
             !inFlight.contains(row.id) && (failures[row.id] ?? 0) < Limits.attempts
@@ -137,6 +181,11 @@ actor CoverDownloader {
             } catch {
                 failures[row.id, default: 0] += 1
                 log.log("cover \(row.id) failed - \(error)", category: "assets")
+
+                if Self.isGone(error) {
+                    failures[row.id] = Limits.attempts
+                    await promote(from: row)
+                }
             }
         }
 
@@ -159,8 +208,14 @@ actor CoverDownloader {
 }
 
 extension CoverDownloader {
+    fileprivate static func isGone(_ error: Error) -> Bool {
+        guard case let NetworkError.badResponse(status, _) = error else { return false }
+        return status == 404 || status == 410
+    }
+
     fileprivate struct Pending: Decodable, FetchableRecord, Sendable {
         let id: Int64
+        let seriesId: Int64
         let url: URL
         let sourceSlug: String?
     }
@@ -169,6 +224,7 @@ extension CoverDownloader {
         let sql = """
             SELECT
                 c.id AS id,
+                c.\(CoverRecord.Columns.seriesId.name) AS seriesId,
                 c.\(CoverRecord.Columns.url.name) AS url,
                 src.\(SourceRecord.Columns.slug.name) AS sourceSlug
             FROM \(CoverRecord.databaseTableName) c

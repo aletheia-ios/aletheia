@@ -223,7 +223,8 @@ extension AtsumaruSource {
                 .appendingPathComponent(document.id),
             classification: Self.classification(document),
             publication: Self.publication(document.status),
-            covers: [Self.poster(document.poster)].compactMap { $0 },
+            covers: [Self.poster(document.poster), Self.poster(document.posterMedium)]
+                .compactMap { $0 },
             tags: document.tags ?? [],
             authors: document.authors ?? []
         )
@@ -333,7 +334,7 @@ private extension AtsumaruSource {
 
     static let stubFields = "id,title,poster,posterSmall,posterMedium,mbContentRating,isAdult"
     static let pornographic = "Pornographic"
-    static let detailFields = "id,title,otherNames,synopsis,poster,status,isAdult,mbContentRating,tags,authors"
+    static let detailFields = "id,title,otherNames,synopsis,poster,posterMedium,status,isAdult,mbContentRating,tags,authors"
 
     static func documentURL(id: String) -> URL {
         collection([
@@ -450,6 +451,7 @@ private extension AtsumaruSource {
         let otherNames: [String]?
         let synopsis: String?
         let poster: String?
+        let posterMedium: String?
         let status: String?
         let isAdult: Bool?
         let mbContentRating: String?
