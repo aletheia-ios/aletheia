@@ -123,10 +123,5 @@ private extension LanguageOrder {
 // MARK: - Model
 
 extension LanguageOrder {
-    struct Language: Identifiable, Hashable {
-        let id: String
-        let flag: String
-        let name: String
-        let chapterCount: Int
-    }
+    typealias Language = DetailsComposer.Sources.Language
 }

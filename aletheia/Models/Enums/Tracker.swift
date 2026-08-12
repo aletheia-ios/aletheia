@@ -29,11 +29,32 @@ enum Tracker: String, Codable, Sendable, CaseIterable, Identifiable {
 
     var mark: String { icon + "Mark" }
 
-    func url(for remoteId: Int64) -> URL? {
+    var host: String {
         switch self {
-        case .anilist: URL(string: "https://anilist.co/manga/\(remoteId)")
-        case .myAnimeList: URL(string: "https://myanimelist.net/manga/\(remoteId)")
+        case .anilist: "anilist.co"
+        case .myAnimeList: "myanimelist.net"
         }
+    }
+
+    func url(for remoteId: Int64) -> URL? {
+        URL(string: "https://\(host)/manga/\(remoteId)")
+    }
+
+    func remoteId(in text: String) -> Int64? {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard trimmed.contains(host) else { return nil }
+
+        return trimmed
+            .split(whereSeparator: { "/?#".contains($0) })
+            .compactMap { Int64($0) }
+            .first
+    }
+
+    static func remoteId(in text: String) -> (tracker: Tracker, id: Int64)? {
+        for tracker in allCases {
+            if let id = tracker.remoteId(in: text) { return (tracker, id) }
+        }
+        return nil
     }
 
     var fixedScoreFormat: ScoreFormat? {

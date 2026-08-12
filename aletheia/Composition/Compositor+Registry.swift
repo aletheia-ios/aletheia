@@ -39,7 +39,7 @@ extension Compositor {
                 }
                 AppLog.shared.log("seeded \(records.count) sources", category: "seed")
             } catch {
-                AppLog.shared.log("seed FAILED - \(error)", category: "seed")
+                AppLog.shared.log("seed FAILED - \(error)", level: .error, category: "seed")
             }
         }
     }

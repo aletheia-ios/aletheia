@@ -234,10 +234,12 @@ struct SearchGridControls: View {
     }
 
     var body: some View {
-        HStack {
-            SortMenu
-            Spacer()
-            if vm.supportsRefine { RefinePill }
+        if vm.supportsSort || vm.supportsRefine {
+            HStack {
+                if vm.supportsSort { SortMenu }
+                Spacer()
+                if vm.supportsRefine { RefinePill }
+            }
         }
     }
 

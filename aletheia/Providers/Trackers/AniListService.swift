@@ -210,20 +210,21 @@ struct AniListService: TrackerService {
         }
 
         let envelope = try? JSONDecoder().decode(Envelope<Response>.self, from: data)
+        let errors = (try? JSONDecoder().decode(Errors.self, from: data))?.errors
 
-        if let error = envelope?.errors?.first {
-            if error.status == 400, error.message.localizedCaseInsensitiveContains("token") {
-                throw TrackerError.reauthenticationRequired
-            }
-            throw TrackerError.rejected(error.message)
+        if let error = errors?.first,
+           error.status == 400,
+           error.message.localizedCaseInsensitiveContains("token") {
+            throw TrackerError.reauthenticationRequired
         }
 
-        guard (200...299).contains(response.statusCode) else {
-            throw TrackerError.unavailable
-        }
+        if errors?.first?.status == 404 { throw TrackerError.notFound }
 
-        guard let data = envelope?.data else { throw TrackerError.unavailable }
-        return data
+        if let payload = envelope?.data { return payload }
+
+        if let error = errors?.first { throw TrackerError.rejected(error.message) }
+
+        throw TrackerError.unavailable
     }
 }
 
@@ -231,12 +232,15 @@ struct AniListService: TrackerService {
 
 private struct Envelope<Data: Decodable>: Decodable {
     let data: Data?
-    let errors: [GraphQLError]?
+}
 
-    struct GraphQLError: Decodable {
-        let message: String
-        let status: Int?
-    }
+private struct Errors: Decodable {
+    let errors: [GraphQLError]?
+}
+
+private struct GraphQLError: Decodable {
+    let message: String
+    let status: Int?
 }
 
 private struct ViewerResponse: Decodable {

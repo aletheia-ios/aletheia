@@ -140,12 +140,7 @@ struct CollectionPicker: View {
 }
 
 extension CollectionPicker {
-    struct Item: Identifiable, Hashable {
-        let id: Int64
-        let name: String
-        let count: Int
-        let contains: Bool
-    }
+    typealias Item = DetailsComposer.Library.Collection
 }
 
 struct CollectionRow: View {

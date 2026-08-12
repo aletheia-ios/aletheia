@@ -14,6 +14,7 @@
         }
       }
     },
+    "%@ didn't return anything for this." : {},
     "%@ is already linked to this entry" : {},
     "%@ is at chapter %lld" : {
       "localizations" : {
@@ -42,6 +43,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@ · ^[%2$lld chapter](inflect: true)%3$@"
+          }
+        }
+      }
+    },
+    "%@ · synced %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ · synced %2$@"
           }
         }
       }
@@ -107,6 +118,16 @@
         }
       }
     },
+    "%lld of ^[%lld line](inflect: true)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld of ^[%2$lld line](inflect: true)"
+          }
+        }
+      }
+    },
     "%lld read" : {},
     "%lld → %lld" : {
       "localizations" : {
@@ -142,8 +163,10 @@
     "Add this to your library to track it." : {},
     "Add to Library" : {},
     "Added %@" : {},
+    "All Categories" : {},
     "All Caught Up" : {},
     "All Covers" : {},
+    "All Levels" : {},
     "Already linked to %@. Opens this entry" : {},
     "AniList logins expire after a year, just sign in again." : {},
     "Any" : {},
@@ -158,6 +181,7 @@
     "Cancel All" : {},
     "Cancel Download" : {},
     "Cancel library update" : {},
+    "Category" : {},
     "Change Link" : {},
     "Change Priority" : {},
     "Chapter %@" : {},
@@ -194,6 +218,7 @@
     "Checking your list" : {},
     "Clear All" : {},
     "Clear Filters" : {},
+    "Clear Logs?" : {},
     "Clear search" : {},
     "Close" : {},
     "Close collections" : {},
@@ -245,6 +270,7 @@
     "Everything's Working" : {},
     "Expands this group" : {},
     "Explains why these chapters are not here" : {},
+    "Export" : {},
     "Failures" : {},
     "Field" : {},
     "Filters" : {},
@@ -266,12 +292,15 @@
     "Increase" : {},
     "Language Priority" : {},
     "Last tried" : {},
+    "Level" : {},
     "Library" : {},
     "Library Updates" : {},
     "Library options" : {},
+    "Library updates" : {},
     "Link this series to sync your progress. You can also do it later." : {},
     "Link to %@" : {},
     "Linked to %@" : {},
+    "Linking" : {},
     "Linking adds it at chapter %lld." : {},
     "Linking adds it with no progress yet." : {},
     "Linking here means both series push their own progress to it" : {},
@@ -279,6 +308,7 @@
     "Loading Chapter %@" : {},
     "Loading chapter" : {},
     "Loading chapters" : {},
+    "Logs" : {},
     "Low" : {},
     "Mark All as Read" : {},
     "Mark All as Unread" : {},
@@ -299,12 +329,14 @@
     "New" : {},
     "New Collection" : {},
     "Next" : {},
+    "Next: %@" : {},
     "No Accounts Connected" : {},
     "No Chapters" : {},
     "No Chapters Yet" : {},
     "No Collections Yet" : {},
     "No Covers" : {},
     "No Languages Yet" : {},
+    "No Logs" : {},
     "No Matching Series" : {},
     "No New Chapters" : {},
     "No Reading Activity Yet" : {},
@@ -331,12 +363,14 @@
     "Not linked" : {},
     "Not on your %@ list yet." : {},
     "Nothing from %@ matched." : {},
+    "Nothing has been recorded since the log was last cleared." : {},
     "Nothing in your library matches." : {},
     "Nothing readable was found for this series." : {},
     "Nothing to Merge Into" : {},
     "OK" : {},
     "Off" : {},
     "On" : {},
+    "One moment." : {},
     "Only One Source" : {},
     "Open in Browser" : {},
     "Open on %@" : {},
@@ -346,6 +380,7 @@
     "Opens this entry" : {},
     "Opens tracking options" : {},
     "Optional" : {},
+    "Options" : {},
     "Order" : {},
     "Page %lld of %lld" : {
       "localizations" : {
@@ -366,6 +401,7 @@
     "Read All" : {},
     "Read Below" : {},
     "Read From" : {},
+    "Reading Logs" : {},
     "Reading Mode" : {},
     "Reading Status" : {},
     "Reading activity over the last %lld weeks" : {},
@@ -381,6 +417,7 @@
     "Remove as Preferred Cover" : {},
     "Remove as preferred cover" : {},
     "Remove from queue" : {},
+    "Removes every line on disk, including the previous launch. This cannot be undone." : {},
     "Removes its chapters too. Progress from other sources stays." : {},
     "Rename" : {},
     "Retry syncing to %@" : {},
@@ -397,6 +434,7 @@
     "Search" : {},
     "Search All Sources" : {},
     "Search every source to find a series." : {},
+    "Search logs" : {},
     "Searching" : {},
     "Sends chapter %lld to every service this series is linked to. You can change their entries back on their own websites." : {},
     "Series" : {},
@@ -423,6 +461,7 @@
     "Show Half" : {},
     "Show Less" : {},
     "Show More" : {},
+    "Showing %@" : {},
     "Showing everything" : {},
     "Shown" : {},
     "Side Padding" : {},
@@ -496,10 +535,10 @@
       }
     },
     "^[%lld chapter](inflect: true) downloading. Opens the queue." : {},
+    "^[%lld chapter](inflect: true) in storage" : {},
     "^[%lld chapter](inflect: true) kept" : {},
     "^[%lld chapter](inflect: true) left" : {},
     "^[%lld chapter](inflect: true) read" : {},
-    "^[%lld chapter](inflect: true) stored" : {},
     "^[%lld chapter](inflect: true) · on %@" : {
       "localizations" : {
         "en" : {
@@ -553,6 +592,8 @@
         }
       }
     },
+    "^[%lld line](inflect: true)" : {},
+    "^[%lld line](inflect: true) recorded, none matching this filter." : {},
     "^[%lld more match](inflect: true) - narrow your search" : {
       "localizations" : {
         "en" : {

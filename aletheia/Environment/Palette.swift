@@ -25,7 +25,7 @@ enum Palette {
     static let warningText = Color("amber11")
 
     static let success = Color("grass9")
-    static let successSubtle = Color("grass3")
+    static let successSubtle = Color("grass4")
     static let successText = Color("grass11")
 
     enum Tone {

@@ -590,22 +590,7 @@ extension DetailsMerge {
         let total: Int
     }
 
-    struct Candidate: Identifiable, Hashable {
-        let id: Int64
-        let title: String
-        let authors: String?
-        let synopsis: String?
-        let cover: URL?
-        let referer: URL?
-        let status: Status
-        let publication: Publication
-        let origins: Int
-        let read: Int
-        let total: Int
-        let score: Double
-
-        var match: Int { Int((score * 100).rounded()) }
-    }
+    typealias Candidate = DetailsComposer.Identity.Match
 
     struct Confirmation: Hashable {
         let target: Candidate

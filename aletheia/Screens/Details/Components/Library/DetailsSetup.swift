@@ -50,12 +50,13 @@ struct DetailsSetup<LinkSheet: View>: View {
     var onSetStatus: (Status) -> Void
     var onToggleCollection: (Int64) -> Void
     var onCreateCollection: (String, String?) -> Void
-    @ViewBuilder var linkSheet: (Tracker, @escaping () -> Void) -> LinkSheet
+    @ViewBuilder var linkSheet: (Tracker, Bool, @escaping () -> Void) -> LinkSheet
 
     @Environment(\.dimensions) private var dimensions
 
     @State private var creating = false
     @State private var linking: Tracker?
+    @State private var opening = false
     @State private var connecting = false
     @State private var adopted: Status?
     @State private var streaked = false
@@ -84,7 +85,7 @@ struct DetailsSetup<LinkSheet: View>: View {
                 }
             )
         .sheet(item: $linking) { tracker in
-            linkSheet(tracker) { linking = nil }
+            linkSheet(tracker, opening) { linking = nil }
         }
         .navigationDestination(isPresented: $connecting) {
             TrackingScreen()
@@ -96,6 +97,7 @@ struct DetailsSetup<LinkSheet: View>: View {
             }) else { return }
 
             adopted = fresh.status
+            linking = nil
         }
     }
 
@@ -124,8 +126,8 @@ struct DetailsSetup<LinkSheet: View>: View {
                         showsHeader: false,
                         needingSignIn: needingSignIn,
                         syncing: syncing,
-                        onLink: { linking = $0 },
-                        onOpen: { linking = $0.tracker },
+                        onLink: { linking = $0; opening = false },
+                        onOpen: { linking = $0.tracker; opening = true },
                         onConnect: { connecting = true },
                         onRetry: { _ in }
                     )
@@ -424,7 +426,7 @@ private struct SetupPreview: View {
                     if joined.contains(id) { joined.remove(id) } else { joined.insert(id) }
                 },
                 onCreateCollection: { _, _ in },
-                linkSheet: { tracker, _ in Text("Link to \(tracker.name)") }
+                linkSheet: { tracker, _, _ in Text("Link to \(tracker.name)") }
             )
         }
     }

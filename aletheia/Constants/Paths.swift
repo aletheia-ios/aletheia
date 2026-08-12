@@ -17,6 +17,8 @@ extension Constants {
 
         static let covers: URL = directory("Covers", backedUp: false)
 
+        static let logs: URL = directory("Logs", backedUp: false)
+
         static func relative(_ url: URL) -> String {
             let base = containerURL.path(percentEncoded: false)
             let full = url.path(percentEncoded: false)

@@ -95,7 +95,7 @@ extension Compositor {
                         if count > 0 { self.schedule() }
                     }
                 } catch {
-                    self?.log.log("tracker queue observation FAILED - \(error)", category: "trackers")
+                    self?.log.log("tracker queue observation FAILED - \(error)", level: .error, category: "trackers")
                 }
             }
 
@@ -133,7 +133,7 @@ extension Compositor {
                         try SeriesTrackerRecord.dirty(for: tracker, in: $0)
                     }
                 } catch {
-                    log.log("[\(tracker.rawValue)] drain FAILED to read queue - \(error)", category: "trackers")
+                    log.log("[\(tracker.rawValue)] drain FAILED to read queue - \(error)", level: .error, category: "trackers")
                     return
                 }
 
@@ -144,7 +144,7 @@ extension Compositor {
 
                 guard !credential.needsReauthentication else {
                     if deadAccounts.insert(tracker).inserted {
-                        log.log("[\(tracker.rawValue)] needs reauthentication - lane halted", category: "trackers")
+                        log.log("[\(tracker.rawValue)] needs reauthentication - lane halted", level: .warning, category: "trackers")
                     }
                     return
                 }
@@ -339,7 +339,7 @@ actor TrackerSyncer {
 
         let (local, started) = try await database.reader.read { db in
             (
-                try SeriesTrackerRecord.watermark(for: series, in: db),
+                try SeriesTrackerRecord.furthest(for: series, in: db),
                 try Self.startDate(for: series, in: db)
             )
         }

@@ -15,6 +15,7 @@ struct ActivityScreen: View {
     @State private var vm: ActivityViewModel?
     @State private var showingFailures = false
     @State private var showingDownloads = false
+    @State private var showingUpdates = false
     @State private var showingTracking = false
 
     private struct ReadingTarget: Identifiable, Hashable {
@@ -76,6 +77,9 @@ struct ActivityScreen: View {
             }
             .navigationDestination(isPresented: $showingDownloads) {
                 DownloadQueueScreen(downloads: compositor.downloads)
+            }
+            .navigationDestination(isPresented: $showingUpdates) {
+                UpdatesScreen()
             }
             .navigationDestination(isPresented: $showingTracking) {
                 TrackingScreen()
@@ -139,6 +143,7 @@ private extension ActivityScreen {
                 signedOut: Tracker.allCases.filter(compositor.trackers.needingSignIn.contains)
             ),
             onCancelRefresh: { refresh.cancel() },
+            onOpenUpdates: { showingUpdates = true },
             onOpenDownloads: { showingDownloads = true },
             onOpenFailures: { showingFailures = true },
             onOpenTracking: { showingTracking = true }

@@ -44,7 +44,7 @@ struct DetailsDisambiguation: View {
 
     private var subtitle: String {
         single
-            ? "Adding it keeps your place and fills any gaps"
+            ? "Adding it keeps your progress."
             : "\(candidates.count) series share this title"
     }
 
@@ -200,27 +200,7 @@ extension DetailsDisambiguation {
 }
 
 extension DetailsDisambiguation {
-    struct Candidate: Identifiable, Hashable {
-        let id: Int64
-        let title: String
-        let authors: String?
-        let synopsis: String?
-        let cover: URL?
-        let referer: URL?
-        let read: Int
-        let total: Int
-        let lastReadDate: Date?
-        let addedDate: Date
-
-        var started: Bool { read > 0 }
-
-        var meta: String {
-            if let lastReadDate {
-                return "Last read \(lastReadDate.formatted(.relative(presentation: .numeric)))"
-            }
-            return "Added \(addedDate.formatted(.dateTime.month(.abbreviated).year()))"
-        }
-    }
+    typealias Candidate = DetailsComposer.Identity.Candidate
 }
 
 #Preview {

@@ -17,6 +17,20 @@ struct SourcePresetRow: View {
     @Environment(\.compositor) private var compositor
     @State private var vm: SourcePresetViewModel?
 
+    init(
+        source: Source,
+        preset: SourcePreset,
+        vm: SourcePresetViewModel? = nil,
+        onOpen: @escaping () -> Void,
+        onOpenSeries: @escaping (SeriesStub) -> Void
+    ) {
+        self.source = source
+        self.preset = preset
+        self.onOpen = onOpen
+        self.onOpenSeries = onOpenSeries
+        _vm = State(initialValue: vm)
+    }
+
     private enum Layout {
         static let skeletonCount = 6
         static let carouselVisible = 3
@@ -32,9 +46,13 @@ struct SourcePresetRow: View {
         .background(.surface)
         .clipShape(.rect(cornerRadius: dimensions.radius.radius12))
         .task {
-            let vm = vm ?? SourcePresetViewModel(source: source, preset: preset, database: compositor.database)
-            self.vm = vm
-            if vm.isIdle { await vm.load() } else { vm.resume() }
+            guard vm == nil else {
+                vm?.resume()
+                return
+            }
+            let model = SourcePresetViewModel(source: source, preset: preset, database: compositor.database)
+            vm = model
+            await model.load()
         }
         .onDisappear { vm?.stop() }
     }
@@ -80,18 +98,30 @@ struct SourcePresetRow: View {
                 Skeleton
             case .empty:
                 Unavailable {
-                    ContentUnavailableView("No Results", systemImage: "magnifyingglass")
+                    ContentUnavailableView {
+                        Label("No Results", systemImage: "magnifyingglass")
+                    } description: {
+                        Text("\(source.descriptor.name) didn't return anything for this.")
+                    } actions: {
+                        Button("Retry") { Task { await vm?.load() } }
+                    }
                 }
             case .content:
                 if case .loaded(let items) = vm?.phase {
                     Carousel(items)
                 }
             case .failed:
-                Unavailable {
-                    ContentUnavailableView {
-                        Label("Couldn't Load", systemImage: "exclamationmark.triangle")
-                    } actions: {
-                        Button("Retry") { Task { await vm?.load() } }
+                if case .failed(let failure) = vm?.phase {
+                    Unavailable {
+                        ContentUnavailableView {
+                            Label(failure.title, systemImage: "exclamationmark.triangle")
+                        } description: {
+                            Text(failure.message)
+                        } actions: {
+                            if failure.isRetryable {
+                                Button("Retry") { Task { await vm?.load() } }
+                            }
+                        }
                     }
                 }
             }
@@ -140,6 +170,84 @@ struct SourcePresetRow: View {
     private func Unavailable<Content: View>(@ViewBuilder content: () -> Content) -> some View {
         content()
             .frame(maxWidth: .infinity)
-            .frame(height: Layout.unavailableHeight)
+            .frame(minHeight: Layout.unavailableHeight)
     }
 }
+
+// MARK: - Previews
+
+#if DEBUG
+private struct PresetPreview: View {
+    private static let stubs: [SeriesStub] = [
+        .init(slug: "a", title: "Witch Hat Atelier", cover: nil),
+        .init(slug: "b", title: "The Knight Only Lives Today", cover: nil),
+        .init(slug: "c", title: "The Greatest Estate Developer", cover: nil),
+        .init(slug: "d", title: "Pick Me Up", cover: nil)
+    ]
+
+    private static let steps: [(name: String, phase: SourcePresetViewModel.Phase)] = [
+        ("Loading", .loading),
+        ("Content", .loaded(stubs)),
+        ("Empty", .loaded([])),
+        ("Failed", .failed(Failure(NetworkError.offline, fallback: "Couldn't Load"))),
+        ("Failed, terminal", .failed(.init(title: "Couldn't Load", message: "", isRetryable: false)))
+    ]
+
+    private let source = AtsumaruSource(network: NetworkService())
+    private let preset = SourcePreset(
+        id: "updated",
+        name: "Recently Updated",
+        subtitle: "Freshly released chapters",
+        order: 0,
+        route: "recentlyUpdated"
+    )
+
+    @State private var step = 0
+    @State private var vm: SourcePresetViewModel?
+
+    var body: some View {
+        VStack(spacing: 16) {
+            if let vm {
+                SourcePresetRow(
+                    source: source,
+                    preset: preset,
+                    vm: vm,
+                    onOpen: {},
+                    onOpenSeries: { _ in }
+                )
+                .id("row")
+            }
+
+            Button {
+                step = (step + 1) % Self.steps.count
+                vm?.preview(phase: Self.steps[step].phase)
+            } label: {
+                Label("Next: \(Self.steps[(step + 1) % Self.steps.count].name)", systemImage: "arrow.right")
+                    .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.glassProminent)
+
+            Text("Showing \(Self.steps[step].name)")
+                .font(.caption)
+                .foregroundStyle(.muted)
+        }
+        .padding()
+        .frame(maxHeight: .infinity)
+        .background(.canvas)
+        .task {
+            guard vm == nil else { return }
+            let model = SourcePresetViewModel(
+                source: source,
+                preset: preset,
+                database: .preview
+            )
+            model.preview(phase: Self.steps[step].phase)
+            vm = model
+        }
+    }
+}
+
+#Preview("Preset row") {
+    PresetPreview()
+}
+#endif

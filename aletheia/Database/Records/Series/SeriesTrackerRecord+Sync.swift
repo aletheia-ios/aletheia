@@ -10,7 +10,7 @@ import GRDB
 import Tagged
 
 extension SeriesTrackerRecord {
-    static func watermark(for seriesId: SeriesRecord.ID, in db: Database) throws -> Int {
+    static func furthest(for seriesId: SeriesRecord.ID, in db: Database) throws -> Int {
         let highest = try Double.fetchOne(db, sql: """
             SELECT MAX(c.\(ChapterRecord.Columns.number.name))
             FROM \(ChapterRecord.databaseTableName) c
@@ -30,7 +30,7 @@ extension SeriesTrackerRecord {
 
         guard !links.isEmpty else { return }
 
-        let progress = try watermark(for: seriesId, in: db)
+        let progress = try furthest(for: seriesId, in: db)
 
         for var link in links where !link.isInert {
             let pending = max(progress, link.pendingProgress ?? 0)

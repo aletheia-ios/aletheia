@@ -231,28 +231,7 @@ struct DetailsSources: View {
 }
 
 extension DetailsSources {
-    struct Origin: Identifiable, Hashable {
-        let id: Int64
-        let name: String
-        let slug: String
-        let host: String
-        let url: URL?
-        let icon: ImageResource?
-        let priority: Int
-        let chapterCount: Int
-        let fetchedDate: Date?
-        let availability: Availability
-        let failureReason: String?
-        let failedDate: Date?
-
-        var unavailable: Bool { availability != .available }
-
-        var failing: Bool { failureReason != nil && availability == .available }
-
-        enum Availability {
-            case available, disabled, disconnected, missing
-        }
-    }
+    typealias Origin = DetailsComposer.Sources.Origin
 }
 
 // MARK: - Previews

@@ -163,6 +163,12 @@ struct DetailsTracking: View {
             if let link {
                 if link.behind(localProgress) {
                     Text("\(localProgress) here · \(link.progress) on \(tracker.name)")
+                } else if let synced = link.synced {
+                    LiveRelative(date: synced) { relative in
+                        Text("\(link.summary) · synced \(relative)")
+                            .contentTransition(.numericText())
+                            .animation(.default, value: relative)
+                    }
                 } else {
                     Text(link.summary)
                 }
@@ -259,40 +265,7 @@ struct DetailsTracking: View {
 // MARK: - Link
 
 extension DetailsTracking {
-    struct Link: Identifiable, Hashable {
-        let id: Int64
-        let tracker: Tracker
-        let remoteId: Int64
-        let remoteTitle: String
-        let status: Status?
-        let progress: Int
-        let total: Int?
-        let score: Int?
-        let scoreFormat: ScoreFormat
-        let syncedDate: Date
-        let attemptedDate: Date
-        let failureReason: String?
-
-        var url: URL? { tracker.url(for: remoteId) }
-
-        var failing: Bool { failureReason != nil }
-
-        func behind(_ local: Int) -> Bool {
-            local > progress + 1
-        }
-
-        var summary: String {
-            var parts: [String] = []
-            parts.append(total.map { "\(progress) of \($0)" } ?? "\(progress) read")
-            if let score, score > 0 { parts.append(scoreFormat.label(for: score)) }
-            if syncedDate > .distantPast {
-                parts.append(
-                    "synced \(syncedDate.formatted(.relative(presentation: .numeric, unitsStyle: .abbreviated)))"
-                )
-            }
-            return parts.joined(separator: " · ")
-        }
-    }
+    typealias Link = DetailsComposer.Tracking.Link
 }
 
 // MARK: - Previews

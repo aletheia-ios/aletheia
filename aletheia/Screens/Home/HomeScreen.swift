@@ -361,14 +361,14 @@ private extension HomeScreen {
         .padding(.horizontal, dimensions.screenMargin)
     }
 
-    static func position(_ entry: HomeViewModel.ShelfEntry) -> String {
+    nonisolated static func position(_ entry: HomeViewModel.ShelfEntry) -> String {
         guard case let .resume(_, number, progress) = entry.target else {
             return "Partway through"
         }
         return "\(Int(progress * 100))% through \(ReadingFormat.chapter(number))"
     }
 
-    static func next(_ entry: HomeViewModel.ShelfEntry) -> String {
+    nonisolated static func next(_ entry: HomeViewModel.ShelfEntry) -> String {
         "Next up: \(ReadingFormat.chapter(entry.target.number))"
     }
 

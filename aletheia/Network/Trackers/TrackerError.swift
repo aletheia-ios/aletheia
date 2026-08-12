@@ -14,6 +14,7 @@ enum TrackerError: DescribableError, Equatable {
     case throttled(retryAfter: TimeInterval?)
     case cancelled
     case rejected(String)
+    case notFound
     case unavailable
 
     var isTerminal: Bool {
@@ -24,7 +25,7 @@ enum TrackerError: DescribableError, Equatable {
     }
 
     var isRetryable: Bool {
-        !isTerminal && self != .cancelled
+        !isTerminal && self != .cancelled && self != .notFound
     }
 
     var errorDescription: String? {
@@ -35,6 +36,7 @@ enum TrackerError: DescribableError, Equatable {
         case .throttled: "Too many requests"
         case .cancelled: "Cancelled"
         case let .rejected(reason): reason
+        case .notFound: "Entry not found"
         case .unavailable: "The tracker isn't responding"
         }
     }
@@ -47,6 +49,7 @@ enum TrackerError: DescribableError, Equatable {
         case .throttled: "Rate limited. Will retry."
         case .cancelled: nil
         case .rejected: "The service refused the change."
+        case .notFound: "The service no longer lists this entry. It may have been merged or removed."
         case .unavailable: "Might be down. Will retry."
         }
     }

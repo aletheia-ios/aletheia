@@ -15,6 +15,7 @@ struct DetailsTrackerCandidate: View {
     let conflict: String?
     let scoreFormat: ScoreFormat
     var linked: Bool = false
+    var reconciles: Bool = true
     var syncedDate: Date?
     var onLoad: () async throws -> TrackerEntry
     var onCommit: (TrackerCandidate, TrackerUpdate) async throws -> Void
@@ -150,7 +151,7 @@ struct DetailsTrackerCandidate: View {
         .toolbar {
             if let onClose {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button("Close", systemImage: "xmark", action: onClose)
+                    Button("Close", systemImage: "chevron.down", action: onClose)
                         .labelStyle(.iconOnly)
                 }
             }
@@ -510,7 +511,7 @@ struct DetailsTrackerCandidate: View {
 
     @ViewBuilder
     private var Disagreement: some View {
-        if let entry, entry.isListed, entry.progress != localProgress {
+        if reconciles, let entry, entry.isListed, entry.progress != localProgress {
             let remoteAhead = entry.progress > localProgress
 
             Group {
@@ -867,7 +868,11 @@ struct DetailsTrackerCandidate: View {
                 .padding(.horizontal, dimensions.spacing.space8)
                 .frame(maxWidth: .infinity)
                 .frame(height: dimensions.size.controlL)
-                .foregroundStyle(committed ? AnyShapeStyle(Palette.canvas) : AnyShapeStyle(.primary))
+                .foregroundStyle(
+                    committed
+                        ? AnyShapeStyle(Palette.canvas)
+                        : AnyShapeStyle(saveTint)
+                )
                 .glassEffect(
                     committed
                         ? .regular.tint(Palette.textPrimary).interactive()
@@ -878,24 +883,46 @@ struct DetailsTrackerCandidate: View {
                     if committed {
                         unlinking = true
                     } else {
-                        Task {
-                            try? await onCommit(subject, update)
-                            committed = true
-                            baseline = current
-                        }
+                        link()
                     }
                 }
+                .disabled(saving == .saving)
                 .animation(.settle, value: committed)
+                .animation(.settle, value: saving)
                 .sensoryFeedback(.success, trigger: committed)
         }
     }
 
+    @ViewBuilder
     private var PrimaryLabel: some View {
-        Group {
-            if committed {
-                Label("Synced", systemImage: "checkmark")
-            } else {
+        if committed {
+            Label("Synced", systemImage: "checkmark")
+        } else {
+            switch saving {
+            case .saving:
+                Label("Linking", systemImage: "progress.indicator")
+                    .symbolEffect(.rotate, options: .repeat(.continuous), isActive: !reduceMotion)
+            case let .failed(reason):
+                Label(reason, systemImage: "exclamationmark.triangle")
+            default:
                 Text("Link to \(tracker.name)")
+            }
+        }
+    }
+
+    private func link() {
+        guard saving != .saving else { return }
+
+        Task {
+            saving = .saving
+
+            do {
+                try await onCommit(subject, update)
+                baseline = current
+                saving = .idle
+                committed = true
+            } catch {
+                saving = .failed(Failure(error, fallback: "Couldn't link").title)
             }
         }
     }

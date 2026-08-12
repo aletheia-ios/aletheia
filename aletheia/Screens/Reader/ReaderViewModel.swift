@@ -190,7 +190,7 @@ final class ReaderViewModel {
             await engine.open(opening, progress: progress)
         } catch {
             failure = Failure(error, fallback: "Couldn't Open This Series")
-            AppLog.shared.log("reader open failed - \(error)", category: "reader")
+            AppLog.shared.log("reader open failed - \(error)", level: .error, category: "reader")
         }
     }
 
@@ -252,7 +252,7 @@ final class ReaderViewModel {
                 registry.source(slug: slug)?.descriptor.icon
             }
         } catch {
-            AppLog.shared.log("failed to load chapter list - \(error)", category: "reader")
+            AppLog.shared.log("failed to load chapter list - \(error)", level: .error, category: "reader")
         }
     }
 
@@ -271,7 +271,7 @@ final class ReaderViewModel {
                         .updateAll(db, SeriesRecord.Columns.orientation.set(to: mode.rawValue))
                 }
             } catch {
-                AppLog.shared.log("failed to persist orientation - \(error)", category: "reader")
+                AppLog.shared.log("failed to persist orientation - \(error)", level: .error, category: "reader")
             }
         }
     }
@@ -439,7 +439,6 @@ final class ReaderViewModel {
                 "chapter changed to \(chapter.number.formatted()) (explicit: \(explicit))",
                 category: "reader"
             )
-            AppLog.shared.log("session addChapter not wired", category: "reader")
         }
 
         engine.onChapterFinished = { [weak self] chapter, pages in
@@ -513,7 +512,7 @@ final class ReaderViewModel {
             mark(chapter, links: links)
         } catch {
             engine?.setEvent(nil, for: chapter.id)
-            AppLog.shared.log("failed to record reading event - \(error)", category: "reader")
+            AppLog.shared.log("failed to record reading event - \(error)", level: .error, category: "reader")
         }
     }
 
@@ -535,7 +534,7 @@ final class ReaderViewModel {
                     self.settle(links)
                 }
             } catch {
-                AppLog.shared.log("tracker observation failed: \(error)", category: "reader")
+                AppLog.shared.log("tracker observation failed: \(error)", level: .error, category: "reader")
             }
         }
     }
@@ -650,7 +649,7 @@ final class ReaderViewModel {
                 try session.insert(db)
             }
         } catch {
-            AppLog.shared.log("failed to record reading session - \(error)", category: "reader")
+            AppLog.shared.log("failed to record reading session - \(error)", level: .error, category: "reader")
         }
     }
 
@@ -700,7 +699,7 @@ final class ReaderViewModel {
             }
         } catch {
             completable = true
-            AppLog.shared.log("failed to mark series completed - \(error)", category: "reader")
+            AppLog.shared.log("failed to mark series completed - \(error)", level: .error, category: "reader")
         }
     }
 
@@ -733,7 +732,7 @@ final class ReaderViewModel {
             stored[id] = progress
             lastSave = .now
         } catch {
-            AppLog.shared.log("failed to save progress - \(error)", category: "reader")
+            AppLog.shared.log("failed to save progress - \(error)", level: .error, category: "reader")
         }
     }
 

@@ -240,10 +240,12 @@ struct SearchScreen: View {
 
         CollapsingHeader {
             VStack(spacing: dimensions.spacing.space12) {
-                Searchbar(
-                    searchText: $gvm.searchText,
-                    placeholder: "Search \(source.descriptor.name)"
-                )
+                if gvm.supportsSearch {
+                    Searchbar(
+                        searchText: $gvm.searchText,
+                        placeholder: "Search \(source.descriptor.name)"
+                    )
+                }
 
                 SearchGridControls(vm: gvm) { showingRefine = true }
             }

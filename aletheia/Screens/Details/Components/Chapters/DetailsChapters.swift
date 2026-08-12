@@ -652,22 +652,5 @@ extension DetailsChapters {
 }
 
 extension DetailsChapters {
-    struct Chapter: Identifiable, Hashable {
-        let id: Int64
-        let number: Double
-        let title: String
-        let scanlator: String
-        let language: LanguageCode
-        let publishedDate: Date
-        let progress: Double
-        let url: URL
-
-        let sourceIcon: ImageResource?
-
-        let canRead: Bool
-
-        let downloaded: Bool
-
-        var finished: Bool { progress >= 1 }
-    }
+    typealias Chapter = DetailsComposer.Chapters.Row
 }

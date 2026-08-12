@@ -53,7 +53,13 @@ final class SearchGridViewModel {
     var supportedFilters: [SourceFilter] { source.descriptor.supportedFilters }
     var supportedSort: SourceFilter.Sort { source.descriptor.supportedSort }
     var sortOptions: [SourceFilter.Option] { supportedSort.options }
-    var supportsRefine: Bool { !supportedFilters.isEmpty }
+    var supportsRefine: Bool { !supportedFilters.isEmpty && route == nil }
+
+    var route: String? { preset?.route }
+
+    var supportsSort: Bool { preset == nil }
+
+    var supportsSearch: Bool { route == nil }
 
     var selectedSortID: String? { sort?.optionID }
 
@@ -295,7 +301,8 @@ final class SearchGridViewModel {
                 text: searchText.isEmpty ? nil : searchText,
                 filters: filters,
                 sort: sort,
-                page: page
+                page: page,
+                route: route
             )
             let result = try await source.search(query)
 
@@ -317,7 +324,7 @@ final class SearchGridViewModel {
         } catch {
             if loadingMore, page > 1 { page -= 1 }
             failure = Failure(error, fallback: "Couldn't Load")
-            AppLog.shared.log("search failed for '\(source.descriptor.slug)' - \(error)", category: "search")
+            AppLog.shared.log("search failed for '\(source.descriptor.slug)' - \(error)", level: .error, category: "search")
         }
 
         if loadingMore { isLoadingMore = false } else { isLoading = false }

@@ -28,7 +28,7 @@ struct DetailsActions: View {
 
     private enum Layout {
         static let contentLines = 1
-        static let detachedOpacity: Double = 0.5
+        static let detachedOpacity: Double = 0.3
     }
 
     private struct Square: ViewModifier {

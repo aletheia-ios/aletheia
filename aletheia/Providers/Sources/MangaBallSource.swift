@@ -202,6 +202,7 @@ extension MangaBallSource {
             guard cleaned != text else {
                 AppLog.shared.log(
                     "[mangaball] waf blocked \"\(text)\" - denylist missed it",
+                    level: .warning,
                     category: "source"
                 )
                 throw NetworkError.badResponse(status: response.statusCode, response: response)

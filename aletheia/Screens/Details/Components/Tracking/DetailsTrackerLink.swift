@@ -24,6 +24,7 @@ struct DetailsTrackerLink: View {
     var onCommit: (TrackerCandidate, TrackerUpdate) async throws -> Void
     var onUnlink: (Bool) -> Void
     var onCancel: () -> Void
+    var reconciles: Bool = true
 
     @Environment(\.dimensions) private var dimensions
 
@@ -68,6 +69,7 @@ struct DetailsTrackerLink: View {
                         localProgress: localProgress,
                         conflict: conflicts[candidate.id],
                         scoreFormat: scoreFormat,
+                        reconciles: reconciles,
                         onLoad: { try await onLoadEntry(candidate.id) },
                         onCommit: onCommit,
                         onUnlink: onUnlink,
@@ -313,7 +315,7 @@ struct DetailsTrackerLink: View {
         phase = results.isEmpty ? .pending : phase
         failure = nil
 
-        if DetailsViewModel.remoteId(in: trimmed) != nil {
+        if Tracker.remoteId(in: trimmed) != nil {
             if let resolved = await onResolve(trimmed) {
                 guard !Task.isCancelled else { return }
                 results = [resolved]

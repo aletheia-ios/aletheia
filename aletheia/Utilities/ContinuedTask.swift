@@ -57,7 +57,7 @@ final class ContinuedTask {
 
     func submit(title: String, subtitle: String) {
         guard task == nil else {
-            log.log("\(identifier) already live, not submitting again", category: "tasks")
+            log.log("\(identifier) already live, not submitting again", level: .warning, category: "tasks")
             return
         }
 
@@ -105,7 +105,7 @@ final class ContinuedTask {
         }
 
         task.expirationHandler = { [log, identifier] in
-            log.log("\(identifier) expired", category: "tasks")
+            log.log("\(identifier) expired", level: .warning, category: "tasks")
             Task { @MainActor in onExpire() }
         }
 

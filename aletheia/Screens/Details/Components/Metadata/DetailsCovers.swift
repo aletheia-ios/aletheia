@@ -417,14 +417,5 @@ private struct CoverPreview: View {
 }
 
 extension DetailsCovers {
-    struct Cover: Identifiable, Hashable {
-        let id: Int64
-        let url: URL
-        let local: URL?
-        let sourceName: String?
-        let sourceIcon: SwiftUI.ImageResource?
-        let isPreferred: Bool
-
-        var artwork: URL { local ?? url }
-    }
+    typealias Cover = DetailsComposer.Series.Cover
 }

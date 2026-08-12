@@ -15,6 +15,10 @@ enum AppTab: Hashable {
 struct AletheiaApp: App {
     @Environment(\.scenePhase) private var scenePhase
 
+    init() {
+        AppLog.shared.start()
+    }
+
     @State private var bootstrap = Bootstrap()
     @State private var tab: AppTab = .home
     @State private var retaps: [AppTab: Int] = [:]

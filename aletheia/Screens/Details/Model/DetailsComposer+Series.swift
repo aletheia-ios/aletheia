@@ -1,0 +1,268 @@
+//
+//  DetailsComposer+Series.swift
+//  aletheia
+//
+//  Created by Angelo Carasig on 12/8/2026.
+//
+
+import Foundation
+import GRDB
+import Tagged
+import Observation
+import struct SwiftUI.ImageResource
+
+extension DetailsComposer {
+    @MainActor
+    @Observable
+    final class Series: DetailsApplying, DetailsWriting {
+        private(set) var title = ""
+        private(set) var cover: URL?
+        private(set) var referer: URL?
+        private(set) var synopsis: AttributedString?
+        private(set) var authors: [String] = []
+        private(set) var tags: [String] = []
+        private(set) var classification: Classification?
+        private(set) var publication: Publication?
+        private(set) var readCount = 0
+        private(set) var totalCount = 0
+        private(set) var lastReadDate: Date?
+        private(set) var metadataFetchedDate: Date?
+        private(set) var chaptersFetchedDate: Date?
+
+        private(set) var covers: [Cover] = []
+        private(set) var titles: [Title] = []
+        private(set) var synopses: [Synopsis] = []
+        private(set) var choices: [Metadata] = []
+
+        private(set) var writing: Preference?
+
+        var saving: Bool { writing != nil }
+        private(set) var failure: Failure?
+
+        @ObservationIgnored private var seriesId: SeriesRecord.ID?
+
+        @ObservationIgnored private var resolved: [String: URL] = [:]
+
+        private let registry: Compositor.Registry
+        private let assets: Compositor.Assets
+        private let database: DatabaseClient
+
+        init(
+            registry: Compositor.Registry,
+            assets: Compositor.Assets,
+            database: DatabaseClient,
+            stub: SeriesStub?,
+            referer: URL?
+        ) {
+            self.registry = registry
+            self.assets = assets
+            self.database = database
+
+            self.title = stub?.title ?? ""
+            self.cover = stub?.cover
+            self.referer = referer
+        }
+
+        func apply(_ stored: Stored) {
+            seriesId = stored.series.id
+
+            let entry = stored.entry
+
+            title = entry.title
+            cover = artwork(entry.cover, path: entry.path)
+            synopsis = entry.synopsis?.isEmpty == false ? entry.synopsis?.toAttributed() : nil
+            authors = Self.split(entry.authors)
+            classification = entry.classification
+            publication = entry.publication
+            readCount = entry.readChapterCount
+            totalCount = entry.totalChapterCount
+            lastReadDate = entry.lastReadDate > .distantPast ? entry.lastReadDate : nil
+
+            let sorted = Self.split(entry.tags)
+                .sorted { $0.localizedStandardCompare($1) == .orderedAscending }
+            if tags != sorted { tags = sorted }
+
+            referer = stored.origins.first?.sourceReferer
+
+            let primary = stored.origins.first { $0.installed && !$0.disconnected && !$0.disabled }
+                ?? stored.origins.first
+            metadataFetchedDate = primary?.metadataFetchedDate
+            chaptersFetchedDate = primary?.chaptersFetchedDate
+
+            let mappedTitles = stored.titles.map { row in
+                Title(
+                    id: row.id,
+                    value: row.value,
+                    sourceName: row.sourceName,
+                    sourceIcon: icon(row.sourceSlug),
+                    isPreferred: row.isPreferred
+                )
+            }
+            if titles != mappedTitles { titles = mappedTitles }
+
+            let mappedCovers = stored.covers.map { row in
+                Cover(
+                    id: row.id,
+                    url: row.url,
+                    local: artwork(nil, path: row.path),
+                    sourceName: row.sourceName,
+                    sourceIcon: icon(row.sourceSlug),
+                    isPreferred: row.isPreferred
+                )
+            }
+            if covers != mappedCovers { covers = mappedCovers }
+
+            let mappedSynopses = stored.origins.compactMap { row -> Synopsis? in
+                guard !row.synopsis.isEmpty else { return nil }
+
+                return Synopsis(
+                    id: row.id,
+                    sourceName: row.sourceName ?? row.sourceSlug,
+                    sourceIcon: icon(row.sourceSlug),
+                    text: row.synopsis,
+                    isPreferred: row.isSynopsis
+                )
+            }
+            if synopses != mappedSynopses { synopses = mappedSynopses }
+
+            let mappedChoices = stored.origins.map { row in
+                Metadata(
+                    id: row.id,
+                    sourceName: row.sourceName ?? row.sourceSlug,
+                    sourceIcon: icon(row.sourceSlug),
+                    classification: row.classification,
+                    publication: row.publication,
+                    isPreferred: row.isMetadata
+                )
+            }
+            if choices != mappedChoices { choices = mappedChoices }
+        }
+
+        private func icon(_ slug: String?) -> ImageResource? {
+            slug.flatMap { registry.source(slug: $0) }?.descriptor.icon
+        }
+
+        func clear() {
+            failure = nil
+        }
+
+        func artwork(_ remote: URL?, path: String?) -> URL? {
+            guard let remote else { return assets.local(for: path) }
+            if let seen = resolved[remote.absoluteString] { return seen }
+
+            let url = assets.local(for: path) ?? remote
+            resolved[remote.absoluteString] = url
+            return url
+        }
+
+        func prefer(cover id: Int64?) async {
+            await write(.cover(id))
+        }
+
+        func prefer(title id: Int64?) async {
+            await write(.title(id))
+        }
+
+        func prefer(synopsis originId: Int64?) async {
+            await write(.synopsis(originId))
+        }
+
+        func prefer(metadata originId: Int64?) async {
+            await write(.metadata(originId))
+        }
+
+        private func write(_ preference: Preference) async {
+            guard let seriesId else { return }
+
+            writing = preference
+            defer { writing = nil }
+
+            do {
+                try await database.writer.write { db in
+                    _ = try SeriesRecord
+                        .filter(key: seriesId.rawValue)
+                        .updateAll(db, preference.column.set(to: preference.id))
+                }
+            } catch {
+                failure = Failure(error, fallback: preference.fallback)
+            }
+        }
+    }
+}
+
+extension DetailsComposer.Series {
+    nonisolated static func split(_ value: String?) -> [String] {
+        guard let value, !value.isEmpty else { return [] }
+        return value.components(separatedBy: ", ").filter { !$0.isEmpty }
+    }
+}
+
+extension DetailsComposer.Series {
+    struct Cover: Identifiable, Hashable {
+        let id: Int64
+        let url: URL
+        let local: URL?
+        let sourceName: String?
+        let sourceIcon: SwiftUI.ImageResource?
+        let isPreferred: Bool
+
+        var artwork: URL { local ?? url }
+    }
+
+    struct Title: Identifiable, Hashable {
+        let id: Int64
+        let value: String
+        let sourceName: String?
+        let sourceIcon: ImageResource?
+        let isPreferred: Bool
+    }
+
+    struct Synopsis: Identifiable, Hashable {
+        let id: Int64
+        let sourceName: String?
+        let sourceIcon: ImageResource?
+        let text: String
+        let isPreferred: Bool
+    }
+
+    struct Metadata: Identifiable, Hashable {
+        let id: Int64
+        let sourceName: String?
+        let sourceIcon: ImageResource?
+        let classification: Classification
+        let publication: Publication
+        let isPreferred: Bool
+    }
+}
+
+extension DetailsComposer.Series {
+    enum Preference: Hashable {
+        case cover(Int64?)
+        case title(Int64?)
+        case synopsis(Int64?)
+        case metadata(Int64?)
+
+        var column: Column {
+            switch self {
+            case .cover: SeriesRecord.Columns.preferredCoverId
+            case .title: SeriesRecord.Columns.preferredTitleId
+            case .synopsis: SeriesRecord.Columns.preferredSynopsisOriginId
+            case .metadata: SeriesRecord.Columns.preferredMetadataOriginId
+            }
+        }
+
+        var id: Int64? {
+            switch self {
+            case .cover(let id), .title(let id), .synopsis(let id), .metadata(let id): id
+            }
+        }
+
+        var fallback: String {
+            switch self {
+            case .cover: "Couldn't Set Cover"
+            case .title: "Couldn't Set Title"
+            case .synopsis, .metadata: "Couldn't Save Preference"
+            }
+        }
+    }
+}

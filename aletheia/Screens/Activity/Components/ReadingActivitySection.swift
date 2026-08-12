@@ -22,6 +22,9 @@ struct ReadingActivitySection: View {
     @State private var route: SeriesEntry?
     @State private var expanded = false
     @State private var bySeries = false
+    @State private var counted: Double = 0
+    @State private var lifted = false
+    @State private var rolled = false
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -38,6 +41,9 @@ struct ReadingActivitySection: View {
         static let coverHeight: CGFloat = 70
         static let placeholderOpacity = 0.1
         static let collapsedSessions = 5
+        static let rollDuration: TimeInterval = 1.1
+        static let rollLift: CGFloat = 1.05
+        static let snapDuration: TimeInterval = 0.32
 
         static var heatStart: Date {
             Calendar.current.date(byAdding: .weekOfYear, value: -(heatWeeks - 1), to: .now) ?? .now
@@ -158,25 +164,48 @@ private extension ReadingActivitySection {
 
     @ViewBuilder
     func Totals(_ snapshot: StatsViewModel.Snapshot) -> some View {
-        let tiles = [
-            (Text("\(snapshot.chaptersAllTime)"), "Chapters"),
-            (Text(ReadingFormat.duration(snapshot.secondsAllTime)), "Time Read"),
-            (Text("\(snapshot.pagesAllTime)"), "Pages")
+        let tiles: [(target: Double, format: (Double) -> String, label: String)] = [
+            (Double(snapshot.chaptersAllTime), { "\(Int($0))" }, "Chapters"),
+            (Double(snapshot.secondsAllTime), { ReadingFormat.duration(Int($0)) }, "Time Read"),
+            (Double(snapshot.pagesAllTime), { "\(Int($0))" }, "Pages")
         ]
 
-        if dynamicTypeSize >= .accessibility1 {
-            VStack(spacing: dimensions.spacing.space12) {
-                ForEach(Array(tiles.enumerated()), id: \.offset) { _, tile in
-                    Tile(value: tile.0, label: tile.1)
+        Group {
+            if dynamicTypeSize >= .accessibility1 {
+                VStack(spacing: dimensions.spacing.space12) {
+                    ForEach(Array(tiles.enumerated()), id: \.offset) { _, tile in
+                        Tile(label: tile.label) { Rolling(tile) }
+                    }
                 }
-            }
-        } else {
-            HStack(spacing: dimensions.spacing.space12) {
-                ForEach(Array(tiles.enumerated()), id: \.offset) { _, tile in
-                    Tile(value: tile.0, label: tile.1)
+            } else {
+                HStack(spacing: dimensions.spacing.space12) {
+                    ForEach(Array(tiles.enumerated()), id: \.offset) { _, tile in
+                        Tile(label: tile.label) { Rolling(tile) }
+                    }
                 }
             }
         }
+        .task {
+            guard !rolled else { return }
+            rolled = true
+            guard !reduceMotion else {
+                counted = 1
+                return
+            }
+            CountUpHaptic.play(duration: Layout.rollDuration)
+            withAnimation(.easeOut(duration: Layout.rollDuration)) {
+                counted = 1
+                lifted = true
+            } completion: {
+                withAnimation(.snappy(duration: Layout.snapDuration, extraBounce: 0.3)) {
+                    lifted = false
+                }
+            }
+        }
+    }
+
+    func Rolling(_ tile: (target: Double, format: (Double) -> String, label: String)) -> some View {
+        CountingText(value: counted * tile.target, format: tile.format)
     }
 
     @ViewBuilder
@@ -201,9 +230,9 @@ private extension ReadingActivitySection {
         }
     }
 
-    func Tile(value: Text, label: String) -> some View {
+    func Tile(label: String, @ViewBuilder value: () -> some View) -> some View {
         VStack(spacing: dimensions.spacing.space4) {
-            value
+            value()
                 .font(.title3)
                 .fontWeight(.bold)
 
@@ -214,6 +243,7 @@ private extension ReadingActivitySection {
         .frame(maxWidth: .infinity)
         .padding(.vertical, dimensions.spacing.space12)
         .background(.primary.opacity(Layout.fillOpacity), in: .rect(cornerRadius: dimensions.radius.radius12))
+        .scaleEffect(lifted ? Layout.rollLift : 1)
     }
 
     var granularity: Calendar.Component { scope == .day ? .hour : .day }
@@ -591,4 +621,22 @@ struct SeriesTotal: Identifiable {
     let sittings: Int
 
     var id: Int64 { seriesId }
+}
+
+// MARK: - Counting text
+
+private struct CountingText: View, Animatable {
+    var value: Double
+    let format: (Double) -> String
+
+    var animatableData: Double {
+        get { value }
+        set { value = newValue }
+    }
+
+    var body: some View {
+        Text(format(value))
+            .monospacedDigit()
+            .contentTransition(.numericText())
+    }
 }

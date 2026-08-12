@@ -13,7 +13,7 @@ final class SourcePresetViewModel {
     enum Phase {
         case loading
         case loaded([SeriesStub])
-        case failed
+        case failed(Failure)
     }
 
     private let source: Source
@@ -46,19 +46,24 @@ final class SourcePresetViewModel {
         correlator.observe(items)
     }
 
+    #if DEBUG
+    func preview(phase: Phase) {
+        self.phase = phase
+    }
+    #endif
+
     func load() async {
         phase = .loading
         do {
             let page = try await source.search(preset.query())
             phase = .loaded(page.items)
             resume()
-        } catch is CancellationError {
-            phase = .failed
-        } catch NetworkError.cancelled {
-            phase = .failed
         } catch {
-            AppLog.shared.log("preset '\(preset.id)' load failed - \(error)", category: "sources")
-            phase = .failed
+            let cancelled = error is CancellationError || (error as? NetworkError)?.isCancellation == true
+            if !cancelled {
+                AppLog.shared.log("preset '\(preset.id)' load failed - \(error)", level: .error, category: "sources")
+            }
+            phase = .failed(Failure(error, fallback: "Couldn't Load"))
         }
     }
 }

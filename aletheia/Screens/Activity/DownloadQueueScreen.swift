@@ -14,6 +14,7 @@ struct DownloadQueueScreen: View {
 
     private enum Layout {
         static let fillOpacity = 0.05
+        static let tick: TimeInterval = 0.2
     }
 
     var body: some View {
@@ -64,6 +65,9 @@ private extension DownloadQueueScreen {
             Text("\(completed) of \(total)")
                 .font(.subheadline)
                 .fontWeight(.medium)
+                .monospacedDigit()
+                .contentTransition(.numericText(value: Double(completed)))
+                .animation(.snappy(duration: Layout.tick), value: completed)
 
             ProgressView(value: total > 0 ? Double(completed) / Double(total) : 0)
                 .tint(.brand)
@@ -125,6 +129,9 @@ private extension DownloadQueueScreen {
                 Text("\(download.pagesDone) of ^[\(download.pagesTotal) page](inflect: true)")
                     .font(.caption2)
                     .foregroundStyle(.tertiary)
+                    .monospacedDigit()
+                    .contentTransition(.numericText(value: Double(download.pagesDone)))
+                    .animation(.snappy(duration: Layout.tick), value: download.pagesDone)
             }
             .padding(.top, dimensions.spacing.space2)
 

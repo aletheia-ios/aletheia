@@ -10,6 +10,7 @@ import SwiftUI
 struct ActivityNowSection: View {
     let model: Model
     var onCancelRefresh: () -> Void = {}
+    var onOpenUpdates: () -> Void = {}
     var onOpenDownloads: () -> Void = {}
     var onOpenFailures: () -> Void = {}
     var onOpenTracking: () -> Void = {}
@@ -84,7 +85,14 @@ private extension ActivityNowSection {
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
+
+                Image(systemName: "chevron.right")
+                    .font(.caption)
+                    .foregroundStyle(.tertiary)
             }
+            .contentShape(.rect)
+            .tappable { onOpenUpdates() }
+            .accessibilityLabel("Library updates")
 
         case let .running(scope, seriesTitle, completed, total):
             VStack(alignment: .leading, spacing: dimensions.spacing.space8) {
@@ -140,7 +148,7 @@ private extension ActivityNowSection {
                         .fontWeight(.medium)
 
                     if stored > 0 {
-                        Text("^[\(stored) chapter](inflect: true) stored")
+                        Text("^[\(stored) chapter](inflect: true) in storage")
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     } else {
@@ -150,7 +158,14 @@ private extension ActivityNowSection {
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
+
+                Image(systemName: "chevron.right")
+                    .font(.caption)
+                    .foregroundStyle(.tertiary)
             }
+            .contentShape(.rect)
+            .tappable { onOpenDownloads() }
+            .accessibilityLabel("Downloads")
 
         case let .active(chapters, progress):
             HStack(spacing: dimensions.spacing.space12) {

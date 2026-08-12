@@ -95,7 +95,7 @@ actor CoverDownloader {
                 try await database.writer.write { db in
                     try CoverRecord.forget(Array(missing), in: db)
                 }
-                log.log("cleared \(missing.count) cover path(s) with no file", category: "assets")
+                log.log("cleared \(missing.count) cover path(s) with no file", level: .warning, category: "assets")
             }
         } catch {
             log.log("sweep ABORTED - \(error)", category: "assets")
@@ -108,7 +108,7 @@ actor CoverDownloader {
                 try Self.backlog(limit: Limits.backlog, in: db)
             }
         } catch {
-            log.log("backlog read FAILED - \(error)", category: "assets")
+            log.log("backlog read FAILED - \(error)", level: .error, category: "assets")
             return
         }
 
@@ -158,7 +158,7 @@ actor CoverDownloader {
 
             await enqueue(SeriesRecord.ID(rawValue: series))
         } catch {
-            log.log("promote failed for \(dead): \(error)", category: "assets")
+            log.log("promote failed for \(dead): \(error)", level: .error, category: "assets")
         }
     }
 
@@ -190,7 +190,7 @@ actor CoverDownloader {
                 written[row.id] = try await store.store(asset)
             } catch {
                 failures[row.id, default: 0] += 1
-                log.log("cover \(row.id) failed - \(error)", category: "assets")
+                log.log("cover \(row.id) failed - \(error)", level: .error, category: "assets")
 
                 if Self.isGone(error) {
                     failures[row.id] = Limits.attempts
@@ -212,7 +212,7 @@ actor CoverDownloader {
                 }
             }
         } catch {
-            log.log("could not record \(written.count) cover path(s) - \(error)", category: "assets")
+            log.log("could not record \(written.count) cover path(s) - \(error)", level: .error, category: "assets")
         }
     }
 }

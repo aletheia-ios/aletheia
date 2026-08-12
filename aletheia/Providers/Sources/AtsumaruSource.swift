@@ -12,6 +12,8 @@ struct AtsumaruSource: SourceService {
 
     private static let cdn = URL(string: "https://cdn.atsu.moe")!
     private static let window = 30
+    private static let shelfWindow = 40
+    private static let shelfTypes = "Manga,Manwha,Manhua,OEL"
 
     private static let queryFields = "title,englishTitle,otherNames,authors,acronyms"
     private static let queryWeights = "4,3,2,1,1"
@@ -134,7 +136,7 @@ extension AtsumaruSource {
               let data = try? Data(contentsOf: url),
               let entries = try? JSONDecoder().decode([Entry].self, from: data)
         else {
-            AppLog.shared.log("vocabulary \(resource).json missing or unreadable", category: "source")
+            AppLog.shared.log("vocabulary \(resource).json missing or unreadable", level: .warning, category: "source")
             return []
         }
 
@@ -173,9 +175,9 @@ extension AtsumaruSource {
     }
 
     private func recentlyUpdated(page: Int) async throws -> SearchPage<SeriesStub> {
-        let response: HomeShelf = try await fetch(Self.api("home2/recentlyUpdated", [
-            .init(name: "offset", value: String(max(0, page - 1) * Self.window)),
-            .init(name: "limit", value: String(Self.window))
+        let response: HomeShelf = try await fetch(Self.api("infinite/recentlyUpdated", [
+            .init(name: "page", value: String(max(0, page - 1))),
+            .init(name: "types", value: Self.shelfTypes)
         ]))
 
         let comics = response.items.filter { $0.medium == "Comic" }
@@ -188,7 +190,7 @@ extension AtsumaruSource {
                     adult: item.isAdult ?? false
                 )
             },
-            next: response.items.count == Self.window ? page + 1 : nil
+            next: response.items.count == Self.shelfWindow ? page + 1 : nil
         )
     }
 
@@ -402,7 +404,12 @@ private extension AtsumaruSource {
     static func asset(_ path: String?) -> URL? {
         guard let path, !path.isEmpty else { return nil }
         if path.hasPrefix("http") { return URL(string: path) }
-        return URL(string: path, relativeTo: cdn)?.absoluteURL
+
+        var bare = Substring(path)
+        while bare.hasPrefix("/") { bare = bare.dropFirst() }
+        if bare.hasPrefix("static/") { bare = bare.dropFirst("static/".count) }
+
+        return cdn.appending(path: "static").appending(path: String(bare))
     }
 
     static func poster(_ path: String?) -> URL? {
