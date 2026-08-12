@@ -103,6 +103,35 @@ struct HostGateTests {
     }
 
     @Test
+    func honoursOverrides() async throws {
+        let gate = HostGate(limit: 3, overrides: ["slow.example": 1])
+        let slow = Peak()
+        let fast = Peak()
+
+        await withTaskGroup(of: Void.self) { group in
+            for _ in 0..<6 {
+                group.addTask {
+                    try? await gate.execute(host: "slow.example") {
+                        await slow.enter()
+                        try? await Task.sleep(for: .milliseconds(20))
+                        await slow.leave()
+                    }
+                }
+                group.addTask {
+                    try? await gate.execute(host: "fast.example") {
+                        await fast.enter()
+                        try? await Task.sleep(for: .milliseconds(20))
+                        await fast.leave()
+                    }
+                }
+            }
+        }
+
+        #expect(await slow.highest == 1)
+        #expect(await fast.highest == 3)
+    }
+
+    @Test
     func passesHostlessThrough() async throws {
         let gate = HostGate(limit: 1)
         let latch = Latch()

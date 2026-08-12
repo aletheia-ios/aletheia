@@ -9,8 +9,16 @@ import Foundation
 
 struct SourceCredential: Sendable, Codable {
     let cookies: [String: String]
+    let headers: [String: String]?
     let userAgent: String
     let expiresAt: Date?
+
+    init(cookies: [String: String], headers: [String: String]? = nil, userAgent: String, expiresAt: Date?) {
+        self.cookies = cookies
+        self.headers = headers
+        self.userAgent = userAgent
+        self.expiresAt = expiresAt
+    }
 
     func isValid(skew: TimeInterval = 60) -> Bool {
         guard let expiresAt else { return true }
@@ -19,6 +27,10 @@ struct SourceCredential: Sendable, Codable {
 
     func apply(to request: inout URLRequest) {
         request.setValue(userAgent, forHTTPHeaderField: "User-Agent")
+
+        for (key, value) in headers ?? [:] {
+            request.setValue(value, forHTTPHeaderField: key)
+        }
 
         if !cookies.isEmpty {
             let cookieHeader = cookies

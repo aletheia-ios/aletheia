@@ -1436,6 +1436,18 @@ private extension DetailsViewModel.Snapshot {
             )
         }
 
+        #if DEBUG
+        for row in stored.covers {
+            AppLog.shared.log(
+                "cover \(row.id)\(row.isPreferred ? " [preferred]" : "") path=\(row.path ?? "nil") url=\(row.url.absoluteString)",
+                category: "covers"
+            )
+        }
+        if stored.covers.isEmpty {
+            AppLog.shared.log("no cover rows for this series", category: "covers")
+        }
+        #endif
+
         refreshables = stored.origins.compactMap { row in
             guard row.installed, !row.disconnected, !row.disabled else { return nil }
             guard let slug = row.sourceSlug, let source = registry.source(slug: slug) else { return nil }
@@ -1779,9 +1791,11 @@ extension DetailsViewModel {
             if preferredTitleId == nil { preferredTitleId = title.id }
         }
 
-        let primary = primaryCover(among: detail.covers, matching: stubCover)
+        let pool = detail.covers + (stubCover.map { detail.covers.contains($0) ? [] : [$0] } ?? [])
+
+        let primary = primaryCover(among: detail.covers, matching: stubCover) ?? stubCover
         var preferredCoverId: CoverRecord.ID?
-        for url in detail.covers {
+        for url in pool {
             let cover = try CoverRecord.findOrCreate(
                 CoverRecord(id: nil, seriesId: seriesId, originId: originId, url: url, path: nil),
                 in: db

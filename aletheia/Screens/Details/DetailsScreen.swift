@@ -612,19 +612,18 @@ struct DetailsScreen: View {
                 DetailsTags(tags: vm.tags)
             }
 
-            if vm.inLibrary {
-                DetailsTracking(
-                    accounts: vm.trackerAccounts,
-                    links: vm.links,
-                    localProgress: vm.localProgress,
-                    needingSignIn: vm.trackersNeedingSignIn,
-                    syncing: vm.syncingTrackers,
-                    onLink: { tracker in linking = tracker },
-                    onOpen: { link in managing = link },
-                    onConnect: { showingTracking = true },
-                    onRetry: { link in Task { await vm.retryTracker(link) } }
-                )
-            }
+            DetailsTracking(
+                accounts: vm.trackerAccounts,
+                links: vm.links,
+                localProgress: vm.localProgress,
+                enabled: vm.inLibrary,
+                needingSignIn: vm.trackersNeedingSignIn,
+                syncing: vm.syncingTrackers,
+                onLink: { tracker in linking = tracker },
+                onOpen: { link in managing = link },
+                onConnect: { showingTracking = true },
+                onRetry: { link in Task { await vm.retryTracker(link) } }
+            )
 
             if !vm.origins.isEmpty {
                 DetailsSources(

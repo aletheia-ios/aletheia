@@ -23,6 +23,10 @@ extension AuthenticatingSource {
     }
 
     func isChallenge(response: HTTPURLResponse, body: Data) -> Bool {
+        isCloudflareChallenge(response: response, body: body)
+    }
+
+    func isCloudflareChallenge(response: HTTPURLResponse, body: Data) -> Bool {
         if response.value(forHTTPHeaderField: "cf-mitigated")?.lowercased() == "challenge" {
             return true
         }

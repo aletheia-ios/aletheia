@@ -18,6 +18,10 @@ extension Constants {
 
         static let requestsPerHost = 3
 
+        static let requestsPerHostOverrides: [String: Int] = [
+            "mangaball.net": 1
+        ]
+
         static let connectionsPerHost = 6
     }
 }

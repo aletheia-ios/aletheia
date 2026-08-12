@@ -9,12 +9,21 @@ import Foundation
 
 actor HostGate {
     private let limit: Int
+    private let overrides: [String: Int]
     private var active: [String: Int] = [:]
     private var waiting: [String: [Waiter]] = [:]
     private var granted: Set<UUID> = []
 
-    init(limit: Int = Constants.Network.requestsPerHost) {
+    init(
+        limit: Int = Constants.Network.requestsPerHost,
+        overrides: [String: Int] = Constants.Network.requestsPerHostOverrides
+    ) {
         self.limit = limit
+        self.overrides = overrides
+    }
+
+    private func limit(for host: String) -> Int {
+        overrides[host] ?? limit
     }
 
     private struct Waiter {
@@ -38,7 +47,7 @@ actor HostGate {
 
     private func acquire(_ host: String) async -> Bool {
         let count = active[host] ?? 0
-        if count < limit {
+        if count < limit(for: host) {
             active[host] = count + 1
             return true
         }

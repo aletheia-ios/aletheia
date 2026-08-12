@@ -12,6 +12,7 @@ struct DetailsTracking: View {
     let links: [Link]
     let localProgress: Int
     var showsHeader: Bool = true
+    var enabled: Bool = true
     var needingSignIn: Set<Tracker> = []
     let syncing: Set<Tracker>
     var onLink: (Tracker) -> Void
@@ -26,6 +27,7 @@ struct DetailsTracking: View {
         static let tile: CGFloat = 44
         static let fillOpacity: Double = 0.05
         static let settle: Animation = .smooth(duration: 0.3)
+        static let disabledOpacity: Double = 0.4
     }
 
     var body: some View {
@@ -43,7 +45,16 @@ struct DetailsTracking: View {
                     }
                 }
             }
+
+            if !enabled {
+                Text("Add this to your library to track it.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
         }
+        .opacity(enabled ? 1 : Layout.disabledOpacity)
+        .disabled(!enabled)
+        .animation(Layout.settle, value: enabled)
         .animation(Layout.settle, value: links)
         .animation(Layout.settle, value: accounts)
     }
@@ -321,6 +332,7 @@ private struct TrackingPreview: View {
     var localProgress = 42
     var syncing: Set<Tracker> = []
     var needingSignIn: Set<Tracker> = []
+    var enabled = true
     let caption: String
 
     var body: some View {
@@ -333,6 +345,7 @@ private struct TrackingPreview: View {
                 accounts: accounts,
                 links: links,
                 localProgress: localProgress,
+                enabled: enabled,
                 needingSignIn: needingSignIn,
                 syncing: syncing,
                 onLink: { _ in },
@@ -347,6 +360,14 @@ private struct TrackingPreview: View {
     ScrollView {
         VStack(alignment: .leading, spacing: 32) {
             TrackingPreview(accounts: [], caption: "No account connected")
+
+            TrackingPreview(enabled: false, caption: "Not in library - connected")
+
+            TrackingPreview(
+                links: [.sample()],
+                enabled: false,
+                caption: "Not in library - already linked"
+            )
 
             TrackingPreview(caption: "Connected, nothing linked")
 

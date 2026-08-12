@@ -102,9 +102,19 @@ actor CoverDownloader {
             return
         }
 
-        let backlog = (try? await database.reader.read { db in
-            try Self.backlog(limit: Limits.backlog, in: db)
-        }) ?? []
+        let backlog: [Pending]
+        do {
+            backlog = try await database.reader.read { db in
+                try Self.backlog(limit: Limits.backlog, in: db)
+            }
+        } catch {
+            log.log("backlog read FAILED - \(error)", category: "assets")
+            return
+        }
+
+        if !backlog.isEmpty {
+            log.log("downloading \(backlog.count) missing cover(s)", category: "assets")
+        }
 
         await download(backlog)
     }
@@ -243,6 +253,7 @@ extension CoverDownloader {
         let sql = """
             SELECT
                 c.id AS id,
+                c.\(CoverRecord.Columns.seriesId.name) AS seriesId,
                 c.\(CoverRecord.Columns.url.name) AS url,
                 src.\(SourceRecord.Columns.slug.name) AS sourceSlug
             FROM \(CoverRecord.databaseTableName) c
