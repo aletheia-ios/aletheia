@@ -13,6 +13,7 @@ import Observation
 final class ReaderEngine {
     private let window: ChapterWindow
     private let chapters: [ReaderChapter]
+    private let series: String
     private let boundaries: [ReaderChapter.ID: ReaderBoundaryInfo]
     private var loading: Set<ReaderChapter.ID> = []
 
@@ -66,11 +67,13 @@ final class ReaderEngine {
 
     init(
         chapters: [ReaderChapter],
+        series: String = "",
         boundaries: [ReaderChapter.ID: ReaderBoundaryInfo] = [:],
         source: any ReaderPageSource,
         configuration: ReaderConfiguration
     ) {
         self.chapters = chapters
+        self.series = series
         self.boundaries = boundaries
         self.configuration = configuration
         self.window = ChapterWindow(
@@ -110,6 +113,11 @@ final class ReaderEngine {
         }
         controller.onCanContinue = { [weak self] in
             self?.canGoNext ?? false
+        }
+        controller.shareCaption = { [weak self] id in
+            guard let self else { return nil }
+            let number = chapters.first { $0.id == id }?.number
+            return (series, number.map { "Chapter \($0.formatted())" } ?? "")
         }
         controller.separatorModel = { [weak self] boundary, direction in
             self?.separator(for: boundary, direction: direction)

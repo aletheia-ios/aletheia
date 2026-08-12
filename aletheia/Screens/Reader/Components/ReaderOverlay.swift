@@ -302,7 +302,7 @@ private extension ReaderOverlay {
                 Slider(
                     value: speedBinding,
                     in: ReaderConfiguration.Defaults.minAutoScrollSpeed...ReaderConfiguration.Defaults.maxAutoScrollSpeed,
-                    step: 10
+                    step: 5
                 )
             } else {
                 Slider(

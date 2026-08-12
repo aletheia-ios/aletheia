@@ -66,6 +66,7 @@ final class ReaderController: UIViewController {
     var onAutoScrollEnded: (() -> Void)?
     var onAutoAdvanceProgress: ((Double) -> Void)?
     var onCanContinue: (() -> Bool)?
+    var shareCaption: ((ReaderChapter.ID) -> (title: String, subtitle: String)?)?
 
     init(configuration: ReaderConfiguration) {
         self.configuration = configuration
@@ -442,6 +443,9 @@ final class ReaderController: UIViewController {
                         category: "reader"
                     )
                 }
+                cell.onShare = { [weak self] image, page in
+                    self?.share(image, page: page)
+                }
                 cell.configure(with: page, width: self.pageWidth)
                 return cell
 
@@ -744,6 +748,23 @@ final class ReaderController: UIViewController {
             max(0, collectionView.contentSize.height - collectionView.bounds.height)
         )
         collectionView.setContentOffset(offset, animated: true)
+    }
+
+    private func share(_ image: UIImage, page: ReaderPage) {
+        let caption = shareCaption?(page.chapter)
+        let item = PageActivityItem(
+            image: image,
+            title: caption?.title ?? "",
+            subtitle: caption?.subtitle ?? "Page \(page.index + 1)"
+        )
+
+        let activity = UIActivityViewController(activityItems: [item], applicationActivities: nil)
+        activity.popoverPresentationController?.sourceView = collectionView
+        activity.popoverPresentationController?.sourceRect = CGRect(
+            origin: CGPoint(x: collectionView.bounds.midX, y: collectionView.bounds.midY),
+            size: .zero
+        )
+        present(activity, animated: true)
     }
 
     @objc private func handleTap(_ gesture: UITapGestureRecognizer) {

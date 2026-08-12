@@ -24,6 +24,7 @@ final class PageCell: UICollectionViewCell {
     var onZoomChanged: ((Bool) -> Void)?
     var onSized: ((ReaderPage, CGSize) -> Void)?
     var onRetry: ((ReaderPage) -> Void)?
+    var onShare: ((UIImage, ReaderPage) -> Void)?
 
     private enum Layout {
         static let minimumZoom: CGFloat = 1
@@ -218,7 +219,7 @@ extension PageCell: UIContextMenuInteractionDelegate {
         _ interaction: UIContextMenuInteraction,
         configurationForMenuAtLocation location: CGPoint
     ) -> UIContextMenuConfiguration? {
-        guard !imageView.isHidden, let image = imageView.image else { return nil }
+        guard !imageView.isHidden, let image = imageView.image, let page else { return nil }
 
         return UIContextMenuConfiguration(identifier: nil, previewProvider: nil) { [weak self] _ in
             UIMenu(children: [
@@ -229,7 +230,7 @@ extension PageCell: UIContextMenuInteractionDelegate {
                     UIImageWriteToSavedPhotosAlbum(image, nil, nil, nil)
                 },
                 UIAction(title: "Share", image: UIImage(systemName: "square.and.arrow.up")) { _ in
-                    self?.share(image)
+                    self?.onShare?(image, page)
                 }
             ])
         }
@@ -269,18 +270,5 @@ extension PageCell: UIContextMenuInteractionDelegate {
             width: fitted.width,
             height: fitted.height
         )
-    }
-
-    private func share(_ image: UIImage) {
-        var responder: UIResponder? = next
-        while let current = responder, !(current is UIViewController) {
-            responder = current.next
-        }
-        guard let controller = responder as? UIViewController else { return }
-
-        let activity = UIActivityViewController(activityItems: [image], applicationActivities: nil)
-        activity.popoverPresentationController?.sourceView = imageView
-        activity.popoverPresentationController?.sourceRect = drawn
-        controller.present(activity, animated: true)
     }
 }
