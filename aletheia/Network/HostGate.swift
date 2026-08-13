@@ -10,16 +10,19 @@ import Foundation
 actor HostGate {
     private let limit: Int
     private let overrides: [String: Int]
+    private let log: AppLog
     private var active: [String: Int] = [:]
     private var waiting: [String: [Waiter]] = [:]
     private var granted: Set<UUID> = []
 
     init(
         limit: Int = Constants.Network.requestsPerHost,
-        overrides: [String: Int] = Constants.Network.requestsPerHostOverrides
+        overrides: [String: Int] = Constants.Network.requestsPerHostOverrides,
+        log: AppLog = .shared
     ) {
         self.limit = limit
         self.overrides = overrides
+        self.log = log
     }
 
     private func limit(for host: String) -> Int {
@@ -53,6 +56,26 @@ actor HostGate {
         }
 
         let id = UUID()
+
+        let queued = Date.now
+        let depth = (waiting[host]?.count ?? 0) + 1
+        let watchdog = Task { [log] in
+            try? await Task.sleep(for: .seconds(5))
+            guard !Task.isCancelled else { return }
+            log.log(
+                "waiting on \(host) for 5s+ - \(depth) deep, \(self.limit(for: host)) slot(s)",
+                level: .warning,
+                category: "network"
+            )
+        }
+        defer {
+            watchdog.cancel()
+            let held = Date.now.timeIntervalSince(queued)
+            if held >= 5 {
+                log.log("released onto \(host) after \(Int(held))s", level: .warning, category: "network")
+            }
+        }
+
         await withTaskCancellationHandler {
             await withCheckedContinuation { continuation in
                 if Task.isCancelled {

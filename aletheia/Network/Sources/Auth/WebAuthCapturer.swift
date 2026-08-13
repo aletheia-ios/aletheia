@@ -7,6 +7,7 @@
 
 import Foundation
 import WebKit
+import UIKit
 import Observation
 
 enum CaptureFailure: DescribableError {
@@ -72,12 +73,17 @@ final class WebAuthCapturer: NSObject, AuthCapturing {
 
         page.load(URLRequest(url: specification.challengeURL))
 
-        if specification.interactive {
+        if specification.interactive && UIApplication.shared.applicationState == .active {
             presented = true
             log.log("presenting auth sheet - \(specification.challengeURL.absoluteString)", category: "auth")
             presenter.show(page: page, maneuver: specification.maneuver) { [weak self] in
                 self?.fail(.cancelled)
             }
+        } else if specification.interactive {
+            log.log(
+                "auth sheet suppressed - nobody is watching, capturing headlessly",
+                category: "auth"
+            )
         }
 
         startPolling(dataStore.httpCookieStore)

@@ -1,0 +1,79 @@
+//
+//  Compositor+Launch.swift
+//  aletheia
+//
+//  Created by Angelo Carasig on 13/8/2026.
+//
+
+import Foundation
+import BackgroundTasks
+
+extension Compositor {
+    private actor Builder {
+        static let shared = Builder()
+        private var building: Task<Compositor, Error>?
+
+        func compositor() async throws -> Compositor {
+            if let building { return try await building.value }
+
+            let task = Task {
+                let database = try await Self.open()
+                return Compositor(database: database)
+            }
+
+            building = task
+
+            do {
+                return try await task.value
+            } catch {
+                building = nil
+                throw error
+            }
+        }
+
+        @concurrent
+        private static func open() async throws -> DatabaseClient {
+            try DatabaseClient()
+        }
+    }
+
+    static func shared() async throws -> Compositor {
+        try await Builder.shared.compositor()
+    }
+}
+
+// MARK: - Launch registration
+
+@MainActor
+enum Launch {
+    private static var registered = false
+
+    static func registerScheduledRefresh(log: AppLog = .shared) {
+        guard !registered else { return }
+        registered = true
+
+        #if !targetEnvironment(simulator)
+        let installed = BGTaskScheduler.shared.register(
+            forTaskWithIdentifier: Constants.Tasks.scheduledRefresh,
+            using: nil
+        ) { task in
+            Task { @MainActor in
+                guard let compositor = try? await Compositor.shared() else {
+                    log.log("scheduled refresh could not build the graph", level: .error, category: "refresh")
+                    return task.setTaskCompleted(success: false)
+                }
+
+                compositor.refresh.adopt(task)
+            }
+        }
+
+        log.log(
+            installed
+                ? "registered \(Constants.Tasks.scheduledRefresh)"
+                : "\(Constants.Tasks.scheduledRefresh) refused - identifier not permitted",
+            level: installed ? .info : .error,
+            category: "tasks"
+        )
+        #endif
+    }
+}

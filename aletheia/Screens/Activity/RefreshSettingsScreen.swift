@@ -22,6 +22,8 @@ struct RefreshSettingsScreen: View {
 
     @Environment(\.compositor) private var compositor
 
+    @State private var refreshStatus: UIBackgroundRefreshStatus = .available
+
     private enum Interval: Int, CaseIterable, Identifiable {
         case never = 0
         case sixHours = 6
@@ -44,6 +46,19 @@ struct RefreshSettingsScreen: View {
 
     var body: some View {
         Form {
+            if showsRefreshDisabled {
+                Section {
+                    Banner(
+                        "Background App Refresh is off",
+                        message: "Turn it on in Settings > General > Background App Refresh, or your library is only checked when you open the app.",
+                        systemImage: "arrow.trianglehead.2.clockwise.rotate.90",
+                        action: openSettings
+                    )
+                    .listRowInsets(EdgeInsets())
+                    .listRowBackground(Color.clear)
+                }
+            }
+
             Section {
                 Picker("Check Automatically", selection: $interval) {
                     ForEach(Interval.allCases) { option in
@@ -70,9 +85,27 @@ struct RefreshSettingsScreen: View {
         }
         .navigationTitle("Library Updates")
         .navigationBarTitleDisplayMode(.inline)
-        .onChange(of: interval) { _, _ in
+        .onChange(of: interval) { _, new in
             compositor.refresh.schedule()
+
+            guard new > 0 else { return }
+            Task { await Notifier.promote() }
         }
+        .onReceive(NotificationCenter.default.publisher(
+            for: UIApplication.backgroundRefreshStatusDidChangeNotification
+        )) { _ in
+            refreshStatus = UIApplication.shared.backgroundRefreshStatus
+        }
+        .onAppear { refreshStatus = UIApplication.shared.backgroundRefreshStatus }
+    }
+
+    private var showsRefreshDisabled: Bool {
+        interval > 0 && refreshStatus == .denied
+    }
+
+    private func openSettings() {
+        guard let url = URL(string: UIApplication.openSettingsURLString) else { return }
+        UIApplication.shared.open(url)
     }
 
     private var footer: String {

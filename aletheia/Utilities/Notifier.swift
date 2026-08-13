@@ -14,18 +14,39 @@ enum Notifier {
             .requestAuthorization(options: [.alert, .sound, .badge, .provisional])
     }
 
-    static func newChapters(_ count: Int, series: Int) async {
-        guard count > 0 else { return }
+    static func promote() async {
+        let center = UNUserNotificationCenter.current()
+        let status = await center.notificationSettings().authorizationStatus
 
+        guard status == .provisional || status == .notDetermined else { return }
+
+        _ = try? await center.requestAuthorization(options: [.alert, .sound, .badge])
+    }
+
+    static func refreshed(added: Int, series: Int, checked: Int, failures: Int) async {
         let content = UNMutableNotificationContent()
-        content.title = "New Chapters"
-        content.body = series == 1
-            ? "\(count) new \(count == 1 ? "chapter" : "chapters") in one series."
-            : "\(count) new \(count == 1 ? "chapter" : "chapters") across \(series) series."
-        content.sound = .default
+
+        if added > 0 {
+            content.title = "New Chapters"
+            content.body = series == 1
+                ? "\(added) new \(added == 1 ? "chapter" : "chapters") in one series."
+                : "\(added) new \(added == 1 ? "chapter" : "chapters") across \(series) series."
+            content.sound = .default
+        } else {
+            content.title = "Library Checked"
+            content.body = checked == 1
+                ? "No new chapters in one series."
+                : "No new chapters in \(checked) series."
+        }
+
+        if failures > 0 {
+            content.body += failures == 1
+                ? " One source couldn't be reached."
+                : " \(failures) sources couldn't be reached."
+        }
 
         let request = UNNotificationRequest(
-            identifier: "refresh.newChapters",
+            identifier: "refresh.result",
             content: content,
             trigger: nil
         )

@@ -13,9 +13,42 @@ extension WebRenderer {
     struct Bridge {
         let page: WebPage
 
+        static let deadline: Duration = .seconds(30)
+
         @discardableResult
         func call(_ script: String, _ arguments: [String: Any] = [:]) async throws -> Any? {
-            try await page.callJavaScript(script, arguments: arguments, contentWorld: .page)
+            enum Outcome: Sendable {
+                case answered(Any?)
+                case overran
+            }
+
+            let (stream, continuation) = AsyncStream<Outcome>.makeStream()
+
+            let work = Task { @MainActor in
+                let result = try? await page.callJavaScript(script, arguments: arguments, contentWorld: .page)
+                continuation.yield(.answered(result))
+            }
+            let watchdog = Task { @MainActor in
+                try? await Task.sleep(for: Self.deadline)
+                continuation.yield(.overran)
+            }
+            defer {
+                work.cancel()
+                watchdog.cancel()
+            }
+
+            var outcomes = stream.makeAsyncIterator()
+            switch await outcomes.next() {
+            case let .answered(result):
+                return result
+
+            case .overran:
+                page.load(URLRequest(url: WebRenderer.blank))
+                throw RenderError.timedOut
+
+            case nil:
+                throw RenderError.noContent
+            }
         }
 
         func bool(_ script: String, _ arguments: [String: Any] = [:]) async throws -> Bool {

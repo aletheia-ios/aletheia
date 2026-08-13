@@ -10,9 +10,21 @@ import WebKit
 
 enum RenderError: DescribableError {
     case noContent
+    case timedOut
 
-    var errorDescription: String? { "Nothing Came Back" }
-    var failureReason: String? { "Got an empty response." }
+    var errorDescription: String? {
+        switch self {
+        case .noContent: "Nothing Came Back"
+        case .timedOut: "The Page Stopped Responding"
+        }
+    }
+
+    var failureReason: String? {
+        switch self {
+        case .noContent: "Got an empty response."
+        case .timedOut: "The page took too long to answer. This usually clears on its own."
+        }
+    }
 }
 
 extension WebRenderer {

@@ -11,8 +11,20 @@ enum AppTab: Hashable {
     case home, library, search, sources, activity
 }
 
+final class AppDelegate: NSObject, UIApplicationDelegate {
+    func application(
+        _ application: UIApplication,
+        didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
+    ) -> Bool {
+        Launch.registerScheduledRefresh()
+        return true
+    }
+}
+
 @main
 struct AletheiaApp: App {
+    @UIApplicationDelegateAdaptor(AppDelegate.self) private var delegate
+
     @Environment(\.scenePhase) private var scenePhase
 
     init() {
@@ -48,8 +60,20 @@ struct AletheiaApp: App {
             }
             .task { await bootstrap.run() }
             .onChange(of: scenePhase) { _, phase in
-                guard phase == .active else { return }
-                bootstrap.compositor?.refresh.catchUp()
+                switch phase {
+                case .active:
+                    bootstrap.compositor?.refresh.catchUp()
+
+                #if DEBUG
+                case .background:
+                    if let refresh = bootstrap.compositor?.refresh {
+                        Task { await refresh.rehearse() }
+                    }
+                #endif
+
+                default:
+                    break
+                }
             }
         }
     }

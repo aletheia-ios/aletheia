@@ -54,9 +54,7 @@ final class Bootstrap {
 
         do {
             phase = .opening
-            let database = try await Self.open()
-
-            let compositor = Compositor(database: database)
+            let compositor = try await Compositor.shared()
 
             phase = .seeding
             await compositor.registry.seed()
@@ -71,6 +69,8 @@ final class Bootstrap {
             compositor.downloads.register()
             compositor.refresh.catchUp()
 
+            compositor.refresh.schedule()
+
             compositor.downloads.restore()
 
             compositor.trackers.hydrate()
@@ -84,10 +84,5 @@ final class Bootstrap {
             AppLog.shared.log("bootstrap FAILED - \(error)", level: .error, category: "bootstrap")
             phase = .failed(Failure(error, fallback: "Couldn't Start"))
         }
-    }
-
-    @concurrent
-    private static func open() async throws -> DatabaseClient {
-        try DatabaseClient()
     }
 }
