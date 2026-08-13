@@ -17,6 +17,10 @@ struct SeriesTrackerRecord: Codable, DatabaseRecord {
     private(set) var tracker: Tracker
 
     private(set) var remoteId: Int64
+
+    mutating func adopt(remoteId: Int64) {
+        self.remoteId = remoteId
+    }
     var remoteEntryId: Int64?
 
     var remoteTitle: String

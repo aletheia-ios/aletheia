@@ -10,13 +10,23 @@ import Foundation
 enum Tracker: String, Codable, Sendable, CaseIterable, Identifiable {
     case anilist
     case myAnimeList = "myanimelist"
+    case mangaBaka = "mangabaka"
 
     var id: String { rawValue }
+
+    var storesProse: Bool {
+        switch self {
+        case .anilist: true
+        case .myAnimeList: false
+        case .mangaBaka: true
+        }
+    }
 
     var name: String {
         switch self {
         case .anilist: "AniList"
         case .myAnimeList: "MyAnimeList"
+        case .mangaBaka: "MangaBaka"
         }
     }
 
@@ -24,6 +34,7 @@ enum Tracker: String, Codable, Sendable, CaseIterable, Identifiable {
         switch self {
         case .anilist: "AniList"
         case .myAnimeList: "MyAnimeList"
+        case .mangaBaka: "MangaBaka"
         }
     }
 
@@ -33,11 +44,15 @@ enum Tracker: String, Codable, Sendable, CaseIterable, Identifiable {
         switch self {
         case .anilist: "anilist.co"
         case .myAnimeList: "myanimelist.net"
+        case .mangaBaka: "mangabaka.org"
         }
     }
 
     func url(for remoteId: Int64) -> URL? {
-        URL(string: "https://\(host)/manga/\(remoteId)")
+        switch self {
+        case .anilist, .myAnimeList: URL(string: "https://\(host)/manga/\(remoteId)")
+        case .mangaBaka: URL(string: "https://\(host)/\(remoteId)")
+        }
     }
 
     func remoteId(in text: String) -> Int64? {
@@ -61,6 +76,14 @@ enum Tracker: String, Codable, Sendable, CaseIterable, Identifiable {
         switch self {
         case .anilist: nil
         case .myAnimeList: .point10
+        case .mangaBaka: nil
+        }
+    }
+
+    var usesPastedToken: Bool {
+        switch self {
+        case .anilist, .myAnimeList: false
+        case .mangaBaka: true
         }
     }
 }

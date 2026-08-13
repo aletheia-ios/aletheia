@@ -12,7 +12,6 @@ struct TrackerCredential: Sendable, Codable, Equatable {
     var refreshToken: String?
     var expiresDate: Date?
 
-    var remoteUserId: Int64
     var username: String
     var avatar: URL?
     var scoreFormat: ScoreFormat

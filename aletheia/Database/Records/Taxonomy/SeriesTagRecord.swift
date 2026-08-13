@@ -40,6 +40,10 @@ extension SeriesTagRecord {
         }
     }
 
+    static func createIndexes(db: Database) throws {
+        try db.create(index: "idx_series_tag_tagId", on: databaseTableName, columns: [Columns.tagId.name], ifNotExists: true)
+    }
+
     mutating func didInsert(_ inserted: InsertionSuccess) {
         id = ID(rawValue: inserted.rowID)
     }

@@ -16,6 +16,7 @@ struct TrackingScreen: View {
     @State private var connecting: Tracker?
     @State private var failure: Failure?
     @State private var disconnecting: Tracker?
+    @State private var pasting: Tracker?
 
     private enum Layout {
         static let tile: CGFloat = 36
@@ -64,6 +65,16 @@ struct TrackingScreen: View {
         } message: {
             Text("Links and list entries are kept. Syncing stops until you sign in again.")
         }
+        .sheet(item: $pasting) { tracker in
+            TrackerTokenSheet(tracker: tracker) { token in
+                do {
+                    try await compositor.trackers.signIn(token: token, for: tracker)
+                    return nil
+                } catch {
+                    return Failure(error, fallback: "Couldn't Connect")
+                }
+            }
+        }
         .task { compositor.trackers.hydrate() }
     }
 
@@ -104,6 +115,11 @@ struct TrackingScreen: View {
 
     private func connect(_ tracker: Tracker) {
         guard connecting == nil else { return }
+
+        guard !tracker.usesPastedToken else {
+            pasting = tracker
+            return
+        }
 
         Task {
             connecting = tracker
@@ -254,7 +270,6 @@ private extension TrackerCredential {
             accessToken: "token",
             refreshToken: refreshable ? "refresh" : nil,
             expiresDate: .now.addingTimeInterval(60 * 60 * 24 * 30),
-            remoteUserId: 1,
             username: username,
             avatar: nil,
             scoreFormat: .point10

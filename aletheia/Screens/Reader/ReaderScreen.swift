@@ -20,6 +20,7 @@ struct ReaderScreen: View {
     @State private var showingChapters = false
     @State private var showingSources = false
     @State private var showingSettings = false
+    @State private var showingFilters = false
 
     private var phase: LoadPhase {
         if vm?.engine != nil { .content }
@@ -114,7 +115,23 @@ struct ReaderScreen: View {
                 )
             }
         }
+        .sheet(isPresented: $showingFilters) {
+            if let vm, let engine = vm.engine {
+                ReaderFiltersSheet(
+                    engine: engine,
+                    onDim: { vm.setDim($0) },
+                    onGrayscale: { vm.setGrayscale($0) },
+                    onInverted: { vm.setInverted($0) },
+                    onWarmth: { vm.setWarmth($0) },
+                    onKeepScreenOn: { vm.setKeepScreenOn($0) }
+                )
+            }
+        }
+        .task(id: vm?.engine?.configuration.keepScreenOn) {
+            UIApplication.shared.isIdleTimerDisabled = vm?.engine?.configuration.keepScreenOn ?? false
+        }
         .onDisappear {
+            UIApplication.shared.isIdleTimerDisabled = false
             guard let vm else { return }
             Task { await vm.close() }
         }
@@ -139,6 +156,26 @@ private extension ReaderScreen {
             ZStack {
                 ReaderSurface(engine: engine)
                     .ignoresSafeArea()
+                    .grayscale(engine.configuration.grayscale ? 1 : 0)
+                    .overlay {
+                        Color.white
+                            .blendMode(.difference)
+                            .opacity(engine.configuration.inverted ? 1 : 0)
+                            .ignoresSafeArea()
+                            .allowsHitTesting(false)
+                    }
+                    .overlay {
+                        let warmth = engine.configuration.warmth
+                        let tone = warmth < 0
+                            ? ReaderConfiguration.Defaults.coolTone
+                            : ReaderConfiguration.Defaults.warmthTone
+
+                        Color(red: tone.red, green: tone.green, blue: tone.blue)
+                            .blendMode(.multiply)
+                            .opacity(abs(warmth))
+                            .ignoresSafeArea()
+                            .allowsHitTesting(false)
+                    }
 
                 if engine.configuration.dim > 0 {
                     Color.black
@@ -173,7 +210,7 @@ private extension ReaderScreen {
                             vm.setMode(mode)
                             vm.flashTapZones()
                         },
-                        onDimChange: { vm.setDim($0) },
+                        onFilters: { showingFilters = true },
                         onSpeedChange: { vm.setAutoScrollSpeed($0) },
                         onIntervalChange: { vm.setAutoAdvanceInterval($0) },
                         onChapters: { showingChapters = true },

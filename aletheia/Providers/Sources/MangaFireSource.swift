@@ -2,16 +2,15 @@
 //  MangaFireSource.swift
 //  aletheia
 //
-//  Created by Angelo Carasig on 5/8/2026.
+//  Created by Angelo Carasig on 13/8/2026.
 //
 
 import Foundation
 
-struct MangaFireSource: SourceService, AuthenticatingSource {
-    let requester: AuthRequester
-    let renderer: WebRenderer
-    
-    private let detailsPath = "title"
+struct MangaFireSource: SourceService {
+    let network: NetworkConfiguration
+
+    private static let chapterPageSize = 200
 
     let descriptor = SourceDescriptor(
         slug: "mangafire",
@@ -44,6 +43,18 @@ struct MangaFireSource: SourceService, AuthenticatingSource {
                     .init(id: "manhwa", name: "Manhwa"),
                     .init(id: "manhua", name: "Manhua"),
                     .init(id: "other", name: "Other")
+                ],
+                canExclude: false
+            ),
+            .multiSelect(
+                id: "statuses",
+                name: "Status",
+                options: [
+                    .init(id: "releasing", name: "Releasing"),
+                    .init(id: "finished", name: "Finished"),
+                    .init(id: "on_hiatus", name: "On Hiatus"),
+                    .init(id: "discontinued", name: "Discontinued"),
+                    .init(id: "not_yet_released", name: "Not Yet Released")
                 ],
                 canExclude: false
             ),
@@ -181,24 +192,20 @@ struct MangaFireSource: SourceService, AuthenticatingSource {
             .multiSelect(
                 id: "languages",
                 name: "Language",
-                options: [
-                    .init(id: "en", name: "English"),
-                    .init(id: "ja", name: "Japanese")
-                ],
+                options: LanguageCode.allCases.map { .init(id: $0.rawValue, name: $0.displayName) },
                 canExclude: false
             )
         ],
         supportedSort: .init(
             options: [
                 .init(id: "relevance:desc", name: "Best match"),
-                .init(id: "updated_at:desc", name: "Latest update"),
+                .init(id: "chapter_updated_at:desc", name: "Latest update"),
                 .init(id: "created_at:desc", name: "Recently added"),
                 .init(id: "title:asc", name: "Title (A-Z)"),
                 .init(id: "title:desc", name: "Title (Z-A)"),
                 .init(id: "year:desc", name: "Year (newest)"),
                 .init(id: "year:asc", name: "Year (oldest)"),
                 .init(id: "score:desc", name: "Highest rated"),
-                .init(id: "trending:desc", name: "Trending"),
                 .init(id: "views_7d:desc", name: "Most viewed · 7 days"),
                 .init(id: "views_30d:desc", name: "Most viewed · 30 days"),
                 .init(id: "views_total:desc", name: "Most viewed · all time"),
@@ -210,42 +217,47 @@ struct MangaFireSource: SourceService, AuthenticatingSource {
 
     var presets: [SourcePreset] {
         [
-            .init(id: "trending", name: "Trending", subtitle: "What everyone's reading now", order: 0,
-                  sort: .init(optionID: "trending:desc")),
-            .init(id: "latest", name: "Latest Updates", subtitle: "Freshly released chapters", order: 1,
-                  sort: .init(optionID: "updated_at:desc")),
-            .init(id: "new", name: "New Releases", subtitle: "Recently added series", order: 2,
+            .init(id: "latest", name: "Latest Updates", subtitle: "Freshly released chapters", order: 0,
+                  sort: .init(optionID: "chapter_updated_at:desc")),
+            .init(id: "new", name: "New Releases", subtitle: "Recently added series", order: 1,
                   sort: .init(optionID: "created_at:desc")),
-            .init(id: "top-rated", name: "Top Rated", subtitle: "Highest scored on MangaFire", order: 3,
+            .init(id: "top-rated", name: "Top Rated", subtitle: "Highest scored on MangaFire", order: 2,
                   sort: .init(optionID: "score:desc")),
+            .init(id: "trending", name: "Trending", subtitle: "What everyone's reading now", order: 3,
+                  sort: .init(optionID: "views_30d:desc")),
             .init(id: "popular", name: "All-Time Popular", subtitle: "Most viewed of all time", order: 4,
                   sort: .init(optionID: "views_total:desc"))
         ]
     }
 
-    var specification: AuthSpecification {
-        AuthSpecification(
-            requirements: [
-                .cookie(name: "cf_clearance"),
-                .cookie(name: "session")
-            ],
-            challengeURL: descriptor.baseURL,
-            userAgent: nil,
-            maneuver: "Leave this window open to capture cookies. This window will close automatically.",
-            interactive: false
-        )
+    var pingURL: URL {
+        Self.endpoint("/api/titles", [URLQueryItem(name: "limit", value: "1")])
+    }
+}
+
+// MARK: - Requests
+
+extension MangaFireSource {
+    private static func endpoint(_ path: String, _ items: [URLQueryItem]) -> URL {
+        var components = URLComponents(url: URL(string: "https://mangafire.to")!, resolvingAgainstBaseURL: false)!
+        components.path = path
+        components.queryItems = items + [MangaFireSigner.sign(path: path, items: items)]
+        return components.url!
     }
 
+    private func fetch<Model: Decodable & Sendable>(_ path: String, _ items: [URLQueryItem] = []) async throws -> Model {
+        try await network.get(
+            url: Self.endpoint(path, items),
+            headers: ["Accept": "application/json"]
+        )
+    }
 }
 
 // MARK: - Search
 
 extension MangaFireSource {
     func search(_ query: SearchQuery) async throws -> SearchPage<SeriesStub> {
-        let url = browseURL(for: query)
-        let credential = try await requester.credential(for: self)
-        let json = try await renderer.sniff(url, credential: credential, matching: "/api/titles")
-        let response = try JSONDecoder().decode(TitlesResponse.self, from: Data(json.utf8))
+        let response: TitlesResponse = try await fetch("/api/titles", items(for: query))
 
         let adult = Self.stampsAdult(for: query, gateOpen: allowsAdult(for: query))
 
@@ -253,7 +265,7 @@ extension MangaFireSource {
             SeriesStub(
                 slug: item.hid,
                 title: item.title,
-                cover: item.poster.medium.flatMap { URL(string: $0) },
+                cover: item.poster?.medium.flatMap { URL(string: $0) },
                 adult: adult
             )
         }
@@ -270,105 +282,96 @@ extension MangaFireSource {
         return included.contains("pornographic")
     }
 
-    private struct TitlesResponse: Decodable {
-        let items: [Item]
-        let meta: Meta
-
-        struct Item: Decodable {
-            let hid: String
-            let title: String
-            let poster: Poster
-        }
-        struct Poster: Decodable {
-            let small: String?
-            let medium: String?
-            let large: String?
-        }
-        struct Meta: Decodable {
-            let page: Int
-            let hasNext: Bool
-        }
-    }
-
-    private enum GenreFilter: String {
-        case included = "genres_in"
-        case excluded = "genres_ex"
-    }
-
-    private func genres(from selection: FilterSelection) -> [URLQueryItem] {
-        guard case let .multiSelect(_, included, excluded) = selection else { return [] }
-        return [
-            (GenreFilter.included, included),
-            (GenreFilter.excluded, excluded)
-        ].compactMap { key, ids in
-            ids.isEmpty ? nil : URLQueryItem(name: key.rawValue, value: ids.joined(separator: ","))
-        }
-    }
-
-    private func browseURL(for query: SearchQuery) -> URL {
-        var items: [URLQueryItem] = []
+    private func items(for query: SearchQuery) -> [URLQueryItem] {
+        var items: [URLQueryItem] = [
+            URLQueryItem(name: "page", value: String(max(1, query.page))),
+            URLQueryItem(name: "limit", value: "50")
+        ]
 
         if !query.filters.contains(where: { $0.id == "content_rating" }) {
             let allowed = allowsAdult(for: query) ? Self.clean + ["pornographic"] : Self.clean
-            items.append(URLQueryItem(name: "content_rating", value: allowed.joined(separator: ",")))
+            items += allowed.map { URLQueryItem(name: "content_rating[]", value: $0) }
         }
 
         if let text = query.text, !text.isEmpty {
             items.append(URLQueryItem(name: "keyword", value: text))
         }
-        items.append(URLQueryItem(name: "sort", value: resolvedSort(for: query).optionID))
+
+        let sort = resolvedSort(for: query).optionID
+        let parts = sort.split(separator: ":", maxSplits: 1)
+        if let key = parts.first {
+            items.append(URLQueryItem(name: "order[\(key)]", value: parts.count > 1 ? String(parts[1]) : "desc"))
+        }
 
         for filter in query.filters {
             switch filter {
             case let .number(id, value):
                 items.append(URLQueryItem(name: id, value: String(value)))
+
             case let .text(id, value):
                 items.append(URLQueryItem(name: id, value: value))
+
             case let .select(id, optionID):
                 items.append(URLQueryItem(name: id, value: optionID))
-            case let .multiSelect(id, included, _):
+
+            case let .multiSelect(id, included, excluded):
                 if id == "genres" {
-                    items.append(contentsOf: genres(from: filter))
-                } else if !included.isEmpty {
-                    items.append(URLQueryItem(name: id, value: included.joined(separator: ",")))
+                    items += included.map { URLQueryItem(name: "genres_in[]", value: $0) }
+                    items += excluded.map { URLQueryItem(name: "genres_ex[]", value: $0) }
+                } else {
+                    items += included.map { URLQueryItem(name: "\(id)[]", value: $0) }
                 }
             }
         }
 
-        if query.page > 1 {
-            items.append(URLQueryItem(name: "page", value: String(query.page)))
-        }
-
-        var components = URLComponents(url: descriptor.baseURL.appendingPathComponent("browse"), resolvingAgainstBaseURL: false)!
-        components.queryItems = items.isEmpty ? nil : items
-        return components.url!
+        return items
     }
 
+    private struct TitlesResponse: Decodable, Sendable {
+        let items: [Item]
+        let meta: Meta
+
+        struct Item: Decodable, Sendable {
+            let hid: String
+            let title: String
+            let poster: Poster?
+        }
+        struct Meta: Decodable, Sendable {
+            let page: Int
+            let hasNext: Bool
+        }
+    }
+
+    private struct Poster: Decodable, Sendable {
+        let small: String?
+        let medium: String?
+        let large: String?
+    }
 }
 
 // MARK: - Details
 
 extension MangaFireSource {
     func details(seriesSlug: String) async throws -> SeriesDetail {
-        let pageURL = detailsURL(for: seriesSlug)
-        let credential = try await requester.credential(for: self)
-        let json = try await renderer.sniff(pageURL, credential: credential, matching: "/api/titles/\(seriesSlug)?")
-        let data = try JSONDecoder().decode(TitleResponse.self, from: Data(json.utf8)).data
+        let response: TitleResponse = try await fetch("/api/titles/\(seriesSlug)")
+        let data = response.data
 
         let tags = (data.genres ?? []).map(\.title)
             + (data.themes ?? []).map(\.title)
             + (data.demographics ?? []).map(\.title)
         let authors = (data.authors ?? []).map(\.title) + (data.artists ?? []).map(\.title)
 
-        let cover = data.poster.large ?? data.poster.medium ?? data.poster.small
+        let cover = data.poster?.large ?? data.poster?.medium ?? data.poster?.small
         let covers = cover.flatMap { URL(string: $0) }.map { [$0] } ?? []
+
+        let url = data.url.flatMap { URL(string: $0, relativeTo: descriptor.baseURL)?.absoluteURL }
 
         return SeriesDetail(
             slug: data.hid,
             title: data.title,
             altTitles: data.altTitles ?? [],
             synopsis: HTMLMarkdown.from(data.synopsisHtml ?? ""),
-            url: URL(string: data.url, relativeTo: descriptor.baseURL)?.absoluteURL ?? pageURL,
+            url: url ?? descriptor.baseURL.appendingPathComponent("title").appendingPathComponent(seriesSlug),
             classification: Classification(rating: data.contentRating),
             publication: Publication(status: data.status),
             covers: covers,
@@ -377,16 +380,16 @@ extension MangaFireSource {
         )
     }
 
-    private struct TitleResponse: Decodable {
+    private struct TitleResponse: Decodable, Sendable {
         let data: Detail
 
-        struct Detail: Decodable {
+        struct Detail: Decodable, Sendable {
             let hid: String
             let title: String
-            let url: String
+            let url: String?
             let status: String?
             let contentRating: String?
-            let poster: Poster
+            let poster: Poster?
             let synopsisHtml: String?
             let altTitles: [String]?
             let genres: [Tag]?
@@ -395,20 +398,9 @@ extension MangaFireSource {
             let authors: [Tag]?
             let artists: [Tag]?
         }
-        struct Poster: Decodable {
-            let small: String?
-            let medium: String?
-            let large: String?
-        }
-        struct Tag: Decodable {
+        struct Tag: Decodable, Sendable {
             let title: String
         }
-    }
-
-    private func detailsURL(for seriesSlug: String) -> URL {
-        descriptor.baseURL
-            .appendingPathComponent(detailsPath)
-            .appendingPathComponent(seriesSlug)
     }
 }
 
@@ -416,44 +408,85 @@ extension MangaFireSource {
 
 extension MangaFireSource {
     func chapters(seriesSlug: String) async throws -> [ChapterEntry] {
-        let pageURL = detailsURL(for: seriesSlug)
-        let credential = try await requester.credential(for: self)
-        let pages = try await renderer.sniffPaged(
-            pageURL,
-            credential: credential,
-            matching: "/api/titles/\(seriesSlug)/chapters",
-            advancing: ".title-detail__chapters-pager button[aria-label='Next page']"
-        )
+        let first: ChaptersResponse = try await fetch("/api/titles/\(seriesSlug)/chapters", Self.chapterItems(page: 1))
+
+        var items = first.items
+        let lastPage = max(1, first.meta?.lastPage ?? 1)
+
+        if lastPage > 1 {
+            items += try await withThrowingTaskGroup(of: [ChaptersResponse.Item].self) { group in
+                for page in 2...lastPage {
+                    group.addTask {
+                        let response: ChaptersResponse = try await fetch(
+                            "/api/titles/\(seriesSlug)/chapters",
+                            Self.chapterItems(page: page)
+                        )
+                        return response.items
+                    }
+                }
+
+                var collected: [ChaptersResponse.Item] = []
+                for try await page in group { collected += page }
+                return collected
+            }
+        }
+
+        let base = descriptor.baseURL
+            .appendingPathComponent("title")
+            .appendingPathComponent(seriesSlug)
+            .appendingPathComponent("chapter")
 
         var seen = Set<Int>()
         var entries: [ChapterEntry] = []
-        for json in pages {
-            let items = try JSONDecoder().decode(ChaptersResponse.self, from: Data(json.utf8)).items
-            for item in items where seen.insert(item.id).inserted {
-                entries.append(ChapterEntry(
-                    slug: String(item.id),
-                    title: item.name.isEmpty ? "Chapter \(Self.number(item.number))" : item.name,
-                    number: item.number,
-                    language: LanguageCode(rawValue: item.language) ?? .english,
-                    scanlator: "MangaFire",
-                    url: pageURL.appendingPathComponent("chapter").appendingPathComponent(String(item.id)),
-                    publishedDate: Date(timeIntervalSince1970: item.createdAt)
-                ))
-            }
+
+        for item in items where seen.insert(item.id).inserted {
+            guard let language = LanguageCode(rawValue: item.language) else { continue }
+
+            entries.append(ChapterEntry(
+                slug: String(item.id),
+                title: item.name?.isEmpty == false ? item.name! : "Chapter \(Self.number(item.number))",
+                number: item.number,
+                language: language,
+                scanlator: Self.scanlator(for: item.type),
+                url: base.appendingPathComponent(String(item.id)),
+                publishedDate: item.createdAt.map { Date(timeIntervalSince1970: $0) } ?? .distantPast
+            ))
         }
+
         return entries
     }
 
-    private struct ChaptersResponse: Decodable {
-        let items: [Item]
+    private static func chapterItems(page: Int) -> [URLQueryItem] {
+        [
+            URLQueryItem(name: "sort", value: "number"),
+            URLQueryItem(name: "order", value: "desc"),
+            URLQueryItem(name: "page", value: String(page)),
+            URLQueryItem(name: "limit", value: String(chapterPageSize))
+        ]
+    }
 
-        struct Item: Decodable {
+    private static func scanlator(for type: String?) -> String {
+        switch (type ?? "").lowercased() {
+        case "official": "Official"
+        case "unofficial": "Unofficial"
+        default: "MangaFire"
+        }
+    }
+
+    private struct ChaptersResponse: Decodable, Sendable {
+        let items: [Item]
+        let meta: Meta?
+
+        struct Item: Decodable, Sendable {
             let id: Int
             let number: Double
-            let name: String
+            let name: String?
             let language: String
-            let type: String
-            let createdAt: Double
+            let type: String?
+            let createdAt: Double?
+        }
+        struct Meta: Decodable, Sendable {
+            let lastPage: Int?
         }
     }
 
@@ -466,14 +499,9 @@ extension MangaFireSource {
 
 extension MangaFireSource {
     func content(seriesSlug: String, chapterSlug: String) async throws -> [PageURL] {
-        let readerURL = detailsURL(for: seriesSlug)
-            .appendingPathComponent("chapter")
-            .appendingPathComponent(chapterSlug)
-        let credential = try await requester.credential(for: self)
-        let json = try await renderer.sniff(readerURL, credential: credential, matching: "/api/chapters/\(chapterSlug)")
-        let pages = try JSONDecoder().decode(ChapterContentResponse.self, from: Data(json.utf8)).data.pages
+        let response: ChapterContentResponse = try await fetch("/api/chapters/\(chapterSlug)")
 
-        return pages.enumerated().compactMap { index, page in
+        return response.data.pages.enumerated().compactMap { index, page in
             URL(string: page.url).map {
                 PageURL(
                     index: index,
@@ -486,13 +514,13 @@ extension MangaFireSource {
         }
     }
 
-    private struct ChapterContentResponse: Decodable {
+    private struct ChapterContentResponse: Decodable, Sendable {
         let data: Content
 
-        struct Content: Decodable {
+        struct Content: Decodable, Sendable {
             let pages: [Page]
         }
-        struct Page: Decodable {
+        struct Page: Decodable, Sendable {
             let url: String
             let width: Int
             let height: Int

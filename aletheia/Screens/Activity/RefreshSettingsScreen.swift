@@ -82,6 +82,21 @@ struct RefreshSettingsScreen: View {
             } footer: {
                 Text(footer)
             }
+
+            #if DEBUG
+            Section {
+                Button("Rehearse a Scheduled Run") {
+                    Task { await compositor.refresh.rehearse() }
+                }
+                .disabled(interval == 0)
+            } header: {
+                Text("Debug")
+            } footer: {
+                Text(interval == 0
+                     ? "Turn automatic checks on to rehearse one."
+                     : "Arms the request, then fakes the launch after five seconds. Lock the screen now to watch it run under real conditions.")
+            }
+            #endif
         }
         .navigationTitle("Library Updates")
         .navigationBarTitleDisplayMode(.inline)

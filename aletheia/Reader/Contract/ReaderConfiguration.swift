@@ -12,6 +12,10 @@ struct ReaderConfiguration: Equatable, Sendable {
     var dim: Double = 0
     var chromeTint: Double = Defaults.chromeTint
     var horizontalPadding: CGFloat = 0
+    var grayscale: Bool = false
+    var inverted: Bool = false
+    var warmth: Double = 0
+    var keepScreenOn: Bool = false
     var autoScrollSpeed: CGFloat = Defaults.autoScrollSpeed
     var autoAdvanceInterval: TimeInterval = Defaults.autoAdvanceInterval
     var prefetchCount: Int = Defaults.prefetchCount
@@ -27,6 +31,11 @@ struct ReaderConfiguration: Equatable, Sendable {
         static let maxAutoScrollSpeed: CGFloat = 500
 
         static let maxHorizontalPadding: CGFloat = 48
+
+        static let maxWarmth: Double = 0.7
+        static let warmthStep: Double = 0.05
+        static let warmthTone = (red: 1.0, green: 0.76, blue: 0.47)
+        static let coolTone = (red: 0.47, green: 0.76, blue: 1.0)
         
         static let autoAdvanceInterval: TimeInterval = 5
         static let minAutoAdvanceInterval: TimeInterval = 1

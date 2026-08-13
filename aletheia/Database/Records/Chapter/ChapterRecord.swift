@@ -107,6 +107,8 @@ extension ChapterRecord {
         try db.create(index: "idx_chapter_progress", on: databaseTableName, columns: [Columns.progress.name], ifNotExists: true)
 
         try db.create(index: "idx_chapter_lastReadDate", on: databaseTableName, columns: [Columns.lastReadDate.name], ifNotExists: true)
+
+        try db.create(index: "idx_chapter_addedDate", on: databaseTableName, columns: [Columns.addedDate.name], ifNotExists: true)
     }
 
     mutating func didInsert(_ inserted: InsertionSuccess) {

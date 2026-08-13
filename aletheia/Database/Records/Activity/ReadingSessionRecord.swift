@@ -70,6 +70,13 @@ extension ReadingSessionRecord {
             columns: [Columns.localDayKey.name],
             ifNotExists: true
         )
+
+        try db.create(
+            index: "idx_reading_session_seriesId_startedDate",
+            on: databaseTableName,
+            columns: [Columns.seriesId.name, Columns.startedDate.name],
+            ifNotExists: true
+        )
     }
 
     mutating func didInsert(_ inserted: InsertionSuccess) {

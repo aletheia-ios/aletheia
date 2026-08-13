@@ -239,7 +239,8 @@ extension CoverDownloader {
                 src.\(SourceRecord.Columns.slug.name) AS sourceSlug
             FROM \(CoverRecord.databaseTableName) c
             JOIN \(SeriesRecord.databaseTableName) s ON s.id = c.\(CoverRecord.Columns.seriesId.name)
-            LEFT JOIN \(OriginRecord.databaseTableName) o ON o.id = c.\(CoverRecord.Columns.originId.name)
+            LEFT JOIN \(MetadataRecord.databaseTableName) md ON md.id = c.\(CoverRecord.Columns.metadataId.name)
+            LEFT JOIN \(OriginRecord.databaseTableName) o ON o.id = md.\(MetadataRecord.Columns.originId.name)
             LEFT JOIN \(SourceRecord.databaseTableName) src ON src.id = o.\(OriginRecord.Columns.sourceId.name)
             WHERE c.\(CoverRecord.Columns.seriesId.name) = ?
               AND c.\(CoverRecord.Columns.path.name) IS NULL
@@ -258,7 +259,8 @@ extension CoverDownloader {
                 src.\(SourceRecord.Columns.slug.name) AS sourceSlug
             FROM \(CoverRecord.databaseTableName) c
             JOIN \(SeriesRecord.databaseTableName) s ON s.id = c.\(CoverRecord.Columns.seriesId.name)
-            LEFT JOIN \(OriginRecord.databaseTableName) o ON o.id = c.\(CoverRecord.Columns.originId.name)
+            LEFT JOIN \(MetadataRecord.databaseTableName) md ON md.id = c.\(CoverRecord.Columns.metadataId.name)
+            LEFT JOIN \(OriginRecord.databaseTableName) o ON o.id = md.\(MetadataRecord.Columns.originId.name)
             LEFT JOIN \(SourceRecord.databaseTableName) src ON src.id = o.\(OriginRecord.Columns.sourceId.name)
             WHERE c.\(CoverRecord.Columns.path.name) IS NULL
             ORDER BY

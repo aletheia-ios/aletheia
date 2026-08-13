@@ -15,18 +15,24 @@ extension WebRenderer {
 
         static let deadline: Duration = .seconds(30)
 
+        @MainActor
+        private final class Slot {
+            var value: Any?
+        }
+
         @discardableResult
         func call(_ script: String, _ arguments: [String: Any] = [:]) async throws -> Any? {
             enum Outcome: Sendable {
-                case answered(Any?)
+                case answered
                 case overran
             }
 
             let (stream, continuation) = AsyncStream<Outcome>.makeStream()
+            let slot = Slot()
 
             let work = Task { @MainActor in
-                let result = try? await page.callJavaScript(script, arguments: arguments, contentWorld: .page)
-                continuation.yield(.answered(result))
+                slot.value = try? await page.callJavaScript(script, arguments: arguments, contentWorld: .page)
+                continuation.yield(.answered)
             }
             let watchdog = Task { @MainActor in
                 try? await Task.sleep(for: Self.deadline)
@@ -39,8 +45,8 @@ extension WebRenderer {
 
             var outcomes = stream.makeAsyncIterator()
             switch await outcomes.next() {
-            case let .answered(result):
-                return result
+            case .answered:
+                return slot.value
 
             case .overran:
                 page.load(URLRequest(url: WebRenderer.blank))

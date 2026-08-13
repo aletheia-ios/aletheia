@@ -8,7 +8,6 @@
 import Foundation
 
 struct TrackerViewer: Sendable, Equatable {
-    let id: Int64
     let name: String
     var avatar: URL?
     var scoreFormat: ScoreFormat = .point10
@@ -38,6 +37,11 @@ struct TrackerEntry: Sendable, Equatable {
     var format: String?
     var publication: Publication = .Unknown
     var adult: Bool = false
+
+    var titles: [String] = []
+    var covers: [URL] = []
+    var tags: [String] = []
+    var classification: Classification = .Unknown
 
     var entryId: Int64?
     var status: Status?

@@ -93,8 +93,8 @@ extension DetailsComposer {
                 Title(
                     id: row.id,
                     value: row.value,
-                    sourceName: row.sourceName,
-                    sourceIcon: icon(row.sourceSlug),
+                    sourceName: name(source: row.sourceName, tracker: row.tracker),
+                    sourceIcon: glyph(slug: row.sourceSlug, tracker: row.tracker),
                     isPreferred: row.isPreferred
                 )
             }
@@ -105,34 +105,36 @@ extension DetailsComposer {
                     id: row.id,
                     url: row.url,
                     local: artwork(nil, path: row.path),
-                    sourceName: row.sourceName,
-                    sourceIcon: icon(row.sourceSlug),
+                    sourceName: name(source: row.sourceName, tracker: row.tracker),
+                    sourceIcon: glyph(slug: row.sourceSlug, tracker: row.tracker),
                     isPreferred: row.isPreferred
                 )
             }
             if covers != mappedCovers { covers = mappedCovers }
 
-            let mappedSynopses = stored.origins.compactMap { row -> Synopsis? in
+            let mappedSynopses = stored.suppliers.compactMap { row -> Synopsis? in
                 guard !row.synopsis.isEmpty else { return nil }
 
                 return Synopsis(
                     id: row.id,
-                    sourceName: row.sourceName ?? row.sourceSlug,
-                    sourceIcon: icon(row.sourceSlug),
+                    sourceName: name(source: row.sourceName, tracker: row.tracker),
+                    sourceIcon: glyph(slug: row.sourceSlug, tracker: row.tracker),
                     text: row.synopsis,
                     isPreferred: row.isSynopsis
                 )
             }
             if synopses != mappedSynopses { synopses = mappedSynopses }
 
-            let mappedChoices = stored.origins.map { row in
+            let mappedChoices = stored.suppliers.map { row in
                 Metadata(
                     id: row.id,
-                    sourceName: row.sourceName ?? row.sourceSlug,
-                    sourceIcon: icon(row.sourceSlug),
+                    sourceName: name(source: row.sourceName, tracker: row.tracker),
+                    sourceIcon: glyph(slug: row.sourceSlug, tracker: row.tracker),
                     classification: row.classification,
                     publication: row.publication,
-                    isPreferred: row.isMetadata
+                    isClassification: row.isClassification,
+                    isPublication: row.isPublication,
+                    detached: row.detached
                 )
             }
             if choices != mappedChoices { choices = mappedChoices }
@@ -140,6 +142,15 @@ extension DetailsComposer {
 
         private func icon(_ slug: String?) -> ImageResource? {
             slug.flatMap { registry.source(slug: $0) }?.descriptor.icon
+        }
+
+        private func name(source: String?, tracker: Tracker?) -> String? {
+            tracker?.name ?? source
+        }
+
+        private func glyph(slug: String?, tracker: Tracker?) -> ImageResource? {
+            if let tracker { return ImageResource(name: tracker.icon, bundle: .main) }
+            return icon(slug)
         }
 
         func clear() {
@@ -163,12 +174,16 @@ extension DetailsComposer {
             await write(.title(id))
         }
 
-        func prefer(synopsis originId: Int64?) async {
-            await write(.synopsis(originId))
+        func prefer(synopsis metadataId: Int64?) async {
+            await write(.synopsis(metadataId))
         }
 
-        func prefer(metadata originId: Int64?) async {
-            await write(.metadata(originId))
+        func prefer(classification metadataId: Int64?) async {
+            await write(.classification(metadataId))
+        }
+
+        func prefer(publication metadataId: Int64?) async {
+            await write(.publication(metadataId))
         }
 
         private func write(_ preference: Preference) async {
@@ -231,7 +246,9 @@ extension DetailsComposer.Series {
         let sourceIcon: ImageResource?
         let classification: Classification
         let publication: Publication
-        let isPreferred: Bool
+        let isClassification: Bool
+        let isPublication: Bool
+        let detached: Bool
     }
 }
 
@@ -240,20 +257,23 @@ extension DetailsComposer.Series {
         case cover(Int64?)
         case title(Int64?)
         case synopsis(Int64?)
-        case metadata(Int64?)
+        case classification(Int64?)
+        case publication(Int64?)
 
         var column: Column {
             switch self {
             case .cover: SeriesRecord.Columns.preferredCoverId
             case .title: SeriesRecord.Columns.preferredTitleId
-            case .synopsis: SeriesRecord.Columns.preferredSynopsisOriginId
-            case .metadata: SeriesRecord.Columns.preferredMetadataOriginId
+            case .synopsis: SeriesRecord.Columns.preferredSynopsisId
+            case .classification: SeriesRecord.Columns.preferredClassificationId
+            case .publication: SeriesRecord.Columns.preferredPublicationId
             }
         }
 
         var id: Int64? {
             switch self {
-            case .cover(let id), .title(let id), .synopsis(let id), .metadata(let id): id
+            case .cover(let id), .title(let id), .synopsis(let id),
+                 .classification(let id), .publication(let id): id
             }
         }
 
@@ -261,7 +281,7 @@ extension DetailsComposer.Series {
             switch self {
             case .cover: "Couldn't Set Cover"
             case .title: "Couldn't Set Title"
-            case .synopsis, .metadata: "Couldn't Save Preference"
+            case .synopsis, .classification, .publication: "Couldn't Save Preference"
             }
         }
     }

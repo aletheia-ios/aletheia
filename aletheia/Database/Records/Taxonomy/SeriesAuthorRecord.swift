@@ -40,6 +40,10 @@ extension SeriesAuthorRecord {
         }
     }
 
+    static func createIndexes(db: Database) throws {
+        try db.create(index: "idx_series_author_authorId", on: databaseTableName, columns: [Columns.authorId.name], ifNotExists: true)
+    }
+
     mutating func didInsert(_ inserted: InsertionSuccess) {
         id = ID(rawValue: inserted.rowID)
     }

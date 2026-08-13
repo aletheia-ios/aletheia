@@ -21,8 +21,10 @@ struct LibraryCard: View {
     }
 
     @Environment(\.dimensions) private var dimensions
+    @Environment(\.displayScale) private var displayScale
 
     @State private var unavailable = false
+    @State private var slot: CGSize = .zero
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private enum Layout {
@@ -48,17 +50,27 @@ struct LibraryCard: View {
     private var Cover: some View {
         Color.clear
             .aspectRatio(Layout.coverAspect, contentMode: .fit)
+            .onGeometryChange(for: CGSize.self) { proxy in
+                CGSize(width: proxy.size.width.rounded(), height: proxy.size.height.rounded())
+            } action: { slot = $0 }
             .overlay {
                 if let cover {
-                    KFImage(cover)
-                        .resizable()
-                        .placeholder { Placeholder.shimmer() }
-                        .onFailure { _ in unavailable = true }
-                        .fade(duration: 0.25)
-                        .scaledToFill()
-                        .opacity(unavailable ? 0 : 1)
-                        .overlay { if unavailable { Missing } }
-                        .onChange(of: cover) { unavailable = false }
+                    if slot.width > 0 {
+                        KFImage(cover)
+                            .setProcessor(DownsamplingImageProcessor(size: slot))
+                            .scaleFactor(displayScale)
+                            .backgroundDecode()
+                            .resizable()
+                            .placeholder { Placeholder.shimmer() }
+                            .onFailure { _ in unavailable = true }
+                            .fade(duration: 0.25)
+                            .scaledToFill()
+                            .opacity(unavailable ? 0 : 1)
+                            .overlay { if unavailable { Missing } }
+                            .onChange(of: cover) { unavailable = false }
+                    } else {
+                        Placeholder.shimmer()
+                    }
                 } else {
                     Placeholder
                 }

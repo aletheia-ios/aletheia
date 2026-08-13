@@ -21,7 +21,7 @@ extension DetailsComposer {
         private(set) var saving = false
         private(set) var failure: Failure?
 
-        static let limit = 10
+        nonisolated static let limit = 10
 
         private let registry: Compositor.Registry
         private let assets: Compositor.Assets
@@ -383,13 +383,17 @@ extension DetailsComposer.Identity {
                 arguments: [target, next, originId]
             )
             next += 1
+        }
 
-            for table in [TitleRecord.databaseTableName, CoverRecord.databaseTableName] {
-                try db.execute(
-                    sql: "UPDATE OR IGNORE \(table) SET seriesId = ? WHERE originId = ?",
-                    arguments: [target, originId]
-                )
-            }
+        for table in [
+            MetadataRecord.databaseTableName,
+            TitleRecord.databaseTableName,
+            CoverRecord.databaseTableName
+        ] {
+            try db.execute(
+                sql: "UPDATE OR IGNORE \(table) SET seriesId = ? WHERE seriesId = ?",
+                arguments: [target, series]
+            )
         }
 
         try db.execute(

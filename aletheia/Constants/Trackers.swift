@@ -23,6 +23,15 @@ extension Constants {
         static let malAuthorize = URL(string: "https://myanimelist.net/v1/oauth2/authorize")!
         static let malToken = URL(string: "https://myanimelist.net/v1/oauth2/token")!
 
+        static let mangaBakaAPI = URL(string: "https://api.mangabaka.org")!
+
+        static let mangaBakaSettings = URL(string: "https://mangabaka.org/u/settings")!
+
+        static let mangaBakaTokenPrefix = "mb-"
+
+        static let mangaBakaRequestsPerMinute = 120
+        static let mangaBakaSearchRequestsPerMinute = 30
+
         static let userAgent = "aletheia/1.0 (moe.aletheia)"
 
         static let anilistRequestsPerMinute = 25

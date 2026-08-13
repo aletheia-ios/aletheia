@@ -19,6 +19,7 @@ struct DetailsHeader: View {
     var onSearchAll: () -> Void
 
     @Environment(\.dimensions) private var dimensions
+    @Environment(\.displayScale) private var displayScale
 
     private enum Layout {
         static let coverWidth: CGFloat = 160
@@ -27,6 +28,7 @@ struct DetailsHeader: View {
         static var coverMaxHeight: CGFloat { coverWidth / coverAspect }
         static let fadeDuration: Double = 0.25
         static let placeholderOpacity: Double = 0.1
+        static var coverTarget: CGSize { CGSize(width: coverMaxWidth, height: coverMaxHeight) }
     }
 
     @State private var measured: CGSize = .zero
@@ -81,6 +83,9 @@ struct DetailsHeader: View {
     private var Artwork: some View {
         KFImage(cover)
             .requestModifier(AnyModifier.referer(referer))
+            .setProcessor(DownsamplingImageProcessor(size: Layout.coverTarget))
+            .scaleFactor(displayScale)
+            .backgroundDecode()
             .onSuccess { measured = $0.image.size }
             .resizable()
             .placeholder { Placeholder }

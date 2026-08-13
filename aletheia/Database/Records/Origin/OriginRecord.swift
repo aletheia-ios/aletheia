@@ -17,12 +17,8 @@ struct OriginRecord: Codable, DatabaseRecord {
 
     private(set) var slug: String
     private(set) var url: String
-    var synopsis: String
     var priority: Int
-    var classification: Classification
-    var publication: Publication
 
-    var metadataFetchedDate: Date = .distantPast
     var chaptersFetchedDate: Date = .distantPast
 
     var fetchAttemptedDate: Date = .distantPast
@@ -51,12 +47,8 @@ extension OriginRecord {
 
         static let slug = Column(CodingKeys.slug)
         static let url = Column(CodingKeys.url)
-        static let synopsis = Column(CodingKeys.synopsis)
         static let priority = Column(CodingKeys.priority)
-        static let classification = Column(CodingKeys.classification)
-        static let publication = Column(CodingKeys.publication)
 
-        static let metadataFetchedDate = Column(CodingKeys.metadataFetchedDate)
         static let chaptersFetchedDate = Column(CodingKeys.chaptersFetchedDate)
         static let fetchAttemptedDate = Column(CodingKeys.fetchAttemptedDate)
         static let fetchError = Column(CodingKeys.fetchError)
@@ -72,12 +64,8 @@ extension OriginRecord {
 
             t.column(Columns.slug.name, .text).notNull().indexed()
             t.column(Columns.url.name, .text).notNull()
-            t.column(Columns.synopsis.name, .text).notNull()
             t.column(Columns.priority.name, .integer).notNull().defaults(to: 0)
-            t.column(Columns.classification.name, .text).notNull()
-            t.column(Columns.publication.name, .text).notNull()
 
-            t.column(Columns.metadataFetchedDate.name, .datetime).notNull()
             t.column(Columns.chaptersFetchedDate.name, .datetime).notNull()
             t.column(Columns.fetchAttemptedDate.name, .datetime).notNull()
             t.column(Columns.fetchError.name, .text)
@@ -101,16 +89,6 @@ extension OriginRecord {
                 options: .unique
             )
         }
-
-        try db.create(index: "idx_origin_seriesId_publication", on: databaseTableName, columns: [
-            Columns.seriesId.name,
-            Columns.publication.name
-        ], ifNotExists: true)
-
-        try db.create(index: "idx_origin_seriesId_classification", on: databaseTableName, columns: [
-            Columns.seriesId.name,
-            Columns.classification.name
-        ], ifNotExists: true)
 
         try db.create(index: "idx_origin_seriesId_sourceId", on: databaseTableName, columns: [
             Columns.seriesId.name,

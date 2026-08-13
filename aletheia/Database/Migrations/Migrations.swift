@@ -17,7 +17,7 @@ enum Migrations {
         registerV1_0_1(with: &migrator, records: records, views: views)
     }
 
-    // MARK: - v1.0.0: initial schema (all tables + views)
+    // MARK: - v1.0.0: initial schema (all tables + views). CLOSED - do not edit
 
     private static func registerV1_0_0(
         with migrator: inout DatabaseMigrator,
@@ -35,7 +35,7 @@ enum Migrations {
         }
     }
 
-    // MARK: - v1.0.1: index optimizations
+    // MARK: - v1.0.1: index optimizations. CLOSED - do not edit
 
     private static func registerV1_0_1(
         with migrator: inout DatabaseMigrator,

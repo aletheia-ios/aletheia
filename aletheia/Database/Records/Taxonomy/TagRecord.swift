@@ -5,6 +5,7 @@
 //  Created by Angelo Carasig on 4/8/2026.
 //
 
+import Foundation
 import GRDB
 import Tagged
 
@@ -123,5 +124,22 @@ extension DerivableRequest<TagRecord> {
 extension TagRecord {
     static func uniqueFilter(for instance: Self) -> QueryInterfaceRequest<Self> {
         TagRecord.filter(Columns.normalizedName == instance.normalizedName)
+    }
+
+    static func normalised(_ name: String) -> String {
+        name.lowercased().replacingOccurrences(of: " ", with: "")
+    }
+
+    @discardableResult
+    static func attach(_ name: String, to series: SeriesRecord.ID, in db: Database) throws -> TagRecord.ID? {
+        let tag = try findOrCreate(
+            TagRecord(id: nil, normalizedName: normalised(name), displayName: name, canonicalId: nil),
+            in: db
+        )
+        guard let tagId = tag.id else { return nil }
+
+        var link = SeriesTagRecord(id: nil, seriesId: series, tagId: tagId)
+        try link.insert(db, onConflict: .ignore)
+        return tagId
     }
 }

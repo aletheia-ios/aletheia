@@ -28,6 +28,8 @@ final class DatabaseClient: Sendable {
         TagRecord.self,
         CollectionRecord.self,
         OriginRecord.self,
+        SeriesTrackerRecord.self,
+        MetadataRecord.self,
         CoverRecord.self,
         TitleRecord.self,
         SeriesTagRecord.self,
@@ -36,7 +38,6 @@ final class DatabaseClient: Sendable {
         ChapterRecord.self,
         OriginScanlatorPriorityRecord.self,
         SeriesLanguagePriorityRecord.self,
-        SeriesTrackerRecord.self,
         ReadingEventRecord.self,
         ReadingSessionRecord.self,
     ]

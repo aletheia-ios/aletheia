@@ -65,11 +65,16 @@ actor TrackerAuthority {
     }
 
     nonisolated func authorization(for tracker: Tracker) throws -> Authorization {
+        guard !tracker.usesPastedToken else { throw TrackerError.signedOut }
+
         let state = Self.entropy()
         let verifier = Self.entropy()
 
         var components: URLComponents
         switch tracker {
+        case .mangaBaka:
+            throw TrackerError.signedOut
+
         case .anilist:
             guard !Constants.Trackers.anilistClientId.isEmpty else { throw TrackerError.notConfigured }
             components = URLComponents(url: Constants.Trackers.anilistAuthorize, resolvingAgainstBaseURL: false)!
@@ -115,6 +120,9 @@ actor TrackerAuthority {
         var expiresDate: Date?
 
         switch tracker {
+        case .mangaBaka:
+            throw TrackerError.signedOut
+
         case .anilist:
             guard let accessToken = parameters["access_token"] else {
                 throw TrackerError.rejected("No token was returned.")
@@ -150,7 +158,27 @@ actor TrackerAuthority {
             accessToken: token,
             refreshToken: refreshToken,
             expiresDate: expiresDate,
-            remoteUserId: viewer.id,
+            username: viewer.name,
+            avatar: viewer.avatar,
+            scoreFormat: tracker.fixedScoreFormat ?? viewer.scoreFormat
+        )
+
+        try store(credential, for: tracker)
+        log.log("[\(tracker.rawValue)] signed in as \(viewer.name)", category: "trackers")
+        return credential
+    }
+
+    func signIn(token pasted: String, for tracker: Tracker) async throws -> TrackerCredential {
+        let token = pasted.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !token.isEmpty else { throw TrackerError.rejected("Paste your token to continue.") }
+        guard let service = services[tracker] else { throw TrackerError.unavailable }
+
+        let viewer = try await service.viewer(token: token)
+
+        let credential = TrackerCredential(
+            accessToken: token,
+            refreshToken: nil,
+            expiresDate: nil,
             username: viewer.name,
             avatar: viewer.avatar,
             scoreFormat: tracker.fixedScoreFormat ?? viewer.scoreFormat

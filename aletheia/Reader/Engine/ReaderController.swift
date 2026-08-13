@@ -736,11 +736,7 @@ final class ReaderController: UIViewController {
     }
 
     private func scrollByViewport(forward: Bool) {
-        let viewport = collectionView.bounds.height
-        let page = centremostPath()
-            .flatMap { dataSource.itemIdentifier(for: $0) }
-            .map { extent(of: $0, width: pageWidth) } ?? viewport
-        let step = min(page, viewport) * Nudge.factor
+        let step = collectionView.bounds.height * Nudge.factor
         var offset = collectionView.contentOffset
         offset.y += forward ? step : -step
         offset.y = min(

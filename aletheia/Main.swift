@@ -64,13 +64,6 @@ struct AletheiaApp: App {
                 case .active:
                     bootstrap.compositor?.refresh.catchUp()
 
-                #if DEBUG
-                case .background:
-                    if let refresh = bootstrap.compositor?.refresh {
-                        Task { await refresh.rehearse() }
-                    }
-                #endif
-
                 default:
                     break
                 }

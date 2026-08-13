@@ -48,6 +48,13 @@ extension SeriesCollectionRecord {
         }
     }
 
+    static func createIndexes(db: Database) throws {
+        try db.create(index: "idx_series_collection_collectionId", on: databaseTableName, columns: [
+            Columns.collectionId.name,
+            Columns.order.name
+        ], ifNotExists: true)
+    }
+
     mutating func didInsert(_ inserted: InsertionSuccess) {
         id = ID(rawValue: inserted.rowID)
     }
