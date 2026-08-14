@@ -171,7 +171,6 @@
     "Already linked to %@. Opens this entry" : {},
     "AniList logins expire after a year, just sign in again." : {},
     "Any" : {},
-    "Arms the request, then fakes the launch after five seconds. Lock the screen now to watch it run under real conditions." : {},
     "Automatic" : {},
     "Average" : {},
     "Back" : {},
@@ -414,7 +413,6 @@
     "Refine" : {},
     "Refine, filters applied" : {},
     "Refresh Chapters" : {},
-    "Rehearse a Scheduled Run" : {},
     "Release date" : {},
     "Remove %@?" : {},
     "Remove Source" : {},
@@ -427,6 +425,7 @@
     "Retry syncing to %@" : {},
     "Returning from" : {},
     "Review Merge" : {},
+    "Run at the Next Opportunity" : {},
     "Save to %@" : {},
     "Save to Photos" : {},
     "Saved" : {},
@@ -498,7 +497,6 @@
     "Tracking" : {},
     "Try Again" : {},
     "Try syncing again" : {},
-    "Turn automatic checks on to rehearse one." : {},
     "Turn it on in Settings > General > Background App Refresh, or your library is only checked when you open the app." : {},
     "Type to find a tag" : {},
     "Type to search, or use Refine to browse." : {},
@@ -528,10 +526,12 @@
     "You are at chapter %lld here" : {},
     "You can still link it. Your entry gets pulled in on the next sync" : {},
     "You're all caught up" : {},
+    "You're at chapter %lld here" : {},
     "Your library has no other series to receive this one." : {},
     "Your library is only checked when you pull to refresh." : {},
     "Your progress hasn't reached the tracker yet" : {},
     "Your progress isn't syncing until you sign in again" : {},
+    "Your trackers are at chapter %lld" : {},
     "^[%lld chapter](inflect: true)" : {
       "localizations" : {
         "en" : {
@@ -710,7 +710,7 @@
       }
     },
     "down from" : {},
-    "iOS chooses when to run this, so it may be later than the interval. If it never runs, the check happens next time you open the app." : {},
+    "iOS chooses when this runs, usually while the device is idle and charging overnight. If it never runs, the check happens next time you open the app." : {},
     "mb-..." : {},
     "of %lld" : {},
     "read on ^[%lld day](inflect: true)" : {},

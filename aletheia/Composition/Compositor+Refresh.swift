@@ -275,20 +275,29 @@ extension Compositor {
             if !hosted { schedule() }
         }
 
-        func schedule() {
-            let hours = UserDefaults.standard.integer(forKey: Preferences.Key.refreshInterval)
+        func schedule(asap: Bool = false) {
+            let automatic = UserDefaults.standard.bool(forKey: Preferences.Key.refreshAutomatic)
 
-            #if !targetEnvironment(simulator)
+            #if targetEnvironment(simulator)
+            log.log("scheduled refresh skipped - the simulator never accepts one", category: "refresh")
+            #else
             BGTaskScheduler.shared.cancel(taskRequestWithIdentifier: Constants.Tasks.scheduledRefresh)
-            guard hours > 0 else { return }
+            guard automatic else {
+                log.log("scheduled refresh cancelled - automatic checks are off", category: "refresh")
+                return
+            }
 
             let request = BGProcessingTaskRequest(identifier: Constants.Tasks.scheduledRefresh)
             request.requiresNetworkConnectivity = true
             request.requiresExternalPower = false
-            request.earliestBeginDate = anchor.addingTimeInterval(TimeInterval(hours) * 3600)
+            request.earliestBeginDate = asap ? nil : anchor.addingTimeInterval(Constants.Refresh.automaticInterval)
 
             do {
                 try BGTaskScheduler.shared.submit(request)
+                log.log(
+                    "scheduled refresh armed - \(request.earliestBeginDate.map { "no earlier than \($0.formatted())" } ?? "at the system's next opportunity")",
+                    category: "refresh"
+                )
             } catch {
                 log.log("scheduled refresh not accepted - \(error)", category: "refresh")
             }
@@ -297,8 +306,7 @@ extension Compositor {
 
         func catchUp() {
             let defaults = UserDefaults.standard
-            let hours = defaults.integer(forKey: Preferences.Key.refreshInterval)
-            guard hours > 0, !isRunning else { return }
+            guard defaults.bool(forKey: Preferences.Key.refreshAutomatic), !isRunning else { return }
 
             guard let last = defaults.object(forKey: Preferences.Key.refreshedAutomaticallyDate) as? Date else {
                 defaults.set(Date.now, forKey: Preferences.Key.refreshedAutomaticallyDate)
@@ -306,7 +314,7 @@ extension Compositor {
                 return
             }
 
-            let due = last.addingTimeInterval(TimeInterval(hours) * 3600)
+            let due = last.addingTimeInterval(Constants.Refresh.automaticInterval)
             guard Date.now >= due else { return }
 
             log.log("automatic refresh was due \(due.formatted()) - running now", category: "refresh")
@@ -346,7 +354,7 @@ extension Compositor {
 
         func rehearse() async {
             guard !isRunning else { return }
-            guard UserDefaults.standard.integer(forKey: Preferences.Key.refreshInterval) > 0 else {
+            guard UserDefaults.standard.bool(forKey: Preferences.Key.refreshAutomatic) else {
                 log.log("rehearsal skipped - automatic checks are off", category: "refresh")
                 return
             }

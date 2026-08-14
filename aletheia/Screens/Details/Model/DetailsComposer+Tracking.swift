@@ -51,7 +51,8 @@ extension DetailsComposer {
                     scoreFormat: format(for: row.tracker),
                     syncedDate: row.syncedDate,
                     attemptedDate: row.attemptedDate,
-                    failureReason: row.syncError
+                    failureReason: row.syncError,
+                    queued: row.pendingProgress != nil
                 )
             }
 
@@ -228,6 +229,8 @@ extension DetailsComposer.Tracking {
 
         let attemptedDate: Date
         let failureReason: String?
+
+        let queued: Bool
 
         var url: URL? { tracker.url(for: remoteId) }
 

@@ -15,6 +15,8 @@ struct AtsumaruSource: SourceService {
     private static let shelfWindow = 40
     private static let shelfTypes = "Manga,Manwha,Manhua,OEL"
 
+    static let novelMedium = "Novel"
+
     private static let queryFields = "title,englishTitle,otherNames,authors,acronyms"
     private static let queryWeights = "4,3,2,1,1"
 
@@ -180,7 +182,7 @@ extension AtsumaruSource {
             .init(name: "types", value: Self.shelfTypes)
         ]))
 
-        let comics = response.items.filter { $0.medium == "Comic" }
+        let comics = response.items.filter { $0.medium != Self.novelMedium }
         return SearchPage(
             items: comics.map { item in
                 SeriesStub(
@@ -296,6 +298,8 @@ extension AtsumaruSource {
             .init(name: "chapterId", value: chapterSlug)
         ]))
 
+        guard !response.readChapter.pages.isEmpty else { throw SourceError.noPages }
+
         return response.readChapter.pages.compactMap { page in
             guard let url = Self.asset(page.image) else { return nil }
             return PageURL(
@@ -363,6 +367,8 @@ private extension AtsumaruSource {
         }
 
         var clauses = filters(query.filters)
+
+        clauses.append("medium:!=\(quoted(novelMedium))")
 
         if !gateOpen, !query.filters.contains(where: { $0.id == "mbContentRating" }) {
             clauses.append("mbContentRating:!=\(quoted(pornographic))")

@@ -53,7 +53,7 @@ enum Preferences {
         static let refreshSkipUnread = "refresh.skipUnread"
         static let refreshSkipNotStarted = "refresh.skipNotStarted"
 
-        static let refreshInterval = "refresh.interval"
+        static let refreshAutomatic = "refresh.automatic"
         static let refreshedDate = "refresh.lastRun"
         static let refreshedAutomaticallyDate = "refresh.lastAutomaticRun"
 
@@ -81,6 +81,6 @@ enum Preferences {
         static let refreshSkipUnread = false
         static let refreshSkipNotStarted = false
 
-        static let refreshInterval = 0
+        static let refreshAutomatic = false
     }
 }

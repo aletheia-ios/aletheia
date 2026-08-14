@@ -129,7 +129,8 @@ struct DetailsSetup<LinkSheet: View>: View {
                         onLink: { linking = $0; opening = false },
                         onOpen: { linking = $0.tracker; opening = true },
                         onConnect: { connecting = true },
-                        onRetry: { _ in }
+                        onRetry: { _ in },
+                        reconciles: false
                     )
                 }
                 .padding(.horizontal, dimensions.screenMargin)
@@ -452,7 +453,8 @@ private enum Sample {
         scoreFormat: .point10,
         syncedDate: .now,
         attemptedDate: .now,
-        failureReason: nil
+        failureReason: nil,
+        queued: false
     )
 }
 

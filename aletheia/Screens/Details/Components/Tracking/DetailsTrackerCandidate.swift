@@ -39,7 +39,7 @@ struct DetailsTrackerCandidate: View {
     @State private var score = 0
     @State private var seeded = false
     @State private var unlinking = false
-    @State private var confirming: Reconcile?
+    @State private var confirming: TrackerReconcile?
     @State private var committed = false
     @State private var baseline: Draft?
 
@@ -64,16 +64,6 @@ struct DetailsTrackerCandidate: View {
         case failed(String)
     }
 
-    enum Reconcile: Equatable {
-        case pull(Int)
-        case push(Int)
-
-        var chapter: Int {
-            switch self {
-            case let .pull(value), let .push(value): value
-            }
-        }
-    }
 
     private enum Layout {
         static let fadeStart: CGFloat = 0.20
@@ -170,29 +160,12 @@ struct DetailsTrackerCandidate: View {
         } message: {
             Text("Unlinking stops syncing and leaves your \(tracker.name) entry as it is. Deleting removes it from your list entirely, along with its score and dates. That can't be undone.")
         }
-        .alert(confirmTitle, isPresented: confirmBinding, presenting: confirming) { reconcile in
-            switch reconcile {
-            case let .pull(chapter):
-                Button("Mark as Read", role: .destructive) {
-                    onCatchUp?(chapter)
-                    confirming = nil
-                }
-            case .push:
-                Button("Update") {
-                    onPushLocal?()
-                    confirming = nil
-                }
-            }
-
-            Button("Cancel", role: .cancel) { confirming = nil }
-        } message: { reconcile in
-            switch reconcile {
-            case let .pull(chapter):
-                Text("Chapters 1 to \(chapter) are marked read across every source on this series, dated today. Unmarking them later will not remove them from your reading stats.")
-            case let .push(chapter):
-                Text("Sends chapter \(chapter) to every service this series is linked to. You can change their entries back on their own websites.")
-            }
-        }
+        .trackerReconcile(
+            $confirming,
+            subject: tracker.name,
+            onCatchUp: { onCatchUp?($0) },
+            onPushLocal: { onPushLocal?() }
+        )
         .safeAreaInset(edge: .bottom) { Commit }
         .onChange(of: status) { _, _ in touched() }
         .onChange(of: progress) { _, _ in touched() }
@@ -496,19 +469,6 @@ struct DetailsTrackerCandidate: View {
 
     // MARK: Sync
 
-    private var confirmBinding: Binding<Bool> {
-        Binding(get: { confirming != nil }, set: { if !$0 { confirming = nil } })
-    }
-
-    private var confirmTitle: String {
-        switch confirming {
-        case let .pull(chapter): "Mark \(chapter) chapters read?"
-        case let .push(chapter): "Update \(tracker.name) to \(chapter)?"
-        case nil: ""
-        }
-    }
-
-
     @ViewBuilder
     private var Disagreement: some View {
         if reconciles, let entry, entry.isListed, entry.progress != localProgress {
@@ -520,6 +480,7 @@ struct DetailsTrackerCandidate: View {
                         "\(tracker.name) is at chapter \(entry.progress)",
                         message: "Mark chapters up to \(entry.progress) as read here",
                         systemImage: "icloud.and.arrow.down",
+                        tone: .brand,
                         action: { confirming = .pull(entry.progress) }
                     )
                 } else {
@@ -527,6 +488,7 @@ struct DetailsTrackerCandidate: View {
                         "You're at chapter \(localProgress) here",
                         message: "Update \(tracker.name) to match",
                         systemImage: "icloud.and.arrow.up",
+                        tone: .brand,
                         action: { confirming = .push(localProgress) }
                     )
                 }

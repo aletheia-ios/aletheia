@@ -6,10 +6,11 @@
 //
 
 import SwiftUI
+import BackgroundTasks
 
 struct RefreshSettingsScreen: View {
-    @AppStorage(Preferences.Key.refreshInterval)
-    private var interval = Preferences.Default.refreshInterval
+    @AppStorage(Preferences.Key.refreshAutomatic)
+    private var automatic = Preferences.Default.refreshAutomatic
 
     @AppStorage(Preferences.Key.refreshSkipCompleted)
     private var skipCompleted = Preferences.Default.refreshSkipCompleted
@@ -21,28 +22,19 @@ struct RefreshSettingsScreen: View {
     private var skipNotStarted = Preferences.Default.refreshSkipNotStarted
 
     @Environment(\.compositor) private var compositor
+    @Environment(\.scenePhase) private var scenePhase
 
     @State private var refreshStatus: UIBackgroundRefreshStatus = .available
 
-    private enum Interval: Int, CaseIterable, Identifiable {
-        case never = 0
-        case sixHours = 6
-        case twelveHours = 12
-        case daily = 24
-        case weekly = 168
+    #if DEBUG
+    @State private var armed: Armed = .none
 
-        var id: Int { rawValue }
-
-        var label: String {
-            switch self {
-            case .never: "Never"
-            case .sixHours: "Every 6 Hours"
-            case .twelveHours: "Every 12 Hours"
-            case .daily: "Daily"
-            case .weekly: "Weekly"
-            }
-        }
+    private enum Armed: Equatable {
+        case none
+        case soon
+        case at(Date)
     }
+    #endif
 
     var body: some View {
         Form {
@@ -60,17 +52,13 @@ struct RefreshSettingsScreen: View {
             }
 
             Section {
-                Picker("Check Automatically", selection: $interval) {
-                    ForEach(Interval.allCases) { option in
-                        Text(option.label).tag(option.rawValue)
-                    }
-                }
+                Toggle("Check Automatically", isOn: $automatic)
             } header: {
                 Text("Automatic")
             } footer: {
-                Text(interval == 0
-                     ? "Your library is only checked when you pull to refresh."
-                     : "iOS chooses when to run this, so it may be later than the interval. If it never runs, the check happens next time you open the app.")
+                Text(automatic
+                     ? "iOS chooses when this runs, usually while the device is idle and charging overnight. If it never runs, the check happens next time you open the app."
+                     : "Your library is only checked when you pull to refresh.")
             }
 
             Section {
@@ -85,25 +73,37 @@ struct RefreshSettingsScreen: View {
 
             #if DEBUG
             Section {
-                Button("Rehearse a Scheduled Run") {
-                    Task { await compositor.refresh.rehearse() }
-                }
-                .disabled(interval == 0)
+                Toggle("Run at the Next Opportunity", isOn: asap)
+                    .disabled(!automatic)
+                    .sensoryFeedback(.selection, trigger: armed)
             } header: {
                 Text("Debug")
             } footer: {
-                Text(interval == 0
-                     ? "Turn automatic checks on to rehearse one."
-                     : "Arms the request, then fakes the launch after five seconds. Lock the screen now to watch it run under real conditions.")
+                Text(scheduleFooter)
             }
             #endif
         }
+        #if DEBUG
+        .task { armed = await pendingRun() }
+        .onChange(of: compositor.refresh.isRunning) { _, running in
+            guard !running else { return }
+            Task { armed = await pendingRun() }
+        }
+        .onChange(of: scenePhase) { _, phase in
+            guard phase == .active else { return }
+            Task { armed = await pendingRun() }
+        }
+        #endif
         .navigationTitle("Library Updates")
         .navigationBarTitleDisplayMode(.inline)
-        .onChange(of: interval) { _, new in
+        .onChange(of: automatic) { _, on in
             compositor.refresh.schedule()
 
-            guard new > 0 else { return }
+            #if DEBUG
+            Task { armed = await pendingRun() }
+            #endif
+
+            guard on else { return }
             Task { await Notifier.promote() }
         }
         .onReceive(NotificationCenter.default.publisher(
@@ -115,13 +115,51 @@ struct RefreshSettingsScreen: View {
     }
 
     private var showsRefreshDisabled: Bool {
-        interval > 0 && refreshStatus == .denied
+        automatic && refreshStatus == .denied
     }
 
     private func openSettings() {
         guard let url = URL(string: UIApplication.openSettingsURLString) else { return }
         UIApplication.shared.open(url)
     }
+
+    #if DEBUG
+    private var asap: Binding<Bool> {
+        Binding(
+            get: { armed == .soon },
+            set: { on in
+                compositor.refresh.schedule(asap: on)
+                Task { armed = await pendingRun() }
+            }
+        )
+    }
+
+    private func pendingRun() async -> Armed {
+        let request = await BGTaskScheduler.shared.pendingTaskRequests()
+            .first { $0.identifier == Constants.Tasks.scheduledRefresh }
+
+        guard let request else { return .none }
+        guard let earliest = request.earliestBeginDate else { return .soon }
+        return .at(earliest)
+    }
+
+    private var scheduleFooter: String {
+        guard automatic else { return "Turn automatic checks on to schedule one." }
+
+        #if targetEnvironment(simulator)
+        return "The simulator never accepts a scheduled request, so nothing is armed here. Run this on a device."
+        #else
+        switch armed {
+        case .none:
+            return "No run is armed."
+        case .soon:
+            return "Armed with no waiting period. iOS still picks the moment, and in practice that means while the device is idle and charging. This clears itself once a run takes it."
+        case .at(let date):
+            return "A run is armed for \(date.formatted(date: .abbreviated, time: .shortened)) at the earliest. Turn this on to drop that wait."
+        }
+        #endif
+    }
+    #endif
 
     private var footer: String {
         var lines: [String] = []

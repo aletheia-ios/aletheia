@@ -19,9 +19,14 @@ struct DetailsTracking: View {
     var onOpen: (Link) -> Void
     var onConnect: () -> Void
     var onRetry: (Link) -> Void = { _ in }
+    var onCatchUp: (Int) -> Void = { _ in }
+    var onPushLocal: () -> Void = {}
+    var reconciles: Bool = true
 
     @Environment(\.dimensions) private var dimensions
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    @State private var confirming: TrackerReconcile?
 
     private enum Layout {
         static let tile: CGFloat = 44
@@ -39,6 +44,8 @@ struct DetailsTracking: View {
             if services.isEmpty {
                 Empty
             } else {
+                Disagreement
+
                 VStack(spacing: dimensions.spacing.space16) {
                     ForEach(services) { tracker in
                         Row(tracker)
@@ -57,6 +64,67 @@ struct DetailsTracking: View {
         .animation(Layout.settle, value: enabled)
         .animation(Layout.settle, value: links)
         .animation(Layout.settle, value: accounts)
+        .animation(Layout.settle, value: reconcile)
+        .animation(Layout.settle, value: localProgress)
+        .trackerReconcile(
+            $confirming,
+            subject: pushSubject,
+            onCatchUp: onCatchUp,
+            onPushLocal: onPushLocal
+        )
+    }
+
+    // MARK: Disagreement
+
+    @ViewBuilder
+    private var Disagreement: some View {
+        if let reconcile = reconcile {
+            Group {
+                switch reconcile {
+                case let .pull(chapter):
+                    if let only = links.first, links.count == 1 {
+                        Banner(
+                            "\(only.tracker.name) is at chapter \(chapter)",
+                            message: "Mark chapters up to \(chapter) as read here",
+                            systemImage: "icloud.and.arrow.down",
+                            tone: .brand,
+                            action: { confirming = reconcile }
+                        )
+                    } else {
+                        Banner(
+                            "Your trackers are at chapter \(chapter)",
+                            message: "Mark chapters up to \(chapter) as read here",
+                            systemImage: "icloud.and.arrow.down",
+                            tone: .brand,
+                            action: { confirming = reconcile }
+                        )
+                    }
+                case let .push(chapter):
+                    Banner(
+                        "You're at chapter \(chapter) here",
+                        message: "Update \(pushSubject) to match",
+                        systemImage: "icloud.and.arrow.up",
+                        tone: .brand,
+                        action: { confirming = reconcile }
+                    )
+                }
+            }
+            .transition(.scale(scale: 0.94, anchor: .top).combined(with: .opacity))
+        }
+    }
+
+    private var reconcile: TrackerReconcile? {
+        guard reconciles, let furthest = links.map(\.progress).max() else { return nil }
+
+        if furthest > localProgress { return .pull(furthest) }
+
+        let stale = links.filter { $0.behind(localProgress) && !$0.queued && !syncing.contains($0.tracker) }
+        if !stale.isEmpty { return .push(localProgress) }
+        return nil
+    }
+
+    private var pushSubject: String {
+        links.count == 1 ? (links.first?.tracker.name ?? "your trackers") : "your trackers"
     }
 
     private var services: [Tracker] {
@@ -184,7 +252,7 @@ struct DetailsTracking: View {
     }
 
     private func subtitleTint(_ tracker: Tracker, link: Link?) -> AnyShapeStyle {
-        if (unavailable(tracker) && link == nil) || link?.behind(localProgress) == true {
+        if unavailable(tracker) && link == nil {
             AnyShapeStyle(.warningText)
         } else {
             AnyShapeStyle(.muted)
@@ -294,7 +362,8 @@ private extension DetailsTracking.Link {
             scoreFormat: format,
             syncedDate: synced,
             attemptedDate: .now.addingTimeInterval(-3600),
-            failureReason: failure
+            failureReason: failure,
+            queued: false
         )
     }
 }
