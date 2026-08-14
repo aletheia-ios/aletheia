@@ -366,6 +366,7 @@
     "Nothing has been recorded since the log was last cleared." : {},
     "Nothing in your library matches." : {},
     "Nothing readable was found for this series." : {},
+    "Nothing similar found for this title." : {},
     "Nothing to Merge Into" : {},
     "OK" : {},
     "Off" : {},
@@ -399,6 +400,7 @@
     "Previous" : {},
     "Queue Is Empty" : {},
     "Queued" : {},
+    "Ranked %@ above average for this title." : {},
     "Read Above" : {},
     "Read All" : {},
     "Read Below" : {},
@@ -471,6 +473,7 @@
     "Sign In Again" : {},
     "Sign in again to keep tracking" : {},
     "Sign in to %@ again" : {},
+    "Similar Title" : {},
     "Skip Finished Series" : {},
     "Skip Series You Haven't Started" : {},
     "Skip Series with Unread Chapters" : {},
@@ -716,6 +719,7 @@
     "read on ^[%lld day](inflect: true)" : {},
     "the %@ before" : {},
     "up from" : {},
+    "z %@" : {},
     "•" : {}
   },
   "version" : "1.1"

@@ -16,6 +16,7 @@ final class Bootstrap {
         case opening
         case seeding
         case cleaning
+        case preparing
         case ready
         case failed(Failure)
 
@@ -25,6 +26,7 @@ final class Bootstrap {
             case .opening: "Preparing database"
             case .seeding: "Installing sources"
             case .cleaning: "Tidying up"
+            case .preparing: "Preparing recommendations"
             case .ready: "Ready"
             case .failed: "Couldn't start"
             }
@@ -34,8 +36,9 @@ final class Bootstrap {
             switch self {
             case .idle: 0
             case .opening: 0.25
-            case .seeding: 0.6
-            case .cleaning: 0.85
+            case .seeding: 0.55
+            case .cleaning: 0.75
+            case .preparing: 0.9
             case .ready, .failed: 1
             }
         }
@@ -77,6 +80,14 @@ final class Bootstrap {
             compositor.trackers.restore()
 
             await Notifier.prepare()
+
+            phase = .preparing
+            await compositor.recommender.warm()
+
+            #if DEBUG
+            ModelBundle.probe()
+            await ModelBundle.probe(compositor.recommender)
+            #endif
 
             self.compositor = compositor
             phase = .ready

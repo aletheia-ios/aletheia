@@ -35,6 +35,7 @@ struct DetailsScreen: View {
     @State private var marking: DetailsComposer.Chapters.Request?
     @State private var markCommitted: UUID?
     @State private var showingDisambiguation = false
+    @State private var inspecting: Recommendation?
     @State private var scroll = DetailsScroll()
 
     private var phase: LoadPhase {
@@ -91,6 +92,9 @@ struct DetailsScreen: View {
             if let composer {
                 TrackerManage(link, composer, onFinish: { managing = nil })
             }
+        }
+        .sheet(item: $inspecting) { result in
+            DetailsRecommendationSheet(result: result)
         }
         .sheet(isPresented: $showingDisambiguation) {
             if let composer {
@@ -330,6 +334,7 @@ struct DetailsScreen: View {
                 assets: compositor.assets,
                 refresher: compositor.refresh,
                 trackers: compositor.trackers,
+                recommender: compositor.recommender,
                 database: database
             )
             self.composer = composer
@@ -481,7 +486,8 @@ struct DetailsScreen: View {
             connect: { showingTracking = true },
             catchUp: { progress in Task { await composer.catchUp(to: progress) } },
             mark: { read, numbers in requestMark(composer, read: read, numbers: numbers) },
-            read: { chapter in open(chapter, in: composer) }
+            read: { chapter in open(chapter, in: composer) },
+            inspect: { inspecting = $0 }
         )
     }
 

@@ -15,6 +15,7 @@ struct Compositor: Sendable {
     let refresh: Refresh
     let downloads: Downloads
     let trackers: Trackers
+    let recommender: Recommender
     let requester: AuthRequester
     let presenter: AuthPresenter
     let network: NetworkConfiguration
@@ -57,6 +58,8 @@ struct Compositor: Sendable {
         ]
         let authority = TrackerAuthority(network: network, services: trackerServices)
         self.trackers = Trackers(database: database, authority: authority, services: trackerServices)
+
+        self.recommender = V01Recommender()
 
         self.db = Persistence(database: database)
     }
