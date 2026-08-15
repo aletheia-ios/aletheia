@@ -128,6 +128,7 @@ final class WebAuthCapturer: NSObject, AuthCapturing {
 
     private func evaluate(_ cookieStore: WKHTTPCookieStore) async {
         guard continuation != nil, let specification else { return }
+        let host = specification.challengeURL.host() ?? ""
 
         var required: [String] = []
         var optional: [String] = []
@@ -142,8 +143,13 @@ final class WebAuthCapturer: NSObject, AuthCapturing {
         }
         guard !required.isEmpty || !metas.isEmpty else { return }
 
-        let cookies = await withCheckedContinuation { continuation in
+        let jar = await withCheckedContinuation { continuation in
             cookieStore.getAllCookies { continuation.resume(returning: $0) }
+        }
+
+        let cookies = jar.filter { cookie in
+            let domain = cookie.domain.hasPrefix(".") ? String(cookie.domain.dropFirst()) : cookie.domain
+            return host == domain || host.hasSuffix(".\(domain)")
         }
 
         var captured: [String: String] = [:]
@@ -165,7 +171,10 @@ final class WebAuthCapturer: NSObject, AuthCapturing {
             headers[meta.header] = value
         }
 
-        log.log("captured \(captured.count) cookie(s), \(headers.count) header(s)", category: "auth")
+        log.log(
+            "captured [\(captured.keys.sorted().joined(separator: ", "))] + \(headers.count) header(s) from \(host) - jar held [\(jar.map { "\($0.name)@\($0.domain)" }.sorted().joined(separator: ", "))]",
+            category: "auth"
+        )
 
         finish(.success(SourceCredential(
             cookies: captured,

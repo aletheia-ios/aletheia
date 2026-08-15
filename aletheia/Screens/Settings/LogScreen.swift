@@ -9,6 +9,8 @@ import SwiftUI
 
 struct LogScreen: View {
     @State private var entries: [Row] = []
+    @Environment(\.dimensions) private var dimensions
+
     @State private var level: AppLog.Level?
     @State private var category: String?
     @State private var query = ""
@@ -48,6 +50,8 @@ struct LogScreen: View {
         static let tail = 2000
         static let rowInset: CGFloat = 8
         static let rowSpacing: CGFloat = 2
+        static let selectedFill: Double = 0.15
+        static let restingFill: Double = 0.06
     }
 
     var body: some View {
@@ -75,6 +79,9 @@ struct LogScreen: View {
             } else {
                 Lines
             }
+        }
+        .safeAreaInset(edge: .top, spacing: 0) {
+            if !entries.isEmpty { Filters }
         }
         .animation(.settle, value: visible.count)
         .navigationTitle("Logs")
@@ -149,35 +156,107 @@ struct LogScreen: View {
     private var Toolbar: some ToolbarContent {
         ToolbarItem(placement: .topBarTrailing) {
             Menu {
-                Picker("Level", selection: $level) {
-                    Text("All Levels").tag(AppLog.Level?.none)
-                    ForEach(AppLog.Level.allCases, id: \.self) { value in
-                        Text(value.rawValue.capitalized).tag(AppLog.Level?.some(value))
-                    }
-                }
-
-                if !categories.isEmpty {
-                    Picker("Category", selection: $category) {
-                        Text("All Categories").tag(String?.none)
-                        ForEach(categories, id: \.self) { value in
-                            Text(value).tag(String?.some(value))
-                        }
-                    }
-                }
-
-                Divider()
-
                 ShareLink(items: AppLog.shared.files()) {
                     Label("Export", systemImage: "square.and.arrow.up")
                 }
 
                 Button("Clear", systemImage: "trash", role: .destructive) { clearing = true }
             } label: {
-                Label("Options", systemImage: filtering ? "line.3.horizontal.decrease.circle.fill" : "ellipsis")
+                Label("Options", systemImage: "ellipsis")
             }
             .menuStyle(.button)
             .buttonStyle(.plain)
         }
+    }
+
+    // MARK: Filters
+
+    private var Filters: some View {
+        VStack(spacing: dimensions.spacing.space8) {
+            Rail {
+                Chip("All", count: entries.count, active: level == nil, tint: .brand) {
+                    level = nil
+                }
+                ForEach(AppLog.Level.allCases, id: \.self) { value in
+                    let n = counts.levels[value] ?? 0
+                    Chip(value.rawValue.capitalized, count: n,
+                         active: level == value, tint: tint(value)) {
+                        level = level == value ? nil : value
+                    }
+                    .disabled(n == 0)
+                    .opacity(n == 0 ? 0.4 : 1)
+                }
+            }
+
+            if categories.count > 1 {
+                Rail {
+                    Chip("All", count: entries.count, active: category == nil, tint: .brand) {
+                        category = nil
+                    }
+                    ForEach(categories, id: \.self) { value in
+                        Chip(value, count: counts.categories[value] ?? 0,
+                             active: category == value, tint: .brand) {
+                            category = category == value ? nil : value
+                        }
+                    }
+                }
+            }
+        }
+        .padding(.horizontal, dimensions.screenMargin)
+        .padding(.vertical, dimensions.spacing.space8)
+        .background(.bar)
+    }
+
+    private func Rail<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
+        ScrollView(.horizontal) {
+            HStack(spacing: dimensions.spacing.space8) {
+                content()
+            }
+            .padding(.horizontal, dimensions.screenMargin)
+        }
+        .scrollIndicators(.hidden)
+        .scrollClipDisabled()
+        .padding(.horizontal, -dimensions.screenMargin)
+    }
+
+    private func Chip(_ title: String, count: Int, active: Bool,
+                      tint: Color, action: @escaping () -> Void) -> some View {
+        HStack(spacing: dimensions.spacing.space4) {
+            Text(title)
+                .fontWeight(active ? .semibold : .medium)
+                .lineLimit(1)
+
+            Text("\(count)")
+                .monospacedDigit()
+                .foregroundStyle(.secondary)
+
+            if active {
+                Image(systemName: "checkmark")
+                    .font(.caption2.weight(.bold))
+            }
+        }
+        .font(.subheadline)
+        .padding(.horizontal, dimensions.spacing.space12)
+        .frame(height: dimensions.touchTarget)
+        .background(
+            active
+                ? AnyShapeStyle(tint.opacity(Layout.selectedFill))
+                : AnyShapeStyle(.primary.opacity(Layout.restingFill)),
+            in: .capsule
+        )
+        .foregroundStyle(active ? AnyShapeStyle(tint) : AnyShapeStyle(.primary))
+        .contentShape(.capsule)
+        .tappable(action: action)
+    }
+
+    private var counts: (levels: [AppLog.Level: Int], categories: [String: Int]) {
+        var levels: [AppLog.Level: Int] = [:]
+        var categories: [String: Int] = [:]
+        for row in entries {
+            if let value = row.level { levels[value, default: 0] += 1 }
+            if let value = row.category { categories[value, default: 0] += 1 }
+        }
+        return (levels, categories)
     }
 
     // MARK: Filtering

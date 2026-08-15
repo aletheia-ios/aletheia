@@ -7,8 +7,8 @@
 
 import Foundation
 
-struct MangaFireSource: SourceService {
-    let network: NetworkConfiguration
+struct MangaFireSource: SourceService, AuthenticatingSource {
+    let requester: AuthRequester
 
     private static let chapterPageSize = 200
 
@@ -233,6 +233,25 @@ struct MangaFireSource: SourceService {
     var pingURL: URL {
         Self.endpoint("/api/titles", [URLQueryItem(name: "limit", value: "1")])
     }
+
+    var specification: AuthSpecification {
+        AuthSpecification(
+            requirements: [
+                .cookie(name: "cf_clearance"),
+                .cookie(name: "session", optional: true)
+            ],
+            challengeURL: descriptor.baseURL,
+            userAgent: nil,
+            maneuver: "Complete the check if one appears. This window closes automatically.",
+            interactive: true
+        )
+    }
+
+    func isChallenge(response: HTTPURLResponse, body: Data) -> Bool {
+        let text = String(decoding: body, as: UTF8.self)
+        if text.contains("Missing token.") || text.contains("Invalid token.") { return false }
+        return isCloudflareChallenge(response: response, body: body)
+    }
 }
 
 // MARK: - Requests
@@ -246,10 +265,20 @@ extension MangaFireSource {
     }
 
     private func fetch<Model: Decodable & Sendable>(_ path: String, _ items: [URLQueryItem] = []) async throws -> Model {
-        try await network.get(
-            url: Self.endpoint(path, items),
-            headers: ["Accept": "application/json"]
-        )
+        var request = URLRequest(url: Self.endpoint(path, items))
+        request.setValue("application/json", forHTTPHeaderField: "Accept")
+
+        let (data, response) = try await requester.send(request, for: self)
+
+        guard (200...299).contains(response.statusCode) else {
+            throw NetworkError.badResponse(status: response.statusCode, response: response)
+        }
+
+        do {
+            return try JSONDecoder().decode(Model.self, from: data)
+        } catch let error as DecodingError {
+            throw NetworkError.decoding(type: String(describing: Model.self), error: error)
+        }
     }
 }
 

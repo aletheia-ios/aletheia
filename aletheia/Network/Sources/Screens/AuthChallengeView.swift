@@ -8,6 +8,22 @@
 import SwiftUI
 import WebKit
 
+extension View {
+    func authChallenge(from presenter: AuthPresenter) -> some View {
+        let active = presenter.active
+
+        return sheet(
+            item: Binding(get: { active }, set: { if $0 == nil { presenter.hide() } })
+        ) { challenge in
+            AuthChallengeView(
+                page: challenge.page,
+                maneuver: challenge.maneuver,
+                onClose: { presenter.hide() }
+            )
+        }
+    }
+}
+
 struct AuthChallengeView: View {
     let page: WebPage
     let maneuver: String

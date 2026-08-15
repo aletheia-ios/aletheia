@@ -25,9 +25,15 @@ extension SourceService {
         let clock = ContinuousClock()
         let start = clock.now
 
+        var request = URLRequest(url: pingURL)
+        if let authenticating = self as? any AuthenticatingSource,
+           let credential = await authenticating.requester.peek(slug: descriptor.slug) {
+            credential.apply(to: &request)
+        }
+
         do {
             let response = try await withDeadline(Constants.Network.pingTimeout) {
-                try await network.send(URLRequest(url: pingURL)).1
+                try await network.send(request).1
             }
             let elapsed = clock.now - start
 

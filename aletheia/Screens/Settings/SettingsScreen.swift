@@ -14,6 +14,7 @@ struct SettingsScreen: View {
     @State private var showingTracking = false
     @State private var showingRefresh = false
     @State private var showingLogs = false
+    @State private var showingImpressions = false
 
     private enum Layout {
         static let glyphWidth: CGFloat = 28
@@ -46,6 +47,12 @@ struct SettingsScreen: View {
                         systemImage: "text.alignleft",
                         detail: "What the app recorded, including last launch"
                     ) { showingLogs = true }
+
+                    Card(
+                        "Recommendations",
+                        systemImage: "sparkle.magnifyingglass",
+                        detail: "Past recommendations and how they went"
+                    ) { showingImpressions = true }
                 }
             }
             .padding(.horizontal, dimensions.screenMargin)
@@ -57,6 +64,7 @@ struct SettingsScreen: View {
         .navigationDestination(isPresented: $showingTracking) { TrackingScreen() }
         .navigationDestination(isPresented: $showingRefresh) { RefreshSettingsScreen() }
         .navigationDestination(isPresented: $showingLogs) { LogScreen() }
+        .navigationDestination(isPresented: $showingImpressions) { ImpressionsScreen() }
         .task { compositor.trackers.hydrate() }
     }
 

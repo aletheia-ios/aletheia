@@ -79,6 +79,16 @@
         }
       }
     },
+    "%lld - %lld tapped" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld - %2$lld tapped"
+          }
+        }
+      }
+    },
     "%lld here · %lld on %@" : {
       "localizations" : {
         "en" : {
@@ -130,6 +140,16 @@
       }
     },
     "%lld read" : {},
+    "%lld shown%@ · %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld shown%2$@ · %3$@"
+          }
+        }
+      }
+    },
     "%lld → %lld" : {
       "localizations" : {
         "en" : {
@@ -164,10 +184,8 @@
     "Add this to your library to track it." : {},
     "Add to Library" : {},
     "Added %@" : {},
-    "All Categories" : {},
     "All Caught Up" : {},
     "All Covers" : {},
-    "All Levels" : {},
     "Already linked to %@. Opens this entry" : {},
     "AniList logins expire after a year, just sign in again." : {},
     "Any" : {},
@@ -184,7 +202,6 @@
     "Cancel All" : {},
     "Cancel Download" : {},
     "Cancel library update" : {},
-    "Category" : {},
     "Change Link" : {},
     "Change Priority" : {},
     "Chapter %@" : {},
@@ -294,7 +311,6 @@
     "Increase" : {},
     "Language Priority" : {},
     "Last tried" : {},
-    "Level" : {},
     "Library" : {},
     "Library Updates" : {},
     "Library options" : {},
@@ -366,6 +382,7 @@
     "Nothing has been recorded since the log was last cleared." : {},
     "Nothing in your library matches." : {},
     "Nothing readable was found for this series." : {},
+    "Nothing recorded yet" : {},
     "Nothing similar found for this title." : {},
     "Nothing to Merge Into" : {},
     "OK" : {},
@@ -374,6 +391,7 @@
     "One moment." : {},
     "Only One Source" : {},
     "Open Account Settings" : {},
+    "Open a series with a Similar Titles rail and scroll it." : {},
     "Open in Browser" : {},
     "Open on %@" : {},
     "Open your MangaBaka account settings, create a token, and make sure it can write to your library. A read-only token can't record what you finish." : {},
@@ -410,6 +428,7 @@
     "Reading Status" : {},
     "Reading activity over the last %lld weeks" : {},
     "Reading status" : {},
+    "Recommendations" : {},
     "Reconnect %@" : {},
     "Recording chapter" : {},
     "Refine" : {},

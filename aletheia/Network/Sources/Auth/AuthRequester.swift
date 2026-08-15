@@ -12,6 +12,9 @@ actor AuthRequester {
     private let capturer: any AuthCapturing
     private let log: AppLog
     private var refreshTasks: [String: Task<SourceCredential, Error>] = [:]
+    private var lastRefresh: [String: Date] = [:]
+
+    private static let refreshCooldown: TimeInterval = 30
 
     init(network: NetworkConfiguration, capturer: any AuthCapturing, log: AppLog) {
         self.network = network
@@ -49,7 +52,13 @@ actor AuthRequester {
             return (data, response)
         }
 
-        log.log("[\(source.descriptor.slug)] got challenged, refresh + retry", category: "auth")
+        let slug = source.descriptor.slug
+        if let last = lastRefresh[slug], Date().timeIntervalSince(last) < Self.refreshCooldown {
+            log.log("[\(slug)] challenge persists after a recent refresh - not capturing again", category: "auth")
+            return (data, response)
+        }
+
+        log.log("[\(slug)] got challenged, refresh + retry", category: "auth")
         let fresh = try await refresh(for: source)
         var retry = request
         fresh.apply(to: &retry)
@@ -69,7 +78,10 @@ actor AuthRequester {
             try await capturer.capture(for: specification)
         }
         refreshTasks[slug] = task
-        defer { refreshTasks[slug] = nil }
+        defer {
+            refreshTasks[slug] = nil
+            lastRefresh[slug] = Date()
+        }
 
         let credential = try await task.value
 
