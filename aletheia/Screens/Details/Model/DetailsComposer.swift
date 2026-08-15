@@ -59,6 +59,7 @@ final class DetailsComposer {
         refresher: Compositor.Refresh,
         trackers: Compositor.Trackers,
         recommender: Recommender,
+        impressions: Compositor.Impressions,
         database: DatabaseClient
     ) {
         self.entry = entry
@@ -84,7 +85,7 @@ final class DetailsComposer {
             refresher: refresher,
             registry: registry
         )
-        recommendations = Recommendations(recommender: recommender)
+        recommendations = Recommendations(recommender: recommender, impressions: impressions)
     }
 
     var ready: Bool { applied && !identity.isAmbiguous }

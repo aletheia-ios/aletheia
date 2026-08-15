@@ -13,6 +13,7 @@ struct DetailsRecommendationSheet: View {
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dimensions) private var dimensions
+    @Environment(\.router) private var router
 
     private enum Layout {
         static let coverWidth: CGFloat = 120
@@ -28,9 +29,10 @@ struct DetailsRecommendationSheet: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: dimensions.spacing.space20) {
                     header
+                    findIt
+                    match
                     if let synopsis = result.synopsis { self.synopsis(synopsis) }
                     if !result.tags.isEmpty { tags }
-                    match
                 }
                 .padding(.horizontal, dimensions.spacing.space16)
                 .padding(.bottom, dimensions.spacing.space32)
@@ -50,6 +52,21 @@ struct DetailsRecommendationSheet: View {
         }
         .presentationDetents([.medium, .large])
         .presentationDragIndicator(.visible)
+    }
+
+    private var findIt: some View {
+        Text("Search all sources")
+            .font(.headline)
+            .foregroundStyle(.brand)
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, dimensions.spacing.space12)
+            .background(.brand.opacity(0.1))
+            .clipShape(.rect(cornerRadius: dimensions.radius.radius12))
+            .tappable {
+                router.searchAllSources(result.title)
+                dismiss()
+            }
+            .accessibilityLabel("Search all sources for \(result.title)")
     }
 
     private var header: some View {
@@ -100,9 +117,9 @@ struct DetailsRecommendationSheet: View {
     private var tags: some View {
         VStack(alignment: .leading, spacing: dimensions.spacing.space8) {
             SectionHeader("Tags")
-            FlowLayout(spacing: dimensions.spacing.space4) {
+            FlowLayout(spacing: dimensions.spacing.space8) {
                 ForEach(result.tags.prefix(12), id: \.self) { tag in
-                    Badge(text: tag, tone: .neutral)
+                    Badge(text: tag, tone: .neutral, size: .compact)
                 }
             }
         }

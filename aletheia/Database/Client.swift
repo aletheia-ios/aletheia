@@ -40,6 +40,8 @@ final class DatabaseClient: Sendable {
         SeriesLanguagePriorityRecord.self,
         ReadingEventRecord.self,
         ReadingSessionRecord.self,
+        
+        RecommendationImpressionRecord.self,
     ]
 
     private static let allViews: [any ViewRecord.Type] = [
@@ -78,7 +80,6 @@ final class DatabaseClient: Sendable {
 
         var migrator = DatabaseMigrator()
         #if DEBUG
-        migrator.eraseDatabaseOnSchemaChange = true
         #endif
         Migrations.register(with: &migrator, records: DatabaseClient.allRecords, views: DatabaseClient.allViews)
         try migrator.migrate(pool)

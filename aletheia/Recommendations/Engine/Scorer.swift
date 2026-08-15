@@ -159,24 +159,59 @@ struct Scorer: Sendable {
     func catalogId(of row: Int) -> Int32 { ids[row] }
 
     @discardableResult
-    func touchPages() -> Int {
-        var sum = 0
-        let stride = 4096
-        embeddings.withUnsafeBufferPointer { buffer in
-            var i = 0
-            while i < buffer.count {
-                sum &+= Int(buffer[i])
-                i += stride
-            }
+    func touchPages() -> String {
+        var advised = true
+        advised = advise(embeddings) && advised
+        advised = advise(values) && advised
+        advised = advise(indices) && advised
+        advised = advise(indptr) && advised
+        guard !advised else { return "advised" }
+
+        let sum = UnsafeMutablePointer<Int>.allocate(capacity: 1)
+        sum.initialize(to: 0)
+        defer { sum.deallocate() }
+        touchInParallel(embeddings, into: sum)
+        touchInParallel(values, into: sum)
+        touchInParallel(indices, into: sum)
+        touchInParallel(indptr, into: sum)
+        return "walked (madvise declined), checksum \(sum.pointee & 0xFF)"
+    }
+
+    private func advise<T>(_ array: MappedArray<T>) -> Bool {
+        array.withUnsafeBufferPointer { buffer in
+            guard let base = buffer.baseAddress, buffer.count > 0 else { return false }
+            let bytes = buffer.count * MemoryLayout<T>.stride
+            return madvise(UnsafeMutableRawPointer(mutating: base), bytes, MADV_WILLNEED) == 0
         }
-        values.withUnsafeBufferPointer { buffer in
-            var i = 0
-            while i < buffer.count {
-                sum &+= Int(buffer[i])
-                i += stride
+    }
+
+    private func touchInParallel<T>(_ array: MappedArray<T>, into sum: UnsafeMutablePointer<Int>) {
+        array.withUnsafeBufferPointer { buffer in
+            let bytes = buffer.count * MemoryLayout<T>.stride
+            let page = Int(vm_page_size)
+            let pages = (bytes + page - 1) / page
+            guard pages > 0, let base = buffer.baseAddress else { return }
+            let raw = UnsafeRawPointer(base)
+            let cores = ProcessInfo.processInfo.activeProcessorCount
+            let chunks = max(1, min(cores * 4, (pages + 255) / 256))
+            let per = (pages + chunks - 1) / chunks
+
+            let partials = UnsafeMutablePointer<Int>.allocate(capacity: chunks)
+            partials.initialize(repeating: 0, count: chunks)
+            defer { partials.deallocate() }
+
+            DispatchQueue.concurrentPerform(iterations: chunks) { chunk in
+                var local = 0
+                var p = chunk * per
+                let end = min(p + per, pages)
+                while p < end {
+                    local &+= Int(raw.load(fromByteOffset: p * page, as: UInt8.self))
+                    p += 1
+                }
+                partials[chunk] = local
             }
+            for c in 0..<chunks { sum.pointee &+= partials[c] }
         }
-        return sum
     }
 
     // MARK: blocks
@@ -345,9 +380,23 @@ struct Scorer: Sendable {
         guard !eligible.isEmpty else { return [] }
 
         let want = min(k, eligible.count)
-        var top = eligible.map { score[$0] }
-        top.sort(by: >)
-        let cutoff = top[want - 1]
+        var best = [Float](repeating: -.greatestFiniteMagnitude, count: want)
+        var filled = 0
+        for row in eligible {
+            let value = score[row]
+            if filled == want {
+                guard value > best[want - 1] else { continue }
+            } else {
+                filled += 1
+            }
+            var i = min(filled - 1, want - 1)
+            while i > 0, best[i - 1] < value {
+                best[i] = best[i - 1]
+                i -= 1
+            }
+            best[i] = value
+        }
+        let cutoff = best[want - 1]
 
         let group = eligible.filter { score[$0] >= cutoff }
         let ordered = group.sorted { a, b in

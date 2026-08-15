@@ -12,6 +12,7 @@ struct SearchScreen: View {
     var source: Source? = nil
     var query: String = ""
     var preset: SourcePreset? = nil
+    var seed: Router.Search? = nil
     var embedded: Bool = false
 
     @Environment(\.compositor) private var compositor
@@ -71,7 +72,11 @@ struct SearchScreen: View {
                     .toolbarVisibility(vm.active ? .visible : .hidden, for: .navigationBar)
                     .toolbarTitleDisplayMode(.large)
             }
-            .modifier(GlobalLifecycle(vm: vm, seed: query, compositor: compositor))
+            .modifier(GlobalLifecycle(vm: vm, seed: query, compositor: compositor,
+                                      request: seed) {
+                seriesRoute = nil
+                gridRoute = nil
+            })
             .onChange(of: reset) {
                 if seriesRoute != nil || gridRoute != nil {
                     seriesRoute = nil
@@ -166,6 +171,8 @@ struct SearchScreen: View {
         let vm: SearchViewModel
         let seed: String
         let compositor: Compositor
+        var request: Router.Search? = nil
+        var onRequest: () -> Void = {}
 
         func body(content: Content) -> some View {
             content
@@ -173,6 +180,14 @@ struct SearchScreen: View {
                     vm.configure(sources: compositor.registry.sources, database: compositor.database)
                     guard !seed.isEmpty, vm.query.isEmpty, vm.submitted.isEmpty else { return }
                     vm.query = seed
+                }
+                .task(id: request?.token) {
+                    guard let request else { return }
+                    vm.configure(sources: compositor.registry.sources, database: compositor.database)
+                    onRequest()
+                    vm.query = request.text
+                    AppLog.shared.log("seeded '\(request.text)' token \(request.token)",
+                                      category: "router")
                 }
                 .onAppear { vm.resume() }
                 .onDisappear { vm.stop() }

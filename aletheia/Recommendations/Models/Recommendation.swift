@@ -64,6 +64,7 @@ enum Seed: Sendable {
 
 struct RecommendationSet: Sendable {
     let seed: Seed
+    let seedCatalogId: CatalogID?
     let wTagEff: Float
     let used: Float
     let results: [Recommendation]

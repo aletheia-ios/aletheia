@@ -1,0 +1,166 @@
+//
+//  RecommendationImpressionRecord.swift
+//  aletheia
+//
+//  Created by Angelo Carasig on 15/8/2026.
+//
+
+import Foundation
+import GRDB
+import Tagged
+
+struct RecommendationImpressionRecord: Codable, DatabaseRecord {
+    typealias ID = Tagged<Self, Int64>
+    private(set) var id: ID?
+
+    var catalogId: Int64
+    var catalogTitle: String
+    var seedSeriesId: SeriesRecord.ID
+    var seedCatalogId: Int64?
+
+    var batchId: String
+    var rank: Int
+    var surface: String
+    var modelVersion: String
+
+    var score: Double
+    var confidence: Double
+    var blockTag: Double
+    var blockEmbedding: Double
+    var blockEra: Double
+
+    var alreadyInLibrary: Bool
+    var shuffled: Bool
+
+    var tappedDate: Date?
+    var occurredDate: Date
+    var localDayKey: Int
+
+    init(catalogId: Int64,
+         catalogTitle: String,
+         seedSeriesId: SeriesRecord.ID,
+         seedCatalogId: Int64?,
+         batchId: String,
+         rank: Int,
+         surface: Surface = .detailsRail,
+         modelVersion: String,
+         score: Double,
+         confidence: Double,
+         blockTag: Double,
+         blockEmbedding: Double,
+         blockEra: Double,
+         alreadyInLibrary: Bool,
+         shuffled: Bool = false,
+         occurredDate: Date = .now) {
+        self.catalogId = catalogId
+        self.catalogTitle = catalogTitle
+        self.seedSeriesId = seedSeriesId
+        self.seedCatalogId = seedCatalogId
+        self.batchId = batchId
+        self.rank = rank
+        self.surface = surface.rawValue
+        self.modelVersion = modelVersion
+        self.score = score
+        self.confidence = confidence
+        self.blockTag = blockTag
+        self.blockEmbedding = blockEmbedding
+        self.blockEra = blockEra
+        self.alreadyInLibrary = alreadyInLibrary
+        self.shuffled = shuffled
+        self.occurredDate = occurredDate
+        self.localDayKey = occurredDate.localDayKey
+    }
+}
+
+// MARK: - Surface
+
+extension RecommendationImpressionRecord {
+    enum Surface: String, Codable {
+        case detailsRail
+    }
+}
+
+// MARK: - DatabaseRecord
+
+extension RecommendationImpressionRecord {
+    static var databaseTableName: String {
+        "recommendation_impression"
+    }
+
+    enum Columns {
+        static let id = Column(CodingKeys.id)
+        static let catalogId = Column(CodingKeys.catalogId)
+        static let catalogTitle = Column(CodingKeys.catalogTitle)
+        static let seedSeriesId = Column(CodingKeys.seedSeriesId)
+        static let seedCatalogId = Column(CodingKeys.seedCatalogId)
+        static let batchId = Column(CodingKeys.batchId)
+        static let rank = Column(CodingKeys.rank)
+        static let surface = Column(CodingKeys.surface)
+        static let modelVersion = Column(CodingKeys.modelVersion)
+        static let score = Column(CodingKeys.score)
+        static let confidence = Column(CodingKeys.confidence)
+        static let blockTag = Column(CodingKeys.blockTag)
+        static let blockEmbedding = Column(CodingKeys.blockEmbedding)
+        static let blockEra = Column(CodingKeys.blockEra)
+        static let alreadyInLibrary = Column(CodingKeys.alreadyInLibrary)
+        static let shuffled = Column(CodingKeys.shuffled)
+        static let tappedDate = Column(CodingKeys.tappedDate)
+        static let occurredDate = Column(CodingKeys.occurredDate)
+        static let localDayKey = Column(CodingKeys.localDayKey)
+    }
+
+    static func createTable(db: Database) throws {
+        try db.create(table: databaseTableName, options: [.ifNotExists]) { t in
+            t.autoIncrementedPrimaryKey(Columns.id.name)
+            t.column(Columns.catalogId.name, .integer).notNull()
+            t.column(Columns.catalogTitle.name, .text).notNull()
+            t.column(Columns.seedSeriesId.name, .integer).notNull()
+            t.column(Columns.seedCatalogId.name, .integer)
+            t.column(Columns.batchId.name, .text).notNull()
+            t.column(Columns.rank.name, .integer).notNull()
+            t.column(Columns.surface.name, .text).notNull()
+            t.column(Columns.modelVersion.name, .text).notNull()
+            t.column(Columns.score.name, .double).notNull()
+            t.column(Columns.confidence.name, .double).notNull()
+            t.column(Columns.blockTag.name, .double).notNull()
+            t.column(Columns.blockEmbedding.name, .double).notNull()
+            t.column(Columns.blockEra.name, .double).notNull()
+            t.column(Columns.alreadyInLibrary.name, .boolean).notNull()
+            t.column(Columns.shuffled.name, .boolean).notNull()
+            t.column(Columns.tappedDate.name, .datetime)
+            t.column(Columns.occurredDate.name, .datetime).notNull()
+            t.column(Columns.localDayKey.name, .integer).notNull()
+        }
+    }
+
+    static func createIndexes(db: Database) throws {
+        try db.create(
+            index: "idx_recommendation_impression_catalogId",
+            on: databaseTableName,
+            columns: [Columns.catalogId.name],
+            ifNotExists: true
+        )
+        try db.create(
+            index: "idx_recommendation_impression_seed_occurredDate",
+            on: databaseTableName,
+            columns: [Columns.seedSeriesId.name, Columns.occurredDate.name],
+            ifNotExists: true
+        )
+        try db.create(
+            index: "idx_recommendation_impression_batchId",
+            on: databaseTableName,
+            columns: [Columns.batchId.name],
+            ifNotExists: true
+        )
+        try db.create(
+            index: "idx_recommendation_impression_localDayKey",
+            on: databaseTableName,
+            columns: [Columns.localDayKey.name],
+            ifNotExists: true
+        )
+    }
+
+    mutating func didInsert(_ inserted: InsertionSuccess) {
+        id = ID(rawValue: inserted.rowID)
+    }
+}

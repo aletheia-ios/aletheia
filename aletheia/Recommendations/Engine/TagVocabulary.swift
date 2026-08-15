@@ -15,7 +15,22 @@ struct TagVocabulary: Sendable {
 
     private let column: [String: Int]
     private let name: [String]
-    private let canonical: [String: String]
+    private let aliases: [String: String]
+
+    private let canonicalBox = Once<[String: String]>()
+
+    private var canonical: [String: String] {
+        canonicalBox.value {
+            var lookup: [String: String] = [:]
+            for raw in column.keys where !raw.hasPrefix("^") {
+                lookup[Normalise.key(raw)] = raw
+            }
+            for (from, to) in aliases {
+                lookup[Normalise.key(from)] = to
+            }
+            return lookup
+        }
+    }
     private let ancestors: [String: [String]]
     private let idf: [Float]
     private let weights: [String: Float]
@@ -54,15 +69,7 @@ struct TagVocabulary: Sendable {
         for (raw, index) in doc.vocab where index < names.count { names[index] = raw }
         name = names
 
-        var lookup: [String: String] = [:]
-        for raw in doc.vocab.keys where !raw.hasPrefix("^") {
-            lookup[Normalise.key(raw)] = raw
-        }
-        for (from, to) in doc.tagAliases {
-            lookup[Normalise.key(from)] = to
-        }
-        canonical = lookup
-
+        aliases = doc.tagAliases
         ancestors = doc.ancestors
         idf = doc.idf
         weights = doc.tagWeights
@@ -118,5 +125,19 @@ struct TagVocabulary: Sendable {
             found.insert(type)
         }
         return found
+    }
+}
+
+final class Once<Value>: @unchecked Sendable {
+    private let lock = NSLock()
+    private var stored: Value?
+
+    func value(_ build: () -> Value) -> Value {
+        lock.lock()
+        defer { lock.unlock() }
+        if let stored { return stored }
+        let made = build()
+        stored = made
+        return made
     }
 }

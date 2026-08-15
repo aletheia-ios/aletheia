@@ -16,7 +16,6 @@ final class Bootstrap {
         case opening
         case seeding
         case cleaning
-        case preparing
         case ready
         case failed(Failure)
 
@@ -26,7 +25,6 @@ final class Bootstrap {
             case .opening: "Preparing database"
             case .seeding: "Installing sources"
             case .cleaning: "Tidying up"
-            case .preparing: "Preparing recommendations"
             case .ready: "Ready"
             case .failed: "Couldn't start"
             }
@@ -35,10 +33,9 @@ final class Bootstrap {
         var progress: Double {
             switch self {
             case .idle: 0
-            case .opening: 0.25
-            case .seeding: 0.55
-            case .cleaning: 0.75
-            case .preparing: 0.9
+            case .opening: 0.3
+            case .seeding: 0.65
+            case .cleaning: 0.9
             case .ready, .failed: 1
             }
         }
@@ -81,16 +78,17 @@ final class Bootstrap {
 
             await Notifier.prepare()
 
-            phase = .preparing
-            await compositor.recommender.warm()
-
-            #if DEBUG
-            ModelBundle.probe()
-            await ModelBundle.probe(compositor.recommender)
-            #endif
-
             self.compositor = compositor
             phase = .ready
+
+            Task(priority: .utility) {
+                await compositor.recommender.warm()
+
+                #if DEBUG
+                await Task.detached { ModelBundle.probe() }.value
+                await ModelBundle.probe(compositor.recommender)
+                #endif
+            }
         } catch {
             AppLog.shared.log("bootstrap FAILED - \(error)", level: .error, category: "bootstrap")
             phase = .failed(Failure(error, fallback: "Couldn't Start"))
