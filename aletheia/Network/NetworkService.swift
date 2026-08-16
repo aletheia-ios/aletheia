@@ -41,6 +41,11 @@ final class NetworkService: NetworkConfiguration {
         configuration.timeoutIntervalForRequest = Constants.Network.timeout
         configuration.timeoutIntervalForResource = Constants.Network.resourceTimeout
         configuration.httpMaximumConnectionsPerHost = Constants.Network.connectionsPerHost
+
+        configuration.httpShouldSetCookies = false
+        configuration.httpCookieAcceptPolicy = .never
+        configuration.httpCookieStorage = nil
+
         self.session = URLSession(configuration: configuration)
 
         self.decoder = JSONDecoder()

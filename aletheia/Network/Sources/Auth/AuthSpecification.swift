@@ -19,4 +19,16 @@ struct AuthSpecification: Sendable {
     let userAgent: String?
     let maneuver: String
     let interactive: Bool
+
+    func targeting(_ url: URL?) -> AuthSpecification {
+        guard let url, url.host() == challengeURL.host() else { return self }
+
+        return AuthSpecification(
+            requirements: requirements,
+            challengeURL: url,
+            userAgent: userAgent,
+            maneuver: maneuver,
+            interactive: interactive
+        )
+    }
 }

@@ -22,7 +22,7 @@ actor AuthRequester {
         self.log = log
     }
 
-    func credential(for source: any AuthenticatingSource) async throws -> SourceCredential {
+    func credential(for source: any AuthenticatingSource, targeting url: URL? = nil) async throws -> SourceCredential {
         let slug = source.descriptor.slug
 
         if let cached = try? Keychain.sources.load(SourceCredential.self, account: slug), cached.isValid() {
@@ -30,7 +30,7 @@ actor AuthRequester {
         }
 
         log.log("[\(slug)] no cached cred, refreshing", category: "auth")
-        return try await refresh(for: source)
+        return try await refresh(for: source, targeting: url)
     }
 
     func forceRefresh(for source: any AuthenticatingSource) async throws -> SourceCredential {
@@ -43,7 +43,7 @@ actor AuthRequester {
 
     func send(_ request: URLRequest, for source: any AuthenticatingSource) async throws -> (Data, HTTPURLResponse) {
         var authed = request
-        let credential = try await credential(for: source)
+        let credential = try await credential(for: source, targeting: request.url)
         credential.apply(to: &authed)
 
         let (data, response) = try await network.send(authed)
@@ -53,19 +53,34 @@ actor AuthRequester {
         }
 
         let slug = source.descriptor.slug
+        log.log("[\(slug)] challenged \(request.url?.path() ?? "/") - sent \(describe(authed))", category: "auth")
+
         if let last = lastRefresh[slug], Date().timeIntervalSince(last) < Self.refreshCooldown {
             log.log("[\(slug)] challenge persists after a recent refresh - not capturing again", category: "auth")
             return (data, response)
         }
 
         log.log("[\(slug)] got challenged, refresh + retry", category: "auth")
-        let fresh = try await refresh(for: source)
+        let fresh = try await refresh(for: source, targeting: request.url)
         var retry = request
         fresh.apply(to: &retry)
         return try await network.send(retry)
     }
 
-    private func refresh(for source: any AuthenticatingSource) async throws -> SourceCredential {
+    private func describe(_ request: URLRequest) -> String {
+        let headers = request.allHTTPHeaderFields ?? [:]
+        let cookies = (headers["Cookie"] ?? "")
+            .split(separator: ";")
+            .compactMap { $0.split(separator: "=").first?.trimmingCharacters(in: .whitespaces) }
+            .sorted()
+        let ambient = request.url.flatMap { HTTPCookieStorage.shared.cookies(for: $0) } ?? []
+
+        return "headers [\(headers.keys.sorted().joined(separator: ", "))]"
+            + ", cookie [\(cookies.joined(separator: ", "))]"
+            + ", shared jar [\(ambient.map(\.name).sorted().joined(separator: ", "))]"
+    }
+
+    private func refresh(for source: any AuthenticatingSource, targeting url: URL? = nil) async throws -> SourceCredential {
         let slug = source.descriptor.slug
 
         if let existing = refreshTasks[slug] {
@@ -73,7 +88,7 @@ actor AuthRequester {
             return try await existing.value
         }
 
-        let specification = source.specification
+        let specification = source.specification.targeting(url)
         let task = Task<SourceCredential, Error> { [capturer] in
             try await capturer.capture(for: specification)
         }

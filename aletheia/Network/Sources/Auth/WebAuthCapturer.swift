@@ -42,6 +42,12 @@ final class WebAuthCapturer: NSObject, AuthCapturing {
     private var timeoutTask: Task<Void, Never>?
     private var pollTask: Task<Void, Never>?
     private var presented = false
+    private var sawWidget = false
+    private var suppressed = false
+    private var holding = false
+    private var startedAt: ContinuousClock.Instant?
+
+    private static let stallSeconds = 15
 
     nonisolated init(presenter: AuthPresenter, log: AppLog) {
         self.presenter = presenter
@@ -58,33 +64,40 @@ final class WebAuthCapturer: NSObject, AuthCapturing {
     }
 
     private func begin(_ specification: AuthSpecification) {
-        let dataStore = WKWebsiteDataStore.default()
+        sawWidget = false
+        suppressed = false
+        holding = false
+        startedAt = ContinuousClock.now
+
+        let wants = specification.requirements.map { requirement in
+            switch requirement {
+            case let .cookie(name, isOptional): isOptional ? "\(name)?" : name
+            case let .meta(name, header): "\(name)->\(header)"
+            }
+        }
+        let url = specification.challengeURL
+        let target = (url.host() ?? "?") + (url.path().isEmpty ? "/" : url.path())
+        log.log(
+            "capture started - \(target), wants [\(wants.joined(separator: ", "))]",
+            category: "auth"
+        )
+
+        let dataStore = WKWebsiteDataStore.nonPersistent()
         self.dataStore = dataStore
         dataStore.httpCookieStore.add(self)
 
-        let userAgent = specification.userAgent ?? Constants.Network.userAgent
-        self.userAgent = userAgent
+        self.userAgent = specification.userAgent ?? Constants.Network.userAgent
 
         var configuration = WebPage.Configuration()
         configuration.websiteDataStore = dataStore
         let page = WebPage(configuration: configuration)
-        page.customUserAgent = userAgent
+        if let declared = specification.userAgent {
+            page.customUserAgent = declared
+        }
         self.page = page
 
+        presenter.mount(page)
         page.load(URLRequest(url: specification.challengeURL))
-
-        if specification.interactive && UIApplication.shared.applicationState == .active {
-            presented = true
-            log.log("presenting auth sheet - \(specification.challengeURL.absoluteString)", category: "auth")
-            presenter.show(page: page, maneuver: specification.maneuver) { [weak self] in
-                self?.fail(.cancelled)
-            }
-        } else if specification.interactive {
-            log.log(
-                "auth sheet suppressed - nobody is watching, capturing headlessly",
-                category: "auth"
-            )
-        }
 
         startPolling(dataStore.httpCookieStore)
         trackNavigation()
@@ -95,15 +108,21 @@ final class WebAuthCapturer: NSObject, AuthCapturing {
         }
     }
 
+    private func matches(host: String, cookie: HTTPCookie) -> Bool {
+        let domain = cookie.domain.hasPrefix(".") ? String(cookie.domain.dropFirst()) : cookie.domain
+        return host == domain || host.hasSuffix(".\(domain)")
+    }
+
     private func startPolling(_ cookieStore: WKHTTPCookieStore) {
         pollTask?.cancel()
         pollTask = Task { [weak self] in
-            var delay: Duration = .milliseconds(500)
+            var delay: Duration = .milliseconds(250)
             while !Task.isCancelled {
                 try? await Task.sleep(for: delay)
                 guard let self, self.continuation != nil else { return }
                 await self.evaluate(cookieStore)
-                delay = min(delay * 2, .seconds(8))
+                await self.escalate()
+                delay = min(delay * 2, .seconds(4))
             }
         }
     }
@@ -143,14 +162,19 @@ final class WebAuthCapturer: NSObject, AuthCapturing {
         }
         guard !required.isEmpty || !metas.isEmpty else { return }
 
+        if await isChallengeDocument() {
+            if !holding {
+                holding = true
+                log.log("holding - still on the challenge document at \(elapsed)", category: "auth")
+            }
+            return
+        }
+
         let jar = await withCheckedContinuation { continuation in
             cookieStore.getAllCookies { continuation.resume(returning: $0) }
         }
 
-        let cookies = jar.filter { cookie in
-            let domain = cookie.domain.hasPrefix(".") ? String(cookie.domain.dropFirst()) : cookie.domain
-            return host == domain || host.hasSuffix(".\(domain)")
-        }
+        let cookies = jar.filter { matches(host: host, cookie: $0) }
 
         var captured: [String: String] = [:]
         var expiries: [Date] = []
@@ -171,17 +195,43 @@ final class WebAuthCapturer: NSObject, AuthCapturing {
             headers[meta.header] = value
         }
 
+        let taken = captured.keys.sorted().map { name -> String in
+            guard let expiry = cookies.first(where: { $0.name == name })?.expiresDate else { return name }
+            return "\(name) (\(Int(expiry.timeIntervalSinceNow / 60))m)"
+        }
         log.log(
-            "captured [\(captured.keys.sorted().joined(separator: ", "))] + \(headers.count) header(s) from \(host) - jar held [\(jar.map { "\($0.name)@\($0.domain)" }.sorted().joined(separator: ", "))]",
+            "captured [\(taken.joined(separator: ", "))] + \(headers.count) header(s) from \(host) - jar held [\(jar.map { "\($0.name)@\($0.domain)" }.sorted().joined(separator: ", "))]",
             category: "auth"
         )
 
         finish(.success(SourceCredential(
             cookies: captured,
             headers: headers.isEmpty ? nil : headers,
-            userAgent: userAgent,
+            userAgent: await liveUserAgent(),
             expiresAt: expiries.min()
         )))
+    }
+
+    private func liveUserAgent() async -> String {
+        guard let page else { return userAgent }
+        let result = try? await page.callJavaScript("return navigator.userAgent", contentWorld: .page)
+        guard let live = result as? String, !live.isEmpty else { return userAgent }
+
+        if live != userAgent {
+            log.log("pinning engine agent - \(live)", category: "auth")
+        }
+        return live
+    }
+
+    private func isChallengeDocument() async -> Bool {
+        guard let page else { return false }
+        let script = """
+        if (window._cf_chl_opt !== undefined) { return true }
+        if (document.title.trim() === 'Just a moment...') { return true }
+        return document.body?.textContent?.includes('Ray ID is') === true
+        """
+        let result = try? await page.callJavaScript(script, contentWorld: .page)
+        return result as? Bool ?? false
     }
 
     private func content(ofMeta name: String) async -> String? {
@@ -191,18 +241,90 @@ final class WebAuthCapturer: NSObject, AuthCapturing {
         return result as? String
     }
 
+    private func escalate() async {
+        guard !presented,
+              continuation != nil,
+              let page,
+              let specification, specification.interactive,
+              let reason = await escalation()
+        else { return }
+
+        guard UIApplication.shared.applicationState == .active else {
+            if !suppressed {
+                suppressed = true
+                log.log("sheet suppressed - nobody is watching, still capturing", category: "auth")
+            }
+            return
+        }
+
+        presented = true
+        log.log("presenting auth sheet - \(reason)", category: "auth")
+        presenter.show(page: page, maneuver: specification.maneuver) { [weak self] in
+            self?.fail(.cancelled)
+        }
+    }
+
+    private func escalation() async -> String? {
+        if await isAwaitingHuman() {
+            if !sawWidget {
+                sawWidget = true
+                log.log("interactive widget detected at \(elapsed)", category: "auth")
+            }
+            return "widget on screen"
+        }
+
+        guard holding, let startedAt,
+              ContinuousClock.now - startedAt > .seconds(Self.stallSeconds)
+        else { return nil }
+
+        return "challenge has not settled in \(Self.stallSeconds)s"
+    }
+
+    private func isAwaitingHuman() async -> Bool {
+        guard let page else { return false }
+        let script = """
+        const visible = (element) => {
+            const box = element.getBoundingClientRect()
+            return box.width > 4 && box.height > 4
+        }
+        const frames = document.querySelectorAll('iframe[src*="challenges.cloudflare.com"]')
+        if (Array.from(frames).some(visible)) { return true }
+        const box = document.querySelector('input[type="checkbox"][aria-label*="Verify you are human" i]')
+        return box !== null && visible(box)
+        """
+        let result = try? await page.callJavaScript(script, contentWorld: .page)
+        return result as? Bool ?? false
+    }
+
     private func fail(_ error: CaptureFailure) {
         finish(.failure(error))
     }
 
+    private var elapsed: String {
+        guard let startedAt else { return "?" }
+        return "\((ContinuousClock.now - startedAt).milliseconds)ms"
+    }
+
     private func finish(_ result: Result<SourceCredential, Error>) {
         guard let continuation else { return }
+
+        let (outcome, level): (String, AppLog.Level) = switch result {
+        case .success: ("captured", .info)
+        case let .failure(error): ("FAILED - \(error)", .error)
+        }
+        log.log(
+            "capture \(outcome) in \(elapsed) - widget \(sawWidget ? "seen" : "never seen"), sheet \(presented ? "shown" : "never shown"), challenge \(holding ? "was served" : "never seen")",
+            level: level,
+            category: "auth"
+        )
+
         self.continuation = nil
         timeoutTask?.cancel()
         timeoutTask = nil
         pollTask?.cancel()
         pollTask = nil
         dataStore?.httpCookieStore.remove(self)
+        presenter.unmount()
         if presented {
             presented = false
             presenter.hide()

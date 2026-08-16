@@ -8,11 +8,24 @@
 import SwiftUI
 import WebKit
 
+private enum Mount {
+    static let opacity: Double = 0.015
+}
+
 extension View {
     func authChallenge(from presenter: AuthPresenter) -> some View {
         let active = presenter.active
+        let mounted = presenter.mounted
 
-        return sheet(
+        return overlay {
+            if let mounted, active == nil {
+                WebView(mounted)
+                    .opacity(Mount.opacity)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+            }
+        }
+        .sheet(
             item: Binding(get: { active }, set: { if $0 == nil { presenter.hide() } })
         ) { challenge in
             AuthChallengeView(

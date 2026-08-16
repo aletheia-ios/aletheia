@@ -20,7 +20,17 @@ final class AuthPresenter {
 
     private(set) var active: Challenge?
 
+    private(set) var mounted: WebPage?
+
     nonisolated init() {}
+
+    func mount(_ page: WebPage) {
+        mounted = page
+    }
+
+    func unmount() {
+        mounted = nil
+    }
 
     func show(page: WebPage, maneuver: String, onDismiss: @escaping () -> Void) {
         active = Challenge(page: page, maneuver: maneuver, onDismiss: onDismiss)

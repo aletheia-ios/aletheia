@@ -266,7 +266,11 @@ extension MangaFireSource {
 
     private func fetch<Model: Decodable & Sendable>(_ path: String, _ items: [URLQueryItem] = []) async throws -> Model {
         var request = URLRequest(url: Self.endpoint(path, items))
-        request.setValue("application/json", forHTTPHeaderField: "Accept")
+        request.setValue("application/json, text/plain, */*", forHTTPHeaderField: "Accept")
+        request.setValue(descriptor.referer.absoluteString + "/", forHTTPHeaderField: "Referer")
+        request.setValue("empty", forHTTPHeaderField: "Sec-Fetch-Dest")
+        request.setValue("cors", forHTTPHeaderField: "Sec-Fetch-Mode")
+        request.setValue("same-origin", forHTTPHeaderField: "Sec-Fetch-Site")
 
         let (data, response) = try await requester.send(request, for: self)
 
