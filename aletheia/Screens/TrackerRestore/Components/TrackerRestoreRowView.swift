@@ -1,0 +1,405 @@
+//
+//  TrackerRestoreRowView.swift
+//  aletheia
+//
+//  Created by Angelo Carasig on 17/8/2026.
+//
+
+import SwiftUI
+
+struct TrackerRestoreRowView: View {
+    let row: TrackerRestoreRow
+    let sourcesBySlug: [String: Source]
+    let onSelect: (TrackerRestoreCandidate) -> Void
+    let onSave: () -> Void
+    let onSkip: () -> Void
+    let onSearch: (String?) -> Void
+
+    @Environment(\.dimensions) private var dimensions
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var showingPicker = false
+
+    private enum Layout {
+        static let sourceIconSize: CGFloat = 20
+        static let promptHeight: CGFloat = 64
+        static let carouselVisible = 3
+        static let previewCount = 8
+        static let tint: Double = 0.25
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: dimensions.spacing.space8) {
+            HStack {
+                Text(row.entry.title)
+                    .font(.subheadline)
+                    .fontWeight(.medium)
+                Spacer()
+                StatusIcon
+
+                if case .found = row.match {
+                    Image(systemName: "chevron.right")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                        .contentShape(.rect)
+                        .tappable { showingPicker = true }
+                }
+            }
+
+            VStack(alignment: .leading, spacing: 0) {
+                if row.alreadyLinked {
+                    AlreadyLinkedPrompt
+                        .transition(.opacity)
+                } else {
+                    switch row.match {
+                    case .idle:
+                        SearchPrompt
+                            .transition(.opacity)
+
+                    case .searching:
+                        SearchingPrompt
+                            .transition(.opacity)
+
+                    case let .found(candidates, selected):
+                        ResultsCarousel(candidates, selected: selected)
+                            .transition(.opacity)
+
+                    case .notFound:
+                        NoMatchPrompt
+                            .transition(.opacity)
+
+                    case let .failed(reason):
+                        FailurePrompt(reason)
+                            .transition(.opacity)
+                    }
+                }
+            }
+
+            if let reason = row.outcome?.reason {
+                Text(reason)
+                    .font(.caption2)
+                    .foregroundStyle(.warningText)
+                    .lineLimit(2)
+            }
+
+            if row.saving || row.canSave || row.canSkip {
+                HStack {
+                    Spacer()
+                    if row.saving {
+                        SaveButton
+                    } else if row.canSkip {
+                        SkipButton
+                    } else {
+                        SaveButton
+                    }
+                }
+            }
+        }
+        .animation(.settle, value: row.match)
+        .animation(.settle, value: row.outcome)
+        .animation(.settle, value: row.saving)
+        .padding(dimensions.spacing.space12)
+        .glassEffect(.regular, in: .rect(cornerRadius: dimensions.radius.radius12, style: .continuous))
+        .sheet(isPresented: $showingPicker) {
+            TrackerRestoreCandidatePicker(
+                entry: row.entry,
+                candidates: row.match.candidates,
+                selected: row.match.selected,
+                sourcesBySlug: sourcesBySlug,
+                searching: row.match == .searching,
+                onSearch: { onSearch($0) },
+                onSelect: onSelect
+            )
+        }
+    }
+
+    private var SaveButton: some View {
+        HStack(spacing: dimensions.spacing.space8) {
+            if row.saving {
+                ProgressView()
+            } else {
+                Image(systemName: "checkmark")
+                    .font(.caption.weight(.semibold))
+            }
+            Text(row.saving ? "Saving" : "Save")
+                .font(.caption)
+                .fontWeight(.semibold)
+        }
+        .foregroundStyle(row.canSave ? Palette.brandText : .secondary)
+        .padding(.horizontal, dimensions.spacing.space16)
+        .padding(.vertical, dimensions.spacing.space8)
+        .glassEffect(
+            row.canSave
+                ? .regular.tint(Palette.brand.opacity(Layout.tint)).interactive()
+                : .regular,
+            in: .capsule
+        )
+        .contentShape(.capsule)
+        .tappable(action: onSave)
+        .disabled(!row.canSave)
+    }
+
+    private var SkipButton: some View {
+        HStack(spacing: dimensions.spacing.space8) {
+            Image(systemName: "arrow.uturn.forward")
+                .font(.caption.weight(.semibold))
+            Text("Skip")
+                .font(.caption)
+                .fontWeight(.semibold)
+        }
+        .foregroundStyle(.secondary)
+        .padding(.horizontal, dimensions.spacing.space16)
+        .padding(.vertical, dimensions.spacing.space8)
+        .glassEffect(.regular.tint(Palette.muted.opacity(Layout.tint)).interactive(), in: .capsule)
+        .contentShape(.capsule)
+        .tappable(action: onSkip)
+    }
+
+    @ViewBuilder
+    private var StatusIcon: some View {
+        if row.alreadyLinked {
+            Image(systemName: "link.circle.fill")
+                .foregroundStyle(.secondary)
+                .transition(reduceMotion ? .opacity : AnyTransition(.symbolEffect(.drawOn)))
+        } else if row.saving {
+            Image(systemName: "progress.indicator")
+                .foregroundStyle(.secondary)
+                .symbolEffect(.rotate, options: .repeat(.continuous), isActive: !reduceMotion)
+                .transition(reduceMotion ? .opacity : AnyTransition(.symbolEffect(.drawOn)))
+        } else {
+            switch (row.match, row.outcome) {
+            case (_, .saved):
+                Image(systemName: "checkmark.circle.fill")
+                    .foregroundStyle(.success)
+                    .transition(reduceMotion ? .opacity : AnyTransition(.symbolEffect(.drawOn)))
+            case (_, .failed):
+                Image(systemName: "exclamationmark.triangle.fill")
+                    .foregroundStyle(.warningText)
+                    .transition(reduceMotion ? .opacity : AnyTransition(.symbolEffect(.drawOn)))
+            case (_, .skipped):
+                Image(systemName: "arrow.uturn.forward.circle.fill")
+                    .foregroundStyle(.secondary)
+                    .transition(reduceMotion ? .opacity : AnyTransition(.symbolEffect(.drawOn)))
+            case (.searching, nil):
+                Image(systemName: "progress.indicator")
+                    .foregroundStyle(.secondary)
+                    .symbolEffect(.rotate, options: .repeat(.continuous), isActive: !reduceMotion)
+                    .transition(reduceMotion ? .opacity : AnyTransition(.symbolEffect(.drawOn)))
+            default:
+                EmptyView()
+            }
+        }
+    }
+
+    private var AlreadyLinkedPrompt: some View {
+        HStack(spacing: dimensions.spacing.space8) {
+            Image(systemName: "link.circle.fill")
+                .foregroundStyle(.secondary)
+            Text("Already in your library")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        }
+        .frame(maxWidth: .infinity)
+        .frame(height: Layout.promptHeight)
+    }
+
+    private var SearchPrompt: some View {
+        VStack(spacing: dimensions.spacing.space4) {
+            Image(systemName: "magnifyingglass")
+                .font(.title3)
+                .foregroundStyle(Palette.brand)
+            Text("Tap to Search")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        }
+        .frame(maxWidth: .infinity)
+        .frame(height: Layout.promptHeight)
+        .contentShape(.rect)
+        .tappable { onSearch(nil) }
+    }
+
+    private var SearchingPrompt: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            LazyHStack(spacing: dimensions.spacing.space8) {
+                ForEach(0..<Layout.carouselVisible, id: \.self) { _ in
+                    SourceCard()
+                        .containerRelativeFrame(
+                            .horizontal,
+                            count: Layout.carouselVisible,
+                            spacing: dimensions.spacing.space8
+                        )
+                }
+            }
+        }
+        .scrollDisabled(true)
+        .shimmer()
+        .allowsHitTesting(false)
+        .accessibilityLabel("Searching")
+    }
+
+    private var NoMatchPrompt: some View {
+        ContentUnavailableView {
+            Label("No Matches", systemImage: "magnifyingglass")
+        } description: {
+            Text("None of the selected sources had a result for this title.")
+        } actions: {
+            DeadEndActions
+        }
+    }
+
+    private func FailurePrompt(_ reason: String) -> some View {
+        ContentUnavailableView {
+            Label("Couldn't Search", systemImage: "exclamationmark.triangle")
+        } description: {
+            Text(reason)
+        } actions: {
+            DeadEndActions
+        }
+    }
+
+    private var DeadEndActions: some View {
+        Button("Retry") { onSearch(nil) }
+    }
+
+    private func ResultsCarousel(_ candidates: [TrackerRestoreCandidate], selected: TrackerRestoreCandidate?) -> some View {
+        let shown = candidates.prefix(Layout.previewCount)
+
+        return VStack(alignment: .leading, spacing: dimensions.spacing.space8) {
+            Subheadline(candidates, selected: selected)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+
+            ScrollView(.horizontal, showsIndicators: false) {
+                LazyHStack(spacing: dimensions.spacing.space8) {
+                    ForEach(Array(shown)) { candidate in
+                        let source = sourcesBySlug[candidate.sourceSlug]
+
+                        SourceCard(stub: candidate.stub, referer: source?.descriptor.referer, selected: candidate == selected)
+                            .animation(.settle, value: candidate == selected)
+                            .overlay(alignment: .topLeading) { SourceIcon(source) }
+                            .containerRelativeFrame(
+                                .horizontal,
+                                count: Layout.carouselVisible,
+                                spacing: dimensions.spacing.space8
+                            )
+                            .contentShape(.rect)
+                            .tappable { onSelect(candidate) }
+                    }
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func Subheadline(_ candidates: [TrackerRestoreCandidate], selected: TrackerRestoreCandidate?) -> some View {
+        if let selected {
+            Text(sourcesBySlug[selected.sourceSlug]?.descriptor.name ?? selected.sourceSlug)
+        } else {
+            Text("^[\(candidates.count) match](inflect: true) found")
+        }
+    }
+
+    @ViewBuilder
+    private func SourceIcon(_ source: Source?) -> some View {
+        if let icon = source?.descriptor.icon {
+            Image(icon)
+                .resizable()
+                .scaledToFit()
+                .frame(width: Layout.sourceIconSize, height: Layout.sourceIconSize)
+                .clipShape(.rect(cornerRadius: dimensions.radius.radius4))
+                .padding(dimensions.spacing.space4)
+        }
+    }
+}
+
+// MARK: - Previews
+
+#if DEBUG
+private struct RowPreview: View {
+    @State private var index = 0
+
+    private static let source = AtsumaruSource(network: NetworkService())
+    private static let sourcesBySlug: [String: Source] = [source.descriptor.slug: source]
+
+    private static func entry(_ id: Int64, _ title: String) -> TrackerImportEntry {
+        TrackerImportEntry(id: id, title: title, cover: nil, progress: 42, remoteStatus: "CURRENT", totalChapters: nil)
+    }
+
+    private static func candidate(_ slug: String, _ title: String) -> TrackerRestoreCandidate {
+        TrackerRestoreCandidate(sourceSlug: source.descriptor.slug, stub: SeriesStub(slug: slug, title: title, cover: nil))
+    }
+
+    private static let ambiguous = [candidate("a", "Solo Leveling: Ragnarok"), candidate("b", "Solo Leveling (Volume)"), candidate("c", "Only I Level Up")]
+    private static let exact = [candidate("a", "Chainsaw Man"), candidate("b", "Chainsaw Man: Volume 1")]
+
+    private static let states: [(name: String, row: TrackerRestoreRow)] = [
+        ("Idle", TrackerRestoreRow(entry: entry(1, "Solo Leveling"))),
+        ("Already linked", TrackerRestoreRow(entry: entry(11, "Vagabond"), alreadyLinked: true)),
+        ("Searching", TrackerRestoreRow(entry: entry(2, "Chainsaw Man"), match: .searching)),
+        ("Found, ambiguous", TrackerRestoreRow(entry: entry(3, "Solo Leveling"), match: .found(ambiguous, selected: nil))),
+        ("Found, exact", TrackerRestoreRow(entry: entry(4, "Chainsaw Man"), match: .found(exact, selected: exact[0]))),
+        ("Saving", TrackerRestoreRow(entry: entry(5, "Chainsaw Man"), match: .found(exact, selected: exact[0]), saving: true)),
+        ("Saved", TrackerRestoreRow(entry: entry(6, "Chainsaw Man"), match: .found(exact, selected: exact[0]), outcome: .saved)),
+        ("Not found", TrackerRestoreRow(entry: entry(7, "Some Title"), match: .notFound)),
+        ("Search failed", TrackerRestoreRow(entry: entry(8, "One Piece"), match: .failed("Every source failed to respond."))),
+        (
+            "Save failed",
+            TrackerRestoreRow(
+                entry: entry(9, "Chainsaw Man"),
+                match: .found(exact, selected: exact[0]),
+                outcome: .failed("You're not signed in to AniList.")
+            )
+        ),
+        (
+            "Skipped",
+            TrackerRestoreRow(
+                entry: entry(10, "Chainsaw Man"),
+                match: .found(exact, selected: exact[0]),
+                outcome: .skipped("You're not signed in to AniList.")
+            )
+        )
+    ]
+
+    private var state: (name: String, row: TrackerRestoreRow) { Self.states[index] }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            HStack {
+                Button("Previous") { step(-1) }
+                Button("Next") { step(1) }
+                Spacer()
+                Text("\(index + 1)/\(Self.states.count)")
+                    .font(.caption)
+                    .foregroundStyle(.muted)
+            }
+            .buttonStyle(.bordered)
+            .controlSize(.small)
+
+            Text(state.name)
+                .font(.caption)
+                .foregroundStyle(.muted)
+
+            TrackerRestoreRowView(
+                row: state.row,
+                sourcesBySlug: Self.sourcesBySlug,
+                onSelect: { _ in },
+                onSave: {},
+                onSkip: {},
+                onSearch: { _ in }
+            )
+
+            Spacer()
+        }
+        .padding(16)
+        .background(.canvas)
+    }
+
+    private func step(_ delta: Int) {
+        index = (index + delta + Self.states.count) % Self.states.count
+    }
+}
+
+#Preview("Row states") {
+    RowPreview()
+}
+#endif

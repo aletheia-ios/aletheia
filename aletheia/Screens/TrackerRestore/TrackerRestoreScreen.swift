@@ -1,0 +1,168 @@
+//
+//  TrackerRestoreScreen.swift
+//  aletheia
+//
+//  Created by Angelo Carasig on 17/8/2026.
+//
+
+import SwiftUI
+
+struct TrackerRestoreScreen: View {
+    let composer: TrackerRestoreComposer
+    let onFinish: () -> Void
+
+    @State private var searchingAll = false
+    @State private var confirmingClose = false
+    @State private var pagerHidden = false
+
+    @Environment(\.dimensions) private var dimensions
+
+    private enum Layout {
+        static let scrollThreshold: CGFloat = 8
+    }
+
+    var body: some View {
+        ScrollView {
+            LazyVStack(spacing: dimensions.spacing.space12) {
+                ForEach(composer.currentPageRows) { row in
+                    TrackerRestoreRowView(
+                        row: row,
+                        sourcesBySlug: composer.sourcesBySlug,
+                        onSelect: { candidate in composer.select(candidate, for: row.id) },
+                        onSave: { Task { await composer.save(row.id) } },
+                        onSkip: { composer.skip(row.id) },
+                        onSearch: { query in Task { await composer.search(row.id, query: query) } }
+                    )
+                    .transition(.move(edge: .leading).combined(with: .opacity))
+                }
+            }
+            .id(composer.filter)
+            .transition(.asymmetric(
+                insertion: .move(edge: .trailing).combined(with: .opacity),
+                removal: .move(edge: .leading).combined(with: .opacity)
+            ))
+            .animation(.settle, value: composer.filter)
+            .padding(.horizontal, dimensions.screenMargin)
+            .padding(.vertical, dimensions.spacing.space12)
+        }
+        .onScrollGeometryChange(for: CGFloat.self) { geometry in
+            geometry.contentOffset.y
+        } action: { old, new in
+            let delta = new - old
+            guard abs(delta) > Layout.scrollThreshold else { return }
+            withAnimation(.settle) {
+                if delta > 0, new > 0 {
+                    pagerHidden = true
+                } else if delta < 0 {
+                    pagerHidden = false
+                }
+            }
+        }
+        .navigationTitle("Restoring")
+        .navigationSubtitle("\(composer.savedCount) of \(composer.rows.count) saved")
+        .navigationBarBackButtonHidden(true)
+        .toolbar {
+            ToolbarItem(placement: .topBarLeading) {
+                Button("Close", systemImage: "xmark") { confirmingClose = true }
+                    .labelStyle(.iconOnly)
+            }
+            ToolbarItem(placement: .topBarTrailing) {
+                Button {
+                    searchingAll = true
+                    Task {
+                        await composer.searchAllOnCurrentPage()
+                        searchingAll = false
+                    }
+                } label: {
+                    if searchingAll {
+                        ProgressView()
+                    } else {
+                        Text("Search Page")
+                    }
+                }
+                .disabled(searchingAll)
+            }
+        }
+        .safeAreaInset(edge: .top) {
+            if !pagerHidden {
+                VStack(spacing: dimensions.spacing.space8) {
+                    FilterPills
+
+                    if composer.pageCount > 1 {
+                        Pager
+                    }
+                }
+                .background(.canvas)
+                .transition(.move(edge: .top).combined(with: .opacity))
+            }
+        }
+        .alert("End Restore Session?", isPresented: $confirmingClose) {
+            Button("End Session", role: .destructive, action: onFinish)
+            Button("Keep Going", role: .cancel) {}
+        } message: {
+            Text(closeSummary)
+        }
+    }
+
+    private var closeSummary: String {
+        let total = composer.rows.count
+        let saved = composer.savedCount
+        let skipped = composer.skippedCount
+
+        var summary = "\(saved) of \(total) saved"
+        if skipped > 0 {
+            summary += ", \(skipped) skipped"
+        }
+        summary += ". Anything left unsaved won't be added to your library."
+        return summary
+    }
+
+    private var Pager: some View {
+        HStack {
+            Button("Previous") { composer.page -= 1 }
+                .disabled(composer.page == 0)
+            Spacer()
+            Text("Page \(composer.page + 1) of \(composer.pageCount)")
+                .font(.caption)
+                .foregroundStyle(.muted)
+                .contentTransition(.numericText())
+                .animation(.smooth(duration: 0.3), value: composer.page)
+            Spacer()
+            Button("Next") { composer.page += 1 }
+                .disabled(composer.page >= composer.pageCount - 1)
+        }
+        .padding(.horizontal, dimensions.screenMargin)
+        .frame(minHeight: dimensions.touchTarget)
+    }
+
+    private var FilterPills: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: dimensions.spacing.space8) {
+                ForEach(TrackerRestoreComposer.RowFilter.allCases) { filter in
+                    FilterPill(filter)
+                }
+            }
+            .padding(.horizontal, dimensions.screenMargin)
+        }
+        .padding(.top, dimensions.spacing.space8)
+    }
+
+    private func FilterPill(_ filter: TrackerRestoreComposer.RowFilter) -> some View {
+        let active = composer.filter == filter
+        let count = composer.count(for: filter)
+
+        return Text("\(filter.label) (\(count))")
+            .font(.subheadline)
+            .fontWeight(active ? .semibold : .regular)
+            .foregroundStyle(active ? Palette.brandText : .secondary)
+            .padding(.horizontal, dimensions.spacing.space16)
+            .frame(minHeight: dimensions.touchTarget)
+            .background(
+                active ? AnyShapeStyle(Palette.brandSubtle) : AnyShapeStyle(.primary.opacity(0.05)),
+                in: .capsule
+            )
+            .contentShape(.capsule)
+            .tappable { composer.filter = filter }
+            .accessibilityAddTraits(active ? .isSelected : [])
+    }
+}
