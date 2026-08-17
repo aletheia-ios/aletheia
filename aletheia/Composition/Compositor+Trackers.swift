@@ -228,6 +228,10 @@ extension Compositor {
             try await worker.remote(tracker, remoteId: remoteId)
         }
 
+        func list(_ tracker: Tracker) async throws -> [TrackerListEntry] {
+            try await worker.list(tracker)
+        }
+
         func refreshMetadata(_ link: SeriesTrackerRecord) async -> MetadataOutcome {
             await worker.refreshMetadata(link)
         }
@@ -332,6 +336,13 @@ actor TrackerSyncer {
         return try await attempt(tracker) {
             try await service.entry(remoteId: remoteId, token: $0)
         }
+    }
+
+    func list(_ tracker: Tracker) async throws -> [TrackerListEntry] {
+        guard let service = try service(for: tracker) as? BulkListingTracker else {
+            throw TrackerError.unavailable
+        }
+        return try await attempt(tracker) { try await service.list(token: $0) }
     }
 
     // MARK: Link

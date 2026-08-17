@@ -5,6 +5,16 @@
     "\"%@\" is deleted" : {},
     "\"%@\" is used by the library itself. Pick another name." : {},
     "%@" : {},
+    "%@ (%lld)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ (%2$lld)"
+          }
+        }
+      }
+    },
     "%@ Last tried %@." : {
       "localizations" : {
         "en" : {
@@ -130,6 +140,16 @@
         }
       }
     },
+    "%lld of %lld saved" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld of %2$lld saved"
+          }
+        }
+      }
+    },
     "%lld of ^[%lld line](inflect: true)" : {
       "localizations" : {
         "en" : {
@@ -188,6 +208,7 @@
     "All Caught Up" : {},
     "All Covers" : {},
     "All chapters arrived at once" : {},
+    "Already in your library" : {},
     "AniList logins expire after a year, just sign in again." : {},
     "Any" : {},
     "Automatic" : {},
@@ -196,6 +217,7 @@
     "Back to" : {},
     "Back to Chapter %@" : {},
     "Background App Refresh is off" : {},
+    "Backup & Restore" : {},
     "Blurred" : {},
     "Brightness" : {},
     "Browse Sources" : {},
@@ -234,10 +256,12 @@
     "Chapters arrive too irregularly to predict" : {},
     "Chapters you download will appear here while they're being saved." : {},
     "Check Automatically" : {},
+    "Check Every" : {},
     "Checked %@" : {},
     "Checked before source priority" : {},
     "Checking" : {},
     "Checking your list" : {},
+    "Choose a Match" : {},
     "Clear All" : {},
     "Clear Filters" : {},
     "Clear Logs?" : {},
@@ -249,16 +273,19 @@
     "Collections" : {},
     "Combined" : {},
     "Coming from" : {},
+    "Coming soon" : {},
     "Confirm Merge" : {},
     "Connect" : {},
     "Connect %@" : {},
     "Connect %@ to sync your reading progress to your list." : {},
+    "Connect a tracker to restore your library from its list." : {},
     "Connect an Account" : {},
     "Connect an account to sync your reading progress to your lists." : {},
     "Continue Reading" : {},
     "Continue to confirmation" : {},
     "Copy Link" : {},
     "Copy Title" : {},
+    "Couldn't Load" : {},
     "Couldn't Load Chapter" : {},
     "Couldn't reach %@" : {},
     "Couldn't search" : {},
@@ -287,9 +314,12 @@
     "Downloads" : {},
     "Edit Details" : {},
     "Enable" : {},
+    "End Restore Session?" : {},
+    "End Session" : {},
     "Enter a number" : {},
     "Enter the chapter you are up to on %@." : {},
     "Estimate the next chapter" : {},
+    "Every entry gets searched on these sources." : {},
     "Everything this series has moves to the one you pick" : {},
     "Everything's Working" : {},
     "Expands this group" : {},
@@ -313,6 +343,7 @@
     "In Library" : {},
     "In step" : {},
     "Increase" : {},
+    "Keep Going" : {},
     "Language Priority" : {},
     "Last tried" : {},
     "Library" : {},
@@ -338,6 +369,7 @@
     "Linking here means both series push their own progress to it" : {},
     "Links and list entries are kept. Syncing stops until you sign in again." : {},
     "Loading Chapter %@" : {},
+    "Loading Your List" : {},
     "Loading chapter" : {},
     "Loading chapters" : {},
     "Logs" : {},
@@ -352,6 +384,7 @@
     "Merge Into" : {},
     "Merge into %@?" : {},
     "Merge with selected series" : {},
+    "Metadata Updates" : {},
     "Metric" : {},
     "More actions" : {},
     "Name" : {},
@@ -393,6 +426,8 @@
     "No source has chapters for this series." : {},
     "No source you have installed has these chapters. Nothing has been removed from your library." : {},
     "None" : {},
+    "None of the selected sources had a result for this title." : {},
+    "None of your connected trackers support restoring a library yet." : {},
     "None yet" : {},
     "Not checked yet" : {},
     "Not connected" : {},
@@ -457,6 +492,7 @@
     "Refine" : {},
     "Refine, filters applied" : {},
     "Refresh Chapters" : {},
+    "Refresh Details" : {},
     "Release date" : {},
     "Remove %@?" : {},
     "Remove Source" : {},
@@ -466,9 +502,12 @@
     "Removes every line on disk, including the previous launch. This cannot be undone." : {},
     "Removes its chapters too. Progress from other sources stays." : {},
     "Rename" : {},
+    "Restore from Tracker" : {},
+    "Restoring" : {},
     "Retry syncing to %@" : {},
     "Review Merge" : {},
     "Run at the Next Opportunity" : {},
+    "Save" : {},
     "Save to %@" : {},
     "Save to Photos" : {},
     "Saved" : {},
@@ -480,6 +519,7 @@
     "Search" : {},
     "Search %@ for another entry" : {},
     "Search All Sources" : {},
+    "Search Page" : {},
     "Search all sources" : {},
     "Search all sources for %@" : {},
     "Search every source to find a series." : {},
@@ -523,6 +563,7 @@
     "Sign in again to keep tracking" : {},
     "Sign in to %@ again" : {},
     "Similar Title" : {},
+    "Skip" : {},
     "Skip Finished Series" : {},
     "Skip Series You Haven't Started" : {},
     "Skip Series with Unread Chapters" : {},
@@ -531,10 +572,12 @@
     "Source Priority" : {},
     "Sources" : {},
     "Start Reading" : {},
+    "Start Restoring" : {},
     "Start of series" : {},
     "Stopped" : {},
     "Synced" : {},
     "Tap Zones" : {},
+    "Tap to Search" : {},
     "The one you pick is shown everywhere: your library, search results, and this screen." : {},
     "Their series aren't getting new chapters" : {},
     "This cannot be undone." : {},
@@ -548,6 +591,7 @@
     "Top source supplies the title, cover and chapters" : {},
     "Tracking" : {},
     "Try Again" : {},
+    "Try a different title for %@." : {},
     "Try syncing again" : {},
     "Turn it on in Settings > General > Background App Refresh, or your library is only checked when you open the app." : {},
     "Type to find a tag" : {},
@@ -565,6 +609,7 @@
     "Up to date" : {},
     "Update" : {},
     "Update %@ to match" : {},
+    "Updated" : {},
     "Updates" : {},
     "Updating %@" : {},
     "Updating Library" : {},
@@ -655,6 +700,7 @@
     },
     "^[%lld line](inflect: true)" : {},
     "^[%lld line](inflect: true) recorded, none matching this filter." : {},
+    "^[%lld match](inflect: true) found" : {},
     "^[%lld more match](inflect: true) - narrow your search" : {
       "localizations" : {
         "en" : {

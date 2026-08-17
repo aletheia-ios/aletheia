@@ -13,6 +13,7 @@ struct SourceCard: View {
     var referer: URL?
     var match: SeriesMatch?
     var obscured: Bool = false
+    var selected: Bool = false
 
     @Environment(\.dimensions) private var dimensions
     @Environment(\.displayScale) private var displayScale
@@ -63,6 +64,7 @@ struct SourceCard: View {
             }
             .obscured(obscured)
             .overlay { Badge }
+            .overlay { Selected }
             .clipShape(.rect(cornerRadius: dimensions.radius.radius12))
     }
 
@@ -94,6 +96,19 @@ struct SourceCard: View {
             .fill(.primary.opacity(0.1))
             .frame(height: height)
             .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    @ViewBuilder
+    private var Selected: some View {
+        if selected {
+            Color.black.opacity(Layout.scrimOpacity)
+                .overlay {
+                    Image(systemName: "checkmark.circle.fill")
+                        .font(.title)
+                        .foregroundStyle(.success)
+                }
+                .transition(.opacity)
+        }
     }
 
     @ViewBuilder
