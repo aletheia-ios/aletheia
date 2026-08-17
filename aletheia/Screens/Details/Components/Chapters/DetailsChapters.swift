@@ -12,6 +12,7 @@ import Tagged
 struct DetailsChapters: View {
     let chapters: [Chapter]
     var isFetching: Bool = false
+    var cadence: DetailsComposer.Cadence?
     var hasFetched: Bool = true
     var sourceCount: Int = 0
     var showAllChapters: Bool = false
@@ -140,6 +141,16 @@ extension DetailsChapters {
     private var Header: some View {
         VStack(alignment: .leading, spacing: dimensions.spacing.space8) {
             SectionHeader(title: "Chapters") { Visibility }
+
+            if let cadence {
+                DetailsCadence(
+                    display: cadence.current.display,
+                    force: cadence.canForce
+                        ? (glyph: cadence.forceGlyph, action: { cadence.force() })
+                        : nil
+                )
+                .padding(.bottom, dimensions.spacing.space4)
+            }
 
             HStack(spacing: dimensions.spacing.space8) {
                 Count

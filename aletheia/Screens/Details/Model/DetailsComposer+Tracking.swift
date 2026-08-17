@@ -25,6 +25,8 @@ extension DetailsComposer {
 
         @ObservationIgnored private var seriesId: SeriesRecord.ID?
 
+        @ObservationIgnored private var seriesTitles: [String] = []
+
         private let host: Compositor.Trackers
         private let database: DatabaseClient
 
@@ -58,6 +60,8 @@ extension DetailsComposer {
 
             if links != mapped { links = mapped }
             if furthest != stored.furthest { furthest = stored.furthest }
+
+            seriesTitles = [stored.entry.title] + stored.titles.map(\.value)
         }
 
         func clear() {
@@ -90,9 +94,15 @@ extension DetailsComposer {
         }
 
         func conflicts(_ tracker: Tracker) async -> [Int64: String] {
-            let current = seriesId
+            await Self.conflicts(tracker, excluding: seriesId, in: database)
+        }
 
-            return (try? await database.reader.read { db -> [Int64: String] in
+        private static func conflicts(
+            _ tracker: Tracker,
+            excluding current: SeriesRecord.ID?,
+            in database: DatabaseClient
+        ) async -> [Int64: String] {
+            (try? await database.reader.read { db -> [Int64: String] in
                 let rows = try SeriesTrackerRecord
                     .filter(SeriesTrackerRecord.Columns.tracker == tracker.rawValue)
                     .fetchAll(db)
@@ -111,6 +121,93 @@ extension DetailsComposer {
                     out[row.remoteId] = titles[row.seriesId.rawValue] ?? "another series"
                 }
             }) ?? [:]
+        }
+
+        // MARK: Prefetched matches
+
+        enum Match: Equatable {
+            case searching
+            case found(TrackerCandidate)
+            case unmatched
+        }
+
+        private(set) var matches: [Tracker: Match] = [:]
+
+        @ObservationIgnored private var searches: [Tracker: Task<Search, Never>] = [:]
+
+        struct Search: Sendable {
+            var results: [TrackerCandidate] = []
+            var conflicts: [Int64: String] = [:]
+            var failed = false
+        }
+
+        func prefetch(adult: Bool) {
+            for tracker in accounts where searches[tracker] == nil {
+                guard !links.contains(where: { $0.tracker == tracker }) else { continue }
+                guard let query = seriesTitles.first, !query.isEmpty else { continue }
+
+                matches[tracker] = .searching
+
+                let search = Task { [host, database, current = seriesId] in
+                    async let claimed = Self.conflicts(tracker, excluding: current, in: database)
+                    guard let found = try? await host.search(tracker, query: query, adult: adult) else {
+                        return Search(failed: true)
+                    }
+                    return Search(results: found, conflicts: await claimed)
+                }
+                searches[tracker] = search
+
+                let titles = seriesTitles
+                Task { [weak self] in
+                    let outcome = await search.value
+                    guard let self else { return }
+                    self.matches[tracker] = Self.match(outcome, against: titles)
+                }
+            }
+        }
+
+        private static func match(_ outcome: Search, against titles: [String]) -> Match? {
+            guard !outcome.failed else { return nil }
+
+            var exact = outcome.results.filter { candidate in
+                outcome.conflicts[candidate.id] == nil
+                    && titles.contains { Similarity.score($0, candidate.title) == 1 }
+            }
+
+            if exact.count > 1 { exact.removeAll(where: \.isNovel) }
+
+            guard exact.count == 1, let only = exact.first else { return .unmatched }
+            return .found(only)
+        }
+
+        func prefetched(_ tracker: Tracker) async -> Search? {
+            guard let task = searches[tracker] else { return nil }
+            let outcome = await task.value
+            return outcome.failed ? nil : outcome
+        }
+
+        func autoLink(_ tracker: Tracker, candidate: TrackerCandidate) async {
+            writing.insert(tracker)
+            defer { writing.remove(tracker) }
+
+            do {
+                let existing = try await entry(tracker, remoteId: candidate.id)
+                let status = existing.status ?? .planning
+
+                try await link(
+                    candidate,
+                    on: tracker,
+                    update: TrackerUpdate(
+                        remoteId: candidate.id,
+                        entryId: existing.entryId,
+                        status: status
+                    ),
+                    status: status
+                )
+                matches[tracker] = nil
+            } catch {
+                failure = Failure(error, fallback: "Couldn't Link")
+            }
         }
 
         func resolve(_ text: String, on tracker: Tracker) async -> TrackerCandidate? {

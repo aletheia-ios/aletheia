@@ -19,6 +19,8 @@ extension Constants {
     enum App {
         static let identifier = "group.moe.aletheia"
 
+        static let name = "Aletheia"
+
         static var isPreview: Bool {
             Bundle.main.bundlePath.contains("/Previews/")
         }

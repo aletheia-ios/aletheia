@@ -291,13 +291,13 @@ private extension HomeScreen {
                         )
                         .contentShape(.rect)
                         .tappable {
-                            reading = ReadingTarget(seriesId: entry.id, chapterId: entry.target.chapterId)
+                            path.append(SeriesEntry.library(entry.id))
                         }
                         .contextMenu {
                             Button {
-                                path.append(SeriesEntry.library(entry.id))
+                                reading = ReadingTarget(seriesId: entry.id, chapterId: entry.target.chapterId)
                             } label: {
-                                Label("View Series", systemImage: "book")
+                                Label("Read \(ReadingFormat.chapter(entry.target.number))", systemImage: "book.pages")
                             }
                         }
                     }
@@ -348,11 +348,13 @@ private extension HomeScreen {
                         obscured: obscured && entry.adult
                     )
                     .tappable {
-                        reading = ReadingTarget(seriesId: entry.id, chapterId: entry.target.chapterId)
+                        path.append(SeriesEntry.library(entry.id))
                     }
                     .contextMenu {
-                        NavigationLink(value: SeriesEntry.library(entry.id)) {
-                            Label("View Series", systemImage: "book")
+                        Button {
+                            reading = ReadingTarget(seriesId: entry.id, chapterId: entry.target.chapterId)
+                        } label: {
+                            Label("Read \(ReadingFormat.chapter(entry.target.number))", systemImage: "book.pages")
                         }
                     }
                 }

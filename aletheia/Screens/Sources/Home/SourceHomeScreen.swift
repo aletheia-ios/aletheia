@@ -114,10 +114,13 @@ struct SourceHomeScreen: View {
             }
 
             PillValue(color: .danger) {
-                if let expiry = vm?.credentialExpiry {
-                    Text(timerInterval: Date.now...max(expiry, .now), countsDown: true)
-                        .monospacedDigit()
-                        .multilineTextAlignment(.center)
+                if let captured = vm?.credentialCaptured {
+                    LiveRelative(date: captured) { relative in
+                        Text(relative)
+                            .multilineTextAlignment(.center)
+                            .contentTransition(.numericText())
+                            .animation(.default, value: relative)
+                    }
                 } else {
                     Text("Active")
                 }

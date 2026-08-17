@@ -6,6 +6,7 @@
 //
 
 import SwiftUI
+import Kingfisher
 
 struct DetailsTracking: View {
     let accounts: [Tracker]
@@ -22,6 +23,9 @@ struct DetailsTracking: View {
     var onCatchUp: (Int) -> Void = { _ in }
     var onPushLocal: () -> Void = {}
     var reconciles: Bool = true
+    var matches: [Tracker: DetailsComposer.Tracking.Match] = [:]
+    var linking: Set<Tracker> = []
+    var onAutoLink: (Tracker, TrackerCandidate) -> Void = { _, _ in }
 
     @Environment(\.dimensions) private var dimensions
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -33,6 +37,11 @@ struct DetailsTracking: View {
         static let fillOpacity: Double = 0.05
         static let settle: Animation = .smooth(duration: 0.3)
         static let disabledOpacity: Double = 0.4
+        static let skeletonWidth: CGFloat = 140
+        static let skeletonHeight: CGFloat = 10
+        static let skeletonOpacity: Double = 0.1
+        static let coverWidth: CGFloat = 30
+        static let coverHeight: CGFloat = 44
     }
 
     var body: some View {
@@ -174,18 +183,58 @@ struct DetailsTracking: View {
                 .accessibilityHint("Opens tracking options")
         } else {
             Content(tracker, link: nil)
+                .animation(Layout.settle, value: matches[tracker])
         }
+    }
+
+    private func match(_ tracker: Tracker, link: Link?) -> DetailsComposer.Tracking.Match? {
+        guard link == nil, !unavailable(tracker) else { return nil }
+        return matches[tracker]
     }
 
     private func Content(_ tracker: Tracker, link: Link?) -> some View {
         HStack(spacing: dimensions.spacing.space12) {
             Tile(tracker)
+
+            if let match = match(tracker, link: link) {
+                Cover(match)
+            }
+
             Details(tracker, link: link)
 
             Spacer(minLength: 0)
 
             Trailing(tracker, link: link)
         }
+    }
+
+    @ViewBuilder
+    private func Cover(_ match: DetailsComposer.Tracking.Match) -> some View {
+        switch match {
+        case .searching:
+            CoverFrame { EmptyView() }
+                .shimmer()
+
+        case let .found(candidate):
+            CoverFrame {
+                if let cover = candidate.cover {
+                    KFImage(cover)
+                        .resizable()
+                        .scaledToFill()
+                }
+            }
+
+        case .unmatched:
+            EmptyView()
+        }
+    }
+
+    private func CoverFrame<Artwork: View>(@ViewBuilder _ artwork: () -> Artwork) -> some View {
+        RoundedRectangle(cornerRadius: dimensions.radius.radius8)
+            .fill(.primary.opacity(Layout.skeletonOpacity))
+            .frame(width: Layout.coverWidth, height: Layout.coverHeight)
+            .overlay { artwork() }
+            .clipShape(.rect(cornerRadius: dimensions.radius.radius8))
     }
 
     private func Tile(_ tracker: Tracker) -> some View {
@@ -200,7 +249,7 @@ struct DetailsTracking: View {
     private func Details(_ tracker: Tracker, link: Link?) -> some View {
         VStack(alignment: .leading, spacing: dimensions.spacing.space2) {
             HStack(alignment: .firstTextBaseline, spacing: dimensions.spacing.space8) {
-                Text(link?.remoteTitle ?? tracker.name)
+                Text(name(tracker, link: link))
                     .font(.subheadline)
                     .fontWeight(.semibold)
                     .lineLimit(1)
@@ -242,6 +291,21 @@ struct DetailsTracking: View {
                 }
             } else if unavailable(tracker) {
                 Text("Sign in again to keep tracking")
+            } else if let match = match(tracker, link: link) {
+                switch match {
+                case .searching:
+                    Capsule()
+                        .fill(.primary.opacity(Layout.skeletonOpacity))
+                        .frame(width: Layout.skeletonWidth, height: Layout.skeletonHeight)
+                        .shimmer()
+                        .accessibilityLabel("Searching \(tracker.name)")
+
+                case let .found(candidate):
+                    Text(facts(for: candidate))
+
+                case .unmatched:
+                    Text("No exact match")
+                }
             } else {
                 Text("Not linked")
             }
@@ -296,6 +360,17 @@ struct DetailsTracking: View {
                 .contentShape(.circle)
                 .tappable { onRetry(link) }
                 .accessibilityLabel("Retry syncing to \(tracker.name)")
+        } else if case let .found(candidate)? = match(tracker, link: link), !syncing.contains(tracker) {
+            HStack(spacing: dimensions.spacing.space8) {
+                Circular("link", busy: linking.contains(tracker)) {
+                    onAutoLink(tracker, candidate)
+                }
+                .accessibilityLabel("Link \(candidate.title) on \(tracker.name)")
+
+                Circular("magnifyingglass") { onLink(tracker) }
+                    .accessibilityLabel("Search \(tracker.name) for another entry")
+            }
+            .disabled(linking.contains(tracker))
         } else if link == nil, !syncing.contains(tracker) {
             Glyph(for: tracker, link: nil)
                 .glassEffect(.regular.interactive(), in: .circle)
@@ -320,6 +395,34 @@ struct DetailsTracking: View {
             )
             .frame(width: dimensions.touchTarget, height: dimensions.touchTarget)
             .animation(.settle, value: syncing)
+    }
+
+    private func Circular(
+        _ symbol: String,
+        busy: Bool = false,
+        action: @escaping () -> Void
+    ) -> some View {
+        Image(systemName: busy ? "progress.indicator" : symbol)
+            .font(.footnote)
+            .foregroundStyle(.secondary)
+            .symbolEffect(.rotate, isActive: busy)
+            .frame(width: Layout.tile, height: Layout.tile)
+            .glassEffect(.regular.interactive(), in: .circle)
+            .contentShape(.circle)
+            .tappable(action: action)
+    }
+
+    private func name(_ tracker: Tracker, link: Link?) -> String {
+        if let link { return link.remoteTitle }
+        if case let .found(candidate)? = match(tracker, link: link) { return candidate.title }
+        return tracker.name
+    }
+
+    private func facts(for candidate: TrackerCandidate) -> String {
+        var parts: [String] = []
+        if let year = candidate.year { parts.append(String(year)) }
+        if let total = candidate.totalChapters { parts.append("\(total) chapters") }
+        return parts.isEmpty ? "Match found" : parts.joined(separator: " · ")
     }
 
     private func glyph(for tracker: Tracker, link: Link?) -> String {

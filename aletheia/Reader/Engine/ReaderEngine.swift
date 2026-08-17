@@ -51,6 +51,7 @@ final class ReaderEngine {
     var onSingleTap: ((CGPoint) -> Void)?
     var onMarkCompleted: (() -> Void)?
     var onExplainGap: ((ReaderSeparatorModel.Gap) -> Void)?
+    var onPageSaved: ((Result<Void, Error>) -> Void)?
     var onRetryTracker: ((ReaderChapter.ID, String) -> Void)?
 
     var chapterList: [ReaderChapter] { chapters }
@@ -118,6 +119,9 @@ final class ReaderEngine {
             guard let self else { return nil }
             let number = chapters.first { $0.id == id }?.number
             return (series, number.map { "Chapter \($0.formatted())" } ?? "")
+        }
+        controller.onSaved = { [weak self] result in
+            self?.onPageSaved?(result)
         }
         controller.separatorModel = { [weak self] boundary, direction in
             self?.separator(for: boundary, direction: direction)
@@ -352,6 +356,7 @@ final class ReaderEngine {
                 gap: info.gap,
                 destination: destination(after: id),
                 event: events[id],
+                crossed: completed.contains(id),
                 completable: completable,
                 trackers: trackerRows(for: id)
             )
@@ -416,6 +421,7 @@ final class ReaderEngine {
            direction == .forward,
            completed.insert(id).inserted,
            let chapter = chapters.first(where: { $0.id == id }) {
+            controller?.reloadSeparators()
             onChapterFinished?(chapter, controller?.pageCount(for: id) ?? 0)
         }
 

@@ -6,6 +6,7 @@
 //
 
 import UIKit
+import Photos
 
 @MainActor
 final class ReaderController: UIViewController {
@@ -67,6 +68,7 @@ final class ReaderController: UIViewController {
     var onAutoAdvanceProgress: ((Double) -> Void)?
     var onCanContinue: (() -> Bool)?
     var shareCaption: ((ReaderChapter.ID) -> (title: String, subtitle: String)?)?
+    var onSaved: ((Result<Void, Error>) -> Void)?
 
     init(configuration: ReaderConfiguration) {
         self.configuration = configuration
@@ -446,6 +448,9 @@ final class ReaderController: UIViewController {
                 cell.onShare = { [weak self] image, page in
                     self?.share(image, page: page)
                 }
+                cell.onSave = { [weak self] image in
+                    self?.save(image)
+                }
                 cell.configure(with: page, width: self.pageWidth)
                 return cell
 
@@ -763,6 +768,23 @@ final class ReaderController: UIViewController {
         present(activity, animated: true)
     }
 
+    private func save(_ image: UIImage) {
+        Task { @MainActor in
+            do {
+                let status = await PHPhotoLibrary.requestAuthorization(for: .addOnly)
+                guard status == .authorized || status == .limited else { throw SaveError.denied }
+
+                try await PHPhotoLibrary.shared().performChanges {
+                    PHAssetChangeRequest.creationRequestForAsset(from: image)
+                }
+                onSaved?(.success(()))
+            } catch {
+                AppLog.shared.log("saving a page failed - \(error)", level: .error, category: "reader")
+                onSaved?(.failure(error))
+            }
+        }
+    }
+
     @objc private func handleTap(_ gesture: UITapGestureRecognizer) {
         guard !isZoomed else { return }
         onSingleTap?(gesture.location(in: nil))
@@ -998,3 +1020,16 @@ extension ReaderController: UICollectionViewDelegate {
 private final class FullInvalidationContext: UICollectionViewLayoutInvalidationContext {
     override var invalidateEverything: Bool { true }
 }
+
+private enum SaveError: DescribableError {
+    case denied
+
+    var errorDescription: String? { "Couldn't Save Page" }
+
+    var failureReason: String? {
+        "\(Constants.App.name) has no permission to add to your photo library. Allow it in the Settings app, under Apps > \(Constants.App.name) > Photos."
+    }
+
+    var isRetryable: Bool { false }
+}
+

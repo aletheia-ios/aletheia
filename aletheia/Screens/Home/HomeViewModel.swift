@@ -29,7 +29,7 @@ final class HomeViewModel {
         static let continueLimit = 10
         static let continueBatch = 20
         static let addedLimit = 12
-        static let updateLimit = 3
+        static let updateLimit = 5
         static let shelfLimit = 4
         static let shelfBatch = 60
     }

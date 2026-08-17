@@ -20,6 +20,8 @@ struct ReaderSeparatorModel: Equatable, Sendable {
 
     var event: EventStatus?
 
+    var crossed: Bool = false
+
     var completable: Bool = false
 
     var trackers: [Tracker] = []

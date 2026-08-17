@@ -32,6 +32,7 @@ final class DetailsComposer {
     let identity: Identity
     let refresh: Refresh
     let recommendations: Recommendations
+    let cadence: Cadence
 
     let entry: SeriesEntry
     
@@ -86,6 +87,7 @@ final class DetailsComposer {
             registry: registry
         )
         recommendations = Recommendations(recommender: recommender, impressions: impressions)
+        cadence = Cadence()
     }
 
     var ready: Bool { applied && !identity.isAmbiguous }

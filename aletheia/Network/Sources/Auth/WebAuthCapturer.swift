@@ -47,7 +47,9 @@ final class WebAuthCapturer: NSObject, AuthCapturing {
     private var holding = false
     private var startedAt: ContinuousClock.Instant?
 
-    private static let stallSeconds = 15
+    private static let stallSeconds = 4
+
+    private static var demanding: Set<String> = []
 
     nonisolated init(presenter: AuthPresenter, log: AppLog) {
         self.presenter = presenter
@@ -208,7 +210,8 @@ final class WebAuthCapturer: NSObject, AuthCapturing {
             cookies: captured,
             headers: headers.isEmpty ? nil : headers,
             userAgent: await liveUserAgent(),
-            expiresAt: expiries.min()
+            expiresAt: expiries.min(),
+            capturedDate: Date()
         )))
     }
 
@@ -273,10 +276,17 @@ final class WebAuthCapturer: NSObject, AuthCapturing {
             return "widget on screen"
         }
 
+        if holding, let host = specification?.challengeURL.host(), Self.demanding.contains(host) {
+            return "this wall has needed a visible page before"
+        }
+
         guard holding, let startedAt,
               ContinuousClock.now - startedAt > .seconds(Self.stallSeconds)
         else { return nil }
 
+        if let host = specification?.challengeURL.host() {
+            Self.demanding.insert(host)
+        }
         return "challenge has not settled in \(Self.stallSeconds)s"
     }
 

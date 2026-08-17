@@ -24,6 +24,10 @@ struct TrackerCandidate: Sendable, Hashable, Identifiable {
     var authors: String?
     var synopsis: String?
     var format: String?
+
+    var isNovel: Bool {
+        format?.localizedCaseInsensitiveContains("novel") ?? false
+    }
 }
 
 struct TrackerEntry: Sendable, Equatable {

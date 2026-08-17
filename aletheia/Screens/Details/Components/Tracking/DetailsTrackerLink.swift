@@ -16,6 +16,7 @@ struct DetailsTrackerLink: View {
     let localProgress: Int
     let scoreFormat: ScoreFormat
     var onSearch: (String) async throws -> [TrackerCandidate]
+    var onPrefetched: () async -> DetailsComposer.Tracking.Search? = { nil }
     var onLoadEntry: (Int64) async throws -> TrackerEntry
     var onCatchUp: (Int) -> Void
     var onPushLocal: () -> Void
@@ -35,6 +36,7 @@ struct DetailsTrackerLink: View {
     @State private var failure: Failure?
     @State private var search: Task<Void, Never>?
     @State private var conflicts: [Int64: String] = [:]
+    @State private var seeded = false
 
     private enum Layout {
         static let coverWidth: CGFloat = 84
@@ -45,7 +47,7 @@ struct DetailsTrackerLink: View {
         static let synopsisLines = 2
         static let synopsisOpacity: Double = 0.7
         static let placeholderOpacity: Double = 0.1
-        static let claimedOpacity: Double = 0.55
+        static let sidelinedOpacity: Double = 0.55
         static let settle: Animation = .smooth(duration: 0.2)
         static let debounce: Duration = .milliseconds(400)
     }
@@ -83,10 +85,20 @@ struct DetailsTrackerLink: View {
         .presentationDragIndicator(.visible)
         .task {
             query = seriesTitle
-            conflicts = await onConflicts()
-            await run(seriesTitle)
+
+            if let prefetched = await onPrefetched() {
+                conflicts = prefetched.conflicts
+                results = prefetched.results
+                phase = prefetched.results.isEmpty ? .empty : .content
+            } else {
+                conflicts = await onConflicts()
+                await run(seriesTitle)
+            }
+
+            seeded = true
         }
         .onChange(of: query) { _, text in
+            guard seeded else { return }
             schedule(text)
         }
     }
@@ -158,6 +170,7 @@ struct DetailsTrackerLink: View {
 
     private func Row(_ candidate: TrackerCandidate) -> some View {
         let clash = conflicts[candidate.id]
+        let sidelined = clash != nil || candidate.isNovel
 
         return HStack(alignment: .top, spacing: dimensions.spacing.space12) {
             Cover(candidate)
@@ -219,8 +232,16 @@ struct DetailsTrackerLink: View {
             in: .rect(cornerRadius: dimensions.radius.radius16, style: .continuous)
         )
         .contentShape(.rect)
-        .opacity(clash == nil ? 1 : Layout.claimedOpacity)
-        .accessibilityHint(clash == nil ? "Opens this entry" : "Already linked to \(clash ?? ""). Opens this entry")
+        .opacity(sidelined ? Layout.sidelinedOpacity : 1)
+        .accessibilityHint(hint(clash: clash, novel: candidate.isNovel))
+    }
+
+    private func hint(clash: String?, novel: Bool) -> String {
+        var parts: [String] = []
+        if let clash { parts.append("Already linked to \(clash).") }
+        if novel { parts.append("Not a comic.") }
+        parts.append("Opens this entry")
+        return parts.joined(separator: " ")
     }
 
     @ViewBuilder

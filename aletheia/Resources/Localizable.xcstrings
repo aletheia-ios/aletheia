@@ -4,6 +4,7 @@
     "" : {},
     "\"%@\" is deleted" : {},
     "\"%@\" is used by the library itself. Pick another name." : {},
+    "%@" : {},
     "%@ Last tried %@." : {
       "localizations" : {
         "en" : {
@@ -186,7 +187,7 @@
     "Added %@" : {},
     "All Caught Up" : {},
     "All Covers" : {},
-    "Already linked to %@. Opens this entry" : {},
+    "All chapters arrived at once" : {},
     "AniList logins expire after a year, just sign in again." : {},
     "Any" : {},
     "Automatic" : {},
@@ -230,6 +231,7 @@
     "Chapters" : {},
     "Chapters 1 to %lld are marked read across every source on this series, dated today. Unmarking them later will not remove them from your reading stats." : {},
     "Chapters Read" : {},
+    "Chapters arrive too irregularly to predict" : {},
     "Chapters you download will appear here while they're being saved." : {},
     "Check Automatically" : {},
     "Checked %@" : {},
@@ -246,6 +248,7 @@
     "Collapses this group" : {},
     "Collections" : {},
     "Combined" : {},
+    "Coming from" : {},
     "Confirm Merge" : {},
     "Connect" : {},
     "Connect %@" : {},
@@ -286,6 +289,7 @@
     "Enable" : {},
     "Enter a number" : {},
     "Enter the chapter you are up to on %@." : {},
+    "Estimate the next chapter" : {},
     "Everything this series has moves to the one you pick" : {},
     "Everything's Working" : {},
     "Expands this group" : {},
@@ -315,6 +319,16 @@
     "Library Updates" : {},
     "Library options" : {},
     "Library updates" : {},
+    "Link %@ on %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Link %1$@ on %2$@"
+          }
+        }
+      }
+    },
     "Link this series to sync your progress. You can also do it later." : {},
     "Link to %@" : {},
     "Linked to %@" : {},
@@ -345,6 +359,9 @@
     "New" : {},
     "New Collection" : {},
     "Next" : {},
+    "Next chapter" : {},
+    "Next chapter around" : {},
+    "Next chapter overdue by" : {},
     "Next: %@" : {},
     "No Accounts Connected" : {},
     "No Chapters" : {},
@@ -362,8 +379,11 @@
     "No Titles" : {},
     "No chapters" : {},
     "No chapters have been fetched for this series yet." : {},
+    "No chapters since" : {},
+    "No chapters to predict from" : {},
     "No description available" : {},
     "No downloads yet" : {},
+    "No exact match" : {},
     "No failures right now." : {},
     "No matches" : {},
     "No other source has this chapter. Add another source to the series to read it from elsewhere." : {},
@@ -376,6 +396,7 @@
     "None yet" : {},
     "Not checked yet" : {},
     "Not connected" : {},
+    "Not enough separate releases to predict yet" : {},
     "Not linked" : {},
     "Not on your %@ list yet." : {},
     "Nothing from %@ matched." : {},
@@ -388,6 +409,8 @@
     "OK" : {},
     "Off" : {},
     "On" : {},
+    "On hiatus" : {},
+    "On hiatus, per %@" : {},
     "One moment." : {},
     "Only One Source" : {},
     "Open Account Settings" : {},
@@ -398,7 +421,6 @@
     "Opens the list of failures" : {},
     "Opens the list of sources needing attention" : {},
     "Opens the series" : {},
-    "Opens this entry" : {},
     "Opens tracking options" : {},
     "Optional" : {},
     "Options" : {},
@@ -419,6 +441,7 @@
     "Queue Is Empty" : {},
     "Queued" : {},
     "Ranked %@ above average for this title." : {},
+    "Read %@" : {},
     "Read Above" : {},
     "Read All" : {},
     "Read Below" : {},
@@ -444,7 +467,6 @@
     "Removes its chapters too. Progress from other sources stays." : {},
     "Rename" : {},
     "Retry syncing to %@" : {},
-    "Returning from" : {},
     "Review Merge" : {},
     "Run at the Next Opportunity" : {},
     "Save to %@" : {},
@@ -456,14 +478,20 @@
     "Scope" : {},
     "Score" : {},
     "Search" : {},
+    "Search %@ for another entry" : {},
     "Search All Sources" : {},
     "Search all sources" : {},
     "Search all sources for %@" : {},
     "Search every source to find a series." : {},
     "Search logs" : {},
     "Searching" : {},
+    "Searching %@" : {},
     "Sends chapter %lld to every service this series is linked to. You can change their entries back on their own websites." : {},
     "Series" : {},
+    "Series cancelled" : {},
+    "Series cancelled, per %@" : {},
+    "Series completed" : {},
+    "Series completed, per %@" : {},
     "Series in your library will appear here when they get new chapters." : {},
     "Series you add from a source appear here." : {},
     "Series you read and add to your library will appear here." : {},
@@ -611,6 +639,7 @@
         }
       }
     },
+    "^[%lld day](inflect: true)" : {},
     "^[%lld day](inflect: true) running" : {},
     "^[%lld filter](inflect: true) applied" : {},
     "^[%lld item](inflect: true)" : {
@@ -739,6 +768,8 @@
     "of %lld" : {},
     "read on ^[%lld day](inflect: true)" : {},
     "the %@ before" : {},
+    "today" : {},
+    "tomorrow" : {},
     "up from" : {},
     "z %@" : {},
     "•" : {}

@@ -43,7 +43,7 @@ struct ReaderSeparatorView: View {
                 VStack(spacing: ReaderSeparatorModel.Metrics.group) {
                     Terminal(terminal)
 
-                    if !model.trackers.isEmpty, model.direction == .forward {
+                    if !model.trackers.isEmpty, model.crossed {
                         Trackers
                     }
                 }
@@ -74,7 +74,7 @@ struct ReaderSeparatorView: View {
 private extension ReaderSeparatorView {
     func Terminal(_ terminal: ReaderSeparatorModel.Terminal) -> some View {
         VStack(spacing: dimensions.spacing.space2) {
-            Text(model.direction == .forward ? "Finished" : "Returning from")
+            Text(model.direction == .forward ? "Finished" : "Back to")
                 .font(.caption)
                 .foregroundStyle(.secondary)
 
@@ -90,7 +90,7 @@ private extension ReaderSeparatorView {
 
     @ViewBuilder
     var EventBadge: some View {
-        if model.direction == .forward, let event = model.event {
+        if model.crossed, let event = model.event {
             Group {
                 switch event {
                 case .recording:
@@ -254,7 +254,7 @@ private extension ReaderSeparatorView {
         switch model.destination {
         case let .chapter(number, title):
             VStack(spacing: dimensions.spacing.space2) {
-                Text(model.direction == .forward ? "Up next" : "Back to")
+                Text(model.direction == .forward ? "Up next" : "Coming from")
                     .font(.caption)
                     .foregroundStyle(.secondary)
 
@@ -402,6 +402,7 @@ private extension ReaderSeparatorModel {
         continuity: Continuity? = nil,
         gap: Gap? = nil,
         event: EventStatus? = nil,
+        crossed: Bool = true,
         completable: Bool = false,
         trackers: [Tracker] = []
     ) -> Self {
@@ -413,6 +414,7 @@ private extension ReaderSeparatorModel {
             gap: gap,
             destination: destination,
             event: event,
+            crossed: crossed,
             completable: completable,
             trackers: trackers
         )
@@ -544,14 +546,11 @@ private struct Sheet<Content: View>: View {
         Specimen(
             title: "Step \(step % phases.count + 1) of \(phases.count)",
             model: .sample(
-                backward
-                    ? .chapter(number: 44, title: "The Gathering Storm")
-                    : .chapter(number: 45, title: "Aftermath"),
+                .chapter(number: 45, title: "Aftermath"),
                 direction: backward ? .backward : .forward,
-                terminal: backward
-                    ? .init(number: 45, title: "Aftermath")
-                    : .init(number: 44, title: "The Gathering Storm"),
+                terminal: .init(number: 44, title: "The Gathering Storm"),
                 event: phase.1,
+                crossed: step % phases.count != 0,
                 trackers: [
                     .init(id: "anilist", name: "AniList", icon: "AniList", state: phase.2[0]),
                     .init(id: "myanimelist", name: "MyAnimeList", icon: "MyAnimeList", state: phase.2[1])

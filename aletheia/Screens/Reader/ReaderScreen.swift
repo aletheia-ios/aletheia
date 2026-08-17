@@ -29,7 +29,9 @@ struct ReaderScreen: View {
     }
 
     var body: some View {
-        ZStack {
+        let save = vm?.pageSave
+
+        return ZStack {
             Color.black
                 .ignoresSafeArea()
 
@@ -105,6 +107,15 @@ struct ReaderScreen: View {
         }
         .sheet(item: Binding(get: { vm?.explainingGap }, set: { vm?.explainingGap = $0 })) { gap in
             ReaderGapSheet(gap: gap)
+        }
+        .alert(
+            save?.title ?? "",
+            isPresented: Binding(get: { save != nil }, set: { if !$0 { vm?.pageSave = nil } }),
+            presenting: save
+        ) { _ in
+            Button("OK", role: .cancel) {}
+        } message: { save in
+            Text(save.message)
         }
         .sheet(isPresented: $showingSettings) {
             if let vm, let engine = vm.engine {

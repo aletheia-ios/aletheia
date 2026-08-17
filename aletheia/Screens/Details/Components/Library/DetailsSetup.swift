@@ -47,6 +47,10 @@ struct DetailsSetup<LinkSheet: View>: View {
     let localProgress: Int
     let needingSignIn: Set<Tracker>
     let syncing: Set<Tracker>
+    var matches: [Tracker: DetailsComposer.Tracking.Match] = [:]
+    var writing: Set<Tracker> = []
+    var onPrefetch: () -> Void = {}
+    var onAutoLink: (Tracker, TrackerCandidate) -> Void = { _, _ in }
     var onSetStatus: (Status) -> Void
     var onToggleCollection: (Int64) -> Void
     var onCreateCollection: (String, String?) -> Void
@@ -87,6 +91,7 @@ struct DetailsSetup<LinkSheet: View>: View {
         .sheet(item: $linking) { tracker in
             linkSheet(tracker, opening) { linking = nil }
         }
+        .task { onPrefetch() }
         .navigationDestination(isPresented: $connecting) {
             TrackingScreen()
                 .containerBackground(.clear, for: .navigation)
@@ -130,7 +135,10 @@ struct DetailsSetup<LinkSheet: View>: View {
                         onOpen: { linking = $0.tracker; opening = true },
                         onConnect: { connecting = true },
                         onRetry: { _ in },
-                        reconciles: false
+                        reconciles: false,
+                        matches: matches,
+                        linking: writing,
+                        onAutoLink: onAutoLink
                     )
                 }
                 .padding(.horizontal, dimensions.screenMargin)

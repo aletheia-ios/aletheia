@@ -364,8 +364,8 @@ struct DetailsTrackerCandidate: View {
                 )
 
                 Side(
-                    "This app",
-                    icon: { Circle().fill(.primary.opacity(Layout.fillOpacity)).shimmer() },
+                    Constants.App.name,
+                    icon: { Image(.aletheia).resizable().scaledToFit() },
                     value: localProgress,
                     of: entry.totalChapters,
                     leading: localProgress >= entry.progress

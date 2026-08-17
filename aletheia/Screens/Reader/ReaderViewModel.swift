@@ -45,6 +45,8 @@ final class ReaderViewModel {
 
     var explainingGap: ReaderSeparatorModel.Gap?
 
+    var pageSave: PageSave?
+
     @ObservationIgnored private var sourceNames: [String] = []
 
     @ObservationIgnored private var completable = false {
@@ -489,6 +491,16 @@ final class ReaderViewModel {
         engine.onRetryTracker = { [weak self] chapter, service in
             self?.retryTracker(service, on: chapter)
         }
+        engine.onPageSaved = { [weak self] result in
+            guard let self else { return }
+            switch result {
+            case .success:
+                pageSave = .saved
+
+            case .failure(let error):
+                pageSave = .failed(Failure(error, fallback: "Couldn't Save Page"))
+            }
+        }
         engine.onExplainGap = { [weak self] gap in
             guard let self else { return }
             explainingGap = .init(
@@ -843,5 +855,28 @@ final class ReaderViewModel {
             """
 
         return try ChapterSlot.Row.fetchAll(db, sql: sql, arguments: [seriesId.rawValue])
+    }
+}
+
+// MARK: - Page save
+
+extension ReaderViewModel {
+    enum PageSave: Equatable {
+        case saved
+        case failed(Failure)
+
+        var title: String {
+            switch self {
+            case .saved: "Saved to Photos"
+            case .failed(let failure): failure.title
+            }
+        }
+
+        var message: String {
+            switch self {
+            case .saved: ""
+            case .failed(let failure): failure.sentence
+            }
+        }
     }
 }

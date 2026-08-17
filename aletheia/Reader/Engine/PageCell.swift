@@ -25,6 +25,7 @@ final class PageCell: UICollectionViewCell {
     var onSized: ((ReaderPage, CGSize) -> Void)?
     var onRetry: ((ReaderPage) -> Void)?
     var onShare: ((UIImage, ReaderPage) -> Void)?
+    var onSave: ((UIImage) -> Void)?
 
     private enum Layout {
         static let minimumZoom: CGFloat = 1
@@ -227,7 +228,7 @@ extension PageCell: UIContextMenuInteractionDelegate {
                     UIPasteboard.general.image = image
                 },
                 UIAction(title: "Save to Photos", image: UIImage(systemName: "square.and.arrow.down")) { _ in
-                    UIImageWriteToSavedPhotosAlbum(image, nil, nil, nil)
+                    self?.onSave?(image)
                 },
                 UIAction(title: "Share", image: UIImage(systemName: "square.and.arrow.up")) { _ in
                     self?.onShare?(image, page)

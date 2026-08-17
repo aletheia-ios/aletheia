@@ -90,15 +90,13 @@ struct LibraryFilter: Equatable, Codable {
     }
 }
 
-enum TrackerFilter: String, CaseIterable, Codable, Hashable {
-    case anilist
-    case myAnimeList
+enum TrackerFilter: Codable, Hashable {
+    case linked(Tracker)
     case untracked
 
     var tracker: Tracker? {
         switch self {
-        case .anilist: .anilist
-        case .myAnimeList: .myAnimeList
+        case let .linked(tracker): tracker
         case .untracked: nil
         }
     }
@@ -117,7 +115,30 @@ enum TrackerFilter: String, CaseIterable, Codable, Hashable {
     }
 
     static var ordered: [TrackerFilter] {
-        [.anilist, .myAnimeList, .untracked]
+        Tracker.allCases.map(TrackerFilter.linked) + [.untracked]
+    }
+}
+
+extension TrackerFilter {
+    private static let untrackedKey = "untracked"
+
+    init(from decoder: Decoder) throws {
+        let raw = try decoder.singleValueContainer().decode(String.self)
+        if raw == Self.untrackedKey {
+            self = .untracked
+        } else if let tracker = Tracker(rawValue: raw.lowercased()) {
+            self = .linked(tracker)
+        } else {
+            throw DecodingError.dataCorruptedError(
+                in: try decoder.singleValueContainer(),
+                debugDescription: "unknown tracker filter '\(raw)'"
+            )
+        }
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.singleValueContainer()
+        try container.encode(tracker?.rawValue ?? Self.untrackedKey)
     }
 }
 

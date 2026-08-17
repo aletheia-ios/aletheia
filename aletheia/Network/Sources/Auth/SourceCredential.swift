@@ -12,15 +12,28 @@ struct SourceCredential: Sendable, Codable {
     let headers: [String: String]?
     let userAgent: String
     let expiresAt: Date?
+    let capturedDate: Date?
 
-    init(cookies: [String: String], headers: [String: String]? = nil, userAgent: String, expiresAt: Date?) {
+    init(
+        cookies: [String: String],
+        headers: [String: String]? = nil,
+        userAgent: String,
+        expiresAt: Date?,
+        capturedDate: Date? = Date()
+    ) {
         self.cookies = cookies
         self.headers = headers
         self.userAgent = userAgent
         self.expiresAt = expiresAt
+        self.capturedDate = capturedDate
     }
 
     func isValid(skew: TimeInterval = 60) -> Bool {
+        if let capturedDate,
+           Date().timeIntervalSince(capturedDate) > Constants.Network.credentialLifetime {
+            return false
+        }
+
         guard let expiresAt else { return true }
         return Date() < expiresAt.addingTimeInterval(-skew)
     }

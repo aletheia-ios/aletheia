@@ -112,13 +112,13 @@ private extension UpdatesScreen {
                         )
                         .contentShape(.rect)
                         .tappable {
-                            reading = ReadingTarget(seriesId: entry.id, chapterId: entry.target.chapterId)
+                            route = .library(entry.id)
                         }
                         .contextMenu {
                             Button {
-                                route = .library(entry.id)
+                                reading = ReadingTarget(seriesId: entry.id, chapterId: entry.target.chapterId)
                             } label: {
-                                Label("View Series", systemImage: "book")
+                                Label("Read \(ReadingFormat.chapter(entry.target.number))", systemImage: "book.pages")
                             }
                         }
                     }
