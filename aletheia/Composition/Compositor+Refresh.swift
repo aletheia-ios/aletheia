@@ -120,7 +120,7 @@ extension Compositor {
             fetching[origin] = count > 0 ? count : nil
         }
 
-        func metadata(source: Source, seriesSlug: String, originId: OriginRecord.ID) async {
+        func metadata(source: Source, seriesSlug: String, originId: OriginRecord.ID) async -> MetadataOutcome {
             await worker.metadata(source: source, seriesSlug: seriesSlug, originId: originId)
         }
 
@@ -703,14 +703,26 @@ actor OriginRefresher {
             .map { "origin \($0.0.rawValue) (\(Int($0.1))s)" }
     }
 
-    func metadata(source: Source, seriesSlug: String, originId: OriginRecord.ID) async {
+    func metadata(source: Source, seriesSlug: String, originId: OriginRecord.ID) async -> MetadataOutcome {
         do {
             let detail = try await source.details(seriesSlug: seriesSlug)
-            try await database.writer.write { db in
+            let changed = try await database.writer.write { db in
                 try Self.write(detail, for: originId, source: source.descriptor.slug, in: db)
             }
+            return changed ? .updated : .unchanged
+        } catch is CancellationError {
+            return .cancelled
+        } catch NetworkError.cancelled {
+            return .cancelled
         } catch {
-            log.log("origin \(originId.rawValue) metadata refresh failed - \(error)", level: .error, category: "refresh")
+            let failure = Failure(error, fallback: "Couldn't Refresh Details")
+            let reason = failure.message.isEmpty ? failure.title : failure.message
+            log.log(
+                "origin \(originId.rawValue) metadata refresh failed - \(error)",
+                level: .error,
+                category: "refresh"
+            )
+            return .failed(reason)
         }
     }
 
@@ -817,8 +829,8 @@ extension OriginRefresher {
         for originId: OriginRecord.ID,
         source: String,
         in db: Database
-    ) throws {
-        guard let origin = try OriginRecord.fetchOne(db, key: originId.rawValue) else { return }
+    ) throws -> Bool {
+        guard let origin = try OriginRecord.fetchOne(db, key: originId.rawValue) else { return false }
 
         var metadata = try MetadataRecord.adopt(
             seriesId: origin.seriesId,
@@ -827,14 +839,14 @@ extension OriginRefresher {
             in: db
         )
 
-        _ = try metadata.updateChanges(db) {
+        let changed = try metadata.updateChanges(db) {
             $0.synopsis = detail.synopsis
             $0.classification = detail.classification
             $0.publication = detail.publication
             $0.fetchedDate = .now
         }
 
-        guard let metadataId = metadata.id else { return }
+        guard let metadataId = metadata.id else { return changed }
 
         for value in [detail.title] + detail.altTitles {
             _ = try TitleRecord.findOrCreate(
@@ -849,6 +861,8 @@ extension OriginRefresher {
                 in: db
             )
         }
+
+        return changed
     }
 
     @discardableResult

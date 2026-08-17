@@ -14,6 +14,8 @@ extension Constants {
         static let scheduledRefresh = "moe.aletheia.refresh.scheduled"
 
         static let downloads = "moe.aletheia.downloads"
+
+        static let scheduledMetadataRefresh = "moe.aletheia.metadata.scheduled"
     }
 
     enum App {

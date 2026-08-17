@@ -23,6 +23,10 @@ extension DetailsComposer {
 
         var dismissal: Task<Void, Never>?
 
+        private(set) var metadataState: MetadataState = .idle
+        private(set) var trackerLinks: [SeriesTrackerRecord] = []
+        private var metadataDismissal: Task<Void, Never>?
+
         @ObservationIgnored private var primed = false
 
         @ObservationIgnored private var adopted = false
@@ -33,15 +37,18 @@ extension DetailsComposer {
         private let entry: SeriesEntry
         private let refresher: Compositor.Refresh
         private let registry: Compositor.Registry
+        private let trackers: Compositor.Trackers
 
         init(
             entry: SeriesEntry,
             refresher: Compositor.Refresh,
-            registry: Compositor.Registry
+            registry: Compositor.Registry,
+            trackers: Compositor.Trackers
         ) {
             self.entry = entry
             self.refresher = refresher
             self.registry = registry
+            self.trackers = trackers
         }
 
         func apply(_ stored: Stored) {
@@ -61,6 +68,7 @@ extension DetailsComposer {
             }
 
             if origins != mapped { origins = mapped }
+            trackerLinks = stored.trackers
 
             checkedDate = mapped.first
                 .flatMap { first in stored.origins.first { $0.id == first.id } }
@@ -74,6 +82,14 @@ extension DetailsComposer {
         }
 
         var canStart: Bool { !origins.isEmpty && !isRunning }
+
+        var isMetadataRunning: Bool {
+            if case .running = metadataState { true } else { false }
+        }
+
+        var canRefreshMetadata: Bool {
+            (!origins.isEmpty || !trackerLinks.isEmpty) && !isMetadataRunning
+        }
 
         @discardableResult
         func walk(metadata: Bool) async -> Bool {
@@ -127,6 +143,57 @@ extension DetailsComposer {
             schedule()
 
             return outcomes.contains { if case .added = $0.result { true } else { false } }
+        }
+
+        func refreshMetadata() async {
+            guard canRefreshMetadata else { return }
+
+            metadataDismissal?.cancel()
+
+            var rows: [MetadataOutcomeRow] = origins.map { MetadataOutcomeRow(id: .origin($0.id), name: $0.name) }
+                + trackerLinks.map { MetadataOutcomeRow(id: .tracker($0.tracker), name: $0.tracker.name) }
+            metadataState = .running(rows)
+
+            let targets = origins
+            let links = trackerLinks
+
+            await withTaskGroup(of: (MetadataTarget, MetadataOutcome).self) { group in
+                for target in targets {
+                    guard let source = registry.source(slug: target.sourceSlug) else { continue }
+                    let originId = OriginRecord.ID(rawValue: target.id)
+
+                    group.addTask { [refresher] in
+                        (
+                            .origin(target.id),
+                            await refresher.metadata(source: source, seriesSlug: target.slug, originId: originId)
+                        )
+                    }
+                }
+
+                for link in links {
+                    group.addTask { [trackers] in
+                        (.tracker(link.tracker), await trackers.refreshMetadata(link))
+                    }
+                }
+
+                for await (target, result) in group {
+                    guard let index = rows.firstIndex(where: { $0.id == target }) else { continue }
+                    rows[index].result = result
+                    metadataState = .running(rows)
+                }
+            }
+
+            metadataState = .finished(rows)
+            scheduleMetadataDismissal()
+        }
+
+        private func scheduleMetadataDismissal() {
+            metadataDismissal?.cancel()
+            metadataDismissal = Task { [weak self] in
+                try? await Task.sleep(for: Self.linger)
+                guard !Task.isCancelled else { return }
+                self?.metadataState = .idle
+            }
         }
 
         func retry(_ originId: Int64) async {
@@ -244,6 +311,11 @@ extension DetailsComposer {
         await run(metadata: false)
     }
 
+    func refreshMetadata() async {
+        await refresh.refreshMetadata()
+        if let seriesId { assets.enqueue(series: seriesId) }
+    }
+
     private func run(metadata: Bool) async {
         let added = await refresh.walk(metadata: metadata)
 
@@ -258,6 +330,30 @@ extension DetailsComposer {
 
 extension DetailsComposer.Refresh {
     static let linger: Duration = .seconds(3)
+
+    enum MetadataTarget: Hashable, Sendable {
+        case origin(Int64)
+        case tracker(Tracker)
+    }
+
+    struct MetadataOutcomeRow: Identifiable, Equatable {
+        let id: MetadataTarget
+        let name: String
+        var result: MetadataOutcome?
+    }
+
+    enum MetadataState: Equatable {
+        case idle
+        case running([MetadataOutcomeRow])
+        case finished([MetadataOutcomeRow])
+
+        var outcomes: [MetadataOutcomeRow] {
+            switch self {
+            case .idle: []
+            case .running(let outcomes), .finished(let outcomes): outcomes
+            }
+        }
+    }
 
     struct Origin: Sendable, Identifiable, Hashable {
         let id: Int64

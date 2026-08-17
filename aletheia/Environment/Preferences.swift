@@ -57,6 +57,13 @@ enum Preferences {
         static let refreshedDate = "refresh.lastRun"
         static let refreshedAutomaticallyDate = "refresh.lastAutomaticRun"
 
+        static let metadataRefreshInterval = "metadata.refreshInterval"
+        static let metadataRefreshedDate = "metadata.lastRun"
+
+        static let metadataSkipCompleted = "metadata.skipCompleted"
+        static let metadataSkipUnread = "metadata.skipUnread"
+        static let metadataSkipNotStarted = "metadata.skipNotStarted"
+
         static let downloadQueue = "downloads.queue"
     }
 
@@ -82,5 +89,11 @@ enum Preferences {
         static let refreshSkipNotStarted = false
 
         static let refreshAutomatic = false
+
+        static let metadataRefreshInterval = MetadataRefreshInterval.off
+
+        static let metadataSkipCompleted = false
+        static let metadataSkipUnread = false
+        static let metadataSkipNotStarted = false
     }
 }

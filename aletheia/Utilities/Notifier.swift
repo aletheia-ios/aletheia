@@ -53,4 +53,34 @@ enum Notifier {
 
         try? await UNUserNotificationCenter.current().add(request)
     }
+
+    static func metadataRefreshed(updated: Int, series: Int, failures: Int) async {
+        let content = UNMutableNotificationContent()
+
+        if updated > 0 {
+            content.title = "Details Updated"
+            content.body = series == 1
+                ? "One series' details were refreshed."
+                : "\(updated) of \(series) series had updated details."
+        } else {
+            content.title = "Details Checked"
+            content.body = series == 1
+                ? "One series' details are up to date."
+                : "\(series) series' details are up to date."
+        }
+
+        if failures > 0 {
+            content.body += failures == 1
+                ? " One source couldn't be reached."
+                : " \(failures) sources couldn't be reached."
+        }
+
+        let request = UNNotificationRequest(
+            identifier: "metadata.result",
+            content: content,
+            trigger: nil
+        )
+
+        try? await UNUserNotificationCenter.current().add(request)
+    }
 }

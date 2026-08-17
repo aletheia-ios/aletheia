@@ -68,8 +68,10 @@ final class Bootstrap {
             compositor.refresh.register()
             compositor.downloads.register()
             compositor.refresh.catchUp()
+            compositor.metadata.catchUp()
 
             compositor.refresh.schedule()
+            compositor.metadata.schedule()
 
             compositor.downloads.restore()
 

@@ -228,6 +228,10 @@ extension Compositor {
             try await worker.remote(tracker, remoteId: remoteId)
         }
 
+        func refreshMetadata(_ link: SeriesTrackerRecord) async -> MetadataOutcome {
+            await worker.refreshMetadata(link)
+        }
+
         func link(
             series: SeriesRecord.ID,
             tracker: Tracker,
@@ -391,13 +395,14 @@ actor TrackerSyncer {
         log.log("[\(tracker.rawValue)] linked \(record.remoteTitle) at \(record.remoteProgress)", category: "trackers")
     }
 
+    @discardableResult
     nonisolated static func absorb(
         _ entry: TrackerEntry,
         tracker: Tracker,
         series: SeriesRecord.ID,
         link: SeriesTrackerRecord.ID?,
         in db: Database
-    ) throws {
+    ) throws -> Bool {
         var metadata = try MetadataRecord.adopt(
             seriesId: series,
             supplier: MetadataRecord.supplier(tracker: tracker),
@@ -405,14 +410,14 @@ actor TrackerSyncer {
             in: db
         )
 
-        _ = try metadata.updateChanges(db) {
+        let changed = try metadata.updateChanges(db) {
             $0.synopsis = tracker.storesProse ? (entry.synopsis ?? "") : ""
             $0.classification = entry.classification
             $0.publication = entry.publication
             $0.fetchedDate = .now
         }
 
-        guard let metadataId = metadata.id else { return }
+        guard let metadataId = metadata.id else { return changed }
 
         for value in entry.titles where !value.isEmpty {
             _ = try TitleRecord.findOrCreate(
@@ -430,6 +435,31 @@ actor TrackerSyncer {
 
         for name in entry.tags {
             try TagRecord.attach(name, to: series, in: db)
+        }
+
+        return changed
+    }
+
+    func refreshMetadata(_ link: SeriesTrackerRecord) async -> MetadataOutcome {
+        do {
+            let entry = try await remote(link.tracker, remoteId: link.remoteId)
+            let changed = try await database.writer.write { db in
+                try Self.absorb(entry, tracker: link.tracker, series: link.seriesId, link: link.id, in: db)
+            }
+            return changed ? .updated : .unchanged
+        } catch is CancellationError {
+            return .cancelled
+        } catch NetworkError.cancelled {
+            return .cancelled
+        } catch {
+            let failure = Failure(error, fallback: "Couldn't Refresh Details")
+            let reason = failure.message.isEmpty ? failure.title : failure.message
+            log.log(
+                "[\(link.tracker.rawValue)] metadata refresh failed - \(error)",
+                level: .error,
+                category: "trackers"
+            )
+            return .failed(reason)
         }
     }
 
