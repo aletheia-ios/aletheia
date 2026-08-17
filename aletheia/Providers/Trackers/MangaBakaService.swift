@@ -7,7 +7,7 @@
 
 import Foundation
 
-struct MangaBakaService: TrackerService {
+struct MangaBakaService: TrackerService, BulkListingTracker {
     let tracker: Tracker = .mangaBaka
 
     private let network: NetworkConfiguration
@@ -77,6 +77,30 @@ struct MangaBakaService: TrackerService {
         }
 
         return series.entry(listed: try await pendingListing)
+    }
+
+    // MARK: List
+
+    func list(token: String) async throws -> [TrackerListEntry] {
+        var entries: [TrackerListEntry] = []
+        var page = 1
+
+        while true {
+            let response: ListPage = try await decode(make(
+                "/v2/my/library",
+                token: token,
+                query: [
+                    URLQueryItem(name: "page", value: String(page)),
+                    URLQueryItem(name: "limit", value: "100")
+                ]
+            ))
+            entries.append(contentsOf: response.data.compactMap(\.listEntry))
+
+            guard !response.data.isEmpty, entries.count < response.pagination.count else { break }
+            page += 1
+        }
+
+        return entries
     }
 
     // MARK: Write
@@ -267,6 +291,65 @@ struct MangaBakaService: TrackerService {
 
 private struct Envelope<Payload: Decodable>: Decodable {
     let data: Payload
+}
+
+private struct ListPage: Decodable {
+    let data: [ListItem]
+    let pagination: Pagination
+
+    struct Pagination: Decodable { let count: Int }
+}
+
+private struct ListItem: Decodable {
+    let entry: Entry?
+    let series: SeriesLite?
+
+    struct Entry: Decodable {
+        let state: String?
+        let progress_chapter: Double?
+    }
+
+    struct SeriesLite: Decodable {
+        let id: Int64
+        let total_chapters: Double?
+        let content_rating: String?
+        let titles: [Title]?
+        let cover: Cover?
+
+        struct Title: Decodable {
+            let language: String?
+            let title: String
+            let is_primary: Bool?
+        }
+
+        struct Cover: Decodable {
+            let raw: String?
+            let x250: String?
+        }
+
+        var display: URL? { (cover?.x250 ?? cover?.raw).flatMap(URL.init(string:)) }
+
+        var preferredTitle: String {
+            let titles = titles ?? []
+            return titles.first { $0.language == "en" }?.title
+                ?? titles.first { $0.is_primary == true }?.title
+                ?? titles.first?.title
+                ?? "Untitled"
+        }
+    }
+
+    var listEntry: TrackerListEntry? {
+        guard let series else { return nil }
+        return TrackerListEntry(
+            remoteId: series.id,
+            title: series.preferredTitle,
+            cover: series.display,
+            totalChapters: series.total_chapters.map { Int($0) },
+            progress: entry?.progress_chapter.map { Int($0) } ?? 0,
+            status: entry?.state,
+            adult: series.content_rating == "erotica" || series.content_rating == "pornographic"
+        )
+    }
 }
 
 private struct ErrorBody: Decodable {
@@ -467,7 +550,7 @@ private struct Series: Decodable {
 
 // MARK: - Mapping
 
-private extension Status {
+extension Status {
     init?(mangaBaka raw: String) {
         switch raw {
         case "reading", "rereading": self = .reading
@@ -478,7 +561,9 @@ private extension Status {
         default: return nil
         }
     }
+}
 
+private extension Status {
     var mangaBaka: String {
         switch self {
         case .reading: "reading"

@@ -70,6 +70,16 @@ struct TrackerEntry: Sendable, Equatable {
     }
 }
 
+struct TrackerListEntry: Sendable, Equatable {
+    let remoteId: Int64
+    let title: String
+    var cover: URL?
+    var totalChapters: Int?
+    var progress: Int = 0
+    var status: String?
+    var adult: Bool = false
+}
+
 struct TrackerUpdate: Sendable, Equatable {
     let remoteId: Int64
     var entryId: Int64?

@@ -7,7 +7,7 @@
 
 import Foundation
 
-struct MyAnimeListService: TrackerService {
+struct MyAnimeListService: TrackerService, BulkListingTracker {
     let tracker: Tracker = .myAnimeList
 
     private let network: NetworkConfiguration
@@ -77,6 +77,46 @@ struct MyAnimeListService: TrackerService {
             query: ["fields": Self.fields]
         )
         return manga.entry
+    }
+
+    // MARK: List
+
+    func list(token: String) async throws -> [TrackerListEntry] {
+        var request = try make(
+            "/users/@me/mangalist",
+            token: token,
+            query: [
+                "fields": "id,title,main_picture,num_chapters",
+                "nsfw": "true",
+                "limit": "1000"
+            ]
+        )
+        request.httpMethod = "GET"
+
+        var entries: [TrackerListEntry] = []
+
+        while true {
+            let page: ListPage = try await decode(request)
+            entries.append(contentsOf: page.data.map { item in
+                TrackerListEntry(
+                    remoteId: item.node.id,
+                    title: item.node.title,
+                    cover: item.node.main_picture?.large.flatMap(URL.init(string:)),
+                    totalChapters: item.node.chapters,
+                    progress: item.list_status?.num_chapters_read ?? 0,
+                    status: item.list_status?.status,
+                    adult: item.node.nsfw == "black"
+                )
+            })
+
+            guard let next = page.paging?.next, let url = URL(string: next) else { break }
+            request = URLRequest(url: url)
+            request.httpMethod = "GET"
+            request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+            request.setValue(Constants.Trackers.userAgent, forHTTPHeaderField: "User-Agent")
+        }
+
+        return entries
     }
 
     // MARK: Write
@@ -250,6 +290,18 @@ private struct Node: Decodable {
     let node: Manga
 }
 
+private struct ListPage: Decodable {
+    let data: [ListNode]
+    let paging: Paging?
+
+    struct Paging: Decodable { let next: String? }
+}
+
+private struct ListNode: Decodable {
+    let node: Manga
+    let list_status: ListStatus?
+}
+
 private struct Manga: Decodable {
     let id: Int64
     let title: String
@@ -376,7 +428,7 @@ private struct ListStatus: Decodable {
 
 // MARK: - Mapping
 
-private extension Status {
+extension Status {
     init?(mal raw: String) {
         switch raw {
         case "reading": self = .reading
@@ -387,7 +439,9 @@ private extension Status {
         default: return nil
         }
     }
+}
 
+private extension Status {
     var mal: String {
         switch self {
         case .reading: "reading"

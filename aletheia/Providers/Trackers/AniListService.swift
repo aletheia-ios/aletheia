@@ -7,7 +7,7 @@
 
 import Foundation
 
-struct AniListService: TrackerService {
+struct AniListService: TrackerService, BulkListingTracker {
     let tracker: Tracker = .anilist
 
     private let network: NetworkConfiguration
@@ -112,6 +112,59 @@ struct AniListService: TrackerService {
             token: token
         )
         return response.Media.entry
+    }
+
+    // MARK: List
+
+    func list(token: String) async throws -> [TrackerListEntry] {
+        let account = try await viewer(token: token)
+
+        let document = """
+        query ($userName: String) {
+          MediaListCollection(userName: $userName, type: MANGA) {
+            lists {
+              entries {
+                id
+                status
+                progress
+                media {
+                  id
+                  title { romaji english native }
+                  coverImage { extraLarge }
+                  chapters
+                  isAdult
+                }
+              }
+            }
+          }
+        }
+        """
+
+        let response: ListCollectionResponse = try await send(
+            query: document,
+            variables: ["userName": account.name],
+            token: token
+        )
+
+        var seen = Set<Int64>()
+        var entries: [TrackerListEntry] = []
+
+        for group in response.MediaListCollection.lists ?? [] {
+            for entry in group.entries ?? [] {
+                guard seen.insert(entry.id).inserted, let media = entry.media else { continue }
+                entries.append(TrackerListEntry(
+                    remoteId: media.id,
+                    title: media.title.preferred,
+                    cover: media.coverImage?.extraLarge.flatMap(URL.init(string:)),
+                    totalChapters: media.chapters,
+                    progress: entry.progress ?? 0,
+                    status: entry.status,
+                    adult: media.isAdult ?? false
+                ))
+            }
+        }
+
+        return entries
     }
 
     // MARK: Write
@@ -299,6 +352,20 @@ private struct MediaResponse: Decodable {
     let Media: Media
 }
 
+private struct ListCollectionResponse: Decodable {
+    let MediaListCollection: Collection
+
+    struct Collection: Decodable { let lists: [ListGroup]? }
+    struct ListGroup: Decodable { let entries: [Entry]? }
+
+    struct Entry: Decodable {
+        let id: Int64
+        let status: String?
+        let progress: Int?
+        let media: Media?
+    }
+}
+
 private struct SaveResponse: Decodable {
     let SaveMediaListEntry: ListEntry
 }
@@ -475,7 +542,7 @@ private extension Optional where Wrapped == String {
     }
 }
 
-private extension Status {
+extension Status {
     init?(anilist raw: String) {
         switch raw {
         case "CURRENT", "REPEATING": self = .reading
