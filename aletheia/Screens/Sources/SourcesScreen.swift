@@ -154,8 +154,6 @@ struct SourcesScreen: View {
     }
 }
 
-// MARK: - Row
-
 private struct SourceRow: View {
     @Environment(\.dimensions) private var dimensions
     @Environment(\.compositor) private var compositor

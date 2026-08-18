@@ -136,8 +136,6 @@ struct LiveTrackerRestoreCommitter: MigrationCommitting {
     }
 }
 
-// MARK: - Mapping
-
 extension Status {
     init?(raw: String, for tracker: Tracker) {
         switch tracker {

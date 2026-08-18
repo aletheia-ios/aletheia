@@ -454,7 +454,6 @@ extension DetailsComposer {
             synopsis: detail.synopsis,
             classification: detail.classification,
             publication: detail.publication,
-
             fetchedDate: .now
         )
         try metadata.insert(db)

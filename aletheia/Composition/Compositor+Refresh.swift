@@ -28,7 +28,6 @@ extension Compositor {
         private(set) var failures = 0
 
         private(set) var active: Set<Int64> = []
-
         private(set) var queued: Set<Int64> = []
 
         private var fetching: [Int64: Int] = [:]

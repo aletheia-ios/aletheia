@@ -9,7 +9,6 @@ import Foundation
 
 enum AuthRequirement: Sendable, Codable, Hashable {
     case cookie(name: String, optional: Bool = false)
-
     case meta(name: String, header: String)
 }
 

@@ -77,8 +77,6 @@ extension DetailsComposer {
     }
 }
 
-// MARK: - Derivation
-
 extension DetailsComposer.Cadence {
     fileprivate enum Limits {
         static let batchHours: Double = 48
@@ -201,8 +199,6 @@ extension DetailsComposer.Cadence {
             : sorted[mid]
     }
 }
-
-// MARK: - Copy
 
 extension DetailsComposer.Cadence.State {
     struct Display: Equatable {

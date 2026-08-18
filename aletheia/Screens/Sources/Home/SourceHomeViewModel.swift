@@ -94,8 +94,6 @@ final class SourceHomeViewModel {
     }
 }
 
-// MARK: - Seeded Randomness
-
 private struct SeededGenerator: RandomNumberGenerator {
     private var state: UInt64
 
@@ -111,8 +109,6 @@ private struct SeededGenerator: RandomNumberGenerator {
         return z ^ (z >> 31)
     }
 }
-
-// MARK: - Stable Hashing
 
 extension String {
     fileprivate var stableHash: UInt64 {

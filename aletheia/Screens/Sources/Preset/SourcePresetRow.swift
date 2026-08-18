@@ -177,8 +177,6 @@ struct SourcePresetRow: View {
     }
 }
 
-// MARK: - Previews
-
 #if DEBUG
     private struct PresetPreview: View {
         private static let stubs: [SeriesStub] = [

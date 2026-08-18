@@ -150,7 +150,6 @@ extension ReadingActivitySection {
                     selected: $selected
                 )
             }
-
             .onChange(of: anchor) { selected = nil }
 
             Group {

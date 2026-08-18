@@ -28,6 +28,7 @@ extension Compositor {
             let series: Int64
             let tracker: Tracker
         }
+
         private(set) var deadAccounts: Set<Tracker> = []
 
         var needingSignIn: Set<Tracker> {

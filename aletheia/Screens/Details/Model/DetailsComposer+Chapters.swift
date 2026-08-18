@@ -157,7 +157,6 @@ extension DetailsComposer.Chapters {
         let url: URL
 
         let sourceIcon: ImageResource?
-
         let canRead: Bool
 
         let downloaded: Bool
@@ -176,9 +175,7 @@ extension DetailsComposer.Chapters {
         let id = UUID()
 
         let read: Bool
-
         let numbers: [Double]
-
         let scope: Int
 
         let affected: Int

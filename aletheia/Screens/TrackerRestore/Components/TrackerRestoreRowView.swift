@@ -384,8 +384,6 @@ struct TrackerRestoreRowView: View {
     }
 }
 
-// MARK: - Previews
-
 #if DEBUG
     private struct RowPreview: View {
         @State private var index = 0

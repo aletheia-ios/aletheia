@@ -40,7 +40,6 @@ final class DatabaseClient: Sendable {
         SeriesLanguagePriorityRecord.self,
         ReadingEventRecord.self,
         ReadingSessionRecord.self,
-
         RecommendationImpressionRecord.self,
     ]
 
@@ -60,9 +59,6 @@ final class DatabaseClient: Sendable {
             try db.execute(sql: "PRAGMA synchronous = NORMAL")
             try db.execute(sql: "PRAGMA wal_autocheckpoint = 2000")
             try db.execute(sql: "PRAGMA cache_size = -4000")
-
-            #if DEBUG
-            #endif
         }
 
         #if DEBUG

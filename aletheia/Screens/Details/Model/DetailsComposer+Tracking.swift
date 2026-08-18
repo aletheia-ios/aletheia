@@ -127,8 +127,6 @@ extension DetailsComposer {
             }) ?? [:]
         }
 
-        // MARK: Prefetched matches
-
         enum Match: Equatable {
             case searching
             case found(TrackerCandidate)

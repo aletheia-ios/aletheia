@@ -58,8 +58,7 @@ extension ViewRecord {
         try db.create(view: databaseTableName, as: viewDefinition)
     }
 
-    static func createIndexes(db: Database) throws {
-    }
+    static func createIndexes(db: Database) throws {}
 }
 
 // MARK: - View Management Extensions

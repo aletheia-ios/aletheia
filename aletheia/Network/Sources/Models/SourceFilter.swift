@@ -39,8 +39,6 @@ enum SourceFilter: Sendable, Hashable {
     }
 }
 
-// MARK: - Stable fingerprint (deterministic; feeds SourceDescriptor.fingerprint)
-
 extension SourceFilter {
     var fingerprint: String {
         switch self {

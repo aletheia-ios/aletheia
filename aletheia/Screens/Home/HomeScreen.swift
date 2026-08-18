@@ -39,7 +39,6 @@ struct HomeScreen: View {
         static let addedWidth: CGFloat = 116
         static let skeletonUpdates = 3
         static let heroSpan = 8
-
         static let emptyFillOpacity = 0.05
     }
 

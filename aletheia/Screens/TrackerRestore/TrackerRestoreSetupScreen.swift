@@ -98,8 +98,6 @@ struct TrackerRestoreSetupScreen: View {
         return Set((rows ?? []).map(\.remoteId))
     }
 
-    // MARK: Step 1 - Tracker
-
     private var TrackerStep: some View {
         TrackerStepContent
             .modifier(
@@ -214,8 +212,6 @@ struct TrackerRestoreSetupScreen: View {
         .accessibilityAddTraits(chosen ? .isSelected : [])
     }
 
-    // MARK: Step 2 - Sources
-
     private func SourcesStep(_ composer: MigrationComposer<TrackerImportEntry>) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: dimensions.spacing.space12) {
@@ -327,8 +323,6 @@ struct TrackerRestoreSetupScreen: View {
         .disabled(!canStart)
         .opacity(canStart || composer.loading ? 1 : 0.5)
     }
-
-    // MARK: Chrome
 
     private func Step(
         overline: String,

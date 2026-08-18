@@ -10,7 +10,6 @@ import Foundation
 struct Failure: Equatable, Sendable {
     let title: String
     let message: String
-
     let isRetryable: Bool
 
     var sentence: String {

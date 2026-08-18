@@ -27,8 +27,7 @@ protocol DatabaseRecord: FetchableRecord, MutablePersistableRecord, TableRecord 
 // MARK: - Default Implementations
 
 extension DatabaseRecord {
-    static func createIndexes(db: Database) throws {
-    }
+    static func createIndexes(db: Database) throws {}
 }
 
 // MARK: - Helper Extensions

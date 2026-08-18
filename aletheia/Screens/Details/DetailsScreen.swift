@@ -365,8 +365,6 @@ struct DetailsScreen: View {
         }
     }
 
-    // MARK: Tracking sheets
-
     @ViewBuilder
     private func TrackerLink(
         _ tracker: Tracker,
@@ -450,8 +448,6 @@ struct DetailsScreen: View {
         .presentationDetents([.large])
         .presentationDragIndicator(.visible)
     }
-
-    // MARK: Content
 
     @ViewBuilder
     private func Loaded(_ composer: DetailsComposer) -> some View {

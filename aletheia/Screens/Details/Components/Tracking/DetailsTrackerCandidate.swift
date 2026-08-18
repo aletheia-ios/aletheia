@@ -66,7 +66,6 @@ struct DetailsTrackerCandidate: View {
     private enum Layout {
         static let fadeStart: CGFloat = 0.20
         static let fadeEnd: CGFloat = 0.75
-
         static let progressCeiling = 9999
         static let coverWidth: CGFloat = 120
         static let coverAspect: CGFloat = 11 / 16
