@@ -75,7 +75,7 @@ extension RichfulEntryView {
         AuthorRecord.self,
         SeriesAuthorRecord.self,
         TagRecord.self,
-        SeriesTagRecord.self
+        SeriesTagRecord.self,
     ]
 
     static let dependsOnViews: [any ViewRecord.Type] = [
@@ -83,137 +83,138 @@ extension RichfulEntryView {
     ]
 
     static var viewDefinition: SQLRequest<RichfulEntryView> {
-        SQLRequest(sql: """
-            SELECT
-                m.id as seriesId,
-                po.sourceId as sourceId,
-                COALESCE(po.slug, '') as slug,
+        SQLRequest(
+            sql: """
+                SELECT
+                    m.id as seriesId,
+                    po.sourceId as sourceId,
+                    COALESCE(po.slug, '') as slug,
 
-                COALESCE(
-                    (SELECT t.\(TitleRecord.Columns.value.name)
-                     FROM \(TitleRecord.databaseTableName) t
-                     WHERE t.id = m.\(SeriesRecord.Columns.preferredTitleId.name)),
-                    (SELECT t.\(TitleRecord.Columns.value.name)
-                     FROM \(TitleRecord.databaseTableName) t
-                     WHERE t.seriesId = m.id AND t.\(TitleRecord.Columns.metadataId.name) = pm.id
-                     ORDER BY t.id ASC LIMIT 1),
-                    (SELECT t.\(TitleRecord.Columns.value.name)
-                     FROM \(TitleRecord.databaseTableName) t
-                     WHERE t.seriesId = m.id
-                     ORDER BY t.id ASC LIMIT 1),
-                    ''
-                ) as title,
+                    COALESCE(
+                        (SELECT t.\(TitleRecord.Columns.value.name)
+                         FROM \(TitleRecord.databaseTableName) t
+                         WHERE t.id = m.\(SeriesRecord.Columns.preferredTitleId.name)),
+                        (SELECT t.\(TitleRecord.Columns.value.name)
+                         FROM \(TitleRecord.databaseTableName) t
+                         WHERE t.seriesId = m.id AND t.\(TitleRecord.Columns.metadataId.name) = pm.id
+                         ORDER BY t.id ASC LIMIT 1),
+                        (SELECT t.\(TitleRecord.Columns.value.name)
+                         FROM \(TitleRecord.databaseTableName) t
+                         WHERE t.seriesId = m.id
+                         ORDER BY t.id ASC LIMIT 1),
+                        ''
+                    ) as title,
 
-                pc.\(CoverRecord.Columns.url.name) as cover,
-                pc.\(CoverRecord.Columns.path.name) as path,
+                    pc.\(CoverRecord.Columns.url.name) as cover,
+                    pc.\(CoverRecord.Columns.path.name) as path,
 
-                m.inLibrary,
+                    m.inLibrary,
 
-                COALESCE(
-                    (SELECT COUNT(*)
-                     FROM \(BestChapterView.databaseTableName) bc
-                     WHERE bc.seriesId = m.id
-                       AND bc.rank = 1
-                       AND bc.progress < 1.0
-                       AND (bc.showHalfChapters = 1 OR bc.number = CAST(bc.number AS INTEGER))
-                    ), 0
-                ) as unreadCount,
+                    COALESCE(
+                        (SELECT COUNT(*)
+                         FROM \(BestChapterView.databaseTableName) bc
+                         WHERE bc.seriesId = m.id
+                           AND bc.rank = 1
+                           AND bc.progress < 1.0
+                           AND (bc.showHalfChapters = 1 OR bc.number = CAST(bc.number AS INTEGER))
+                        ), 0
+                    ) as unreadCount,
 
-                (SELECT GROUP_CONCAT(a.name, ', ')
-                 FROM \(SeriesAuthorRecord.databaseTableName) ma
-                 JOIN \(AuthorRecord.databaseTableName) a ON a.id = ma.authorId
-                 WHERE ma.seriesId = m.id
-                 ORDER BY a.name
-                ) as authors,
+                    (SELECT GROUP_CONCAT(a.name, ', ')
+                     FROM \(SeriesAuthorRecord.databaseTableName) ma
+                     JOIN \(AuthorRecord.databaseTableName) a ON a.id = ma.authorId
+                     WHERE ma.seriesId = m.id
+                     ORDER BY a.name
+                    ) as authors,
 
-                COALESCE(
-                    (SELECT x.\(MetadataRecord.Columns.synopsis.name)
-                     FROM \(MetadataRecord.databaseTableName) x
-                     WHERE x.id = m.\(SeriesRecord.Columns.preferredSynopsisId.name)),
-                    pm.\(MetadataRecord.Columns.synopsis.name)
-                ) as synopsis,
+                    COALESCE(
+                        (SELECT x.\(MetadataRecord.Columns.synopsis.name)
+                         FROM \(MetadataRecord.databaseTableName) x
+                         WHERE x.id = m.\(SeriesRecord.Columns.preferredSynopsisId.name)),
+                        pm.\(MetadataRecord.Columns.synopsis.name)
+                    ) as synopsis,
 
-                (SELECT GROUP_CONCAT(t.displayName, ', ')
-                 FROM \(SeriesTagRecord.databaseTableName) mt
-                 JOIN \(TagRecord.databaseTableName) t ON t.id = mt.tagId
-                 WHERE mt.seriesId = m.id
-                   AND t.canonicalId IS NULL
-                 ORDER BY t.displayName
-                ) as tags,
+                    (SELECT GROUP_CONCAT(t.displayName, ', ')
+                     FROM \(SeriesTagRecord.databaseTableName) mt
+                     JOIN \(TagRecord.databaseTableName) t ON t.id = mt.tagId
+                     WHERE mt.seriesId = m.id
+                       AND t.canonicalId IS NULL
+                     ORDER BY t.displayName
+                    ) as tags,
 
-                COALESCE(
-                    (SELECT x.\(MetadataRecord.Columns.classification.name)
-                     FROM \(MetadataRecord.databaseTableName) x
-                     WHERE x.id = m.\(SeriesRecord.Columns.preferredClassificationId.name)),
-                    pm.\(MetadataRecord.Columns.classification.name)
-                ) as classification,
+                    COALESCE(
+                        (SELECT x.\(MetadataRecord.Columns.classification.name)
+                         FROM \(MetadataRecord.databaseTableName) x
+                         WHERE x.id = m.\(SeriesRecord.Columns.preferredClassificationId.name)),
+                        pm.\(MetadataRecord.Columns.classification.name)
+                    ) as classification,
 
-                COALESCE(
-                    (SELECT x.\(MetadataRecord.Columns.publication.name)
-                     FROM \(MetadataRecord.databaseTableName) x
-                     WHERE x.id = m.\(SeriesRecord.Columns.preferredPublicationId.name)),
-                    pm.\(MetadataRecord.Columns.publication.name)
-                ) as publication,
+                    COALESCE(
+                        (SELECT x.\(MetadataRecord.Columns.publication.name)
+                         FROM \(MetadataRecord.databaseTableName) x
+                         WHERE x.id = m.\(SeriesRecord.Columns.preferredPublicationId.name)),
+                        pm.\(MetadataRecord.Columns.publication.name)
+                    ) as publication,
 
-                m.addedDate,
-                m.updatedDate,
-                m.lastReadDate,
-                m.lastFetchedDate,
+                    m.addedDate,
+                    m.updatedDate,
+                    m.lastReadDate,
+                    m.lastFetchedDate,
 
-                (SELECT MAX(bc.number)
-                 FROM \(BestChapterView.databaseTableName) bc
-                 WHERE bc.seriesId = m.id
-                   AND bc.rank = 1
-                   AND bc.progress >= 1.0
-                ) as lastReadChapterNumber,
-
-                COALESCE(
-                    (SELECT COUNT(*)
-                     FROM \(BestChapterView.databaseTableName) bc
-                     WHERE bc.seriesId = m.id
-                       AND bc.rank = 1
-                       AND (bc.showHalfChapters = 1 OR bc.number = CAST(bc.number AS INTEGER))
-                    ), 0
-                ) as totalChapterCount,
-
-                COALESCE(
-                    (SELECT COUNT(*)
+                    (SELECT MAX(bc.number)
                      FROM \(BestChapterView.databaseTableName) bc
                      WHERE bc.seriesId = m.id
                        AND bc.rank = 1
                        AND bc.progress >= 1.0
-                       AND (bc.showHalfChapters = 1 OR bc.number = CAST(bc.number AS INTEGER))
-                    ), 0
-                ) as readChapterCount
+                    ) as lastReadChapterNumber,
 
-            FROM \(SeriesRecord.databaseTableName) m
+                    COALESCE(
+                        (SELECT COUNT(*)
+                         FROM \(BestChapterView.databaseTableName) bc
+                         WHERE bc.seriesId = m.id
+                           AND bc.rank = 1
+                           AND (bc.showHalfChapters = 1 OR bc.number = CAST(bc.number AS INTEGER))
+                        ), 0
+                    ) as totalChapterCount,
 
-            LEFT JOIN \(OriginRecord.databaseTableName) po
-                ON po.id = (
-                    SELECT o2.id
-                    FROM \(OriginRecord.databaseTableName) o2
-                    LEFT JOIN \(SourceRecord.databaseTableName) s2 ON o2.sourceId = s2.id
-                    WHERE o2.seriesId = m.id
-                    ORDER BY
-                        (s2.id IS NULL OR s2.\(SourceRecord.Columns.disabled.name) = 1) ASC,
-                        o2.priority ASC,
-                        o2.id ASC
-                    LIMIT 1
-                )
+                    COALESCE(
+                        (SELECT COUNT(*)
+                         FROM \(BestChapterView.databaseTableName) bc
+                         WHERE bc.seriesId = m.id
+                           AND bc.rank = 1
+                           AND bc.progress >= 1.0
+                           AND (bc.showHalfChapters = 1 OR bc.number = CAST(bc.number AS INTEGER))
+                        ), 0
+                    ) as readChapterCount
 
-            LEFT JOIN \(MetadataRecord.databaseTableName) pm
-                ON pm.\(MetadataRecord.Columns.originId.name) = po.id
+                FROM \(SeriesRecord.databaseTableName) m
 
-            LEFT JOIN \(CoverRecord.databaseTableName) pc
-                ON pc.id = COALESCE(
-                    m.\(SeriesRecord.Columns.preferredCoverId.name),
-                    (SELECT c.id FROM \(CoverRecord.databaseTableName) c
-                     WHERE c.seriesId = m.id AND c.\(CoverRecord.Columns.metadataId.name) = pm.id
-                     ORDER BY c.id ASC LIMIT 1),
-                    (SELECT c.id FROM \(CoverRecord.databaseTableName) c
-                     WHERE c.seriesId = m.id
-                     ORDER BY c.id ASC LIMIT 1)
-                )
-            """)
+                LEFT JOIN \(OriginRecord.databaseTableName) po
+                    ON po.id = (
+                        SELECT o2.id
+                        FROM \(OriginRecord.databaseTableName) o2
+                        LEFT JOIN \(SourceRecord.databaseTableName) s2 ON o2.sourceId = s2.id
+                        WHERE o2.seriesId = m.id
+                        ORDER BY
+                            (s2.id IS NULL OR s2.\(SourceRecord.Columns.disabled.name) = 1) ASC,
+                            o2.priority ASC,
+                            o2.id ASC
+                        LIMIT 1
+                    )
+
+                LEFT JOIN \(MetadataRecord.databaseTableName) pm
+                    ON pm.\(MetadataRecord.Columns.originId.name) = po.id
+
+                LEFT JOIN \(CoverRecord.databaseTableName) pc
+                    ON pc.id = COALESCE(
+                        m.\(SeriesRecord.Columns.preferredCoverId.name),
+                        (SELECT c.id FROM \(CoverRecord.databaseTableName) c
+                         WHERE c.seriesId = m.id AND c.\(CoverRecord.Columns.metadataId.name) = pm.id
+                         ORDER BY c.id ASC LIMIT 1),
+                        (SELECT c.id FROM \(CoverRecord.databaseTableName) c
+                         WHERE c.seriesId = m.id
+                         ORDER BY c.id ASC LIMIT 1)
+                    )
+                """)
     }
 }

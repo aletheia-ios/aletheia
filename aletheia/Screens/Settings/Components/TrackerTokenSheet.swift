@@ -71,9 +71,11 @@ struct TrackerTokenSheet: View {
                 .frame(width: Layout.tile, height: Layout.tile)
                 .clipShape(.rect(cornerRadius: dimensions.radius.radius8, style: .continuous))
 
-            Text("\(tracker.name) doesn't offer a sign-in button. You create a token on their site and paste it here.")
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
+            Text(
+                "\(tracker.name) doesn't offer a sign-in button. You create a token on their site and paste it here."
+            )
+            .font(.subheadline)
+            .foregroundStyle(.secondary)
         }
     }
 
@@ -109,9 +111,11 @@ struct TrackerTokenSheet: View {
             Text("Where to Find It")
                 .font(.footnote.weight(.medium))
 
-            Text("Open your MangaBaka account settings, create a token, and make sure it can write to your library. A read-only token can't record what you finish.")
-                .font(.caption)
-                .foregroundStyle(.secondary)
+            Text(
+                "Open your MangaBaka account settings, create a token, and make sure it can write to your library. A read-only token can't record what you finish."
+            )
+            .font(.caption)
+            .foregroundStyle(.secondary)
 
             Link(destination: Constants.Trackers.mangaBakaSettings) {
                 HStack(spacing: dimensions.spacing.space4) {

@@ -5,9 +5,9 @@
 //  Created by Angelo Carasig on 8/8/2026.
 //
 
-import UIKit
 import ImageIO
 import Kingfisher
+import UIKit
 
 struct PageDownsampler: ImageProcessor {
     let identifier: String
@@ -25,11 +25,13 @@ struct PageDownsampler: ImageProcessor {
         self.identifier = "moe.aletheia.page-downsample(\(Int(self.width)),\(Int(cap)))"
     }
 
-    func process(item: ImageProcessItem, options: KingfisherParsedOptionsInfo) -> KFCrossPlatformImage? {
+    func process(item: ImageProcessItem, options: KingfisherParsedOptionsInfo)
+        -> KFCrossPlatformImage?
+    {
         switch item {
-        case let .image(image):
+        case .image(let image):
             return image
-        case let .data(data):
+        case .data(let data):
             return downsample(data, scale: options.scaleFactor)
         }
     }
@@ -44,10 +46,11 @@ struct PageDownsampler: ImageProcessor {
             kCGImageSourceCreateThumbnailFromImageAlways: true,
             kCGImageSourceShouldCacheImmediately: true,
             kCGImageSourceCreateThumbnailWithTransform: true,
-            kCGImageSourceThumbnailMaxPixelSize: maxPixelSize(of: source)
+            kCGImageSourceThumbnailMaxPixelSize: maxPixelSize(of: source),
         ]
 
-        guard let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) else {
+        guard let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary)
+        else {
             return nil
         }
         return UIImage(cgImage: image, scale: scale, orientation: .up)

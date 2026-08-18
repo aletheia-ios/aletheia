@@ -5,8 +5,8 @@
 //  Created by Angelo Carasig on 7/8/2026.
 //
 
-import UIKit
 import Kingfisher
+import UIKit
 
 @MainActor
 final class PagePrefetcher {

@@ -55,7 +55,8 @@ final class Correlator {
         let sourceSlug = sourceSlug
 
         return AsyncStream { continuation in
-            let observation = ValueObservation
+            let observation =
+                ValueObservation
                 .tracking { db in
                     let matched = try SeriesRecord.match(stubs, from: sourceSlug, in: db)
                     return Dictionary(

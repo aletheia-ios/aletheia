@@ -55,7 +55,8 @@ enum ReadingBuckets {
         guard let dayStart = calendar.dateInterval(of: .day, for: day)?.start else { return [] }
 
         let starts = (0..<24).compactMap { calendar.date(byAdding: .hour, value: $0, to: dayStart) }
-        return distribute(sessions, into: starts, next: { calendar.date(byAdding: .hour, value: 1, to: $0) })
+        return distribute(
+            sessions, into: starts, next: { calendar.date(byAdding: .hour, value: 1, to: $0) })
     }
 
     static func daily(
@@ -63,10 +64,13 @@ enum ReadingBuckets {
         weekOf day: Date,
         calendar: Calendar = .current
     ) -> [Bucket] {
-        guard let weekStart = calendar.dateInterval(of: .weekOfYear, for: day)?.start else { return [] }
+        guard let weekStart = calendar.dateInterval(of: .weekOfYear, for: day)?.start else {
+            return []
+        }
 
         let starts = (0..<7).compactMap { calendar.date(byAdding: .day, value: $0, to: weekStart) }
-        return distribute(sessions, into: starts, next: { calendar.date(byAdding: .day, value: 1, to: $0) })
+        return distribute(
+            sessions, into: starts, next: { calendar.date(byAdding: .day, value: 1, to: $0) })
     }
 
     static func averageActive(
@@ -83,7 +87,9 @@ enum ReadingBuckets {
             guard amount > 0 else { continue }
 
             guard span > 0 else {
-                if let start = calendar.dateInterval(of: granularity, for: session.startedDate)?.start {
+                if let start = calendar.dateInterval(of: granularity, for: session.startedDate)?
+                    .start
+                {
                     totals[start, default: 0] += amount
                 }
                 continue
@@ -91,8 +97,11 @@ enum ReadingBuckets {
 
             var cursor = session.startedDate
             while cursor < session.endedDate {
-                guard let interval = calendar.dateInterval(of: granularity, for: cursor) else { break }
-                let overlap = min(session.endedDate, interval.end).timeIntervalSince(max(session.startedDate, interval.start))
+                guard let interval = calendar.dateInterval(of: granularity, for: cursor) else {
+                    break
+                }
+                let overlap = min(session.endedDate, interval.end).timeIntervalSince(
+                    max(session.startedDate, interval.start))
                 if overlap > 0 { totals[interval.start, default: 0] += amount * overlap / span }
                 cursor = interval.end
             }
@@ -109,7 +118,9 @@ enum ReadingBuckets {
         of granularity: Calendar.Component,
         calendar: Calendar = .current
     ) -> [ReadingSessionEntry] {
-        guard let interval = calendar.dateInterval(of: granularity, for: bucket.start) else { return [] }
+        guard let interval = calendar.dateInterval(of: granularity, for: bucket.start) else {
+            return []
+        }
 
         return sessions.filter { session in
             guard session.endedDate > session.startedDate else {
@@ -155,74 +166,82 @@ enum ReadingBuckets {
         }
 
         return starts.indices.map {
-            Bucket(start: starts[$0], pages: pages[$0], chapters: chapters[$0], seconds: seconds[$0])
+            Bucket(
+                start: starts[$0], pages: pages[$0], chapters: chapters[$0], seconds: seconds[$0])
         }
     }
 }
 
 #if DEBUG
-extension ReadingBuckets {
-    static func check() {
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+    extension ReadingBuckets {
+        static func check() {
+            var calendar = Calendar(identifier: .gregorian)
+            calendar.timeZone = TimeZone(secondsFromGMT: 0)!
 
-        func session(from: Date, to: Date, pages: Int) -> ReadingSessionEntry {
-            ReadingSessionEntry(
-                id: 1,
-                seriesId: 1,
-                seriesTitle: "",
-                pagesRead: pages,
-                chaptersRead: 0,
-                startedDate: from,
-                endedDate: to,
-                localDayKey: to.localDayKey,
-                alive: true,
-                cover: nil,
-                path: nil
+            func session(from: Date, to: Date, pages: Int) -> ReadingSessionEntry {
+                ReadingSessionEntry(
+                    id: 1,
+                    seriesId: 1,
+                    seriesTitle: "",
+                    pagesRead: pages,
+                    chaptersRead: 0,
+                    startedDate: from,
+                    endedDate: to,
+                    localDayKey: to.localDayKey,
+                    alive: true,
+                    cover: nil,
+                    path: nil
+                )
+            }
+
+            let midnight = calendar.date(from: DateComponents(year: 2026, month: 8, day: 10))!
+            let straddle = session(
+                from: midnight.addingTimeInterval(-1_800),
+                to: midnight.addingTimeInterval(1_800),
+                pages: 40
             )
+
+            let hours = hourly([straddle], on: midnight, calendar: calendar)
+            assert(hours.count == 24)
+            assert(
+                hours[0].pages == 20,
+                "hour 0 pages: \(hours[0].pages)")
+            assert(hours[1...].allSatisfy { $0.pages == 0 })
+
+            let instant = midnight.addingTimeInterval(3_600 * 9)
+            let zero = hourly(
+                [session(from: instant, to: instant, pages: 12)], on: midnight, calendar: calendar)
+            assert(zero[9].pages == 12, "empty session should be in hour 9")
+            assert(
+                zero.reduce(0) { $0 + $1.pages } == 12,
+                "counted twice")
+
+            let before = hourly(
+                [straddle], on: midnight.addingTimeInterval(-3_600), calendar: calendar)
+            assert(sittings([straddle], in: hours[0], of: .hour, calendar: calendar).count == 1)
+            assert(
+                sittings([straddle], in: before[23], of: .hour, calendar: calendar).count == 1,
+                "missing before midnight")
+            assert(sittings([straddle], in: hours[5], of: .hour, calendar: calendar).isEmpty)
+
+            let upTo = session(from: midnight, to: midnight.addingTimeInterval(3_600), pages: 5)
+            assert(sittings([upTo], in: hours[0], of: .hour, calendar: calendar).count == 1)
+            assert(sittings([upTo], in: hours[1], of: .hour, calendar: calendar).isEmpty)
+
+            let week = daily([straddle], weekOf: midnight, calendar: calendar)
+            assert(week.count == 7)
+            assert(week.reduce(0) { $0 + $1.pages } <= 40)
+
+            AppLog.shared.log("reading buckets ok", level: .debug, category: "stats")
         }
-
-        let midnight = calendar.date(from: DateComponents(year: 2026, month: 8, day: 10))!
-        let straddle = session(
-            from: midnight.addingTimeInterval(-1_800),
-            to: midnight.addingTimeInterval(1_800),
-            pages: 40
-        )
-
-        let hours = hourly([straddle], on: midnight, calendar: calendar)
-        assert(hours.count == 24)
-        assert(hours[0].pages == 20, "hour 0 pages: \(hours[0].pages)")
-        assert(hours[1...].allSatisfy { $0.pages == 0 })
-
-        let instant = midnight.addingTimeInterval(3_600 * 9)
-        let zero = hourly([session(from: instant, to: instant, pages: 12)], on: midnight, calendar: calendar)
-        assert(zero[9].pages == 12, "empty session should be in hour 9")
-        assert(zero.reduce(0) { $0 + $1.pages } == 12, "counted twice")
-
-        let before = hourly([straddle], on: midnight.addingTimeInterval(-3_600), calendar: calendar)
-        assert(sittings([straddle], in: hours[0], of: .hour, calendar: calendar).count == 1)
-        assert(sittings([straddle], in: before[23], of: .hour, calendar: calendar).count == 1,
-               "missing before midnight")
-        assert(sittings([straddle], in: hours[5], of: .hour, calendar: calendar).isEmpty)
-
-        let upTo = session(from: midnight, to: midnight.addingTimeInterval(3_600), pages: 5)
-        assert(sittings([upTo], in: hours[0], of: .hour, calendar: calendar).count == 1)
-        assert(sittings([upTo], in: hours[1], of: .hour, calendar: calendar).isEmpty)
-
-        let week = daily([straddle], weekOf: midnight, calendar: calendar)
-        assert(week.count == 7)
-        assert(week.reduce(0) { $0 + $1.pages } <= 40)
-
-        AppLog.shared.log("reading buckets ok", level: .debug, category: "stats")
     }
-}
 
-#Preview("Bucket check") {
-    let _ = ReadingBuckets.check()
+    #Preview("Bucket check") {
+        let _ = ReadingBuckets.check()
 
-    return Text("buckets ok")
-        .font(.headline)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(.canvas)
-}
+        return Text("buckets ok")
+            .font(.headline)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(.canvas)
+    }
 #endif

@@ -82,9 +82,9 @@ struct Searchbar: View {
 
 // MARK: - Field
 
-private extension Searchbar {
+extension Searchbar {
     @ViewBuilder
-    var Field: some View {
+    fileprivate var Field: some View {
         if let backgroundColor {
             Input.background(backgroundColor, in: .capsule)
         } else if let tint {
@@ -94,7 +94,7 @@ private extension Searchbar {
         }
     }
 
-    var Input: some View {
+    fileprivate var Input: some View {
         HStack(spacing: dimensions.spacing.space8) {
             Image(systemName: "magnifyingglass")
                 .foregroundStyle(.muted)
@@ -112,7 +112,7 @@ private extension Searchbar {
         .scrollDismissesKeyboard(.immediately)
     }
 
-    var Clear: some View {
+    fileprivate var Clear: some View {
         Image(systemName: "xmark")
             .font(.system(size: dimensions.size.icon16, weight: .semibold))
             .frame(width: dimensions.touchTarget, height: dimensions.touchTarget)
@@ -125,8 +125,8 @@ private extension Searchbar {
 
 // MARK: - Handoff
 
-private extension Searchbar {
-    func HandoffRow(_ handoff: Handoff) -> some View {
+extension Searchbar {
+    fileprivate func HandoffRow(_ handoff: Handoff) -> some View {
         HStack(spacing: dimensions.spacing.space12) {
             Image(systemName: handoff.icon)
                 .font(.subheadline.weight(.semibold))
@@ -154,7 +154,7 @@ private extension Searchbar {
         }
     }
 
-    func glass(for handoff: Handoff) -> Glass {
+    fileprivate func glass(for handoff: Handoff) -> Glass {
         guard let tint = handoff.tint else { return .regular.interactive() }
         return .regular.tint(tint).interactive()
     }

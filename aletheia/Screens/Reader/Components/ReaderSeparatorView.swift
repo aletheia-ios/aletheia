@@ -1,4 +1,4 @@
-    //
+//
 //  ReaderSeparatorView.swift
 //  aletheia
 //
@@ -71,8 +71,8 @@ struct ReaderSeparatorView: View {
 
 // MARK: - Slots
 
-private extension ReaderSeparatorView {
-    func Terminal(_ terminal: ReaderSeparatorModel.Terminal) -> some View {
+extension ReaderSeparatorView {
+    fileprivate func Terminal(_ terminal: ReaderSeparatorModel.Terminal) -> some View {
         VStack(spacing: dimensions.spacing.space2) {
             Text(model.direction == .forward ? "Finished" : "Back to")
                 .font(.caption)
@@ -89,13 +89,15 @@ private extension ReaderSeparatorView {
     }
 
     @ViewBuilder
-    var EventBadge: some View {
+    fileprivate var EventBadge: some View {
         if model.crossed, let event = model.event {
             Group {
                 switch event {
                 case .recording:
                     Image(systemName: "progress.indicator")
-                        .symbolEffect(.rotate, options: .repeat(.continuous), isActive: !reduceMotion)
+                        .symbolEffect(
+                            .rotate, options: .repeat(.continuous), isActive: !reduceMotion
+                        )
                         .transition(reduceMotion ? .opacity : AnyTransition(.symbolEffect(.drawOn)))
 
                 case .recorded:
@@ -112,7 +114,7 @@ private extension ReaderSeparatorView {
         }
     }
 
-    var Trackers: some View {
+    fileprivate var Trackers: some View {
         VStack(spacing: ReaderSeparatorModel.Metrics.trackerGap) {
             ForEach(model.trackers) { tracker in
                 TrackerRow(tracker)
@@ -123,7 +125,7 @@ private extension ReaderSeparatorView {
     }
 
     @ViewBuilder
-    func TrackerRow(_ tracker: ReaderSeparatorModel.Tracker) -> some View {
+    fileprivate func TrackerRow(_ tracker: ReaderSeparatorModel.Tracker) -> some View {
         if tracker.state.isRetryable {
             TrackerContent(tracker)
                 .tappable { onRetryTracker(tracker.id) }
@@ -132,7 +134,7 @@ private extension ReaderSeparatorView {
         }
     }
 
-    func TrackerContent(_ tracker: ReaderSeparatorModel.Tracker) -> some View {
+    fileprivate func TrackerContent(_ tracker: ReaderSeparatorModel.Tracker) -> some View {
         HStack(spacing: dimensions.spacing.space8) {
             if let icon = tracker.icon {
                 Image(icon)
@@ -166,7 +168,7 @@ private extension ReaderSeparatorView {
     }
 
     @ViewBuilder
-    func TrackerState(_ state: ReaderSeparatorModel.Tracker.State) -> some View {
+    fileprivate func TrackerState(_ state: ReaderSeparatorModel.Tracker.State) -> some View {
         Group {
             switch state {
             case .loading:
@@ -196,7 +198,7 @@ private extension ReaderSeparatorView {
         .font(.caption2)
     }
 
-    func Continuity(_ continuity: ReaderSeparatorModel.Continuity) -> some View {
+    fileprivate func Continuity(_ continuity: ReaderSeparatorModel.Continuity) -> some View {
         HStack(spacing: dimensions.spacing.space4) {
             Image(systemName: "arrow.triangle.swap")
                 .font(.caption2)
@@ -209,16 +211,15 @@ private extension ReaderSeparatorView {
         .frame(height: slot(ReaderSeparatorModel.Metrics.continuity))
     }
 
-
-    var ruleStyle: HierarchicalShapeStyle {
+    fileprivate var ruleStyle: HierarchicalShapeStyle {
         contrast == .increased ? .secondary : .tertiary
     }
 
-    var ruleHeight: CGFloat {
+    fileprivate var ruleHeight: CGFloat {
         contrast == .increased ? Layout.ruleHeightContrast : Layout.ruleHeight
     }
 
-    var Rule: some View {
+    fileprivate var Rule: some View {
         HStack(spacing: dimensions.spacing.space8) {
             Capsule()
                 .fill(ruleStyle)
@@ -250,9 +251,9 @@ private extension ReaderSeparatorView {
     }
 
     @ViewBuilder
-    var Destination: some View {
+    fileprivate var Destination: some View {
         switch model.destination {
-        case let .chapter(number, title):
+        case .chapter(let number, let title):
             VStack(spacing: dimensions.spacing.space2) {
                 Text(model.direction == .forward ? "Up next" : "Coming from")
                     .font(.caption)
@@ -271,7 +272,7 @@ private extension ReaderSeparatorView {
             }
             .frame(height: slot(ReaderSeparatorModel.Metrics.destination))
 
-        case let .loading(number):
+        case .loading(let number):
             VStack(spacing: dimensions.spacing.space8) {
                 ProgressView()
 
@@ -281,7 +282,7 @@ private extension ReaderSeparatorView {
             }
             .frame(height: slot(ReaderSeparatorModel.Metrics.destination))
 
-        case let .failed(error):
+        case .failed(let error):
             VStack(spacing: dimensions.spacing.space2) {
                 Text(error.errorDescription ?? "Couldn't Load Chapter")
                     .font(.headline)
@@ -320,7 +321,7 @@ private extension ReaderSeparatorView {
     }
 
     @ViewBuilder
-    var Action: some View {
+    fileprivate var Action: some View {
         Group {
             switch model.action {
             case .retry:
@@ -345,26 +346,26 @@ private extension ReaderSeparatorView {
 
 // MARK: - Copy
 
-private extension ReaderSeparatorModel.Continuity {
-    var summary: String {
+extension ReaderSeparatorModel.Continuity {
+    fileprivate var summary: String {
         [source, scanlator, language]
             .compactMap { $0 }
             .joined(separator: " · ")
     }
 }
 
-private extension ReaderSeparatorModel.Tracker.State {
-    var label: String {
+extension ReaderSeparatorModel.Tracker.State {
+    fileprivate var label: String {
         switch self {
         case .loading: "Syncing"
         case .tracked: "Synced"
         case .skipped: "Skipped"
-        case let .errored(reason): reason
+        case .errored(let reason): reason
         case .signedOut: "Signed out"
         }
     }
 
-    var tint: Color {
+    fileprivate var tint: Color {
         switch self {
         case .loading, .tracked: Palette.muted
         case .skipped: Palette.muted
@@ -372,19 +373,19 @@ private extension ReaderSeparatorModel.Tracker.State {
         }
     }
 
-    var isRetryable: Bool {
+    fileprivate var isRetryable: Bool {
         if case .errored = self { true } else { false }
     }
 }
 
-private extension ReaderSeparatorModel.Gap {
-    var summary: String {
+extension ReaderSeparatorModel.Gap {
+    fileprivate var summary: String {
         count == 1
             ? "\(from.formatted()) unavailable"
             : "\(from.formatted())-\(to.formatted()) unavailable"
     }
 
-    var spoken: String {
+    fileprivate var spoken: String {
         count == 1
             ? "Chapter \(from.formatted()) unavailable"
             : "Chapters \(from.formatted()) to \(to.formatted()) unavailable"
@@ -393,8 +394,8 @@ private extension ReaderSeparatorModel.Gap {
 
 // MARK: - Previews
 
-private extension ReaderSeparatorModel {
-    static func sample(
+extension ReaderSeparatorModel {
+    fileprivate static func sample(
         _ destination: Destination = .chapter(number: 45, title: "Aftermath"),
         direction: ReadingDirection = .forward,
         boundary: ReaderBoundary = .after(1),
@@ -420,9 +421,9 @@ private extension ReaderSeparatorModel {
         )
     }
 
-    static let linked: [Tracker] = [
+    fileprivate static let linked: [Tracker] = [
         .init(id: "anilist", name: "AniList", icon: "AniList", state: .tracked),
-        .init(id: "mal", name: "MyAnimeList", icon: "MyAnimeList", state: .tracked)
+        .init(id: "mal", name: "MyAnimeList", icon: "MyAnimeList", state: .tracked),
     ]
 }
 
@@ -515,16 +516,17 @@ private struct Sheet<Content: View>: View {
     @Previewable @State var step = 0
     @Previewable @State var backward = false
 
-    let phases: [(String, ReaderSeparatorModel.EventStatus?, [ReaderSeparatorModel.Tracker.State])] = [
-        ("Not crossed yet", nil, [.skipped, .skipped]),
-        ("Just crossed", .recording, [.loading, .loading]),
-        ("Recorded, still pushing", .recorded, [.loading, .loading]),
-        ("AniList landed", .recorded, [.tracked, .loading]),
-        ("Both landed", .recorded, [.tracked, .tracked]),
-        ("MyAnimeList came back failing", .recorded, [.tracked, .errored("You're offline")]),
-        ("MAL signed out", .recorded, [.tracked, .signedOut]),
-        ("Already finished", .recorded, [.tracked, .skipped])
-    ]
+    let phases:
+        [(String, ReaderSeparatorModel.EventStatus?, [ReaderSeparatorModel.Tracker.State])] = [
+            ("Not crossed yet", nil, [.skipped, .skipped]),
+            ("Just crossed", .recording, [.loading, .loading]),
+            ("Recorded, still pushing", .recorded, [.loading, .loading]),
+            ("AniList landed", .recorded, [.tracked, .loading]),
+            ("Both landed", .recorded, [.tracked, .tracked]),
+            ("MyAnimeList came back failing", .recorded, [.tracked, .errored("You're offline")]),
+            ("MAL signed out", .recorded, [.tracked, .signedOut]),
+            ("Already finished", .recorded, [.tracked, .skipped]),
+        ]
 
     let phase = phases[step % phases.count]
 
@@ -553,7 +555,9 @@ private struct Sheet<Content: View>: View {
                 crossed: step % phases.count != 0,
                 trackers: [
                     .init(id: "anilist", name: "AniList", icon: "AniList", state: phase.2[0]),
-                    .init(id: "myanimelist", name: "MyAnimeList", icon: "MyAnimeList", state: phase.2[1])
+                    .init(
+                        id: "myanimelist", name: "MyAnimeList", icon: "MyAnimeList",
+                        state: phase.2[1]),
                 ]
             )
         )
@@ -565,7 +569,8 @@ private struct Sheet<Content: View>: View {
     Sheet {
         Specimen(
             title: "Tap to mark",
-            model: .sample(.caughtUp, completable: completable, trackers: ReaderSeparatorModel.linked),
+            model: .sample(
+                .caughtUp, completable: completable, trackers: ReaderSeparatorModel.linked),
             onComplete: { withAnimation(.settle) { completable = false } }
         )
     }
@@ -602,7 +607,9 @@ private struct Sheet<Content: View>: View {
 
 #Preview("Dark") {
     Sheet {
-        Specimen(title: "Up next", model: .sample(event: .recorded, trackers: ReaderSeparatorModel.linked))
+        Specimen(
+            title: "Up next",
+            model: .sample(event: .recorded, trackers: ReaderSeparatorModel.linked))
         Specimen(
             title: "Ending, offered",
             model: .sample(.caughtUp, completable: true, trackers: ReaderSeparatorModel.linked)

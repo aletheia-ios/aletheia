@@ -10,9 +10,9 @@ import GRDB
 
 final class DatabaseClient: Sendable {
     #if DEBUG
-    static let client = (try? DatabaseClient()) ?? preview
+        static let client = (try? DatabaseClient()) ?? preview
     #else
-    static let client = try! DatabaseClient()
+        static let client = try! DatabaseClient()
     #endif
 
     let reader: DatabaseReader
@@ -40,7 +40,7 @@ final class DatabaseClient: Sendable {
         SeriesLanguagePriorityRecord.self,
         ReadingEventRecord.self,
         ReadingSessionRecord.self,
-        
+
         RecommendationImpressionRecord.self,
     ]
 
@@ -66,7 +66,7 @@ final class DatabaseClient: Sendable {
         }
 
         #if DEBUG
-        config.publicStatementArguments = true
+            config.publicStatementArguments = true
         #endif
 
         return config
@@ -81,7 +81,8 @@ final class DatabaseClient: Sendable {
         var migrator = DatabaseMigrator()
         #if DEBUG
         #endif
-        Migrations.register(with: &migrator, records: DatabaseClient.allRecords, views: DatabaseClient.allViews)
+        Migrations.register(
+            with: &migrator, records: DatabaseClient.allRecords, views: DatabaseClient.allViews)
         try migrator.migrate(pool)
 
         self.reader = pool
@@ -89,17 +90,18 @@ final class DatabaseClient: Sendable {
     }
 
     #if DEBUG
-    static let preview: DatabaseClient = try! DatabaseClient(inMemory: ())
+        static let preview: DatabaseClient = try! DatabaseClient(inMemory: ())
 
-    private init(inMemory: Void) throws {
-        let queue = try DatabaseQueue(configuration: DatabaseClient.configuration)
+        private init(inMemory: Void) throws {
+            let queue = try DatabaseQueue(configuration: DatabaseClient.configuration)
 
-        var migrator = DatabaseMigrator()
-        Migrations.register(with: &migrator, records: DatabaseClient.allRecords, views: DatabaseClient.allViews)
-        try migrator.migrate(queue)
+            var migrator = DatabaseMigrator()
+            Migrations.register(
+                with: &migrator, records: DatabaseClient.allRecords, views: DatabaseClient.allViews)
+            try migrator.migrate(queue)
 
-        self.reader = queue
-        self.writer = queue
-    }
+            self.reader = queue
+            self.writer = queue
+        }
     #endif
 }

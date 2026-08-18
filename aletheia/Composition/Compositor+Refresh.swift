@@ -5,12 +5,12 @@
 //  Created by Angelo Carasig on 9/8/2026.
 //
 
-import Foundation
 import BackgroundTasks
+import Foundation
 import GRDB
-import UIKit
-import Tagged
 import Observation
+import Tagged
+import UIKit
 
 extension Compositor {
     @MainActor
@@ -54,7 +54,9 @@ extension Compositor {
                 guard let self, self.isRunning, self.total > 0 else { return nil }
                 let scale = Int64(self.total) * Limits.scale
                 return ContinuedTask.Tick(
-                    done: min(Int64(self.completed) * Limits.scale + self.drift.values.reduce(0, +), scale),
+                    done: min(
+                        Int64(self.completed) * Limits.scale + self.drift.values.reduce(0, +), scale
+                    ),
                     total: scale,
                     subtitle: "\(self.completed) of \(self.total)"
                 )
@@ -120,7 +122,9 @@ extension Compositor {
             fetching[origin] = count > 0 ? count : nil
         }
 
-        func metadata(source: Source, seriesSlug: String, originId: OriginRecord.ID) async -> MetadataOutcome {
+        func metadata(source: Source, seriesSlug: String, originId: OriginRecord.ID) async
+            -> MetadataOutcome
+        {
             await worker.metadata(source: source, seriesSlug: seriesSlug, originId: originId)
         }
 
@@ -138,10 +142,14 @@ extension Compositor {
             if automatic {
                 order = .rotation
             } else {
-                let sort = LibrarySort(
-                    rawValue: UserDefaults.standard.string(forKey: Preferences.Key.librarySort) ?? ""
-                ) ?? Preferences.Default.librarySort
-                let ascending = UserDefaults.standard.object(forKey: Preferences.Key.librarySortAscending) as? Bool
+                let sort =
+                    LibrarySort(
+                        rawValue: UserDefaults.standard.string(forKey: Preferences.Key.librarySort)
+                            ?? ""
+                    ) ?? Preferences.Default.librarySort
+                let ascending =
+                    UserDefaults.standard.object(forKey: Preferences.Key.librarySortAscending)
+                    as? Bool
                     ?? Preferences.Default.librarySortAscending
                 order = .library(sort, ascending: ascending)
             }
@@ -206,7 +214,9 @@ extension Compositor {
                     try Self.work(collection: collection, order: order, registry: registry, in: db)
                 }
             } catch {
-                log.log("library refresh could not build its work list - \(error)", level: .error, category: "refresh")
+                log.log(
+                    "library refresh could not build its work list - \(error)", level: .error,
+                    category: "refresh")
                 return
             }
 
@@ -269,7 +279,9 @@ extension Compositor {
         private func stamp() {
             let defaults = UserDefaults.standard
             defaults.set(Date.now, forKey: Preferences.Key.refreshedDate)
-            if automatic { defaults.set(Date.now, forKey: Preferences.Key.refreshedAutomaticallyDate) }
+            if automatic {
+                defaults.set(Date.now, forKey: Preferences.Key.refreshedAutomaticallyDate)
+            }
             automatic = false
 
             if !hosted { schedule() }
@@ -279,36 +291,47 @@ extension Compositor {
             let automatic = UserDefaults.standard.bool(forKey: Preferences.Key.refreshAutomatic)
 
             #if targetEnvironment(simulator)
-            log.log("scheduled refresh skipped - the simulator never accepts one", category: "refresh")
-            #else
-            BGTaskScheduler.shared.cancel(taskRequestWithIdentifier: Constants.Tasks.scheduledRefresh)
-            guard automatic else {
-                log.log("scheduled refresh cancelled - automatic checks are off", category: "refresh")
-                return
-            }
-
-            let request = BGProcessingTaskRequest(identifier: Constants.Tasks.scheduledRefresh)
-            request.requiresNetworkConnectivity = true
-            request.requiresExternalPower = false
-            request.earliestBeginDate = asap ? nil : anchor.addingTimeInterval(Constants.Refresh.automaticInterval)
-
-            do {
-                try BGTaskScheduler.shared.submit(request)
                 log.log(
-                    "scheduled refresh armed - \(request.earliestBeginDate.map { "no earlier than \($0.formatted())" } ?? "at the system's next opportunity")",
-                    category: "refresh"
-                )
-            } catch {
-                log.log("scheduled refresh not accepted - \(error)", category: "refresh")
-            }
+                    "scheduled refresh skipped - the simulator never accepts one",
+                    category: "refresh")
+            #else
+                BGTaskScheduler.shared.cancel(
+                    taskRequestWithIdentifier: Constants.Tasks.scheduledRefresh)
+                guard automatic else {
+                    log.log(
+                        "scheduled refresh cancelled - automatic checks are off",
+                        category: "refresh")
+                    return
+                }
+
+                let request = BGProcessingTaskRequest(identifier: Constants.Tasks.scheduledRefresh)
+                request.requiresNetworkConnectivity = true
+                request.requiresExternalPower = false
+                request.earliestBeginDate =
+                    asap ? nil : anchor.addingTimeInterval(Constants.Refresh.automaticInterval)
+
+                do {
+                    try BGTaskScheduler.shared.submit(request)
+                    log.log(
+                        "scheduled refresh armed - \(request.earliestBeginDate.map { "no earlier than \($0.formatted())" } ?? "at the system's next opportunity")",
+                        category: "refresh"
+                    )
+                } catch {
+                    log.log("scheduled refresh not accepted - \(error)", category: "refresh")
+                }
             #endif
         }
 
         func catchUp() {
             let defaults = UserDefaults.standard
-            guard defaults.bool(forKey: Preferences.Key.refreshAutomatic), !isRunning else { return }
+            guard defaults.bool(forKey: Preferences.Key.refreshAutomatic), !isRunning else {
+                return
+            }
 
-            guard let last = defaults.object(forKey: Preferences.Key.refreshedAutomaticallyDate) as? Date else {
+            guard
+                let last = defaults.object(forKey: Preferences.Key.refreshedAutomaticallyDate)
+                    as? Date
+            else {
                 defaults.set(Date.now, forKey: Preferences.Key.refreshedAutomaticallyDate)
                 schedule()
                 return
@@ -317,12 +340,14 @@ extension Compositor {
             let due = last.addingTimeInterval(Constants.Refresh.automaticInterval)
             guard Date.now >= due else { return }
 
-            log.log("automatic refresh was due \(due.formatted()) - running now", category: "refresh")
+            log.log(
+                "automatic refresh was due \(due.formatted()) - running now", category: "refresh")
             start(automatic: true)
         }
 
         private var anchor: Date {
-            UserDefaults.standard.object(forKey: Preferences.Key.refreshedAutomaticallyDate) as? Date ?? .now
+            UserDefaults.standard.object(forKey: Preferences.Key.refreshedAutomaticallyDate)
+                as? Date ?? .now
         }
 
         // MARK: The background task
@@ -349,104 +374,113 @@ extension Compositor {
             }
         }
 
-#if DEBUG
-        // MARK: Rehearsal
+        #if DEBUG
+            // MARK: Rehearsal
 
-        func rehearse() async {
-            guard !isRunning else { return }
-            guard UserDefaults.standard.bool(forKey: Preferences.Key.refreshAutomatic) else {
-                log.log("rehearsal skipped - automatic checks are off", category: "refresh")
-                return
-            }
+            func rehearse() async {
+                guard !isRunning else { return }
+                guard UserDefaults.standard.bool(forKey: Preferences.Key.refreshAutomatic) else {
+                    log.log("rehearsal skipped - automatic checks are off", category: "refresh")
+                    return
+                }
 
-            let app = UIApplication.shared
-            var assertion = UIBackgroundTaskIdentifier.invalid
+                let app = UIApplication.shared
+                var assertion = UIBackgroundTaskIdentifier.invalid
 
-            assertion = app.beginBackgroundTask(withName: "refresh.rehearsal") {
-                guard assertion != .invalid else { return }
-                app.endBackgroundTask(assertion)
-                assertion = .invalid
-            }
+                assertion = app.beginBackgroundTask(withName: "refresh.rehearsal") {
+                    guard assertion != .invalid else { return }
+                    app.endBackgroundTask(assertion)
+                    assertion = .invalid
+                }
 
-            let budget = app.backgroundTimeRemaining
-            let allowance = budget > 1e6 ? "unbounded" : "\(Int(budget))s"
-            schedule()
+                let budget = app.backgroundTimeRemaining
+                let allowance = budget > 1e6 ? "unbounded" : "\(Int(budget))s"
+                schedule()
 
-            log.log("rehearsal armed - firing in 5s, assertion allows \(allowance)", category: "refresh")
-
-            try? await Task.sleep(for: .seconds(5))
-
-            let pending = await BGTaskScheduler.shared.pendingTaskRequests()
-            guard pending.contains(where: { $0.identifier == Constants.Tasks.scheduledRefresh }) else {
                 log.log(
-                    "rehearsal - nothing pending to launch, is the interval set?",
-                    level: .warning,
-                    category: "refresh"
-                )
-                if assertion != .invalid { app.endBackgroundTask(assertion) }
-                return
-            }
+                    "rehearsal armed - firing in 5s, assertion allows \(allowance)",
+                    category: "refresh")
 
-            let scheduler = BGTaskScheduler.shared
-            let hook = NSSelectorFromString("_simulateLaunchForTaskWithIdentifier:")
+                try? await Task.sleep(for: .seconds(5))
 
-            if scheduler.responds(to: hook) {
-                log.log("rehearsal firing a simulated launch", category: "refresh")
-                _ = scheduler.perform(hook, with: Constants.Tasks.scheduledRefresh)
-            } else {
-                log.log("rehearsal - no simulate hook, starting the walk directly", level: .warning, category: "refresh")
-                start(automatic: true)
-            }
-
-            var settling = 0
-            while !isRunning && settling < 100 {
-                try? await Task.sleep(for: .milliseconds(100))
-                settling += 1
-            }
-
-            guard isRunning else {
-                log.log("rehearsal - the launch never produced a run", level: .warning, category: "refresh")
-                if assertion != .invalid { app.endBackgroundTask(assertion) }
-                return
-            }
-
-            log.log("rehearsal - run started, holding the assertion open", category: "refresh")
-
-            var elapsed = 0
-            var walked = 0
-            while isRunning {
-                if total > 0 { walked = total }
-
-                try? await Task.sleep(for: .seconds(1))
-                elapsed += 1
-
-                if elapsed % 10 == 0 {
-                    let stuck = await worker.outstanding()
+                let pending = await BGTaskScheduler.shared.pendingTaskRequests()
+                guard pending.contains(where: { $0.identifier == Constants.Tasks.scheduledRefresh })
+                else {
                     log.log(
-                        "rehearsal at \(elapsed)s - \(completed)/\(max(walked, total)) done, \(queued.count) queued, waiting on [\(stuck.joined(separator: ", "))]",
+                        "rehearsal - nothing pending to launch, is the interval set?",
+                        level: .warning,
                         category: "refresh"
                     )
+                    if assertion != .invalid { app.endBackgroundTask(assertion) }
+                    return
                 }
 
-                if elapsed >= 300 {
-                    log.log("rehearsal giving up after 5m - cancelling", level: .warning, category: "refresh")
-                    cancel()
-                    break
+                let scheduler = BGTaskScheduler.shared
+                let hook = NSSelectorFromString("_simulateLaunchForTaskWithIdentifier:")
+
+                if scheduler.responds(to: hook) {
+                    log.log("rehearsal firing a simulated launch", category: "refresh")
+                    _ = scheduler.perform(hook, with: Constants.Tasks.scheduledRefresh)
+                } else {
+                    log.log(
+                        "rehearsal - no simulate hook, starting the walk directly", level: .warning,
+                        category: "refresh")
+                    start(automatic: true)
+                }
+
+                var settling = 0
+                while !isRunning && settling < 100 {
+                    try? await Task.sleep(for: .milliseconds(100))
+                    settling += 1
+                }
+
+                guard isRunning else {
+                    log.log(
+                        "rehearsal - the launch never produced a run", level: .warning,
+                        category: "refresh")
+                    if assertion != .invalid { app.endBackgroundTask(assertion) }
+                    return
+                }
+
+                log.log("rehearsal - run started, holding the assertion open", category: "refresh")
+
+                var elapsed = 0
+                var walked = 0
+                while isRunning {
+                    if total > 0 { walked = total }
+
+                    try? await Task.sleep(for: .seconds(1))
+                    elapsed += 1
+
+                    if elapsed % 10 == 0 {
+                        let stuck = await worker.outstanding()
+                        log.log(
+                            "rehearsal at \(elapsed)s - \(completed)/\(max(walked, total)) done, \(queued.count) queued, waiting on [\(stuck.joined(separator: ", "))]",
+                            category: "refresh"
+                        )
+                    }
+
+                    if elapsed >= 300 {
+                        log.log(
+                            "rehearsal giving up after 5m - cancelling", level: .warning,
+                            category: "refresh")
+                        cancel()
+                        break
+                    }
+                }
+
+                let left = app.backgroundTimeRemaining
+                log.log(
+                    "rehearsal over at \(completed) of \(walked) after \(elapsed)s, \(left > 1e6 ? "unbounded" : "\(Int(left))s") left",
+                    category: "refresh"
+                )
+
+                if assertion != .invalid {
+                    app.endBackgroundTask(assertion)
+                    assertion = .invalid
                 }
             }
-
-            let left = app.backgroundTimeRemaining
-            log.log(
-                "rehearsal over at \(completed) of \(walked) after \(elapsed)s, \(left > 1e6 ? "unbounded" : "\(Int(left))s") left",
-                category: "refresh"
-            )
-
-            if assertion != .invalid {
-                app.endBackgroundTask(assertion)
-                assertion = .invalid
-            }
-        }
-#endif
+        #endif
 
         private func submit(named name: String?) {
             task.submit(
@@ -459,7 +493,9 @@ extension Compositor {
             task.advance()
         }
 
-        nonisolated private static func check(_ series: Series, with worker: OriginRefresher) async -> Completion {
+        nonisolated private static func check(_ series: Series, with worker: OriginRefresher) async
+            -> Completion
+        {
             await withTaskGroup(of: OriginRefresher.Outcome.self) { group in
                 for origin in series.origins {
                     group.addTask {
@@ -520,7 +556,10 @@ extension Compositor.Refresh {
     ) throws -> [Series] {
         let ordering = order.clause
         let skips = Skips.stored.clauses
-        let scope = collection == nil ? "" : """
+        let scope =
+            collection == nil
+            ? ""
+            : """
             AND EXISTS(
                 SELECT 1 FROM \(SeriesCollectionRecord.databaseTableName) sc
                 WHERE sc.\(SeriesCollectionRecord.Columns.seriesId.name) = e.\(EntryView.Columns.seriesId.name)
@@ -575,7 +614,9 @@ extension Compositor.Refresh {
 
             guard let source = registry.source(slug: row.sourceSlug) else { continue }
             origins.append(
-                Origin(id: OriginRecord.ID(rawValue: row.originId), slug: row.originSlug, source: source)
+                Origin(
+                    id: OriginRecord.ID(rawValue: row.originId), slug: row.originSlug,
+                    source: source)
             )
         }
         flush()
@@ -589,7 +630,7 @@ extension Compositor.Refresh {
 
         var clause: String {
             switch self {
-            case let .library(sort, ascending):
+            case .library(let sort, let ascending):
                 "e.\(column(for: sort)) \(ascending ? "ASC" : "DESC")"
 
             case .rotation:
@@ -620,8 +661,11 @@ extension Compositor.Refresh {
             var parts: [String] = []
 
             if completed {
-                parts.append("AND e.\(EntryView.Columns.status.name) != '\(Status.completed.rawValue)'")
-                parts.append("AND e.\(EntryView.Columns.publication.name) != '\(Publication.Completed.rawValue)'")
+                parts.append(
+                    "AND e.\(EntryView.Columns.status.name) != '\(Status.completed.rawValue)'")
+                parts.append(
+                    "AND e.\(EntryView.Columns.publication.name) != '\(Publication.Completed.rawValue)'"
+                )
             }
 
             if unread {
@@ -629,7 +673,8 @@ extension Compositor.Refresh {
             }
 
             if notStarted {
-                parts.append("AND e.\(EntryView.Columns.lastReadDate.name) > '1970-01-01 00:00:00.000'")
+                parts.append(
+                    "AND e.\(EntryView.Columns.lastReadDate.name) > '1970-01-01 00:00:00.000'")
             }
 
             return parts.joined(separator: "\n              ")
@@ -667,7 +712,7 @@ actor OriginRefresher {
         case cancelled
 
         var count: Int {
-            if case let .added(count) = self { count } else { 0 }
+            if case .added(let count) = self { count } else { 0 }
         }
     }
 
@@ -677,16 +722,21 @@ actor OriginRefresher {
         originId: OriginRecord.ID
     ) async -> Outcome {
         if let existing = inFlight[originId] {
-            log.log("origin \(originId.rawValue) already in flight, joining", level: .debug, category: "refresh")
+            log.log(
+                "origin \(originId.rawValue) already in flight, joining", level: .debug,
+                category: "refresh")
             return await existing.value
         }
 
-        log.log("origin \(originId.rawValue) (\(source.descriptor.slug)) starting", level: .debug, category: "refresh")
+        log.log(
+            "origin \(originId.rawValue) (\(source.descriptor.slug)) starting", level: .debug,
+            category: "refresh")
         started[originId] = Date.now
 
         let task = Task { [weak self] in
             guard let self else { return Outcome.failed("Refresh was cancelled.") }
-            let outcome = await self.perform(source: source, seriesSlug: seriesSlug, originId: originId)
+            let outcome = await self.perform(
+                source: source, seriesSlug: seriesSlug, originId: originId)
             await self.finish(originId)
             return outcome
         }
@@ -703,7 +753,9 @@ actor OriginRefresher {
             .map { "origin \($0.0.rawValue) (\(Int($0.1))s)" }
     }
 
-    func metadata(source: Source, seriesSlug: String, originId: OriginRecord.ID) async -> MetadataOutcome {
+    func metadata(source: Source, seriesSlug: String, originId: OriginRecord.ID) async
+        -> MetadataOutcome
+    {
         do {
             let detail = try await source.details(seriesSlug: seriesSlug)
             let changed = try await database.writer.write { db in
@@ -766,11 +818,12 @@ actor OriginRefresher {
 
             let added = try await database.writer.write { db -> Int in
                 var inserted = 0
-                if case let .changed(entries) = listing, !entries.isEmpty {
+                if case .changed(let entries) = listing, !entries.isEmpty {
                     inserted = try Self.upsert(entries, for: originId, in: db)
                 }
 
-                _ = try OriginRecord
+                _ =
+                    try OriginRecord
                     .filter(key: originId.rawValue)
                     .updateAll(
                         db,
@@ -806,7 +859,8 @@ actor OriginRefresher {
             let reason = failure.message.isEmpty ? failure.title : failure.message
 
             try? await database.writer.write { db in
-                _ = try OriginRecord
+                _ =
+                    try OriginRecord
                     .filter(key: originId.rawValue)
                     .updateAll(
                         db,
@@ -834,7 +888,9 @@ extension OriginRefresher {
         source: String,
         in db: Database
     ) throws -> Bool {
-        guard let origin = try OriginRecord.fetchOne(db, key: originId.rawValue) else { return false }
+        guard let origin = try OriginRecord.fetchOne(db, key: originId.rawValue) else {
+            return false
+        }
 
         var metadata = try MetadataRecord.adopt(
             seriesId: origin.seriesId,
@@ -854,14 +910,16 @@ extension OriginRefresher {
 
         for value in [detail.title] + detail.altTitles {
             _ = try TitleRecord.findOrCreate(
-                TitleRecord(id: nil, seriesId: origin.seriesId, metadataId: metadataId, value: value),
+                TitleRecord(
+                    id: nil, seriesId: origin.seriesId, metadataId: metadataId, value: value),
                 in: db
             )
         }
 
         for url in detail.covers {
             _ = try CoverRecord.findOrCreate(
-                CoverRecord(id: nil, seriesId: origin.seriesId, metadataId: metadataId, url: url, path: nil),
+                CoverRecord(
+                    id: nil, seriesId: origin.seriesId, metadataId: metadataId, url: url, path: nil),
                 in: db
             )
         }
@@ -895,10 +953,12 @@ extension OriginRefresher {
             try priority.insert(db, onConflict: .ignore)
         }
 
-        let existing = try ChapterRecord
+        let existing =
+            try ChapterRecord
             .filter(ChapterRecord.Columns.originId == originId)
             .fetchAll(db)
-        let bySlug = Dictionary(existing.map { ($0.slug, $0) }, uniquingKeysWith: { first, _ in first })
+        let bySlug = Dictionary(
+            existing.map { ($0.slug, $0) }, uniquingKeysWith: { first, _ in first })
 
         for entry in entries {
             guard let scanlatorId = scanlators[entry.scanlator] else { continue }
@@ -951,7 +1011,9 @@ extension OriginRefresher {
         )
         guard let latest else { return false }
 
-        guard var series = try SeriesRecord.fetchOne(db, key: seriesId.rawValue) else { return false }
+        guard var series = try SeriesRecord.fetchOne(db, key: seriesId.rawValue) else {
+            return false
+        }
         return try series.updateChanges(db) {
             $0.updatedDate = latest
         }

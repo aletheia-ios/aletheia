@@ -12,7 +12,9 @@ struct RecentBackupsScreen: View {
         ContentUnavailableView {
             Label("No Backups Yet", systemImage: "clock.arrow.circlepath")
         } description: {
-            Text("Exported and auto backups show up here.")
+            Text(
+                "Exported and auto backups show up here."
+            )
         }
         .navigationTitle("Recent Backups")
         .navigationBarTitleDisplayMode(.inline)

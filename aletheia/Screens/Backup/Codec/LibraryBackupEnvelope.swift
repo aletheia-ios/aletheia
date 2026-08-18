@@ -37,7 +37,8 @@ enum LibraryBackupEnvelope {
         let version = UInt16(bytes[4]) << 8 | UInt16(bytes[5])
         guard version <= currentVersion else { throw EnvelopeError.newerVersion(version) }
 
-        let originalSize = UInt32(bytes[6]) << 24 | UInt32(bytes[7]) << 16
+        let originalSize =
+            UInt32(bytes[6]) << 24 | UInt32(bytes[7]) << 16
             | UInt32(bytes[8]) << 8 | UInt32(bytes[9])
 
         let compressed = data.suffix(from: data.startIndex + headerSize)
@@ -50,7 +51,10 @@ enum LibraryBackupEnvelope {
     }
 
     private static func bigEndianBytes(_ value: UInt32) -> [UInt8] {
-        [UInt8(value >> 24), UInt8((value >> 16) & 0xFF), UInt8((value >> 8) & 0xFF), UInt8(value & 0xFF)]
+        [
+            UInt8(value >> 24), UInt8((value >> 16) & 0xFF), UInt8((value >> 8) & 0xFF),
+            UInt8(value & 0xFF),
+        ]
     }
 
     private static func deflate(_ source: Data) throws -> Data {
@@ -92,7 +96,9 @@ enum LibraryBackupEnvelope {
             }
         }
 
-        guard result == Z_OK, Int(destLen) == originalSize else { throw EnvelopeError.compressionFailed }
+        guard result == Z_OK, Int(destLen) == originalSize else {
+            throw EnvelopeError.compressionFailed
+        }
         return Data(dest)
     }
 }

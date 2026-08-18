@@ -63,8 +63,8 @@ struct ReaderOverlay: View {
 
 // MARK: - Header
 
-private extension ReaderOverlay {
-    var Header: some View {
+extension ReaderOverlay {
+    fileprivate var Header: some View {
         GlassEffectContainer(spacing: dimensions.spacing.space8) {
             HStack(spacing: dimensions.spacing.space8) {
                 SourceButton
@@ -82,7 +82,7 @@ private extension ReaderOverlay {
     }
 
     @ViewBuilder
-    var SourceButton: some View {
+    fileprivate var SourceButton: some View {
         if let sourceIcon {
             Image(sourceIcon)
                 .resizable()
@@ -102,7 +102,7 @@ private extension ReaderOverlay {
         }
     }
 
-    var Identity: some View {
+    fileprivate var Identity: some View {
         VStack(alignment: .leading, spacing: dimensions.spacing.space2) {
             if let chapter = engine.current {
                 Text("Chapter \(chapter.number.formatted())")
@@ -135,7 +135,7 @@ private extension ReaderOverlay {
         .animation(Layout.identity, value: engine.current?.id)
     }
 
-    var subtitle: String? {
+    fileprivate var subtitle: String? {
         guard let chapter = engine.current else { return nil }
         let title = chapter.title.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !title.isEmpty else { return nil }
@@ -150,8 +150,8 @@ private extension ReaderOverlay {
 
 // MARK: - Controls
 
-private extension ReaderOverlay {
-    var Controls: some View {
+extension ReaderOverlay {
+    fileprivate var Controls: some View {
         GlassEffectContainer(spacing: dimensions.spacing.space8) {
             VStack(spacing: dimensions.spacing.space12) {
                 SeekRow
@@ -168,7 +168,7 @@ private extension ReaderOverlay {
         }
     }
 
-    var SeekRow: some View {
+    fileprivate var SeekRow: some View {
         HStack(spacing: dimensions.spacing.space12) {
             Step("chevron.left", enabled: engine.canGoPrevious, action: onPreviousChapter)
             Scrubber
@@ -176,21 +176,21 @@ private extension ReaderOverlay {
         }
     }
 
-    var LeadingActions: some View {
+    fileprivate var LeadingActions: some View {
         HStack(spacing: dimensions.spacing.space4) {
             AutoScrollToggle
             FiltersButton
         }
     }
 
-    var TrailingActions: some View {
+    fileprivate var TrailingActions: some View {
         HStack(spacing: dimensions.spacing.space4) {
             ModeMenu
             Action("hand.tap", action: onTapZones)
         }
     }
 
-    var Position: some View {
+    fileprivate var Position: some View {
         Text(position)
             .font(.subheadline)
             .fontWeight(.semibold)
@@ -198,7 +198,7 @@ private extension ReaderOverlay {
             .contentTransition(.numericText())
     }
 
-    var position: String {
+    fileprivate var position: String {
         guard engine.pageCount > 0 else { return "-" }
         return "\(engine.page + 1) / \(engine.pageCount)"
     }
@@ -206,9 +206,9 @@ private extension ReaderOverlay {
 
 // MARK: - Scrubber
 
-private extension ReaderOverlay {
+extension ReaderOverlay {
     @ViewBuilder
-    var Scrubber: some View {
+    fileprivate var Scrubber: some View {
         let page = engine.page
         let count = engine.pageCount
 
@@ -235,8 +235,8 @@ private extension ReaderOverlay {
 
 // MARK: - Buttons
 
-private extension ReaderOverlay {
-    var AutoScrollToggle: some View {
+extension ReaderOverlay {
+    fileprivate var AutoScrollToggle: some View {
         Action(
             engine.isAutoScrolling ? "pause.fill" : "play.fill",
             action: { engine.toggleAutoScroll() }
@@ -245,11 +245,13 @@ private extension ReaderOverlay {
         .opacity(engine.error != nil ? Layout.disabledOpacity : 1)
     }
 
-    var FiltersButton: some View {
-        Action(filtering ? "circle.lefthalf.filled.inverse" : "circle.lefthalf.filled", action: onFilters)
+    fileprivate var FiltersButton: some View {
+        Action(
+            filtering ? "circle.lefthalf.filled.inverse" : "circle.lefthalf.filled",
+            action: onFilters)
     }
 
-    var ModeMenu: some View {
+    fileprivate var ModeMenu: some View {
         Menu {
             Picker("Reading Mode", selection: modeBinding) {
                 ForEach(modes, id: \.self) { mode in
@@ -267,20 +269,23 @@ private extension ReaderOverlay {
         .opacity(engine.error != nil ? Layout.disabledOpacity : 1)
     }
 
-    var SpeedPanel: some View {
+    fileprivate var SpeedPanel: some View {
         HStack(spacing: dimensions.spacing.space12) {
             Icon("tortoise.fill")
 
             if engine.configuration.mode.isContinuous {
                 Slider(
                     value: speedBinding,
-                    in: ReaderConfiguration.Defaults.minAutoScrollSpeed...ReaderConfiguration.Defaults.maxAutoScrollSpeed,
+                    in: ReaderConfiguration.Defaults
+                        .minAutoScrollSpeed...ReaderConfiguration.Defaults.maxAutoScrollSpeed,
                     step: 5
                 )
             } else {
                 Slider(
                     value: intervalBinding,
-                    in: ReaderConfiguration.Defaults.minAutoAdvanceInterval...ReaderConfiguration.Defaults.maxAutoAdvanceInterval
+                    in: ReaderConfiguration.Defaults
+                        .minAutoAdvanceInterval...ReaderConfiguration.Defaults
+                        .maxAutoAdvanceInterval
                 )
             }
 
@@ -291,11 +296,11 @@ private extension ReaderOverlay {
         .glassEffect(surface, in: .capsule)
     }
 
-    var modes: [Orientation] {
+    fileprivate var modes: [Orientation] {
         [.infinite, .vertical, .leftToRight, .rightToLeft]
     }
 
-    func icon(for mode: Orientation) -> String {
+    fileprivate func icon(for mode: Orientation) -> String {
         switch mode.resolved {
         case .infinite: "arrow.down.to.line"
         case .vertical: "square.stack"
@@ -305,7 +310,7 @@ private extension ReaderOverlay {
         }
     }
 
-    var filtering: Bool {
+    fileprivate var filtering: Bool {
         let configuration = engine.configuration
         return configuration.dim > 0
             || configuration.warmth != 0
@@ -313,16 +318,17 @@ private extension ReaderOverlay {
             || configuration.inverted
     }
 
-    var modeBinding: Binding<Orientation> {
+    fileprivate var modeBinding: Binding<Orientation> {
         Binding(get: { engine.configuration.mode.resolved }, set: onModeChange)
     }
 
-    var speedBinding: Binding<CGFloat> {
+    fileprivate var speedBinding: Binding<CGFloat> {
         Binding(get: { engine.configuration.autoScrollSpeed }, set: onSpeedChange)
     }
 
-    var intervalBinding: Binding<TimeInterval> {
-        let span = ReaderConfiguration.Defaults.minAutoAdvanceInterval
+    fileprivate var intervalBinding: Binding<TimeInterval> {
+        let span =
+            ReaderConfiguration.Defaults.minAutoAdvanceInterval
             + ReaderConfiguration.Defaults.maxAutoAdvanceInterval
 
         return Binding(
@@ -334,13 +340,13 @@ private extension ReaderOverlay {
 
 // MARK: - Primitives
 
-private extension ReaderOverlay {
-    func Icon(_ name: String) -> some View {
+extension ReaderOverlay {
+    fileprivate func Icon(_ name: String) -> some View {
         Image(systemName: name)
             .font(.system(size: dimensions.size.icon16, weight: .semibold))
     }
 
-    func Circular(
+    fileprivate func Circular(
         _ name: String,
         size: CGFloat? = nil,
         action: @escaping () -> Void
@@ -354,7 +360,7 @@ private extension ReaderOverlay {
             .tappable(action: action)
     }
 
-    func Action(
+    fileprivate func Action(
         _ name: String,
         action: @escaping () -> Void
     ) -> some View {
@@ -364,7 +370,8 @@ private extension ReaderOverlay {
             .tappable(action: action)
     }
 
-    func Step(_ name: String, enabled: Bool, action: @escaping () -> Void) -> some View {
+    fileprivate func Step(_ name: String, enabled: Bool, action: @escaping () -> Void) -> some View
+    {
         Icon(name)
             .frame(width: dimensions.size.icon32, height: dimensions.size.icon32)
             .contentShape(.circle)

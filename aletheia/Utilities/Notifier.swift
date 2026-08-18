@@ -28,19 +28,22 @@ enum Notifier {
 
         if added > 0 {
             content.title = "New Chapters"
-            content.body = series == 1
+            content.body =
+                series == 1
                 ? "\(added) new \(added == 1 ? "chapter" : "chapters") in one series."
                 : "\(added) new \(added == 1 ? "chapter" : "chapters") across \(series) series."
             content.sound = .default
         } else {
             content.title = "Library Checked"
-            content.body = checked == 1
+            content.body =
+                checked == 1
                 ? "No new chapters in one series."
                 : "No new chapters in \(checked) series."
         }
 
         if failures > 0 {
-            content.body += failures == 1
+            content.body +=
+                failures == 1
                 ? " One source couldn't be reached."
                 : " \(failures) sources couldn't be reached."
         }
@@ -59,18 +62,21 @@ enum Notifier {
 
         if updated > 0 {
             content.title = "Details Updated"
-            content.body = series == 1
+            content.body =
+                series == 1
                 ? "One series' details were refreshed."
                 : "\(updated) of \(series) series had updated details."
         } else {
             content.title = "Details Checked"
-            content.body = series == 1
+            content.body =
+                series == 1
                 ? "One series' details are up to date."
                 : "\(series) series' details are up to date."
         }
 
         if failures > 0 {
-            content.body += failures == 1
+            content.body +=
+                failures == 1
                 ? " One source couldn't be reached."
                 : " \(failures) sources couldn't be reached."
         }

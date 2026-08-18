@@ -26,9 +26,13 @@ struct ActivityScreen: View {
 
     private var phase: LoadPhase {
         if let vm {
-            if vm.failure != nil { .failed }
-            else if vm.snapshot == nil { .pending }
-            else { .content }
+            if vm.failure != nil {
+                .failed
+            } else if vm.snapshot == nil {
+                .pending
+            } else {
+                .content
+            }
         } else {
             .pending
         }
@@ -90,8 +94,8 @@ struct ActivityScreen: View {
 
 // MARK: - Status
 
-private extension ActivityScreen {
-    func Status(_ snapshot: ActivityViewModel.Snapshot) -> some View {
+extension ActivityScreen {
+    fileprivate func Status(_ snapshot: ActivityViewModel.Snapshot) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: dimensions.spacing.space24) {
                 VStack(alignment: .leading, spacing: dimensions.spacing.space12) {
@@ -110,7 +114,7 @@ private extension ActivityScreen {
         .scrollEdgeEffectStyle(.soft, for: .bottom)
     }
 
-    func Now(_ snapshot: ActivityViewModel.Snapshot) -> some View {
+    fileprivate func Now(_ snapshot: ActivityViewModel.Snapshot) -> some View {
         let refresh = compositor.refresh
         let downloads = compositor.downloads
         let queued = downloads.order.count
@@ -147,7 +151,7 @@ private extension ActivityScreen {
         .animation(.settle, value: compositor.trackers.needingSignIn)
     }
 
-    var Skeleton: some View {
+    fileprivate var Skeleton: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: dimensions.spacing.space8) {
                 ForEach(0..<Layout.skeletonRows, id: \.self) { _ in

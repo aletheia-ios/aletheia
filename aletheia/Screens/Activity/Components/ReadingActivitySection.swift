@@ -5,9 +5,9 @@
 //  Created by Angelo Carasig on 9/8/2026.
 //
 
+import Kingfisher
 import SwiftUI
 import Tagged
-import Kingfisher
 
 struct ReadingActivitySection: View {
     @Environment(\.compositor) private var compositor
@@ -57,10 +57,15 @@ struct ReadingActivitySection: View {
 
     private var phase: LoadPhase {
         if let vm {
-            if vm.failure != nil { .failed }
-            else if vm.snapshot == nil { .pending }
-            else if vm.snapshot?.isEmpty == true { .empty }
-            else { .content }
+            if vm.failure != nil {
+                .failed
+            } else if vm.snapshot == nil {
+                .pending
+            } else if vm.snapshot?.isEmpty == true {
+                .empty
+            } else {
+                .content
+            }
         } else {
             .pending
         }
@@ -113,61 +118,61 @@ struct ReadingActivitySection: View {
 
 // MARK: - Content
 
-private extension ReadingActivitySection {
-    func Content(_ snapshot: StatsViewModel.Snapshot) -> some View {
+extension ReadingActivitySection {
+    fileprivate func Content(_ snapshot: StatsViewModel.Snapshot) -> some View {
         VStack(alignment: .leading, spacing: dimensions.spacing.space24) {
-                VStack(alignment: .leading, spacing: dimensions.spacing.space12) {
-                    SectionHeader("All Time")
-                    Totals(snapshot)
+            VStack(alignment: .leading, spacing: dimensions.spacing.space12) {
+                SectionHeader("All Time")
+                Totals(snapshot)
+            }
+
+            VStack(alignment: .leading, spacing: dimensions.spacing.space16) {
+                SectionHeader("Last 16 Weeks")
+
+                ReadingHeatmap(
+                    heat: snapshot.heat(for: metric),
+                    weeks: Layout.heatWeeks,
+                    asOf: .now,
+                    highlight: highlight,
+                    metric: metric,
+                    onSelect: { anchor = $0 }
+                )
+
+                Runs(snapshot)
+
+                ReadingChart(
+                    sessions: snapshot.recent,
+                    scope: $scope,
+                    metric: $metric,
+                    anchor: $anchor,
+                    asOf: .now,
+                    earliest: Layout.heatStart,
+                    selected: $selected
+                )
+            }
+
+            .onChange(of: anchor) { selected = nil }
+
+            Group {
+                if let bucket = selectedBucket(snapshot) {
+                    BucketSessions(bucket, sessions: snapshot.recent)
+                        .transition(.replace(reduceMotion: reduceMotion))
+                } else if !snapshot.sessions.isEmpty {
+                    Sessions(snapshot.sessions)
+                        .transition(.replace(reduceMotion: reduceMotion))
                 }
-
-                VStack(alignment: .leading, spacing: dimensions.spacing.space16) {
-                    SectionHeader("Last 16 Weeks")
-
-                    ReadingHeatmap(
-                        heat: snapshot.heat(for: metric),
-                        weeks: Layout.heatWeeks,
-                        asOf: .now,
-                        highlight: highlight,
-                        metric: metric,
-                        onSelect: { anchor = $0 }
-                    )
-
-                    Runs(snapshot)
-
-                    ReadingChart(
-                        sessions: snapshot.recent,
-                        scope: $scope,
-                        metric: $metric,
-                        anchor: $anchor,
-                        asOf: .now,
-                        earliest: Layout.heatStart,
-                        selected: $selected
-                    )
-                }
-
-                .onChange(of: anchor) { selected = nil }
-
-                Group {
-                    if let bucket = selectedBucket(snapshot) {
-                        BucketSessions(bucket, sessions: snapshot.recent)
-                            .transition(.replace(reduceMotion: reduceMotion))
-                    } else if !snapshot.sessions.isEmpty {
-                        Sessions(snapshot.sessions)
-                            .transition(.replace(reduceMotion: reduceMotion))
-                    }
-                }
-                .animation(.settle, value: selected)
+            }
+            .animation(.settle, value: selected)
 
         }
     }
 
     @ViewBuilder
-    func Totals(_ snapshot: StatsViewModel.Snapshot) -> some View {
+    fileprivate func Totals(_ snapshot: StatsViewModel.Snapshot) -> some View {
         let tiles: [(target: Double, format: (Double) -> String, label: String)] = [
             (Double(snapshot.chaptersAllTime), { "\(Int($0))" }, "Chapters"),
             (Double(snapshot.secondsAllTime), { ReadingFormat.duration(Int($0)) }, "Time Read"),
-            (Double(snapshot.pagesAllTime), { "\(Int($0))" }, "Pages")
+            (Double(snapshot.pagesAllTime), { "\(Int($0))" }, "Pages"),
         ]
 
         Group {
@@ -204,12 +209,14 @@ private extension ReadingActivitySection {
         }
     }
 
-    func Rolling(_ tile: (target: Double, format: (Double) -> String, label: String)) -> some View {
+    fileprivate func Rolling(_ tile: (target: Double, format: (Double) -> String, label: String))
+        -> some View
+    {
         CountingText(value: counted * tile.target, format: tile.format)
     }
 
     @ViewBuilder
-    func Runs(_ snapshot: StatsViewModel.Snapshot) -> some View {
+    fileprivate func Runs(_ snapshot: StatsViewModel.Snapshot) -> some View {
         if snapshot.currentRun > 1, snapshot.currentRun < snapshot.heat.count {
             HStack(spacing: dimensions.spacing.space4) {
                 Text("^[\(snapshot.currentRun) day](inflect: true) running")
@@ -230,7 +237,7 @@ private extension ReadingActivitySection {
         }
     }
 
-    func Tile(label: String, @ViewBuilder value: () -> some View) -> some View {
+    fileprivate func Tile(label: String, @ViewBuilder value: () -> some View) -> some View {
         VStack(spacing: dimensions.spacing.space4) {
             value()
                 .font(.title3)
@@ -242,23 +249,29 @@ private extension ReadingActivitySection {
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, dimensions.spacing.space12)
-        .background(.primary.opacity(Layout.fillOpacity), in: .rect(cornerRadius: dimensions.radius.radius12))
+        .background(
+            .primary.opacity(Layout.fillOpacity),
+            in: .rect(cornerRadius: dimensions.radius.radius12)
+        )
         .scaleEffect(lifted ? Layout.rollLift : 1)
     }
 
-    var granularity: Calendar.Component { scope == .day ? .hour : .day }
+    fileprivate var granularity: Calendar.Component { scope == .day ? .hour : .day }
 
-    func selectedBucket(_ snapshot: StatsViewModel.Snapshot) -> ReadingBuckets.Bucket? {
+    fileprivate func selectedBucket(_ snapshot: StatsViewModel.Snapshot) -> ReadingBuckets.Bucket? {
         guard let selected else { return nil }
 
-        let buckets = scope == .day
+        let buckets =
+            scope == .day
             ? ReadingBuckets.hourly(snapshot.recent, on: anchor)
             : ReadingBuckets.daily(snapshot.recent, weekOf: anchor)
 
         return buckets.first { $0.start == selected }
     }
 
-    func BucketSessions(_ bucket: ReadingBuckets.Bucket, sessions: [ReadingSessionEntry]) -> some View {
+    fileprivate func BucketSessions(
+        _ bucket: ReadingBuckets.Bucket, sessions: [ReadingSessionEntry]
+    ) -> some View {
         let rows = ReadingBuckets.sittings(sessions, in: bucket, of: granularity)
 
         return VStack(alignment: .leading, spacing: dimensions.spacing.space12) {
@@ -286,22 +299,23 @@ private extension ReadingActivitySection {
         }
     }
 
-    func bucketTitle(_ bucket: ReadingBuckets.Bucket) -> String {
+    fileprivate func bucketTitle(_ bucket: ReadingBuckets.Bucket) -> String {
         switch scope {
-        case .day: bucket.start.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated).hour())
+        case .day:
+            bucket.start.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated).hour())
         case .week: bucket.start.formatted(.dateTime.weekday(.wide).day().month(.abbreviated))
         }
     }
 
     @ViewBuilder
-    func Amount(_ count: Int) -> some View {
+    fileprivate func Amount(_ count: Int) -> some View {
         switch metric {
         case .pages: Text("^[\(count) page](inflect: true)")
         case .chapters: Text("^[\(count) chapter](inflect: true)")
         }
     }
 
-    func Sessions(_ sessions: [ReadingSessionEntry]) -> some View {
+    fileprivate func Sessions(_ sessions: [ReadingSessionEntry]) -> some View {
         VStack(alignment: .leading, spacing: dimensions.spacing.space12) {
             SectionHeader(title: "Recent Reading") {
                 Grouping
@@ -316,7 +330,7 @@ private extension ReadingActivitySection {
         .animation(.settle, value: bySeries)
     }
 
-    var Grouping: some View {
+    fileprivate var Grouping: some View {
         Picker("Grouping", selection: $bySeries) {
             Text("Days").tag(false)
             Text("Series").tag(true)
@@ -325,7 +339,7 @@ private extension ReadingActivitySection {
         .frame(width: Layout.groupingWidth)
     }
 
-    func DayList(_ sessions: [ReadingSessionEntry]) -> some View {
+    fileprivate func DayList(_ sessions: [ReadingSessionEntry]) -> some View {
         let visible = expanded ? sessions : Array(sessions.prefix(Layout.collapsedSessions))
         let byDay = Dictionary(grouping: visible, by: \.localDayKey)
 
@@ -349,7 +363,7 @@ private extension ReadingActivitySection {
         }
     }
 
-    func SeriesList(_ sessions: [ReadingSessionEntry]) -> some View {
+    fileprivate func SeriesList(_ sessions: [ReadingSessionEntry]) -> some View {
         let groups = Self.series(from: sessions)
         let visible = expanded ? groups : Array(groups.prefix(Layout.collapsedSessions))
 
@@ -364,7 +378,7 @@ private extension ReadingActivitySection {
         }
     }
 
-    func SeriesRow(_ group: SeriesTotal) -> some View {
+    fileprivate func SeriesRow(_ group: SeriesTotal) -> some View {
         let row = HStack(spacing: dimensions.spacing.space12) {
             Cover(group)
 
@@ -391,7 +405,9 @@ private extension ReadingActivitySection {
             }
         }
         .padding(dimensions.spacing.space12)
-        .background(.primary.opacity(Layout.fillOpacity), in: .rect(cornerRadius: dimensions.radius.radius12))
+        .background(
+            .primary.opacity(Layout.fillOpacity),
+            in: .rect(cornerRadius: dimensions.radius.radius12))
 
         return Group {
             if group.alive {
@@ -404,7 +420,7 @@ private extension ReadingActivitySection {
         }
     }
 
-    func Cover(_ group: SeriesTotal) -> some View {
+    fileprivate func Cover(_ group: SeriesTotal) -> some View {
         let local = compositor.assets.local(for: group.path)
 
         return Color.clear
@@ -413,7 +429,9 @@ private extension ReadingActivitySection {
                 if let cover = local ?? group.cover {
                     KFImage(cover)
                         .resizable()
-                        .placeholder { Rectangle().fill(.primary.opacity(Layout.placeholderOpacity)).shimmer() }
+                        .placeholder {
+                            Rectangle().fill(.primary.opacity(Layout.placeholderOpacity)).shimmer()
+                        }
                         .fade(duration: 0.25)
                         .scaledToFill()
                 } else {
@@ -430,7 +448,7 @@ private extension ReadingActivitySection {
             .clipShape(.rect(cornerRadius: dimensions.radius.radius8))
     }
 
-    func summary(_ group: SeriesTotal) -> String {
+    fileprivate func summary(_ group: SeriesTotal) -> String {
         var parts: [String] = []
         if group.chapters > 0 { parts.append("\(group.chapters) finished") }
         if group.pages > 0 { parts.append("\(group.pages) pages") }
@@ -438,7 +456,7 @@ private extension ReadingActivitySection {
         return parts.isEmpty ? "Read" : parts.joined(separator: " · ")
     }
 
-    static func series(from sessions: [ReadingSessionEntry]) -> [SeriesTotal] {
+    fileprivate static func series(from sessions: [ReadingSessionEntry]) -> [SeriesTotal] {
         Dictionary(grouping: sessions, by: \.seriesId)
             .compactMap { id, rows -> SeriesTotal? in
                 guard let newest = rows.max(by: { $0.endedDate < $1.endedDate }) else { return nil }
@@ -458,7 +476,7 @@ private extension ReadingActivitySection {
             .sorted { $0.latest > $1.latest }
     }
 
-    func ExpandToggle(_ count: Int, noun: String = "Sessions") -> some View {
+    fileprivate func ExpandToggle(_ count: Int, noun: String = "Sessions") -> some View {
         HStack(spacing: dimensions.spacing.space8) {
             Image(systemName: expanded ? "chevron.up" : "chevron.down")
                 .contentTransition(.symbolEffect(.replace))
@@ -469,7 +487,10 @@ private extension ReadingActivitySection {
         .foregroundStyle(.brand)
         .frame(maxWidth: .infinity)
         .padding(dimensions.spacing.space16)
-        .background(Palette.brand.opacity(Layout.fillOpacity), in: .rect(cornerRadius: dimensions.radius.radius8))
+        .background(
+            Palette.brand.opacity(Layout.fillOpacity),
+            in: .rect(cornerRadius: dimensions.radius.radius8)
+        )
         .tappable {
             withAnimation { expanded.toggle() }
         }
@@ -480,132 +501,140 @@ private extension ReadingActivitySection {
 // MARK: - Previews
 
 #if DEBUG
-private enum Mock {
-    static func heat(days: Int, over span: Int = 100) -> [Int: Int] {
-        var heat: [Int: Int] = [:]
-        let calendar = Calendar.current
-        var placed = 0
-        var offset = 0
-        while placed < days, offset < span {
-            if let date = calendar.date(byAdding: .day, value: -offset, to: .now) {
-                heat[date.localDayKey] = [1, 2, 3, 5, 9][placed % 5]
-                placed += 1
+    private enum Mock {
+        static func heat(days: Int, over span: Int = 100) -> [Int: Int] {
+            var heat: [Int: Int] = [:]
+            let calendar = Calendar.current
+            var placed = 0
+            var offset = 0
+            while placed < days, offset < span {
+                if let date = calendar.date(byAdding: .day, value: -offset, to: .now) {
+                    heat[date.localDayKey] = [1, 2, 3, 5, 9][placed % 5]
+                    placed += 1
+                }
+                offset += offset.isMultiple(of: 3) ? 1 : 2
             }
-            offset += offset.isMultiple(of: 3) ? 1 : 2
+            return heat
         }
-        return heat
-    }
 
-    static func sessions(_ count: Int) -> [ReadingSessionEntry] {
-        (0..<count).map { index in
-            let started: Date = .now.addingTimeInterval(TimeInterval(-index * 7_200))
-            let length = index == 0 ? 40 : 900 + index * 300
-            return ReadingSessionEntry(
-                id: Int64(index + 1),
-                seriesId: Int64(index + 1),
-                seriesTitle: ["Berserk", "Vagabond", "Blade of the Waning Moon"][index % 3],
-                pagesRead: 49 - index * 6,
-                chaptersRead: index.isMultiple(of: 2) ? 1 : 0,
-                startedDate: started,
-                endedDate: started.addingTimeInterval(TimeInterval(length)),
-                localDayKey: started.localDayKey,
-                alive: true,
-                cover: nil,
-                path: nil
+        static func sessions(_ count: Int) -> [ReadingSessionEntry] {
+            (0..<count).map { index in
+                let started: Date = .now.addingTimeInterval(TimeInterval(-index * 7_200))
+                let length = index == 0 ? 40 : 900 + index * 300
+                return ReadingSessionEntry(
+                    id: Int64(index + 1),
+                    seriesId: Int64(index + 1),
+                    seriesTitle: ["Berserk", "Vagabond", "Blade of the Waning Moon"][index % 3],
+                    pagesRead: 49 - index * 6,
+                    chaptersRead: index.isMultiple(of: 2) ? 1 : 0,
+                    startedDate: started,
+                    endedDate: started.addingTimeInterval(TimeInterval(length)),
+                    localDayKey: started.localDayKey,
+                    alive: true,
+                    cover: nil,
+                    path: nil
+                )
+            }
+        }
+
+        static func recent(days: Int) -> [ReadingSessionEntry] {
+            var rows: [ReadingSessionEntry] = []
+            let calendar = Calendar.current
+
+            for day in 0..<max(days, 0) {
+                for slot in 0..<3 {
+                    let hour = [8, 13, 20][slot]
+                    guard let base = calendar.date(byAdding: .day, value: -day, to: .now),
+                        let start = calendar.date(
+                            bySettingHour: hour, minute: 5, second: 0, of: base)
+                    else { continue }
+
+                    rows.append(
+                        ReadingSessionEntry(
+                            id: Int64(1_000 + day * 10 + slot),
+                            seriesId: 1,
+                            seriesTitle: "Berserk",
+                            pagesRead: 22 + slot * 11 - day,
+                            chaptersRead: 1 + slot % 2,
+                            startedDate: start,
+                            endedDate: start.addingTimeInterval(TimeInterval(700 + slot * 800)),
+                            localDayKey: start.localDayKey,
+                            alive: true,
+                            cover: nil,
+                            path: nil
+                        )
+                    )
+                }
+            }
+            return rows
+        }
+
+        static func snapshot(
+            heatDays: Int = 34,
+            chapters: Int = 412,
+            seconds: Int = 187_000,
+            pages: Int = 9_640,
+            currentRun: Int = 6,
+            longestRun: Int = 18,
+            sessions sessionCount: Int = 4
+        ) -> StatsViewModel.Snapshot {
+            .init(
+                chaptersAllTime: chapters,
+                secondsAllTime: seconds,
+                pagesAllTime: pages,
+                currentRun: currentRun,
+                longestRun: longestRun,
+                heat: heat(days: heatDays),
+                heatChapters: heat(days: heatDays).mapValues { max(1, $0 / 18) },
+                heatStartKey: 0,
+                sessions: sessions(sessionCount),
+                recent: recent(days: min(heatDays, 13))
             )
         }
     }
 
-    static func recent(days: Int) -> [ReadingSessionEntry] {
-        var rows: [ReadingSessionEntry] = []
-        let calendar = Calendar.current
-
-        for day in 0..<max(days, 0) {
-            for slot in 0..<3 {
-                let hour = [8, 13, 20][slot]
-                guard let base = calendar.date(byAdding: .day, value: -day, to: .now),
-                      let start = calendar.date(bySettingHour: hour, minute: 5, second: 0, of: base)
-                else { continue }
-
-                rows.append(
-                    ReadingSessionEntry(
-                        id: Int64(1_000 + day * 10 + slot),
-                        seriesId: 1,
-                        seriesTitle: "Berserk",
-                        pagesRead: 22 + slot * 11 - day,
-                        chaptersRead: 1 + slot % 2,
-                        startedDate: start,
-                        endedDate: start.addingTimeInterval(TimeInterval(700 + slot * 800)),
-                        localDayKey: start.localDayKey,
-                        alive: true,
-                        cover: nil,
-                        path: nil
-                    )
-                )
+    #Preview("Populated") {
+        NavigationStack {
+            ScrollView {
+                ReadingActivitySection(vm: .preview(snapshot: Mock.snapshot())).padding(16)
             }
         }
-        return rows
     }
 
-    static func snapshot(
-        heatDays: Int = 34,
-        chapters: Int = 412,
-        seconds: Int = 187_000,
-        pages: Int = 9_640,
-        currentRun: Int = 6,
-        longestRun: Int = 18,
-        sessions sessionCount: Int = 4
-    ) -> StatsViewModel.Snapshot {
-        .init(
-            chaptersAllTime: chapters,
-            secondsAllTime: seconds,
-            pagesAllTime: pages,
-            currentRun: currentRun,
-            longestRun: longestRun,
-            heat: heat(days: heatDays),
-            heatChapters: heat(days: heatDays).mapValues { max(1, $0 / 18) },
-            heatStartKey: 0,
-            sessions: sessions(sessionCount),
-            recent: recent(days: min(heatDays, 13))
-        )
-    }
-}
-
-#Preview("Populated") {
-    NavigationStack {
-        ScrollView { ReadingActivitySection(vm: .preview(snapshot: Mock.snapshot())).padding(16) }
-    }
-}
-
-#Preview("Sparse") {
-    NavigationStack {
-        ScrollView {
-            ReadingActivitySection(
-                vm: .preview(
-                    snapshot: Mock.snapshot(
-                        heatDays: 1,
-                        chapters: 1,
-                        seconds: 40,
-                        pages: 49,
-                        currentRun: 1,
-                        longestRun: 1,
-                        sessions: 1
+    #Preview("Sparse") {
+        NavigationStack {
+            ScrollView {
+                ReadingActivitySection(
+                    vm: .preview(
+                        snapshot: Mock.snapshot(
+                            heatDays: 1,
+                            chapters: 1,
+                            seconds: 40,
+                            pages: 49,
+                            currentRun: 1,
+                            longestRun: 1,
+                            sessions: 1
+                        )
                     )
                 )
-            )
-            .padding(16)
-        }
-    }
-}
-
-#Preview("Empty") {
-    NavigationStack {
-        ScrollView {
-            ReadingActivitySection(vm: .preview(snapshot: Mock.snapshot(heatDays: 0, chapters: 0, seconds: 0, pages: 0, currentRun: 0, longestRun: 0, sessions: 0)))
                 .padding(16)
+            }
         }
     }
-}
+
+    #Preview("Empty") {
+        NavigationStack {
+            ScrollView {
+                ReadingActivitySection(
+                    vm: .preview(
+                        snapshot: Mock.snapshot(
+                            heatDays: 0, chapters: 0, seconds: 0, pages: 0, currentRun: 0,
+                            longestRun: 0, sessions: 0))
+                )
+                .padding(16)
+            }
+        }
+    }
 #endif
 
 struct SeriesTotal: Identifiable {

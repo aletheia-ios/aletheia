@@ -11,26 +11,28 @@ import GRDB
 extension Compositor {
     struct Registry: Sendable {
         let sources: [Source]
-        
+
         private let database: DatabaseClient
         private let sourcesBySlug: [String: Source]
-        
+
         init(sources: [Source], database: DatabaseClient) {
             self.sources = sources.sorted { lhs, rhs in
                 let left = lhs.descriptor.adultOnly
                 let right = rhs.descriptor.adultOnly
 
                 guard left == right else { return !left }
-                return lhs.descriptor.name.localizedStandardCompare(rhs.descriptor.name) == .orderedAscending
+                return lhs.descriptor.name.localizedStandardCompare(rhs.descriptor.name)
+                    == .orderedAscending
             }
             self.database = database
-            self.sourcesBySlug = Dictionary(uniqueKeysWithValues: sources.map { ($0.descriptor.slug, $0) })
+            self.sourcesBySlug = Dictionary(
+                uniqueKeysWithValues: sources.map { ($0.descriptor.slug, $0) })
         }
-        
+
         func source(slug: String) -> Source? {
             sourcesBySlug[slug]
         }
-        
+
         func seed() async {
             let records = sources.map { SourceRecord(descriptor: $0.descriptor) }
             do {

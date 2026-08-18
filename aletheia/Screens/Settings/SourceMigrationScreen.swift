@@ -7,8 +7,8 @@
 
 import SwiftUI
 
-private extension EnvironmentValues {
-    @Entry var sourceMigrationStepPressed = false
+extension EnvironmentValues {
+    @Entry fileprivate var sourceMigrationStepPressed = false
 }
 
 private struct SourceMigrationStepButtonStyle: ButtonStyle {
@@ -41,17 +41,24 @@ struct SourceMigrationScreen: View {
 
     private var availableSources: [Source] {
         let defaults = UserDefaults.standard
-        let unlocked = defaults.bool(forKey: Preferences.Key.bypassAdultSources)
+        let unlocked =
+            defaults.bool(forKey: Preferences.Key.bypassAdultSources)
             && defaults.bool(forKey: Preferences.Key.includeAdultSources)
-        return unlocked ? compositor.registry.sources : compositor.registry.sources.filter { !$0.descriptor.adultOnly }
+        return unlocked
+            ? compositor.registry.sources
+            : compositor.registry.sources.filter { !$0.descriptor.adultOnly }
     }
 
     var body: some View {
         FromStep
             .task(id: selectedFromSourceSlug) {
-                guard let selectedFromSourceSlug else { composer = nil; return }
+                guard let selectedFromSourceSlug else {
+                    composer = nil
+                    return
+                }
                 composer = MigrationComposer(
-                    source: SeriesOnSourceMigrationSource(sourceSlug: selectedFromSourceSlug, database: compositor.database),
+                    source: SeriesOnSourceMigrationSource(
+                        sourceSlug: selectedFromSourceSlug, database: compositor.database),
                     searching: LiveMigrationSearcher(),
                     committing: OriginMigrationCommitter(
                         database: compositor.database,
@@ -66,7 +73,8 @@ struct SourceMigrationScreen: View {
             .task(id: mode) {
                 guard let selectedFromSourceSlug else { return }
                 composer = MigrationComposer(
-                    source: SeriesOnSourceMigrationSource(sourceSlug: selectedFromSourceSlug, database: compositor.database),
+                    source: SeriesOnSourceMigrationSource(
+                        sourceSlug: selectedFromSourceSlug, database: compositor.database),
                     searching: LiveMigrationSearcher(),
                     committing: OriginMigrationCommitter(
                         database: compositor.database,
@@ -94,7 +102,9 @@ struct SourceMigrationScreen: View {
                         NavigationLink {
                             ToStep(composer)
                         } label: {
-                            Step(overline: "Next", title: "Sources", glyph: "arrow.right", tone: .brand)
+                            Step(
+                                overline: "Next", title: "Sources", glyph: "arrow.right",
+                                tone: .brand)
                         }
                         .buttonStyle(SourceMigrationStepButtonStyle())
                     }
@@ -197,7 +207,8 @@ struct SourceMigrationScreen: View {
         .modifier(
             Chrome(
                 title: "Sources",
-                subtitle: Text("^[\(composer.selectedSourceSlugs.count) source](inflect: true) selected"),
+                subtitle: Text(
+                    "^[\(composer.selectedSourceSlugs.count) source](inflect: true) selected"),
                 onClose: onFinish
             ) {
                 StartButton(composer)
@@ -250,7 +261,9 @@ struct SourceMigrationScreen: View {
         .accessibilityAddTraits(chosen ? .isSelected : [])
     }
 
-    private func ToRow(_ composer: MigrationComposer<SourceMigrationEntry>, _ source: Source) -> some View {
+    private func ToRow(_ composer: MigrationComposer<SourceMigrationEntry>, _ source: Source)
+        -> some View
+    {
         let selected = composer.selectedSourceSlugs.contains(source.descriptor.slug)
 
         return HStack(spacing: dimensions.spacing.space12) {

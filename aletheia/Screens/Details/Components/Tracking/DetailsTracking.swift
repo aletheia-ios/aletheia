@@ -5,8 +5,8 @@
 //  Created by Angelo Carasig on 10/8/2026.
 //
 
-import SwiftUI
 import Kingfisher
+import SwiftUI
 
 struct DetailsTracking: View {
     let accounts: [Tracker]
@@ -90,7 +90,7 @@ struct DetailsTracking: View {
         if let reconcile = reconcile {
             Group {
                 switch reconcile {
-                case let .pull(chapter):
+                case .pull(let chapter):
                     if let only = links.first, links.count == 1 {
                         Banner(
                             "\(only.tracker.name) is at chapter \(chapter)",
@@ -108,7 +108,7 @@ struct DetailsTracking: View {
                             action: { confirming = reconcile }
                         )
                     }
-                case let .push(chapter):
+                case .push(let chapter):
                     Banner(
                         "You're at chapter \(chapter) here",
                         message: "Update \(pushSubject) to match",
@@ -127,7 +127,9 @@ struct DetailsTracking: View {
 
         if furthest > localProgress { return .pull(furthest) }
 
-        let stale = links.filter { $0.behind(localProgress) && !$0.queued && !syncing.contains($0.tracker) }
+        let stale = links.filter {
+            $0.behind(localProgress) && !$0.queued && !syncing.contains($0.tracker)
+        }
         if !stale.isEmpty { return .push(localProgress) }
         return nil
     }
@@ -215,7 +217,7 @@ struct DetailsTracking: View {
             CoverFrame { EmptyView() }
                 .shimmer()
 
-        case let .found(candidate):
+        case .found(let candidate):
             CoverFrame {
                 if let cover = candidate.cover {
                     KFImage(cover)
@@ -300,7 +302,7 @@ struct DetailsTracking: View {
                         .shimmer()
                         .accessibilityLabel("Searching \(tracker.name)")
 
-                case let .found(candidate):
+                case .found(let candidate):
                     Text(facts(for: candidate))
 
                 case .unmatched:
@@ -360,7 +362,9 @@ struct DetailsTracking: View {
                 .contentShape(.circle)
                 .tappable { onRetry(link) }
                 .accessibilityLabel("Retry syncing to \(tracker.name)")
-        } else if case let .found(candidate)? = match(tracker, link: link), !syncing.contains(tracker) {
+        } else if case .found(let candidate)? = match(tracker, link: link),
+            !syncing.contains(tracker)
+        {
             HStack(spacing: dimensions.spacing.space8) {
                 Circular("link", busy: linking.contains(tracker)) {
                     onAutoLink(tracker, candidate)
@@ -414,7 +418,7 @@ struct DetailsTracking: View {
 
     private func name(_ tracker: Tracker, link: Link?) -> String {
         if let link { return link.remoteTitle }
-        if case let .found(candidate)? = match(tracker, link: link) { return candidate.title }
+        if case .found(let candidate)? = match(tracker, link: link) { return candidate.title }
         return tracker.name
     }
 
@@ -441,8 +445,8 @@ extension DetailsTracking {
 
 // MARK: - Previews
 
-private extension DetailsTracking.Link {
-    static func sample(
+extension DetailsTracking.Link {
+    fileprivate static func sample(
         _ tracker: Tracker = .anilist,
         title: String = "Girlfriend, Girlfriend",
         status: Status? = .reading,
@@ -522,7 +526,9 @@ private struct TrackingPreview: View {
             )
 
             TrackingPreview(
-                links: [.sample(), .sample(.myAnimeList, status: .completed, progress: 120, score: 90)],
+                links: [
+                    .sample(), .sample(.myAnimeList, status: .completed, progress: 120, score: 90),
+                ],
                 localProgress: 120,
                 caption: "Both linked"
             )
@@ -624,10 +630,19 @@ private struct TrackingPreview: View {
         ("One linked", [.anilist, .myAnimeList], [.sample()], [], []),
         ("Pushing", [.anilist, .myAnimeList], [.sample()], [.anilist], []),
         ("Service is behind", [.anilist, .myAnimeList], [.sample(progress: 12)], [], []),
-        ("Finished on the service", [.anilist, .myAnimeList], [.sample(status: .completed, progress: 122)], [], []),
-        ("Sync failed", [.anilist, .myAnimeList], [.sample(failure: "You're offline.")], [], []),
-        ("Token expired", [.anilist, .myAnimeList], [.sample()], [], [.anilist]),
-        ("Signed out, still linked", [.myAnimeList], [.sample()], [], [])
+        (
+            "Finished on the service", [.anilist, .myAnimeList],
+            [.sample(status: .completed, progress: 122)], [], []
+        ),
+        (
+            "Sync failed", [.anilist, .myAnimeList],
+            [.sample(failure: "You're offline.")], [], []
+        ),
+        (
+            "Token expired", [.anilist, .myAnimeList], [.sample()], [],
+            [.anilist]
+        ),
+        ("Signed out, still linked", [.myAnimeList], [.sample()], [], []),
     ]
 
     let current = states[step % states.count]

@@ -27,10 +27,12 @@ protocol RecommenderService: Sendable {
 
     func warm() async
 
-    func recommend(_ payload: Payload,
-                   ceiling: ContentCeiling,
-                   formats: Set<CatalogFormat>,
-                   limit: Int) async throws -> RecommendationSet
+    func recommend(
+        _ payload: Payload,
+        ceiling: ContentCeiling,
+        formats: Set<CatalogFormat>,
+        limit: Int
+    ) async throws -> RecommendationSet
 }
 
 typealias Recommender = any RecommenderService

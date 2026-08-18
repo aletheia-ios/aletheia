@@ -5,8 +5,8 @@
 //  Created by Angelo Carasig on 5/8/2026.
 //
 
-import SwiftUI
 import Kingfisher
+import SwiftUI
 
 struct SourceCard: View {
     var stub: SeriesStub?
@@ -42,7 +42,9 @@ struct SourceCard: View {
             .aspectRatio(Layout.coverAspect, contentMode: .fit)
             .onGeometryChange(for: CGSize.self) { proxy in
                 CGSize(width: proxy.size.width.rounded(), height: proxy.size.height.rounded())
-            } action: { slot = $0 }
+            } action: {
+                slot = $0
+            }
             .overlay {
                 if let cover = stub?.cover {
                     if slot.width > 0 {

@@ -77,15 +77,19 @@ struct ReaderSourceSwitcher: View {
 
 // MARK: - Content
 
-private extension ReaderSourceSwitcher {
-    var phase: LoadPhase {
-        if let slot, slot.options.count > 1 { .content }
-        else if isLoading { .pending }
-        else { .empty }
+extension ReaderSourceSwitcher {
+    fileprivate var phase: LoadPhase {
+        if let slot, slot.options.count > 1 {
+            .content
+        } else if isLoading {
+            .pending
+        } else {
+            .empty
+        }
     }
 
     @ViewBuilder
-    var Content: some View {
+    fileprivate var Content: some View {
         switch phase {
         case .content:
             if let slot {
@@ -99,14 +103,15 @@ private extension ReaderSourceSwitcher {
             ContentUnavailableView(
                 "Only One Source",
                 systemImage: "square.stack.3d.up.slash",
-                description: Text("No other source has this chapter. Add another source to the series to read it from elsewhere.")
+                description: Text(
+                    "No other source has this chapter. Add another source to the series to read it from elsewhere."
+                )
             )
             .transition(.opacity)
         }
     }
 
-
-    func Options(_ slot: ChapterSlot) -> some View {
+    fileprivate func Options(_ slot: ChapterSlot) -> some View {
         ScrollView {
             LazyVStack(spacing: Layout.rowSpacing) {
                 ForEach(sources(of: slot)) { source in
@@ -181,7 +186,7 @@ private extension ReaderSourceSwitcher {
         }
     }
 
-    func ScanlatorRow(_ option: ChapterSlot.Option) -> some View {
+    fileprivate func ScanlatorRow(_ option: ChapterSlot.Option) -> some View {
         HStack(spacing: dimensions.spacing.space12) {
             Text(meta(option))
                 .font(.subheadline)
@@ -203,7 +208,7 @@ private extension ReaderSourceSwitcher {
     }
 
     @ViewBuilder
-    func Stored(_ shown: Bool) -> some View {
+    fileprivate func Stored(_ shown: Bool) -> some View {
         if shown {
             Image(systemName: "arrow.down.circle.fill")
                 .font(.footnote)
@@ -213,7 +218,7 @@ private extension ReaderSourceSwitcher {
     }
 
     @ViewBuilder
-    func Highlight(_ shown: Bool) -> some View {
+    fileprivate func Highlight(_ shown: Bool) -> some View {
         if shown {
             RoundedRectangle(cornerRadius: dimensions.radius.radius16)
                 .fill(Palette.brand.opacity(Layout.currentOpacity))
@@ -221,7 +226,7 @@ private extension ReaderSourceSwitcher {
     }
 
     @ViewBuilder
-    func SourceIcon(_ icon: ImageResource?) -> some View {
+    fileprivate func SourceIcon(_ icon: ImageResource?) -> some View {
         if let icon {
             Image(icon)
                 .resizable()
@@ -242,8 +247,8 @@ private extension ReaderSourceSwitcher {
 
 // MARK: - Copy
 
-private extension ReaderSourceSwitcher {
-    var subtitle: Text {
+extension ReaderSourceSwitcher {
+    fileprivate var subtitle: Text {
         guard let slot else { return Text("") }
 
         let count = Set(slot.options.map(\.originId)).count
@@ -252,11 +257,11 @@ private extension ReaderSourceSwitcher {
         return Text("Chapter \(number(slot.number)) · ^[\(count) source](inflect: true)")
     }
 
-    func number(_ value: Double) -> String {
+    fileprivate func number(_ value: Double) -> String {
         value.formatted(.number.precision(.fractionLength(0...2)))
     }
 
-    func meta(_ option: ChapterSlot.Option) -> String {
+    fileprivate func meta(_ option: ChapterSlot.Option) -> String {
         [option.scanlator, option.language.flag]
             .filter { !$0.isEmpty }
             .joined(separator: " • ")

@@ -5,8 +5,8 @@
 //  Created by Angelo Carasig on 6/8/2026.
 //
 
-import SwiftUI
 import Observation
+import SwiftUI
 
 @MainActor
 @Observable
@@ -87,8 +87,8 @@ final class Bootstrap {
                 await compositor.recommender.warm()
 
                 #if DEBUG
-                await Task.detached { ModelBundle.probe() }.value
-                await ModelBundle.probe(compositor.recommender)
+                    await Task.detached { ModelBundle.probe() }.value
+                    await ModelBundle.probe(compositor.recommender)
                 #endif
             }
         } catch {

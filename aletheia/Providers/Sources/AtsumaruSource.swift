@@ -23,7 +23,8 @@ struct AtsumaruSource: SourceService {
     let descriptor = SourceDescriptor(
         slug: "atsumaru",
         name: "Atsumaru",
-        description: "Read, track and download thousands of Manga, Manhwa and Manhua series all Ad-Free on Atsumaru.",
+        description:
+            "Read, track and download thousands of Manga, Manhwa and Manhua series all Ad-Free on Atsumaru.",
         icon: .atsumaru,
         languages: [.english],
         baseURL: URL(string: "https://atsu.moe")!,
@@ -53,7 +54,7 @@ struct AtsumaruSource: SourceService {
                     .init(id: "41", name: "Smut", sensitivity: .suggestive),
                     .init(id: "22", name: "Supernatural"),
                     .init(id: "19", name: "Thriller"),
-                    .init(id: "5", name: "Tragedy")
+                    .init(id: "5", name: "Tragedy"),
                 ],
                 canExclude: true
             ),
@@ -64,7 +65,7 @@ struct AtsumaruSource: SourceService {
                     .init(id: "Manga", name: "Manga"),
                     .init(id: "Manwha", name: "Manhwa"),
                     .init(id: "Manhua", name: "Manhua"),
-                    .init(id: "OEL", name: "OEL")
+                    .init(id: "OEL", name: "OEL"),
                 ],
                 canExclude: false
             ),
@@ -75,7 +76,7 @@ struct AtsumaruSource: SourceService {
                     .init(id: "Ongoing", name: "Ongoing"),
                     .init(id: "Completed", name: "Completed"),
                     .init(id: "Hiatus", name: "Hiatus"),
-                    .init(id: "Canceled", name: "Cancelled")
+                    .init(id: "Canceled", name: "Cancelled"),
                 ],
                 canExclude: false
             ),
@@ -92,11 +93,11 @@ struct AtsumaruSource: SourceService {
                     .init(id: "Safe", name: "Safe"),
                     .init(id: "Suggestive", name: "Suggestive"),
                     .init(id: "Erotica", name: "Erotica", sensitivity: .suggestive),
-                    .init(id: "Pornographic", name: "Pornographic", sensitivity: .adult)
+                    .init(id: "Pornographic", name: "Pornographic", sensitivity: .adult),
                 ],
                 canExclude: false
             ),
-            .number(id: "year", name: "Year")
+            .number(id: "year", name: "Year"),
         ],
         supportedSort: .init(
             options: [
@@ -106,7 +107,7 @@ struct AtsumaruSource: SourceService {
                 .init(id: "dateAdded:desc", name: "Recently added"),
                 .init(id: "releaseDate:desc", name: "Release date"),
                 .init(id: "mbRating:desc", name: "Top rated"),
-                .init(id: "title:asc", name: "Title (A-Z)")
+                .init(id: "title:asc", name: "Title (A-Z)"),
             ],
             defaultSort: ""
         )
@@ -114,16 +115,22 @@ struct AtsumaruSource: SourceService {
 
     var presets: [SourcePreset] {
         [
-            .init(id: "new", name: "Recently Added", subtitle: "Newest to the catalogue", order: 0,
-                  sort: .init(optionID: "dateAdded:desc")),
-            .init(id: "updated", name: "Recently Updated", subtitle: "Freshly released chapters", order: 1,
-                  route: "recentlyUpdated"),
-            .init(id: "trending", name: "Trending", subtitle: "Climbing right now", order: 2,
-                  sort: .init(optionID: "trending:desc")),
-            .init(id: "popular", name: "Popular", subtitle: "Most read on Atsumaru", order: 3,
-                  sort: .init(optionID: "views:desc")),
-            .init(id: "top", name: "Top Rated", subtitle: "Highest rated series", order: 4,
-                  sort: .init(optionID: "mbRating:desc"))
+            .init(
+                id: "new", name: "Recently Added", subtitle: "Newest to the catalogue", order: 0,
+                sort: .init(optionID: "dateAdded:desc")),
+            .init(
+                id: "updated", name: "Recently Updated", subtitle: "Freshly released chapters",
+                order: 1,
+                route: "recentlyUpdated"),
+            .init(
+                id: "trending", name: "Trending", subtitle: "Climbing right now", order: 2,
+                sort: .init(optionID: "trending:desc")),
+            .init(
+                id: "popular", name: "Popular", subtitle: "Most read on Atsumaru", order: 3,
+                sort: .init(optionID: "views:desc")),
+            .init(
+                id: "top", name: "Top Rated", subtitle: "Highest rated series", order: 4,
+                sort: .init(optionID: "mbRating:desc")),
         ]
     }
 }
@@ -135,14 +142,18 @@ extension AtsumaruSource {
 
     private static func load(_ resource: String) -> [SourceFilter.Option] {
         guard let url = Bundle.main.url(forResource: resource, withExtension: "json"),
-              let data = try? Data(contentsOf: url),
-              let entries = try? JSONDecoder().decode([Entry].self, from: data)
+            let data = try? Data(contentsOf: url),
+            let entries = try? JSONDecoder().decode([Entry].self, from: data)
         else {
-            AppLog.shared.log("vocabulary \(resource).json missing or unreadable", level: .warning, category: "source")
+            AppLog.shared.log(
+                "vocabulary \(resource).json missing or unreadable", level: .warning,
+                category: "source")
             return []
         }
 
-        return entries.map { .init(id: $0.id, name: $0.name, sensitivity: $0.sensitive ? .suggestive : .none) }
+        return entries.map {
+            .init(id: $0.id, name: $0.name, sensitivity: $0.sensitive ? .suggestive : .none)
+        }
     }
 
     private struct Entry: Decodable {
@@ -166,7 +177,9 @@ extension AtsumaruSource {
         }
 
         let response: Documents<Stub> = try await fetch(
-            Self.searchURL(query, sort: resolvedSort(for: query), fields: Self.stubFields, gateOpen: allowsAdult(for: query))
+            Self.searchURL(
+                query, sort: resolvedSort(for: query), fields: Self.stubFields,
+                gateOpen: allowsAdult(for: query))
         )
 
         let seen = query.page * Self.window
@@ -177,10 +190,13 @@ extension AtsumaruSource {
     }
 
     private func recentlyUpdated(page: Int) async throws -> SearchPage<SeriesStub> {
-        let response: HomeShelf = try await fetch(Self.api("infinite/recentlyUpdated", [
-            .init(name: "page", value: String(max(0, page - 1))),
-            .init(name: "types", value: Self.shelfTypes)
-        ]))
+        let response: HomeShelf = try await fetch(
+            Self.api(
+                "infinite/recentlyUpdated",
+                [
+                    .init(name: "page", value: String(max(0, page - 1))),
+                    .init(name: "types", value: Self.shelfTypes),
+                ]))
 
         let comics = response.items.filter { $0.medium != Self.novelMedium }
         return SearchPage(
@@ -258,12 +274,18 @@ extension AtsumaruSource {
 
 extension AtsumaruSource {
     func chapters(seriesSlug: String) async throws -> [ChapterEntry] {
-        async let listing: ChapterList = fetch(Self.api("manga/allChapters", [
-            .init(name: "mangaId", value: seriesSlug)
-        ]))
-        async let page: MangaPage = fetch(Self.api("manga/page", [
-            .init(name: "id", value: seriesSlug)
-        ]))
+        async let listing: ChapterList = fetch(
+            Self.api(
+                "manga/allChapters",
+                [
+                    .init(name: "mangaId", value: seriesSlug)
+                ]))
+        async let page: MangaPage = fetch(
+            Self.api(
+                "manga/page",
+                [
+                    .init(name: "id", value: seriesSlug)
+                ]))
 
         let (chapters, scanlators) = try await (listing.chapters, page.mangaPage.scanlators)
         let names = Dictionary(
@@ -293,10 +315,13 @@ extension AtsumaruSource {
 
 extension AtsumaruSource {
     func content(seriesSlug: String, chapterSlug: String) async throws -> [PageURL] {
-        let response: ReadChapter = try await fetch(Self.api("read/chapter", [
-            .init(name: "mangaId", value: seriesSlug),
-            .init(name: "chapterId", value: chapterSlug)
-        ]))
+        let response: ReadChapter = try await fetch(
+            Self.api(
+                "read/chapter",
+                [
+                    .init(name: "mangaId", value: seriesSlug),
+                    .init(name: "chapterId", value: chapterSlug),
+                ]))
 
         guard !response.readChapter.pages.isEmpty else { throw SourceError.noPages }
 
@@ -315,12 +340,12 @@ extension AtsumaruSource {
 
 // MARK: - Requests
 
-private extension AtsumaruSource {
-    func fetch<Model: Decodable>(_ url: URL) async throws -> Model {
+extension AtsumaruSource {
+    fileprivate func fetch<Model: Decodable>(_ url: URL) async throws -> Model {
         try await network.get(url: url, headers: ["Referer": descriptor.referer.absoluteString])
     }
 
-    static func api(_ path: String, _ items: [URLQueryItem]) -> URL {
+    fileprivate static func api(_ path: String, _ items: [URLQueryItem]) -> URL {
         var components = URLComponents(
             url: URL(string: "https://atsu.moe/api")!.appendingPathComponent(path),
             resolvingAgainstBaseURL: false
@@ -329,7 +354,7 @@ private extension AtsumaruSource {
         return components.url!
     }
 
-    static func collection(_ items: [URLQueryItem]) -> URL {
+    fileprivate static func collection(_ items: [URLQueryItem]) -> URL {
         var components = URLComponents(
             url: URL(string: "https://atsu.moe/collections/manga/documents/search")!,
             resolvingAgainstBaseURL: false
@@ -338,28 +363,32 @@ private extension AtsumaruSource {
         return components.url!
     }
 
-    static let stubFields = "id,title,poster,posterSmall,posterMedium,mbContentRating,isAdult"
-    static let pornographic = "Pornographic"
-    static let detailFields = "id,title,otherNames,synopsis,poster,posterMedium,status,isAdult,mbContentRating,tags,authors"
+    fileprivate static let stubFields =
+        "id,title,poster,posterSmall,posterMedium,mbContentRating,isAdult"
+    fileprivate static let pornographic = "Pornographic"
+    fileprivate static let detailFields =
+        "id,title,otherNames,synopsis,poster,posterMedium,status,isAdult,mbContentRating,tags,authors"
 
-    static func documentURL(id: String) -> URL {
+    fileprivate static func documentURL(id: String) -> URL {
         collection([
             .init(name: "q", value: "*"),
             .init(name: "query_by", value: "title"),
             .init(name: "filter_by", value: "id:=\(quoted(id))"),
             .init(name: "include_fields", value: detailFields),
-            .init(name: "per_page", value: "1")
+            .init(name: "per_page", value: "1"),
         ])
     }
 
-    static func searchURL(_ query: SearchQuery, sort: SortSelection?, fields: String, gateOpen: Bool) -> URL {
+    fileprivate static func searchURL(
+        _ query: SearchQuery, sort: SortSelection?, fields: String, gateOpen: Bool
+    ) -> URL {
         var items: [URLQueryItem] = [
             .init(name: "q", value: query.text?.isEmpty == false ? query.text! : "*"),
             .init(name: "query_by", value: queryFields),
             .init(name: "query_by_weights", value: queryWeights),
             .init(name: "include_fields", value: fields),
             .init(name: "per_page", value: String(window)),
-            .init(name: "page", value: String(max(1, query.page)))
+            .init(name: "page", value: String(max(1, query.page))),
         ]
 
         if let sort = sort?.optionID, !sort.isEmpty {
@@ -381,33 +410,33 @@ private extension AtsumaruSource {
         return collection(items)
     }
 
-    static func filters(_ selections: [FilterSelection]) -> [String] {
+    fileprivate static func filters(_ selections: [FilterSelection]) -> [String] {
         selections.flatMap { selection -> [String] in
             switch selection {
-            case let .multiSelect(id, included, excluded):
+            case .multiSelect(let id, let included, let excluded):
                 var clauses = included.map { "\(id):=\(quoted($0))" }
                 if !excluded.isEmpty {
                     clauses.append("\(id):!=[\(excluded.map(quoted).joined(separator: ","))]")
                 }
                 return clauses
 
-            case let .select(id, optionID):
+            case .select(let id, let optionID):
                 return ["\(id):=\(quoted(optionID))"]
 
-            case let .number(id, value):
+            case .number(let id, let value):
                 return ["\(id):=\(value)"]
 
-            case let .text(id, value):
+            case .text(let id, let value):
                 return value.isEmpty ? [] : ["\(id):=\(quoted(value))"]
             }
         }
     }
 
-    static func quoted(_ value: String) -> String {
+    fileprivate static func quoted(_ value: String) -> String {
         "`\(value.replacingOccurrences(of: "`", with: ""))`"
     }
 
-    static func asset(_ path: String?) -> URL? {
+    fileprivate static func asset(_ path: String?) -> URL? {
         guard let path, !path.isEmpty else { return nil }
         if path.hasPrefix("http") { return URL(string: path) }
 
@@ -418,15 +447,15 @@ private extension AtsumaruSource {
         return cdn.appending(path: "static").appending(path: String(bare))
     }
 
-    static func poster(_ path: String?) -> URL? {
+    fileprivate static func poster(_ path: String?) -> URL? {
         asset(path)
     }
 }
 
 // MARK: - Responses
 
-private extension AtsumaruSource {
-    struct Documents<Document: Decodable & Sendable>: Decodable, Sendable {
+extension AtsumaruSource {
+    fileprivate struct Documents<Document: Decodable & Sendable>: Decodable, Sendable {
         let found: Int
         let hits: [Hit]
 
@@ -435,7 +464,7 @@ private extension AtsumaruSource {
         }
     }
 
-    struct Stub: Decodable, Sendable {
+    fileprivate struct Stub: Decodable, Sendable {
         let id: String
         let title: String
         let poster: String?
@@ -445,7 +474,7 @@ private extension AtsumaruSource {
         let isAdult: Bool?
     }
 
-    struct HomeShelf: Decodable, Sendable {
+    fileprivate struct HomeShelf: Decodable, Sendable {
         let items: [Item]
 
         struct Item: Decodable, Sendable {
@@ -458,7 +487,7 @@ private extension AtsumaruSource {
         }
     }
 
-    struct Detail: Decodable, Sendable {
+    fileprivate struct Detail: Decodable, Sendable {
         let id: String
         let title: String
         let otherNames: [String]?
@@ -472,7 +501,7 @@ private extension AtsumaruSource {
         let authors: [String]?
     }
 
-    struct ChapterList: Decodable, Sendable {
+    fileprivate struct ChapterList: Decodable, Sendable {
         let chapters: [Chapter]
 
         struct Chapter: Decodable, Sendable {
@@ -484,7 +513,7 @@ private extension AtsumaruSource {
         }
     }
 
-    struct MangaPage: Decodable, Sendable {
+    fileprivate struct MangaPage: Decodable, Sendable {
         let mangaPage: Page
 
         struct Page: Decodable, Sendable {
@@ -497,7 +526,7 @@ private extension AtsumaruSource {
         }
     }
 
-    struct ReadChapter: Decodable, Sendable {
+    fileprivate struct ReadChapter: Decodable, Sendable {
         let readChapter: Chapter
 
         struct Chapter: Decodable, Sendable {

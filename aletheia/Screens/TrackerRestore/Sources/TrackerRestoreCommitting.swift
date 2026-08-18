@@ -48,13 +48,16 @@ struct LiveTrackerRestoreCommitter: MigrationCommitting {
             let detail = try await source.details(seriesSlug: candidate.stub.slug)
 
             (seriesId, originId) = try await database.writer.write { db in
-                guard let sourceId = try SourceRecord
-                    .select(SourceRecord.Columns.id, as: SourceRecord.ID.self)
-                    .filter(SourceRecord.Columns.slug == candidate.sourceSlug)
-                    .fetchOne(db)
+                guard
+                    let sourceId =
+                        try SourceRecord
+                        .select(SourceRecord.Columns.id, as: SourceRecord.ID.self)
+                        .filter(SourceRecord.Columns.slug == candidate.sourceSlug)
+                        .fetchOne(db)
                 else { throw RecordError.missingIdentifier }
 
-                let known = try OriginRecord
+                let known =
+                    try OriginRecord
                     .filter(OriginRecord.Columns.sourceId == sourceId)
                     .filter([detail.slug, candidate.stub.slug].contains(OriginRecord.Columns.slug))
                     .fetchOne(db)
@@ -78,12 +81,15 @@ struct LiveTrackerRestoreCommitter: MigrationCommitting {
         } catch is CancellationError {
             return .cancelled
         } catch {
-            log.log("restore commit could not create '\(candidate.title)' - \(error)", level: .error, category: "restore")
+            log.log(
+                "restore commit could not create '\(candidate.title)' - \(error)", level: .error,
+                category: "restore")
             return .failed(Failure(error, fallback: "Couldn't create this series").sentence)
         }
 
         do {
-            let outcome = await refresher.chapters(source: source, seriesSlug: candidate.stub.slug, originId: originId)
+            let outcome = await refresher.chapters(
+                source: source, seriesSlug: candidate.stub.slug, originId: originId)
 
             switch outcome {
             case .failed(let reason): return .failed(reason)
@@ -92,13 +98,15 @@ struct LiveTrackerRestoreCommitter: MigrationCommitting {
             }
 
             try await database.writer.write { db in
-                let numbers = try ChapterRecord
+                let numbers =
+                    try ChapterRecord
                     .filter(ChapterRecord.Columns.originId == originId.rawValue)
                     .select(ChapterRecord.Columns.number, as: Double.self)
                     .fetchAll(db)
                     .filter { $0 <= Double(entry.progress) }
 
-                try ChapterRecord.apply(progress: 1.0, toNumbers: numbers, in: seriesId, monotonic: true, db: db)
+                try ChapterRecord.apply(
+                    progress: 1.0, toNumbers: numbers, in: seriesId, monotonic: true, db: db)
             }
 
             let trackerCandidate = TrackerCandidate(
@@ -118,8 +126,12 @@ struct LiveTrackerRestoreCommitter: MigrationCommitting {
         } catch is CancellationError {
             return .cancelled
         } catch {
-            log.log("restore commit could not finish '\(candidate.title)' - \(error)", level: .error, category: "restore")
-            return .failed(Failure(error, fallback: "Series was created, but chapters or tracking failed").sentence)
+            log.log(
+                "restore commit could not finish '\(candidate.title)' - \(error)", level: .error,
+                category: "restore")
+            return .failed(
+                Failure(error, fallback: "Series was created, but chapters or tracking failed")
+                    .sentence)
         }
     }
 }

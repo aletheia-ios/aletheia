@@ -5,8 +5,8 @@
 //  Created by Angelo Carasig on 11/8/2026.
 //
 
-import SwiftUI
 import Kingfisher
+import SwiftUI
 
 struct CoverImage: View {
     let url: URL?

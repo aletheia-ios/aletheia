@@ -5,8 +5,8 @@
 //  Created by Angelo Carasig on 10/8/2026.
 //
 
-import SwiftUI
 import AuthenticationServices
+import SwiftUI
 
 struct TrackingScreen: View {
     @Environment(\.compositor) private var compositor
@@ -54,7 +54,8 @@ struct TrackingScreen: View {
         }
         .confirmationDialog(
             "Disconnect \(disconnecting?.name ?? "")?",
-            isPresented: Binding(get: { disconnecting != nil }, set: { if !$0 { disconnecting = nil } }),
+            isPresented: Binding(
+                get: { disconnecting != nil }, set: { if !$0 { disconnecting = nil } }),
             titleVisibility: .visible
         ) {
             Button("Disconnect", role: .destructive) {
@@ -63,7 +64,9 @@ struct TrackingScreen: View {
             }
             Button("Cancel", role: .cancel) { disconnecting = nil }
         } message: {
-            Text("Links and list entries are kept. Syncing stops until you sign in again.")
+            Text(
+                "Your links stay and nothing's removed from your list. Progress won't sync until you reconnect."
+            )
         }
         .sheet(item: $pasting) { tracker in
             TrackerTokenSheet(tracker: tracker) { token in
@@ -93,9 +96,13 @@ struct TrackingScreen: View {
 
     private var Explainer: some View {
         VStack(alignment: .leading, spacing: dimensions.spacing.space8) {
-            Text("Finished chapters get sent to your lists. Nothing gets pulled back unless you ask.")
+            Text(
+                "Finished chapters get sent to your lists. Nothing gets pulled back unless you ask."
+            )
 
-            Text("AniList logins expire after a year, just sign in again.")
+            Text(
+                "AniList logins expire after a year, just sign in again."
+            )
         }
         .font(.caption)
         .foregroundStyle(.secondary)
@@ -134,7 +141,8 @@ struct TrackingScreen: View {
                     additionalHeaderFields: [:]
                 )
                 try await compositor.trackers.complete(callback, with: authorization)
-            } catch let error as ASWebAuthenticationSessionError where error.code == .canceledLogin {
+            } catch let error as ASWebAuthenticationSessionError where error.code == .canceledLogin
+            {
                 return
             } catch {
                 failure = Failure(error, fallback: "Couldn't Connect")
@@ -168,10 +176,15 @@ private struct TrackingCard: View {
     }
 
     private var phase: Phase {
-        if isConnecting { .connecting }
-        else if account == nil { .disconnected }
-        else if needsSignIn { .needsSignIn }
-        else { .connected }
+        if isConnecting {
+            .connecting
+        } else if account == nil {
+            .disconnected
+        } else if needsSignIn {
+            .needsSignIn
+        } else {
+            .connected
+        }
     }
 
     var body: some View {
@@ -185,7 +198,8 @@ private struct TrackingCard: View {
                 Text(tracker.name)
                     .font(.subheadline)
                     .fontWeight(.semibold)
-                    .foregroundStyle(needsSignIn ? AnyShapeStyle(.secondary) : AnyShapeStyle(.primary))
+                    .foregroundStyle(
+                        needsSignIn ? AnyShapeStyle(.secondary) : AnyShapeStyle(.primary))
 
                 State
             }
@@ -264,8 +278,9 @@ private struct TrackingCard: View {
 
 // MARK: - Previews
 
-private extension TrackerCredential {
-    static func sample(_ username: String = "angelo", refreshable: Bool = true) -> Self {
+extension TrackerCredential {
+    fileprivate static func sample(_ username: String = "angelo", refreshable: Bool = true) -> Self
+    {
         .init(
             accessToken: "token",
             refreshToken: refreshable ? "refresh" : nil,

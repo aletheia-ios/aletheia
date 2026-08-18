@@ -5,8 +5,8 @@
 //  Created by Angelo Carasig on 6/8/2026.
 //
 
-import SwiftUI
 import Kingfisher
+import SwiftUI
 
 struct LibraryCard: View {
     var title: String?
@@ -52,7 +52,9 @@ struct LibraryCard: View {
             .aspectRatio(Layout.coverAspect, contentMode: .fit)
             .onGeometryChange(for: CGSize.self) { proxy in
                 CGSize(width: proxy.size.width.rounded(), height: proxy.size.height.rounded())
-            } action: { slot = $0 }
+            } action: {
+                slot = $0
+            }
             .overlay {
                 if let cover {
                     if slot.width > 0 {
@@ -91,7 +93,8 @@ struct LibraryCard: View {
                     Image(systemName: "arrow.triangle.2.circlepath")
                         .font(.title)
                         .foregroundStyle(.brand)
-                        .symbolEffect(.rotate, options: .repeat(.continuous), isActive: !reduceMotion)
+                        .symbolEffect(
+                            .rotate, options: .repeat(.continuous), isActive: !reduceMotion)
                 }
                 .transition(.opacity)
 

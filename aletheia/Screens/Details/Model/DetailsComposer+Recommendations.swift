@@ -89,8 +89,9 @@ extension DetailsComposer {
                     guard !Task.isCancelled else { return }
                     results = []
                     phase = .empty
-                    AppLog.shared.log("recommendations unavailable - \(error)",
-                                      category: "recommender")
+                    AppLog.shared.log(
+                        "recommendations unavailable - \(error)",
+                        category: "recommender")
                 }
             }
         }

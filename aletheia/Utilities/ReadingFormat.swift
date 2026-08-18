@@ -18,7 +18,8 @@ enum ReadingFormat {
 
     static func chapter(_ number: Double) -> String {
         let rounded = number.rounded()
-        let value = abs(number - rounded) < 0.001
+        let value =
+            abs(number - rounded) < 0.001
             ? String(Int(rounded))
             : String(format: "%g", number)
         return "Chapter \(value)"

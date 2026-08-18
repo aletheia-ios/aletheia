@@ -14,7 +14,10 @@ actor TrackerAuthority {
 
     private var refreshTasks: [Tracker: Task<TrackerCredential, Error>] = [:]
 
-    init(network: NetworkConfiguration, services: [Tracker: any TrackerService], log: AppLog = .shared) {
+    init(
+        network: NetworkConfiguration, services: [Tracker: any TrackerService],
+        log: AppLog = .shared
+    ) {
         self.network = network
         self.services = services
         self.log = log
@@ -27,9 +30,10 @@ actor TrackerAuthority {
     }
 
     nonisolated func accounts() -> [Tracker: TrackerCredential] {
-        Dictionary(uniqueKeysWithValues: Tracker.allCases.compactMap { tracker in
-            peek(tracker).map { (tracker, $0) }
-        })
+        Dictionary(
+            uniqueKeysWithValues: Tracker.allCases.compactMap { tracker in
+                peek(tracker).map { (tracker, $0) }
+            })
     }
 
     func token(for tracker: Tracker) async throws -> String {
@@ -37,7 +41,9 @@ actor TrackerAuthority {
         guard !credential.isValid() else { return credential.accessToken }
 
         guard !credential.needsReauthentication else {
-            log.log("[\(tracker.rawValue)] token expired with no refresh - reauthentication required", level: .warning, category: "trackers")
+            log.log(
+                "[\(tracker.rawValue)] token expired with no refresh - reauthentication required",
+                level: .warning, category: "trackers")
             throw TrackerError.reauthenticationRequired
         }
 
@@ -76,24 +82,30 @@ actor TrackerAuthority {
             throw TrackerError.signedOut
 
         case .anilist:
-            guard !Constants.Trackers.anilistClientId.isEmpty else { throw TrackerError.notConfigured }
-            components = URLComponents(url: Constants.Trackers.anilistAuthorize, resolvingAgainstBaseURL: false)!
+            guard !Constants.Trackers.anilistClientId.isEmpty else {
+                throw TrackerError.notConfigured
+            }
+            components = URLComponents(
+                url: Constants.Trackers.anilistAuthorize, resolvingAgainstBaseURL: false)!
             components.queryItems = [
                 .init(name: "client_id", value: Constants.Trackers.anilistClientId),
-                .init(name: "response_type", value: "token")
+                .init(name: "response_type", value: "token"),
             ]
-            return Authorization(tracker: tracker, url: components.url ?? Constants.Trackers.anilistAuthorize, state: "", verifier: verifier)
+            return Authorization(
+                tracker: tracker, url: components.url ?? Constants.Trackers.anilistAuthorize,
+                state: "", verifier: verifier)
 
         case .myAnimeList:
             guard !Constants.Trackers.malClientId.isEmpty else { throw TrackerError.notConfigured }
-            components = URLComponents(url: Constants.Trackers.malAuthorize, resolvingAgainstBaseURL: false)!
+            components = URLComponents(
+                url: Constants.Trackers.malAuthorize, resolvingAgainstBaseURL: false)!
             components.queryItems = [
                 .init(name: "response_type", value: "code"),
                 .init(name: "client_id", value: Constants.Trackers.malClientId),
                 .init(name: "redirect_uri", value: Constants.Trackers.malRedirect),
                 .init(name: "state", value: state),
                 .init(name: "code_challenge", value: verifier),
-                .init(name: "code_challenge_method", value: "plain")
+                .init(name: "code_challenge_method", value: "plain"),
             ]
         }
 
@@ -101,7 +113,9 @@ actor TrackerAuthority {
         return Authorization(tracker: tracker, url: url, state: state, verifier: verifier)
     }
 
-    func complete(_ callback: URL, with authorization: Authorization) async throws -> TrackerCredential {
+    func complete(_ callback: URL, with authorization: Authorization) async throws
+        -> TrackerCredential
+    {
         let tracker = authorization.tracker
         let parameters = Self.parameters(from: callback)
 
@@ -128,7 +142,8 @@ actor TrackerAuthority {
                 throw TrackerError.rejected("No token was returned.")
             }
             token = accessToken
-            expiresDate = parameters["expires_in"]
+            expiresDate =
+                parameters["expires_in"]
                 .flatMap(TimeInterval.init)
                 .map { Date().addingTimeInterval($0) }
                 ?? TrackerCredential.expiry(inJWT: accessToken)
@@ -143,7 +158,7 @@ actor TrackerAuthority {
                     "code": code,
                     "code_verifier": authorization.verifier,
                     "grant_type": "authorization_code",
-                    "redirect_uri": Constants.Trackers.malRedirect
+                    "redirect_uri": Constants.Trackers.malRedirect,
                 ]
             )
             token = response.accessToken
@@ -200,7 +215,9 @@ actor TrackerAuthority {
 
     private func refresh(_ tracker: Tracker) async throws -> TrackerCredential {
         if let existing = refreshTasks[tracker] {
-            log.log("[\(tracker.rawValue)] refresh already running, waiting on it", category: "trackers")
+            log.log(
+                "[\(tracker.rawValue)] refresh already running, waiting on it",
+                category: "trackers")
             return try await existing.value
         }
 
@@ -231,7 +248,7 @@ actor TrackerAuthority {
                 fields: [
                     "client_id": Constants.Trackers.malClientId,
                     "grant_type": "refresh_token",
-                    "refresh_token": refreshToken
+                    "refresh_token": refreshToken,
                 ]
             )
         } catch TrackerError.reauthenticationRequired {
@@ -239,7 +256,9 @@ actor TrackerAuthority {
             stranded.refreshToken = nil
             stranded.expiresDate = .distantPast
             try? store(stranded, for: tracker)
-            log.log("[\(tracker.rawValue)] refresh token rejected - reauthentication required", level: .error, category: "trackers")
+            log.log(
+                "[\(tracker.rawValue)] refresh token rejected - reauthentication required",
+                level: .error, category: "trackers")
             throw TrackerError.reauthenticationRequired
         }
 
@@ -258,7 +277,9 @@ actor TrackerAuthority {
         do {
             try Keychain.trackers.save(credential, account: tracker.rawValue)
         } catch {
-            log.log("[\(tracker.rawValue)] keychain save FAILED - \(error)", level: .error, category: "trackers")
+            log.log(
+                "[\(tracker.rawValue)] keychain save FAILED - \(error)", level: .error,
+                category: "trackers")
             throw error
         }
     }
@@ -311,7 +332,8 @@ actor TrackerAuthority {
         var allowed = CharacterSet.alphanumerics
         allowed.insert(charactersIn: "-._~")
 
-        return fields
+        return
+            fields
             .map { key, value in
                 let encoded = value.addingPercentEncoding(withAllowedCharacters: allowed) ?? value
                 return "\(key)=\(encoded)"

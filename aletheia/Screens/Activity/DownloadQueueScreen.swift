@@ -23,7 +23,8 @@ struct DownloadQueueScreen: View {
                 ContentUnavailableView(
                     "Queue Is Empty",
                     systemImage: "arrow.down.circle",
-                    description: Text("Chapters you download will appear here while they're being saved.")
+                    description: Text(
+                        "Chapters you download will appear here while they're being saved.")
                 )
             } else {
                 ScrollView {
@@ -56,8 +57,8 @@ struct DownloadQueueScreen: View {
 
 // MARK: - Rows
 
-private extension DownloadQueueScreen {
-    var Summary: some View {
+extension DownloadQueueScreen {
+    fileprivate var Summary: some View {
         let completed = downloads.completed
         let total = downloads.total
 
@@ -74,10 +75,12 @@ private extension DownloadQueueScreen {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(dimensions.spacing.space12)
-        .background(.primary.opacity(Layout.fillOpacity), in: .rect(cornerRadius: dimensions.radius.radius12))
+        .background(
+            .primary.opacity(Layout.fillOpacity),
+            in: .rect(cornerRadius: dimensions.radius.radius12))
     }
 
-    func Row(_ download: Download) -> some View {
+    fileprivate func Row(_ download: Download) -> some View {
         HStack(spacing: dimensions.spacing.space12) {
             VStack(alignment: .leading, spacing: dimensions.spacing.space4) {
                 Text(download.series)
@@ -105,11 +108,13 @@ private extension DownloadQueueScreen {
             .accessibilityLabel("Remove from queue")
         }
         .padding(dimensions.spacing.space12)
-        .background(.primary.opacity(Layout.fillOpacity), in: .rect(cornerRadius: dimensions.radius.radius12))
+        .background(
+            .primary.opacity(Layout.fillOpacity),
+            in: .rect(cornerRadius: dimensions.radius.radius12))
     }
 
     @ViewBuilder
-    func Status(_ download: Download) -> some View {
+    fileprivate func Status(_ download: Download) -> some View {
         switch download.state {
         case .queued:
             Text("Waiting")
@@ -135,7 +140,7 @@ private extension DownloadQueueScreen {
             }
             .padding(.top, dimensions.spacing.space2)
 
-        case let .failed(reason):
+        case .failed(let reason):
             Text(reason)
                 .font(.caption2)
                 .foregroundStyle(.danger)

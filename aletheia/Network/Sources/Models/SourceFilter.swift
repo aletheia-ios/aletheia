@@ -12,7 +12,7 @@ enum SourceFilter: Sendable, Hashable {
     case number(id: String, name: String)
     case select(id: String, name: String, options: [Option])
     case multiSelect(id: String, name: String, options: [Option], canExclude: Bool)
-    
+
     enum Sensitivity: Sendable, Hashable {
         case none
 
@@ -32,7 +32,7 @@ enum SourceFilter: Sendable, Hashable {
             self.sensitivity = sensitivity
         }
     }
-    
+
     struct Sort: Sendable, Hashable {
         let options: [Option]
         let defaultSort: String
@@ -44,13 +44,13 @@ enum SourceFilter: Sendable, Hashable {
 extension SourceFilter {
     var fingerprint: String {
         switch self {
-        case let .text(id, name):
+        case .text(let id, let name):
             return "text:\(id):\(name)"
-        case let .number(id, name):
+        case .number(let id, let name):
             return "number:\(id):\(name)"
-        case let .select(id, name, options):
+        case .select(let id, let name, let options):
             return "select:\(id):\(name):\(options.fingerprint)"
-        case let .multiSelect(id, name, options, canExclude):
+        case .multiSelect(let id, let name, let options, let canExclude):
             return "multi:\(id):\(name):\(canExclude):\(options.fingerprint)"
         }
     }
@@ -60,7 +60,7 @@ extension SourceFilter.Sort {
     var fingerprint: String {
         "\(defaultSort):\(options.fingerprint)"
     }
-    
+
     var defaultSelection: SortSelection {
         SortSelection(optionID: defaultSort)
     }

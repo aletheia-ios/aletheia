@@ -5,8 +5,8 @@
 //  Created by Angelo Carasig on 9/8/2026.
 //
 
-import SwiftUI
 import Kingfisher
+import SwiftUI
 import Tagged
 
 struct FailuresScreen: View {
@@ -30,10 +30,15 @@ struct FailuresScreen: View {
 
     private var phase: LoadPhase {
         if let vm {
-            if vm.failure != nil { .failed }
-            else if vm.entries == nil { .pending }
-            else if vm.isEmpty { .empty }
-            else { .content }
+            if vm.failure != nil {
+                .failed
+            } else if vm.entries == nil {
+                .pending
+            } else if vm.isEmpty {
+                .empty
+            } else {
+                .content
+            }
         } else {
             .pending
         }
@@ -43,7 +48,7 @@ struct FailuresScreen: View {
         ZStack {
             switch phase {
             case .content:
-                if let vm { List(vm) .transition(.opacity) }
+                if let vm { List(vm).transition(.opacity) }
             case .empty:
                 Recovered.transition(.opacity)
             case .failed:
@@ -74,8 +79,8 @@ struct FailuresScreen: View {
 
 // MARK: - Content
 
-private extension FailuresScreen {
-    func List(_ vm: FailuresViewModel) -> some View {
+extension FailuresScreen {
+    fileprivate func List(_ vm: FailuresViewModel) -> some View {
         VStack(spacing: 0) {
             if (vm.entries?.count ?? 0) > 1 {
                 GroupingControl
@@ -110,7 +115,7 @@ private extension FailuresScreen {
         .animation(.settle, value: grouping)
     }
 
-    var GroupingControl: some View {
+    fileprivate var GroupingControl: some View {
         Picker("Group by", selection: $grouping) {
             ForEach(FailuresViewModel.Grouping.allCases) { option in
                 Text(option.label).tag(option)
@@ -122,7 +127,9 @@ private extension FailuresScreen {
     }
 
     @ViewBuilder
-    func Header(_ section: FailuresViewModel.Section, vm: FailuresViewModel) -> some View {
+    fileprivate func Header(_ section: FailuresViewModel.Section, vm: FailuresViewModel)
+        -> some View
+    {
         if grouping == .series, let entry = section.entries.first {
             HeaderContent(section, vm: vm)
                 .contentShape(.rect)
@@ -133,7 +140,9 @@ private extension FailuresScreen {
         }
     }
 
-    func HeaderContent(_ section: FailuresViewModel.Section, vm: FailuresViewModel) -> some View {
+    fileprivate func HeaderContent(_ section: FailuresViewModel.Section, vm: FailuresViewModel)
+        -> some View
+    {
         HStack(spacing: dimensions.spacing.space8) {
             HStack(spacing: dimensions.spacing.space8) {
                 if let slug = section.sourceSlug {
@@ -173,7 +182,9 @@ private extension FailuresScreen {
     }
 
     @ViewBuilder
-    func RetryAllButton(_ section: FailuresViewModel.Section, vm: FailuresViewModel) -> some View {
+    fileprivate func RetryAllButton(_ section: FailuresViewModel.Section, vm: FailuresViewModel)
+        -> some View
+    {
         let retrying = section.entries.contains { vm.retrying.contains($0.id) }
 
         if retrying {
@@ -193,7 +204,7 @@ private extension FailuresScreen {
     }
 
     @ViewBuilder
-    func Count(_ section: FailuresViewModel.Section) -> some View {
+    fileprivate func Count(_ section: FailuresViewModel.Section) -> some View {
         if grouping == .source {
             Text("^[\(section.count) series](inflect: true)")
                 .font(.caption)
@@ -206,7 +217,7 @@ private extension FailuresScreen {
     }
 
     @ViewBuilder
-    func Row(_ entry: FailuresViewModel.Entry, vm: FailuresViewModel) -> some View {
+    fileprivate func Row(_ entry: FailuresViewModel.Entry, vm: FailuresViewModel) -> some View {
         if grouping == .source {
             RowCard(entry, vm: vm)
                 .contentShape(.rect)
@@ -216,7 +227,7 @@ private extension FailuresScreen {
         }
     }
 
-    func RowCard(_ entry: FailuresViewModel.Entry, vm: FailuresViewModel) -> some View {
+    fileprivate func RowCard(_ entry: FailuresViewModel.Entry, vm: FailuresViewModel) -> some View {
         HStack(spacing: 0) {
             if grouping == .source {
                 Cover(entry)
@@ -269,7 +280,7 @@ private extension FailuresScreen {
         )
     }
 
-    func Cover(_ entry: FailuresViewModel.Entry) -> some View {
+    fileprivate func Cover(_ entry: FailuresViewModel.Entry) -> some View {
         let local = compositor.assets.local(for: entry.path)
 
         return Color.clear
@@ -279,7 +290,9 @@ private extension FailuresScreen {
                 if let cover = local ?? entry.cover {
                     KFImage(cover)
                         .resizable()
-                        .placeholder { Rectangle().fill(.primary.opacity(Layout.placeholderOpacity)).shimmer() }
+                        .placeholder {
+                            Rectangle().fill(.primary.opacity(Layout.placeholderOpacity)).shimmer()
+                        }
                         .fade(duration: 0.25)
                         .scaledToFill()
                 } else {
@@ -289,7 +302,7 @@ private extension FailuresScreen {
             .clipped()
     }
 
-    func HeaderCover(_ entry: FailuresViewModel.Entry) -> some View {
+    fileprivate func HeaderCover(_ entry: FailuresViewModel.Entry) -> some View {
         let local = compositor.assets.local(for: entry.path)
 
         return Color.clear
@@ -299,7 +312,9 @@ private extension FailuresScreen {
                 if let cover = local ?? entry.cover {
                     KFImage(cover)
                         .resizable()
-                        .placeholder { Rectangle().fill(.primary.opacity(Layout.placeholderOpacity)).shimmer() }
+                        .placeholder {
+                            Rectangle().fill(.primary.opacity(Layout.placeholderOpacity)).shimmer()
+                        }
                         .fade(duration: 0.25)
                         .scaledToFill()
                 } else {
@@ -310,7 +325,7 @@ private extension FailuresScreen {
     }
 
     @ViewBuilder
-    func Icon(_ entry: FailuresViewModel.Entry) -> some View {
+    fileprivate func Icon(_ entry: FailuresViewModel.Entry) -> some View {
         if let icon = compositor.registry.source(slug: entry.sourceSlug)?.descriptor.icon {
             Image(icon)
                 .resizable()
@@ -322,12 +337,14 @@ private extension FailuresScreen {
                 .font(.footnote)
                 .foregroundStyle(.muted)
                 .frame(width: Layout.iconSize, height: Layout.iconSize)
-                .background(.primary.opacity(Layout.fillOpacity), in: .rect(cornerRadius: dimensions.radius.radius8))
+                .background(
+                    .primary.opacity(Layout.fillOpacity),
+                    in: .rect(cornerRadius: dimensions.radius.radius8))
         }
     }
 
     @ViewBuilder
-    func Retry(_ entry: FailuresViewModel.Entry, vm: FailuresViewModel) -> some View {
+    fileprivate func Retry(_ entry: FailuresViewModel.Entry, vm: FailuresViewModel) -> some View {
         if vm.retrying.contains(entry.id) {
             ProgressView()
                 .controlSize(.small)
@@ -343,7 +360,7 @@ private extension FailuresScreen {
         }
     }
 
-    var Recovered: some View {
+    fileprivate var Recovered: some View {
         ContentUnavailableView {
             Label("Everything's Working", systemImage: "checkmark.circle")
         } description: {
@@ -353,7 +370,7 @@ private extension FailuresScreen {
 
     // MARK: Tracking
 
-    func TrackingHeader(_ count: Int) -> some View {
+    fileprivate func TrackingHeader(_ count: Int) -> some View {
         HStack(spacing: dimensions.spacing.space8) {
             Image(systemName: "app.connected.to.app.below.fill")
                 .font(.subheadline)
@@ -374,7 +391,9 @@ private extension FailuresScreen {
         .accessibilityElement(children: .combine)
     }
 
-    func TrackingRow(_ entry: FailuresViewModel.TrackerEntry, vm: FailuresViewModel) -> some View {
+    fileprivate func TrackingRow(_ entry: FailuresViewModel.TrackerEntry, vm: FailuresViewModel)
+        -> some View
+    {
         HStack(spacing: 0) {
             TrackingCover(entry)
 
@@ -436,7 +455,7 @@ private extension FailuresScreen {
         .tappable { route = SeriesEntry.library(SeriesRecord.ID(rawValue: entry.seriesId)) }
     }
 
-    func TrackingCover(_ entry: FailuresViewModel.TrackerEntry) -> some View {
+    fileprivate func TrackingCover(_ entry: FailuresViewModel.TrackerEntry) -> some View {
         let local = compositor.assets.local(for: entry.path)
 
         return Color.clear
@@ -446,7 +465,9 @@ private extension FailuresScreen {
                 if let cover = local ?? entry.cover {
                     KFImage(cover)
                         .resizable()
-                        .placeholder { Rectangle().fill(.primary.opacity(Layout.placeholderOpacity)).shimmer() }
+                        .placeholder {
+                            Rectangle().fill(.primary.opacity(Layout.placeholderOpacity)).shimmer()
+                        }
                         .fade(duration: 0.25)
                         .scaledToFill()
                 } else {
@@ -456,7 +477,9 @@ private extension FailuresScreen {
             .clipped()
     }
 
-    func TrackingRetry(_ entry: FailuresViewModel.TrackerEntry, vm: FailuresViewModel) -> some View {
+    fileprivate func TrackingRetry(_ entry: FailuresViewModel.TrackerEntry, vm: FailuresViewModel)
+        -> some View
+    {
         Text("Try Again")
             .font(.caption)
             .fontWeight(.medium)
@@ -467,7 +490,7 @@ private extension FailuresScreen {
             .tappable { vm.retry(entry) }
     }
 
-    func Unavailable(_ failure: Failure) -> some View {
+    fileprivate func Unavailable(_ failure: Failure) -> some View {
         ContentUnavailableView {
             Label(failure.title, systemImage: "exclamationmark.triangle")
         } description: {

@@ -5,8 +5,8 @@
 //  Created by Angelo Carasig on 10/8/2026.
 //
 
-import SwiftUI
 import Kingfisher
+import SwiftUI
 
 struct DetailsTrackerLink: View {
     let tracker: Tracker
@@ -363,8 +363,8 @@ struct DetailsTrackerLink: View {
 
 // MARK: - Previews
 
-private extension TrackerCandidate {
-    static let samples: [TrackerCandidate] = [
+extension TrackerCandidate {
+    fileprivate static let samples: [TrackerCandidate] = [
         .init(
             id: 101177,
             title: "Kanojo mo Kanojo",
@@ -372,7 +372,8 @@ private extension TrackerCandidate {
             totalChapters: 122,
             status: .Completed,
             authors: "Hiroyuki",
-            synopsis: "Some synopsis text here."
+            synopsis:
+                "Some synopsis text here."
         ),
         .init(
             id: 132182,
@@ -381,7 +382,8 @@ private extension TrackerCandidate {
             totalChapters: nil,
             status: .Ongoing,
             authors: "Hiroyuki, Kazuki Yoshida",
-            synopsis: "A spin-off following the side characters after the events of the main series."
+            synopsis:
+                "A spin-off following the side characters after the events of the main series."
         ),
         .init(
             id: 45012,
@@ -409,7 +411,7 @@ private extension TrackerCandidate {
             adult: true,
             authors: "Various",
             synopsis: "A short collection by guest artists."
-        )
+        ),
     ]
 }
 

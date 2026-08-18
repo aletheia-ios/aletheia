@@ -86,16 +86,26 @@ extension ChapterRecord {
     }
 
     static func createIndexes(db: Database) throws {
-        try db.create(index: "idx_chapter_originId", on: databaseTableName, columns: [Columns.originId.name], ifNotExists: true)
-        try db.create(index: "idx_chapter_scanlatorId", on: databaseTableName, columns: [Columns.scanlatorId.name], ifNotExists: true)
-        try db.create(index: "idx_chapter_slug", on: databaseTableName, columns: [Columns.slug.name], ifNotExists: true)
+        try db.create(
+            index: "idx_chapter_originId", on: databaseTableName, columns: [Columns.originId.name],
+            ifNotExists: true)
+        try db.create(
+            index: "idx_chapter_scanlatorId", on: databaseTableName,
+            columns: [Columns.scanlatorId.name], ifNotExists: true)
+        try db.create(
+            index: "idx_chapter_slug", on: databaseTableName, columns: [Columns.slug.name],
+            ifNotExists: true)
 
-        try db.create(index: "idx_chapter_dedup", on: databaseTableName, columns: [
-            Columns.originId.name,
-            Columns.number.name
-        ], ifNotExists: true)
+        try db.create(
+            index: "idx_chapter_dedup", on: databaseTableName,
+            columns: [
+                Columns.originId.name,
+                Columns.number.name,
+            ], ifNotExists: true)
 
-        if try !db.indexes(on: databaseTableName).contains(where: { $0.name == "idx_chapter_originId_slug_unique" }) {
+        if try !db.indexes(on: databaseTableName).contains(where: {
+            $0.name == "idx_chapter_originId_slug_unique"
+        }) {
             try db.create(
                 index: "idx_chapter_originId_slug_unique",
                 on: databaseTableName,
@@ -104,11 +114,17 @@ extension ChapterRecord {
             )
         }
 
-        try db.create(index: "idx_chapter_progress", on: databaseTableName, columns: [Columns.progress.name], ifNotExists: true)
+        try db.create(
+            index: "idx_chapter_progress", on: databaseTableName, columns: [Columns.progress.name],
+            ifNotExists: true)
 
-        try db.create(index: "idx_chapter_lastReadDate", on: databaseTableName, columns: [Columns.lastReadDate.name], ifNotExists: true)
+        try db.create(
+            index: "idx_chapter_lastReadDate", on: databaseTableName,
+            columns: [Columns.lastReadDate.name], ifNotExists: true)
 
-        try db.create(index: "idx_chapter_addedDate", on: databaseTableName, columns: [Columns.addedDate.name], ifNotExists: true)
+        try db.create(
+            index: "idx_chapter_addedDate", on: databaseTableName,
+            columns: [Columns.addedDate.name], ifNotExists: true)
     }
 
     mutating func didInsert(_ inserted: InsertionSuccess) {

@@ -5,8 +5,8 @@
 //  Created by Angelo Carasig on 6/8/2026.
 //
 
-import SwiftUI
 import Kingfisher
+import SwiftUI
 
 @MainActor
 @Observable
@@ -49,7 +49,8 @@ struct DetailsBackdrop: View {
     }
 
     private static let softened: any ImageProcessor =
-        DownsamplingImageProcessor(size: Layout.sample) |> BlurImageProcessor(blurRadius: Layout.radius)
+        DownsamplingImageProcessor(size: Layout.sample)
+        |> BlurImageProcessor(blurRadius: Layout.radius)
 
     private var progress: Double {
         min(max(scroll.offset / blurDistance, 0), 1)

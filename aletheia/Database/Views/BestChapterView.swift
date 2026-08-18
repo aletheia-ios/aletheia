@@ -31,52 +31,53 @@ extension BestChapterView {
         OriginScanlatorPriorityRecord.self,
         SeriesLanguagePriorityRecord.self,
         SeriesRecord.self,
-        SourceRecord.self
+        SourceRecord.self,
     ]
 
     static var viewDefinition: SQLRequest<BestChapterView> {
-        SQLRequest(sql: """
-            SELECT
-                c.id as chapterId,
-                c.number,
-                c.progress,
-                o.seriesId,
-                m.showHalfChapters,
-                m.showAllChapters,
-                CASE
-                    WHEN m.showAllChapters = 1 THEN 1
-                    WHEN m.showHalfChapters = 1 THEN 1
-                    WHEN c.number = CAST(c.number AS INTEGER) THEN 1
-                    ELSE 0
-                END as isVisible,
-                ROW_NUMBER() OVER (
-                    PARTITION BY o.seriesId, c.number
-                    ORDER BY
-                        COALESCE(slp.priority, 999) ASC,
-                        o.priority ASC,
-                        COALESCE(osp.priority, 999) ASC,
-                        o.id ASC,
-                        c.id ASC
-                ) as rank
-            FROM \(ChapterRecord.databaseTableName) c
-            JOIN \(OriginRecord.databaseTableName) o ON c.originId = o.id
-            LEFT JOIN \(OriginScanlatorPriorityRecord.databaseTableName) osp
-                ON osp.originId = o.id
-                AND osp.scanlatorId = c.scanlatorId
-            LEFT JOIN \(SeriesLanguagePriorityRecord.databaseTableName) slp
-                ON slp.\(SeriesLanguagePriorityRecord.Columns.seriesId.name) = o.seriesId
-                AND slp.\(SeriesLanguagePriorityRecord.Columns.language.name) = c.\(ChapterRecord.Columns.language.name)
-            JOIN \(SeriesRecord.databaseTableName) m ON o.seriesId = m.id
-            LEFT JOIN \(SourceRecord.databaseTableName) src ON o.sourceId = src.id
-            WHERE (
-                (
-                    src.id IS NOT NULL
-                    AND src.\(SourceRecord.Columns.disabled.name) = 0
-                    AND src.\(SourceRecord.Columns.installed.name) = 1
+        SQLRequest(
+            sql: """
+                SELECT
+                    c.id as chapterId,
+                    c.number,
+                    c.progress,
+                    o.seriesId,
+                    m.showHalfChapters,
+                    m.showAllChapters,
+                    CASE
+                        WHEN m.showAllChapters = 1 THEN 1
+                        WHEN m.showHalfChapters = 1 THEN 1
+                        WHEN c.number = CAST(c.number AS INTEGER) THEN 1
+                        ELSE 0
+                    END as isVisible,
+                    ROW_NUMBER() OVER (
+                        PARTITION BY o.seriesId, c.number
+                        ORDER BY
+                            COALESCE(slp.priority, 999) ASC,
+                            o.priority ASC,
+                            COALESCE(osp.priority, 999) ASC,
+                            o.id ASC,
+                            c.id ASC
+                    ) as rank
+                FROM \(ChapterRecord.databaseTableName) c
+                JOIN \(OriginRecord.databaseTableName) o ON c.originId = o.id
+                LEFT JOIN \(OriginScanlatorPriorityRecord.databaseTableName) osp
+                    ON osp.originId = o.id
+                    AND osp.scanlatorId = c.scanlatorId
+                LEFT JOIN \(SeriesLanguagePriorityRecord.databaseTableName) slp
+                    ON slp.\(SeriesLanguagePriorityRecord.Columns.seriesId.name) = o.seriesId
+                    AND slp.\(SeriesLanguagePriorityRecord.Columns.language.name) = c.\(ChapterRecord.Columns.language.name)
+                JOIN \(SeriesRecord.databaseTableName) m ON o.seriesId = m.id
+                LEFT JOIN \(SourceRecord.databaseTableName) src ON o.sourceId = src.id
+                WHERE (
+                    (
+                        src.id IS NOT NULL
+                        AND src.\(SourceRecord.Columns.disabled.name) = 0
+                        AND src.\(SourceRecord.Columns.installed.name) = 1
+                    )
+                    OR c.\(ChapterRecord.Columns.path.name) IS NOT NULL
                 )
-                OR c.\(ChapterRecord.Columns.path.name) IS NOT NULL
-            )
-            """)
+                """)
     }
 
     static func createIndexes(db: Database) throws {
@@ -86,7 +87,7 @@ extension BestChapterView {
             columns: [
                 ChapterRecord.Columns.originId.name,
                 ChapterRecord.Columns.number.name,
-                ChapterRecord.Columns.progress.name
+                ChapterRecord.Columns.progress.name,
             ],
             ifNotExists: true
         )
@@ -97,7 +98,7 @@ extension BestChapterView {
             columns: [
                 OriginScanlatorPriorityRecord.Columns.originId.name,
                 OriginScanlatorPriorityRecord.Columns.scanlatorId.name,
-                OriginScanlatorPriorityRecord.Columns.priority.name
+                OriginScanlatorPriorityRecord.Columns.priority.name,
             ],
             ifNotExists: true
         )

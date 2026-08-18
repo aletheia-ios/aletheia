@@ -35,7 +35,7 @@ enum TrackerError: DescribableError, Equatable {
         case .reauthenticationRequired: "Sign in again to keep tracking"
         case .throttled: "Too many requests"
         case .cancelled: "Cancelled"
-        case let .rejected(reason): reason
+        case .rejected(let reason): reason
         case .notFound: "Entry not found"
         case .unavailable: "The tracker isn't responding"
         }
@@ -45,11 +45,13 @@ enum TrackerError: DescribableError, Equatable {
         switch self {
         case .notConfigured: "This copy of the app was built without tracking credentials."
         case .signedOut: "Connect an account to sync your progress."
-        case .reauthenticationRequired: "Login expired. Sign in again to keep syncing."
+        case .reauthenticationRequired:
+            "Your sign-in has expired. Sign in again to keep syncing."
         case .throttled: "Rate limited. Will retry."
         case .cancelled: nil
         case .rejected: "The service refused the change."
-        case .notFound: "The service no longer lists this entry. It may have been merged or removed."
+        case .notFound:
+            "The tracker no longer lists this entry. It may have been merged or removed."
         case .unavailable: "Might be down. Will retry."
         }
     }

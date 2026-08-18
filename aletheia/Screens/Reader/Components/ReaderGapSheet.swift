@@ -18,7 +18,9 @@ struct ReaderGapSheet: View {
                 Label(title, systemImage: "arrow.trianglehead.branch")
             } description: {
                 VStack(spacing: dimensions.spacing.space12) {
-                    Text("No source you have installed has these chapters. Nothing has been removed from your library.")
+                    Text(
+                        "No source you have installed has these chapters. Nothing has been removed from your library."
+                    )
 
                     if !gap.sources.isEmpty {
                         Text("Checked \(gap.sources.formatted(.list(type: .and)))")

@@ -55,7 +55,9 @@ actor AppLog {
     }
 
     private nonisolated var current: URL { Constants.Paths.logs.appending(path: Rotation.current) }
-    private nonisolated var previous: URL { Constants.Paths.logs.appending(path: Rotation.previous) }
+    private nonisolated var previous: URL {
+        Constants.Paths.logs.appending(path: Rotation.previous)
+    }
 
     private init() {
         (intake, feed) = AsyncStream.makeStream(of: Entry.self, bufferingPolicy: .unbounded)
@@ -113,10 +115,15 @@ actor AppLog {
 
     private func echo(_ entry: Entry) {
         switch entry.level {
-        case .debug: mirror.debug("[\(entry.category, privacy: .public)] \(entry.message, privacy: .public)")
-        case .info: mirror.info("[\(entry.category, privacy: .public)] \(entry.message, privacy: .public)")
-        case .warning: mirror.warning("[\(entry.category, privacy: .public)] \(entry.message, privacy: .public)")
-        case .error: mirror.error("[\(entry.category, privacy: .public)] \(entry.message, privacy: .public)")
+        case .debug:
+            mirror.debug("[\(entry.category, privacy: .public)] \(entry.message, privacy: .public)")
+        case .info:
+            mirror.info("[\(entry.category, privacy: .public)] \(entry.message, privacy: .public)")
+        case .warning:
+            mirror.warning(
+                "[\(entry.category, privacy: .public)] \(entry.message, privacy: .public)")
+        case .error:
+            mirror.error("[\(entry.category, privacy: .public)] \(entry.message, privacy: .public)")
         }
     }
 
@@ -131,7 +138,8 @@ actor AppLog {
 
     func live() -> AsyncStream<Entry> {
         let id = UUID()
-        let (stream, continuation) = AsyncStream.makeStream(of: Entry.self, bufferingPolicy: .unbounded)
+        let (stream, continuation) = AsyncStream.makeStream(
+            of: Entry.self, bufferingPolicy: .unbounded)
 
         readers[id] = continuation
         continuation.onTermination = { [weak self] _ in

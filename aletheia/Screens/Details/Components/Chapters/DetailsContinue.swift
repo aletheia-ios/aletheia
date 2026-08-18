@@ -20,7 +20,8 @@ struct DetailsContinue: View {
     private var next: DetailsChapters.Chapter? {
         let readable = chapters.filter(\.canRead)
 
-        let resumable = readable
+        let resumable =
+            readable
             .filter { $0.progress > 0 && $0.progress < 1 }
             .min { $0.number < $1.number }
 
@@ -44,8 +45,8 @@ struct DetailsContinue: View {
 
 // MARK: - States
 
-private extension DetailsContinue {
-    func Reading(_ chapter: DetailsChapters.Chapter) -> some View {
+extension DetailsContinue {
+    fileprivate func Reading(_ chapter: DetailsChapters.Chapter) -> some View {
         HStack(spacing: dimensions.spacing.space12) {
             Icon(chapter)
 
@@ -76,7 +77,7 @@ private extension DetailsContinue {
         .tappable { onOpen(chapter) }
     }
 
-    func Subtitle(_ chapter: DetailsChapters.Chapter) -> Text {
+    fileprivate func Subtitle(_ chapter: DetailsChapters.Chapter) -> Text {
         let number = chapter.number.formatted(.number.precision(.fractionLength(0...2)))
 
         guard !chapter.scanlator.isEmpty else { return Text("Chapter \(number)") }
@@ -84,7 +85,7 @@ private extension DetailsContinue {
     }
 
     @ViewBuilder
-    func Icon(_ chapter: DetailsChapters.Chapter) -> some View {
+    fileprivate func Icon(_ chapter: DetailsChapters.Chapter) -> some View {
         let shape = RoundedRectangle(cornerRadius: dimensions.radius.radius8)
 
         Group {
@@ -100,7 +101,7 @@ private extension DetailsContinue {
         .clipShape(shape)
     }
 
-    var Finished: some View {
+    fileprivate var Finished: some View {
         HStack(spacing: dimensions.spacing.space12) {
             Image(systemName: "checkmark")
                 .font(.subheadline.weight(.semibold))

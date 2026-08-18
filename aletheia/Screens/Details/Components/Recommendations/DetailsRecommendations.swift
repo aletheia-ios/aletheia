@@ -43,7 +43,8 @@ struct DetailsRecommendations: View {
                         ForEach(Array(results.enumerated()), id: \.element.id) { rank, result in
                             Slot {
                                 Card(result: result)
-                                    .onScrollVisibilityChange(threshold: Layout.seenFraction) { visible in
+                                    .onScrollVisibilityChange(threshold: Layout.seenFraction) {
+                                        visible in
                                         guard visible, let context else { return }
                                         compositor.impressions.shown(
                                             result,
@@ -52,7 +53,8 @@ struct DetailsRecommendations: View {
                                             seed: context.series,
                                             seedCatalogId: context.seedCatalogId,
                                             modelVersion: context.modelVersion,
-                                            alreadyInLibrary: context.owned.contains(result.catalogId))
+                                            alreadyInLibrary: context.owned.contains(
+                                                result.catalogId))
                                     }
                                     .tappable {
                                         if let context {
@@ -110,8 +112,8 @@ struct DetailsRecommendations: View {
     }
 }
 
-private extension Recommendation {
-    var stub: SeriesStub {
+extension Recommendation {
+    fileprivate var stub: SeriesStub {
         SeriesStub(slug: String(catalogId.rawValue), title: title, cover: cover)
     }
 }

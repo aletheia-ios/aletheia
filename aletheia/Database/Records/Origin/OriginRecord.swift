@@ -73,15 +73,23 @@ extension OriginRecord {
     }
 
     static func createIndexes(db: Database) throws {
-        try db.create(index: "idx_origin_seriesId", on: databaseTableName, columns: [Columns.seriesId.name], ifNotExists: true)
-        try db.create(index: "idx_origin_sourceId", on: databaseTableName, columns: [Columns.sourceId.name], ifNotExists: true)
+        try db.create(
+            index: "idx_origin_seriesId", on: databaseTableName, columns: [Columns.seriesId.name],
+            ifNotExists: true)
+        try db.create(
+            index: "idx_origin_sourceId", on: databaseTableName, columns: [Columns.sourceId.name],
+            ifNotExists: true)
 
-        try db.create(index: "idx_origin_priority", on: databaseTableName, columns: [
-            Columns.seriesId.name,
-            Columns.priority.name
-        ], ifNotExists: true)
+        try db.create(
+            index: "idx_origin_priority", on: databaseTableName,
+            columns: [
+                Columns.seriesId.name,
+                Columns.priority.name,
+            ], ifNotExists: true)
 
-        if try !db.indexes(on: databaseTableName).contains(where: { $0.name == "idx_origin_sourceId_slug_unique" }) {
+        if try !db.indexes(on: databaseTableName).contains(where: {
+            $0.name == "idx_origin_sourceId_slug_unique"
+        }) {
             try db.create(
                 index: "idx_origin_sourceId_slug_unique",
                 on: databaseTableName,
@@ -90,10 +98,12 @@ extension OriginRecord {
             )
         }
 
-        try db.create(index: "idx_origin_seriesId_sourceId", on: databaseTableName, columns: [
-            Columns.seriesId.name,
-            Columns.sourceId.name
-        ], ifNotExists: true)
+        try db.create(
+            index: "idx_origin_seriesId_sourceId", on: databaseTableName,
+            columns: [
+                Columns.seriesId.name,
+                Columns.sourceId.name,
+            ], ifNotExists: true)
 
         try db.create(
             index: "idx_origin_failing",

@@ -21,11 +21,11 @@ struct ReaderConfiguration: Equatable, Sendable {
     var prefetchCount: Int = Defaults.prefetchCount
     var windowSize: Int = Defaults.windowSize
     var preloadThreshold: CGFloat = Defaults.preloadThreshold
-    
+
     enum Defaults {
         static let chromeTint: Double = 0.4
         static let maxChromeTint: Double = 0.7
-        
+
         static let autoScrollSpeed: CGFloat = 300
         static let minAutoScrollSpeed: CGFloat = 260
         static let maxAutoScrollSpeed: CGFloat = 500
@@ -36,7 +36,7 @@ struct ReaderConfiguration: Equatable, Sendable {
         static let warmthStep: Double = 0.05
         static let warmthTone = (red: 1.0, green: 0.76, blue: 0.47)
         static let coolTone = (red: 0.47, green: 0.76, blue: 1.0)
-        
+
         static let autoAdvanceInterval: TimeInterval = 5
         static let minAutoAdvanceInterval: TimeInterval = 1
         static let maxAutoAdvanceInterval: TimeInterval = 10
@@ -44,10 +44,10 @@ struct ReaderConfiguration: Equatable, Sendable {
         static let windowSize = 3
         static let preloadThreshold: CGFloat = 500
         static let maxDim: Double = 0.6
-        
+
         static let pagedPageRatio: CGFloat = 1414.0 / 1000.0
         static let stripPageRatio: CGFloat = 1.435
-        
+
         static let ratioSampleMinimum = 4
         static let ratioSampleCap = 12
     }
@@ -57,42 +57,42 @@ extension Orientation {
     var resolved: Orientation {
         self == .unknown ? .leftToRight : self
     }
-    
+
     static let stripTags: Set<String> = [
-        "webtoon", "manhwa", "manhua", "longstrip", "webcomic"
+        "webtoon", "manhwa", "manhua", "longstrip", "webcomic",
     ]
-    
+
     func resolved(tags: Set<String>) -> Orientation {
         guard self == .unknown else { return self }
         return tags.isDisjoint(with: Self.stripTags) ? .leftToRight : .infinite
     }
-    
+
     var isVertical: Bool {
         resolved == .infinite || resolved == .vertical
     }
-    
+
     var isHorizontal: Bool {
         !isVertical
     }
-    
+
     var isContinuous: Bool {
         resolved == .infinite
     }
-    
+
     var isPaged: Bool {
         !isContinuous
     }
-    
+
     var isRightToLeft: Bool {
         resolved == .rightToLeft
     }
-    
+
     var fallbackPageRatio: CGFloat {
         isContinuous
-        ? ReaderConfiguration.Defaults.stripPageRatio
-        : ReaderConfiguration.Defaults.pagedPageRatio
+            ? ReaderConfiguration.Defaults.stripPageRatio
+            : ReaderConfiguration.Defaults.pagedPageRatio
     }
-    
+
     var label: String {
         switch resolved {
         case .infinite: "Infinite Scroll"
@@ -102,7 +102,7 @@ extension Orientation {
         case .unknown: "Left to Right"
         }
     }
-    
+
     var summary: String {
         switch resolved {
         case .infinite: "Continuous strip, best for webtoons"

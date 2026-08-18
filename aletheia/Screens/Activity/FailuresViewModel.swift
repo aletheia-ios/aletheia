@@ -7,8 +7,8 @@
 
 import Foundation
 import GRDB
-import Tagged
 import Observation
+import Tagged
 
 @MainActor
 @Observable
@@ -45,7 +45,8 @@ final class FailuresViewModel {
         guard stream == nil else { return }
 
         stream = Task { [weak self, database] in
-            let observation = ValueObservation
+            let observation =
+                ValueObservation
                 .tracking { db in
                     (origins: try Self.stored(in: db), links: try Self.links(in: db))
                 }
@@ -61,7 +62,8 @@ final class FailuresViewModel {
             } catch {
                 guard let self else { return }
                 self.failure = Failure(error, fallback: "Couldn't Load Failures")
-                AppLog.shared.log("failures observation failed - \(error)", level: .error, category: "activity")
+                AppLog.shared.log(
+                    "failures observation failed - \(error)", level: .error, category: "activity")
             }
         }
     }
@@ -178,7 +180,9 @@ extension FailuresViewModel {
                     title: rows[0].sourceName,
                     count: rows.count,
                     sourceSlug: slug,
-                    entries: rows.sorted { $0.title.localizedStandardCompare($1.title) == .orderedAscending }
+                    entries: rows.sorted {
+                        $0.title.localizedStandardCompare($1.title) == .orderedAscending
+                    }
                 )
             }
 
@@ -189,7 +193,9 @@ extension FailuresViewModel {
                     title: rows[0].title,
                     count: rows.count,
                     sourceSlug: nil,
-                    entries: rows.sorted { $0.sourceName.localizedStandardCompare($1.sourceName) == .orderedAscending }
+                    entries: rows.sorted {
+                        $0.sourceName.localizedStandardCompare($1.sourceName) == .orderedAscending
+                    }
                 )
             }
         }

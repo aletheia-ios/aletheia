@@ -33,8 +33,8 @@ struct ReaderSkeleton: View {
     }
 }
 
-private extension ReaderSkeleton {
-    var Page: some View {
+extension ReaderSkeleton {
+    fileprivate var Page: some View {
         GeometryReader { proxy in
             Block(cornerRadius: 0)
                 .frame(
@@ -46,7 +46,7 @@ private extension ReaderSkeleton {
         .ignoresSafeArea()
     }
 
-    var Header: some View {
+    fileprivate var Header: some View {
         HStack(spacing: dimensions.spacing.space8) {
             Block(cornerRadius: Layout.control / 2)
                 .frame(width: Layout.control, height: Layout.control)
@@ -64,12 +64,12 @@ private extension ReaderSkeleton {
         }
     }
 
-    var Card: some View {
+    fileprivate var Card: some View {
         Block(cornerRadius: dimensions.radius.radius28)
             .frame(height: Layout.card)
     }
 
-    func Block(cornerRadius: CGFloat) -> some View {
+    fileprivate func Block(cornerRadius: CGFloat) -> some View {
         RoundedRectangle(cornerRadius: cornerRadius)
             .fill(.white.opacity(Layout.fill))
     }

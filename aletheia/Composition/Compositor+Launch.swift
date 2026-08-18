@@ -5,8 +5,8 @@
 //  Created by Angelo Carasig on 13/8/2026.
 //
 
-import Foundation
 import BackgroundTasks
+import Foundation
 
 extension Compositor {
     private actor Builder {
@@ -53,27 +53,29 @@ enum Launch {
         registered = true
 
         #if !targetEnvironment(simulator)
-        let installed = BGTaskScheduler.shared.register(
-            forTaskWithIdentifier: Constants.Tasks.scheduledRefresh,
-            using: nil
-        ) { task in
-            Task { @MainActor in
-                guard let compositor = try? await Compositor.shared() else {
-                    log.log("scheduled refresh could not build the graph", level: .error, category: "refresh")
-                    return task.setTaskCompleted(success: false)
+            let installed = BGTaskScheduler.shared.register(
+                forTaskWithIdentifier: Constants.Tasks.scheduledRefresh,
+                using: nil
+            ) { task in
+                Task { @MainActor in
+                    guard let compositor = try? await Compositor.shared() else {
+                        log.log(
+                            "scheduled refresh could not build the graph", level: .error,
+                            category: "refresh")
+                        return task.setTaskCompleted(success: false)
+                    }
+
+                    compositor.refresh.adopt(task)
                 }
-
-                compositor.refresh.adopt(task)
             }
-        }
 
-        log.log(
-            installed
-                ? "registered \(Constants.Tasks.scheduledRefresh)"
-                : "\(Constants.Tasks.scheduledRefresh) refused - identifier not permitted",
-            level: installed ? .info : .error,
-            category: "tasks"
-        )
+            log.log(
+                installed
+                    ? "registered \(Constants.Tasks.scheduledRefresh)"
+                    : "\(Constants.Tasks.scheduledRefresh) refused - identifier not permitted",
+                level: installed ? .info : .error,
+                category: "tasks"
+            )
         #endif
     }
 
@@ -84,27 +86,29 @@ enum Launch {
         registeredMetadata = true
 
         #if !targetEnvironment(simulator)
-        let installed = BGTaskScheduler.shared.register(
-            forTaskWithIdentifier: Constants.Tasks.scheduledMetadataRefresh,
-            using: nil
-        ) { task in
-            Task { @MainActor in
-                guard let compositor = try? await Compositor.shared() else {
-                    log.log("scheduled metadata refresh could not build the graph", level: .error, category: "metadata")
-                    return task.setTaskCompleted(success: false)
+            let installed = BGTaskScheduler.shared.register(
+                forTaskWithIdentifier: Constants.Tasks.scheduledMetadataRefresh,
+                using: nil
+            ) { task in
+                Task { @MainActor in
+                    guard let compositor = try? await Compositor.shared() else {
+                        log.log(
+                            "scheduled metadata refresh could not build the graph", level: .error,
+                            category: "metadata")
+                        return task.setTaskCompleted(success: false)
+                    }
+
+                    compositor.metadata.adopt(task)
                 }
-
-                compositor.metadata.adopt(task)
             }
-        }
 
-        log.log(
-            installed
-                ? "registered \(Constants.Tasks.scheduledMetadataRefresh)"
-                : "\(Constants.Tasks.scheduledMetadataRefresh) refused - identifier not permitted",
-            level: installed ? .info : .error,
-            category: "tasks"
-        )
+            log.log(
+                installed
+                    ? "registered \(Constants.Tasks.scheduledMetadataRefresh)"
+                    : "\(Constants.Tasks.scheduledMetadataRefresh) refused - identifier not permitted",
+                level: installed ? .info : .error,
+                category: "tasks"
+            )
         #endif
     }
 }

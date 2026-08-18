@@ -13,9 +13,9 @@ extension WebRenderer {
     struct Session {
         let page: WebPage
         let origin: String
-        
+
         var bridge: Bridge { Bridge(page: page) }
-        
+
         init(
             url: URL,
             credential: SourceCredential,
@@ -25,28 +25,32 @@ extension WebRenderer {
         ) async {
             let dataStore = WKWebsiteDataStore.default()
             await Self.inject(credential, for: url, into: dataStore.httpCookieStore)
-            
+
             var configuration = WebPage.Configuration()
             configuration.websiteDataStore = dataStore
-            
-            for source in [storage.isEmpty ? nil : Capture.storage(storage), preload, Capture.script(matching: pattern)] {
+
+            for source in [
+                storage.isEmpty ? nil : Capture.storage(storage), preload,
+                Capture.script(matching: pattern),
+            ] {
                 guard let source else { continue }
-                configuration.userContentController.addUserScript(WKUserScript(
-                    source: source,
-                    injectionTime: .atDocumentStart,
-                    forMainFrameOnly: false,
-                    in: .page
-                ))
+                configuration.userContentController.addUserScript(
+                    WKUserScript(
+                        source: source,
+                        injectionTime: .atDocumentStart,
+                        forMainFrameOnly: false,
+                        in: .page
+                    ))
             }
-            
+
             let page = WebPage(configuration: configuration)
             page.customUserAgent = credential.userAgent
             page.load(URLRequest(url: url))
-            
+
             self.page = page
             self.origin = "\(url.scheme ?? "https")://\(url.host() ?? "")"
         }
-        
+
         func ready(anchor selector: String?, within timeout: Duration) async throws -> Bool {
             var waited: Duration = .zero
             var delay: Duration = .milliseconds(100)
@@ -58,7 +62,7 @@ extension WebRenderer {
             }
             return false
         }
-        
+
         private func settled() async throws -> Bool {
             try await bridge.bool(
                 """
@@ -68,26 +72,30 @@ extension WebRenderer {
                 ["origin": origin]
             )
         }
-        
+
         private func present(_ selector: String?) async throws -> Bool {
             guard let selector else { return true }
             return try await bridge.bool("return !!document.querySelector(sel)", ["sel": selector])
         }
-        
+
         func discard() {
             page.load(URLRequest(url: WebRenderer.blank))
         }
-        
-        private static func inject(_ credential: SourceCredential, for url: URL, into store: WKHTTPCookieStore) async {
+
+        private static func inject(
+            _ credential: SourceCredential, for url: URL, into store: WKHTTPCookieStore
+        ) async {
             guard let host = url.host() else { return }
             for (name, value) in credential.cookies {
-                guard let cookie = HTTPCookie(properties: [
-                    .domain: host,
-                    .path: "/",
-                    .name: name,
-                    .value: value,
-                    .secure: "TRUE"
-                ]) else { continue }
+                guard
+                    let cookie = HTTPCookie(properties: [
+                        .domain: host,
+                        .path: "/",
+                        .name: name,
+                        .value: value,
+                        .secure: "TRUE",
+                    ])
+                else { continue }
                 await store.setCookie(cookie)
             }
         }

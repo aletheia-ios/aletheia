@@ -45,8 +45,8 @@ struct ReaderSettingsSheet: View {
 
 // MARK: - Content
 
-private extension ReaderSettingsSheet {
-    var Content: some View {
+extension ReaderSettingsSheet {
+    fileprivate var Content: some View {
         let configuration = engine.configuration
         return ScrollView {
             VStack(spacing: dimensions.spacing.space8) {
@@ -60,7 +60,7 @@ private extension ReaderSettingsSheet {
         .scrollContentBackground(.hidden)
     }
 
-    func PaddingRow(_ configuration: ReaderConfiguration) -> some View {
+    fileprivate func PaddingRow(_ configuration: ReaderConfiguration) -> some View {
         let padding = configuration.horizontalPadding
         let active = configuration.mode.isContinuous
         return Card {
@@ -88,7 +88,7 @@ private extension ReaderSettingsSheet {
         .opacity(active ? 1 : Layout.disabledOpacity)
     }
 
-    func TintRow(_ tint: Double) -> some View {
+    fileprivate func TintRow(_ tint: Double) -> some View {
         Card {
             SliderHeader(
                 "Menu Darkness",
@@ -110,7 +110,7 @@ private extension ReaderSettingsSheet {
         }
     }
 
-    func Card(@ViewBuilder content: () -> some View) -> some View {
+    fileprivate func Card(@ViewBuilder content: () -> some View) -> some View {
         VStack(alignment: .leading, spacing: dimensions.spacing.space12) {
             content()
         }
@@ -121,13 +121,13 @@ private extension ReaderSettingsSheet {
         }
     }
 
-    func Bound(_ symbol: String) -> some View {
+    fileprivate func Bound(_ symbol: String) -> some View {
         Image(systemName: symbol)
             .font(.caption)
             .foregroundStyle(.secondary)
     }
 
-    func SliderHeader(_ title: String, _ summary: String, value: String) -> some View {
+    fileprivate func SliderHeader(_ title: String, _ summary: String, value: String) -> some View {
         HStack(alignment: .firstTextBaseline) {
             VStack(alignment: .leading, spacing: dimensions.spacing.space2) {
                 Text(title)

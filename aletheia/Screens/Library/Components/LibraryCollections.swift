@@ -46,8 +46,8 @@ struct LibraryCollections: View {
 
 // MARK: - Root
 
-private extension LibraryCollections {
-    var Root: some View {
+extension LibraryCollections {
+    fileprivate var Root: some View {
         Image(systemName: expanded ? "xmark" : "square.stack")
             .contentTransition(.symbolEffect(.replace))
             .font(.system(size: dimensions.size.icon20, weight: .medium))
@@ -61,7 +61,7 @@ private extension LibraryCollections {
             .accessibilityLabel(expanded ? "Close collections" : "Collections")
     }
 
-    var tinted: Glass {
+    fileprivate var tinted: Glass {
         selected == nil
             ? .regular.interactive()
             : .regular.tint(Palette.brand).interactive()
@@ -70,8 +70,8 @@ private extension LibraryCollections {
 
 // MARK: - Panel
 
-private extension LibraryCollections {
-    var Panel: some View {
+extension LibraryCollections {
+    fileprivate var Panel: some View {
         VStack(alignment: .leading, spacing: dimensions.spacing.space12) {
             Text("Collections")
                 .font(.subheadline.weight(.semibold))
@@ -99,7 +99,7 @@ private extension LibraryCollections {
         .glassEffectID("collections", in: glass)
     }
 
-    func Chip(_ title: String, count: Int, id: CollectionRecord.ID?) -> some View {
+    fileprivate func Chip(_ title: String, count: Int, id: CollectionRecord.ID?) -> some View {
         let isSelected = selected == id
 
         return HStack(spacing: dimensions.spacing.space4) {
@@ -137,7 +137,7 @@ private extension LibraryCollections {
         .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
     }
 
-    var New: some View {
+    fileprivate var New: some View {
         Label("New", systemImage: "plus")
             .font(.subheadline)
             .fontWeight(.medium)

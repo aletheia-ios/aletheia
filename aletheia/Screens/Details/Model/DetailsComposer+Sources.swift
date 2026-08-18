@@ -7,8 +7,9 @@
 
 import Foundation
 import GRDB
-import Tagged
 import Observation
+import Tagged
+
 import struct SwiftUI.ImageResource
 
 extension DetailsComposer {
@@ -16,30 +17,30 @@ extension DetailsComposer {
     @Observable
     final class Sources: DetailsApplying, DetailsWriting {
         private(set) var origins: [Origin] = []
-        
+
         private(set) var languageOrder: [Language] = []
         private(set) var scanlatorOrder: [Group] = []
         private(set) var isLoadingLanguages = false
         private(set) var isLoadingScanlators = false
-        
+
         private(set) var writing: Set<Int64> = []
-        
+
         var saving: Bool { !writing.isEmpty }
         private(set) var failure: Failure?
-        
+
         @ObservationIgnored private var seriesId: SeriesRecord.ID?
-        
+
         private let registry: Compositor.Registry
         private let database: DatabaseClient
-        
+
         init(registry: Compositor.Registry, database: DatabaseClient) {
             self.registry = registry
             self.database = database
         }
-        
+
         func apply(_ stored: Stored) {
             seriesId = stored.series.id
-            
+
             let mapped = stored.origins.map { row in
                 Origin(
                     id: row.id,
@@ -50,23 +51,24 @@ extension DetailsComposer {
                     icon: row.sourceSlug.flatMap { registry.source(slug: $0) }?.descriptor.icon,
                     priority: row.priority,
                     chapterCount: row.chapterCount,
-                    fetchedDate: row.chaptersFetchedDate > .distantPast ? row.chaptersFetchedDate : nil,
+                    fetchedDate: row.chaptersFetchedDate > .distantPast
+                        ? row.chaptersFetchedDate : nil,
                     availability: Self.availability(of: row),
                     failureReason: row.fetchError,
                     failedDate: row.fetchAttemptedDate > .distantPast ? row.fetchAttemptedDate : nil
                 )
             }
-            
+
             if origins != mapped { origins = mapped }
         }
 
         func clear() {
             failure = nil
         }
-        
+
         func promote(_ originId: Int64) async {
             let target = OriginRecord.ID(rawValue: originId)
-            
+
             await arrange([originId]) { ordered in
                 guard let index = ordered.firstIndex(of: target) else { return ordered }
                 var moved = ordered
@@ -74,22 +76,22 @@ extension DetailsComposer {
                 return moved
             }
         }
-        
+
         func reorder(_ ids: [Int64]) async {
             let arranged = ids.map { OriginRecord.ID(rawValue: $0) }
-            
+
             await arrange(ids) { ordered in
                 arranged + ordered.filter { !arranged.contains($0) }
             }
         }
-        
+
         func remove(_ originId: Int64) async {
             guard let seriesId, origins.count > 1 else { return }
             let target = OriginRecord.ID(rawValue: originId)
-            
+
             writing.insert(originId)
             defer { writing.remove(originId) }
-            
+
             do {
                 try await database.writer.write { db in
                     _ = try OriginRecord.filter(key: target.rawValue).deleteAll(db)
@@ -98,19 +100,21 @@ extension DetailsComposer {
                 AppLog.shared.log("origin \(originId) removed", category: "details")
             } catch {
                 failure = Failure(error, fallback: "Couldn't Remove Source")
-                AppLog.shared.log("origin \(originId) remove FAILED - \(error)", level: .error, category: "details")
+                AppLog.shared.log(
+                    "origin \(originId) remove FAILED - \(error)", level: .error,
+                    category: "details")
             }
         }
-        
+
         private func arrange(
             _ marked: [Int64],
             _ transform: @escaping ([OriginRecord.ID]) -> [OriginRecord.ID]
         ) async {
             guard let seriesId else { return }
-            
+
             writing.formUnion(marked)
             defer { writing.subtract(marked) }
-            
+
             do {
                 try await database.writer.write { db in
                     let ordered = try Self.ordered(for: seriesId, in: db)
@@ -118,16 +122,17 @@ extension DetailsComposer {
                 }
             } catch {
                 failure = Failure(error, fallback: "Couldn't Reorder Sources")
-                AppLog.shared.log("origin reorder FAILED - \(error)", level: .error, category: "details")
+                AppLog.shared.log(
+                    "origin reorder FAILED - \(error)", level: .error, category: "details")
             }
         }
-        
+
         func languages() async {
             guard let seriesId, !isLoadingLanguages else { return }
-            
+
             isLoadingLanguages = true
             defer { isLoadingLanguages = false }
-            
+
             do {
                 languageOrder = try await database.reader.read { db in
                     try Self.languages(for: seriesId, in: db)
@@ -136,26 +141,28 @@ extension DetailsComposer {
                 AppLog.shared.log("languages failed - \(error)", level: .error, category: "details")
             }
         }
-        
+
         func reorder(languages codes: [String]) async {
             guard let seriesId else { return }
-            
+
             writing.formUnion(origins.map(\.id))
             defer { writing.subtract(origins.map(\.id)) }
-            
+
             do {
                 try await database.writer.write { db in
                     try SeriesLanguagePriorityRecord.seedDefaults(for: seriesId, in: db)
-                    
-                    let rows = try SeriesLanguagePriorityRecord
+
+                    let rows =
+                        try SeriesLanguagePriorityRecord
                         .filter(SeriesLanguagePriorityRecord.Columns.seriesId == seriesId)
                         .fetchAll(db)
-                    let byLanguage = Dictionary(uniqueKeysWithValues: rows.map { ($0.language, $0) })
-                    
+                    let byLanguage = Dictionary(
+                        uniqueKeysWithValues: rows.map { ($0.language, $0) })
+
                     let ordered = codes.compactMap(LanguageCode.init)
                     let slots = ordered.compactMap { byLanguage[$0]?.priority }.sorted()
                     guard slots.count == ordered.count else { return }
-                    
+
                     for (slot, language) in zip(slots, ordered) {
                         guard var row = byLanguage[language], row.priority != slot else { continue }
                         row.priority = slot
@@ -165,10 +172,11 @@ extension DetailsComposer {
                 await languages()
             } catch {
                 failure = Failure(error, fallback: "Couldn't Reorder Languages")
-                AppLog.shared.log("language reorder FAILED - \(error)", level: .error, category: "details")
+                AppLog.shared.log(
+                    "language reorder FAILED - \(error)", level: .error, category: "details")
             }
         }
-        
+
         func scanlators() async {
             guard let seriesId, !isLoadingScanlators else { return }
 
@@ -181,7 +189,8 @@ extension DetailsComposer {
                 }
                 scanlatorOrder = Self.group(rows, into: origins)
             } catch {
-                AppLog.shared.log("scanlators failed - \(error)", level: .error, category: "details")
+                AppLog.shared.log(
+                    "scanlators failed - \(error)", level: .error, category: "details")
             }
         }
 
@@ -203,7 +212,8 @@ extension DetailsComposer {
                 await scanlators()
             } catch {
                 failure = Failure(error, fallback: "Couldn't Reorder Scanlators")
-                AppLog.shared.log("scanlator reorder FAILED - \(error)", level: .error, category: "details")
+                AppLog.shared.log(
+                    "scanlator reorder FAILED - \(error)", level: .error, category: "details")
             }
         }
     }
@@ -256,12 +266,17 @@ extension DetailsComposer.Sources {
     nonisolated static func availability(
         of row: DetailsComposer.Stored.Origin
     ) -> Origin.Availability {
-        if row.disconnected { .disconnected }
-        else if !row.installed { .missing }
-        else if row.disabled { .disabled }
-        else { .available }
+        if row.disconnected {
+            .disconnected
+        } else if !row.installed {
+            .missing
+        } else if row.disabled {
+            .disabled
+        } else {
+            .available
+        }
     }
-    
+
     nonisolated static func languages(
         for id: SeriesRecord.ID,
         in db: Database
@@ -281,12 +296,13 @@ extension DetailsComposer.Sources {
                 COALESCE(MIN(slp.\(SeriesLanguagePriorityRecord.Columns.priority.name)), 999) ASC,
                 c.\(ChapterRecord.Columns.language.name) ASC
             """
-        
-        return try LanguageRow
+
+        return
+            try LanguageRow
             .fetchAll(db, sql: sql, arguments: [id.rawValue])
             .compactMap { row in
                 guard let code = LanguageCode(rawValue: row.code) else { return nil }
-                
+
                 return Language(
                     id: code.rawValue,
                     flag: code.flag,
@@ -295,12 +311,12 @@ extension DetailsComposer.Sources {
                 )
             }
     }
-    
+
     private struct LanguageRow: Decodable, FetchableRecord, Sendable {
         let code: String
         let chapterCount: Int
     }
-    
+
     nonisolated static func scanlators(
         for id: SeriesRecord.ID,
         in db: Database
@@ -366,7 +382,7 @@ extension DetailsComposer.Sources {
 
         return groups
     }
-    
+
     nonisolated static func ordered(
         for id: SeriesRecord.ID,
         in db: Database
@@ -377,18 +393,19 @@ extension DetailsComposer.Sources {
             .order(OriginRecord.Columns.priority.asc, OriginRecord.Columns.id.asc)
             .fetchAll(db)
     }
-    
+
     nonisolated static func assign(
         _ ordered: [OriginRecord.ID],
         in db: Database
     ) throws {
         for (position, id) in ordered.enumerated() {
-            _ = try OriginRecord
+            _ =
+                try OriginRecord
                 .filter(key: id.rawValue)
                 .updateAll(db, OriginRecord.Columns.priority.set(to: position))
         }
     }
-    
+
     nonisolated static func renumber(
         for id: SeriesRecord.ID,
         in db: Database

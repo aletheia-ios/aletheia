@@ -5,8 +5,8 @@
 //  Created by Angelo Carasig on 10/8/2026.
 //
 
-import SwiftUI
 import Kingfisher
+import SwiftUI
 
 struct DetailsTrackerCandidate: View {
     let tracker: Tracker
@@ -56,14 +56,12 @@ struct DetailsTrackerCandidate: View {
     @State private var typing = false
     @State private var draft = ""
 
-
     private enum SaveState: Equatable {
         case idle
         case saving
         case saved
         case failed(String)
     }
-
 
     private enum Layout {
         static let fadeStart: CGFloat = 0.20
@@ -158,7 +156,9 @@ struct DetailsTrackerCandidate: View {
 
             Button("Cancel", role: .cancel) { unlinking = false }
         } message: {
-            Text("Unlinking stops syncing and leaves your \(tracker.name) entry as it is. Deleting removes it from your list entirely, along with its score and dates. That can't be undone.")
+            Text(
+                "Unlinking stops syncing and leaves your \(tracker.name) entry as it is. Deleting removes it from your list entirely, along with its score and dates. That can't be undone."
+            )
         }
         .trackerReconcile(
             $confirming,
@@ -248,7 +248,11 @@ struct DetailsTrackerCandidate: View {
                     if unlinkable {
                         Image(systemName: "personalhotspot.slash")
                             .foregroundStyle(Palette.dangerText)
-                            .modifier(Control(tint: Palette.danger.opacity(Layout.washOpacity), circular: true))
+                            .modifier(
+                                Control(
+                                    tint: Palette.danger.opacity(Layout.washOpacity), circular: true
+                                )
+                            )
                             .tappable { unlinking = true }
                             .accessibilityLabel("Unlink from \(tracker.name)")
                     }
@@ -266,7 +270,8 @@ struct DetailsTrackerCandidate: View {
 
         @ViewBuilder
         func body(content: Content) -> some View {
-            let sized = content
+            let sized =
+                content
                 .font(.subheadline)
                 .fontWeight(.medium)
                 .padding(.horizontal, circular ? 0 : dimensions.spacing.space12)
@@ -732,7 +737,7 @@ struct DetailsTrackerCandidate: View {
                 .symbolEffect(.rotate, options: .repeat(.continuous), isActive: !reduceMotion)
         case .saved:
             Label("Saved", systemImage: "checkmark")
-        case let .failed(reason):
+        case .failed(let reason):
             Label(reason, systemImage: "exclamationmark.triangle")
         }
     }
@@ -775,7 +780,8 @@ struct DetailsTrackerCandidate: View {
 
                 Fact(
                     "Chapters",
-                    subject.totalChapters.flatMap { $0 > 0 ? String($0) : nil } ?? "Still publishing"
+                    subject.totalChapters.flatMap { $0 > 0 ? String($0) : nil }
+                        ?? "Still publishing"
                 )
 
                 if let format = subject.format {
@@ -864,7 +870,7 @@ struct DetailsTrackerCandidate: View {
             case .saving:
                 Label("Linking", systemImage: "progress.indicator")
                     .symbolEffect(.rotate, options: .repeat(.continuous), isActive: !reduceMotion)
-            case let .failed(reason):
+            case .failed(let reason):
                 Label(reason, systemImage: "exclamationmark.triangle")
             default:
                 Text("Link to \(tracker.name)")
@@ -951,7 +957,10 @@ struct DetailsTrackerCandidate: View {
 // MARK: - Previews
 
 private struct CandidatePreview: View {
-    static let cover = URL(string: "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx159655-Kv58QINz1rXm.jpg")
+    static let cover = URL(
+        string:
+            "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx159655-Kv58QINz1rXm.jpg"
+    )
 
     var tracker: Tracker = .anilist
     var candidate: TrackerCandidate = .init(
@@ -962,7 +971,8 @@ private struct CandidatePreview: View {
         totalChapters: 122,
         status: .Completed,
         authors: "Hiroyuki",
-        synopsis: "Sample synopsis for a long-running series."
+        synopsis:
+            "Sample synopsis for a long-running series."
     )
     var localProgress = 42
     var conflict: String?

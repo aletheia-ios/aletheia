@@ -38,8 +38,8 @@ struct LibraryActions: View {
 
 // MARK: - Buttons
 
-private extension LibraryActions {
-    var Root: some View {
+extension LibraryActions {
+    fileprivate var Root: some View {
         Image(systemName: expanded ? "xmark" : "line.3.horizontal.decrease")
             .contentTransition(.symbolEffect(.replace))
             .font(.system(size: dimensions.size.icon20, weight: .medium))
@@ -58,7 +58,7 @@ private extension LibraryActions {
             .accessibilityLabel(expanded ? "Close options" : "Library options")
     }
 
-    var Dot: some View {
+    fileprivate var Dot: some View {
         Circle()
             .fill(.danger)
             .frame(width: Layout.dot, height: Layout.dot)
@@ -69,7 +69,7 @@ private extension LibraryActions {
             .accessibilityLabel("Filters applied")
     }
 
-    func Action(
+    fileprivate func Action(
         _ label: String,
         systemImage: String? = nil,
         image: Image? = nil,

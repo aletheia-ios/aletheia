@@ -13,9 +13,12 @@ struct LibraryScreen: View {
     @Environment(\.dimensions) private var dimensions
     @Environment(\.compositor) private var compositor
 
-    @AppStorage(Preferences.Key.gridColumns) private var gridColumns = Preferences.Default.gridColumns
-    @AppStorage(Preferences.Key.blurAdultLibrary) private var blurAdult = Preferences.Default.blurAdultLibrary
-    @AppStorage(Preferences.Key.bypassAdultSources) private var bypassAdult = Preferences.Default.bypassAdultSources
+    @AppStorage(Preferences.Key.gridColumns) private var gridColumns = Preferences.Default
+        .gridColumns
+    @AppStorage(Preferences.Key.blurAdultLibrary) private var blurAdult = Preferences.Default
+        .blurAdultLibrary
+    @AppStorage(Preferences.Key.bypassAdultSources) private var bypassAdult = Preferences.Default
+        .bypassAdultSources
     @State private var vm: LibraryViewModel?
     @State private var showingCollectionForm = false
     @State private var showingSort = false
@@ -40,7 +43,8 @@ struct LibraryScreen: View {
                 VStack(spacing: dimensions.spacing.space16) {
                     if let vm {
                         Searchbar(
-                            searchText: Binding(get: { vm.searchText }, set: { vm.searchText = $0 }),
+                            searchText: Binding(
+                                get: { vm.searchText }, set: { vm.searchText = $0 }),
                             placeholder: "Search Your Library",
                             handoff: .init(
                                 tint: .brand,
@@ -143,11 +147,13 @@ struct LibraryScreen: View {
                 }
             }
             .task {
-                let vm = vm ?? LibraryViewModel(
-                    database: database,
-                    assets: compositor.assets,
-                    registry: compositor.registry
-                )
+                let vm =
+                    vm
+                    ?? LibraryViewModel(
+                        database: database,
+                        assets: compositor.assets,
+                        registry: compositor.registry
+                    )
                 self.vm = vm
                 await vm.load()
             }
@@ -168,8 +174,8 @@ struct LibraryScreen: View {
 
 // MARK: - Chrome
 
-private extension LibraryScreen {
-    var Dismisser: some View {
+extension LibraryScreen {
+    fileprivate var Dismisser: some View {
         Color.clear
             .contentShape(.rect)
             .gesture(
@@ -184,14 +190,14 @@ private extension LibraryScreen {
             .accessibilityHidden(true)
     }
 
-    func selection(_ vm: LibraryViewModel) -> Binding<CollectionRecord.ID?> {
+    fileprivate func selection(_ vm: LibraryViewModel) -> Binding<CollectionRecord.ID?> {
         Binding(
             get: { vm.selectedCollection },
             set: { vm.selectedCollection = $0 }
         )
     }
 
-    func activity(for id: SeriesRecord.ID) -> LibraryCard.Activity? {
+    fileprivate func activity(for id: SeriesRecord.ID) -> LibraryCard.Activity? {
         let refresh = compositor.refresh
         let checking = refresh.isChecking(series: id.rawValue)
         let queued = refresh.isQueued(series: id.rawValue)
@@ -200,23 +206,28 @@ private extension LibraryScreen {
         return queued ? .queued : nil
     }
 
-    func log(_ message: String) {
+    fileprivate func log(_ message: String) {
         AppLog.shared.log("TODO \(message)", level: .warning, category: "library")
     }
 }
 
 // MARK: - Content
 
-private extension LibraryScreen {
-    var phase: LoadPhase {
-        if vm?.failure != nil { .failed }
-        else if vm == nil || vm?.isLoading == true { .pending }
-        else if vm?.filtered.isEmpty == true { .empty }
-        else { .content }
+extension LibraryScreen {
+    fileprivate var phase: LoadPhase {
+        if vm?.failure != nil {
+            .failed
+        } else if vm == nil || vm?.isLoading == true {
+            .pending
+        } else if vm?.filtered.isEmpty == true {
+            .empty
+        } else {
+            .content
+        }
     }
 
     @ViewBuilder
-    var Content: some View {
+    fileprivate var Content: some View {
         switch phase {
         case .failed:
             if let vm, let failure = vm.failure {
@@ -240,7 +251,7 @@ private extension LibraryScreen {
     }
 
     @ViewBuilder
-    func Empty(_ vm: LibraryViewModel) -> some View {
+    fileprivate func Empty(_ vm: LibraryViewModel) -> some View {
         if vm.isFiltered {
             ContentUnavailableView {
                 Label("No Matching Series", systemImage: "line.3.horizontal.decrease")
@@ -273,7 +284,7 @@ private extension LibraryScreen {
     }
 
     @ViewBuilder
-    func Grid(_ vm: LibraryViewModel) -> some View {
+    fileprivate func Grid(_ vm: LibraryViewModel) -> some View {
         let entries = vm.filtered
 
         if !entries.isEmpty {
@@ -296,7 +307,7 @@ private extension LibraryScreen {
         }
     }
 
-    func Failed(_ failure: Failure) -> some View {
+    fileprivate func Failed(_ failure: Failure) -> some View {
         ContentUnavailableView {
             Label(failure.title, systemImage: "exclamationmark.triangle")
         } description: {
@@ -310,7 +321,7 @@ private extension LibraryScreen {
         }
     }
 
-    var Skeleton: some View {
+    fileprivate var Skeleton: some View {
         LazyVGrid(columns: columns, spacing: dimensions.spacing.space16) {
             ForEach(0..<Layout.placeholderCards, id: \.self) { _ in
                 LibraryCard()

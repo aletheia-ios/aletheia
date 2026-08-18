@@ -5,8 +5,8 @@
 //  Created by Angelo Carasig on 13/8/2026.
 //
 
-import UIKit
 import LinkPresentation
+import UIKit
 
 final class PageActivityItem: NSObject, UIActivityItemSource {
     private let image: UIImage
@@ -37,11 +37,14 @@ final class PageActivityItem: NSObject, UIActivityItemSource {
         "\(title) · \(subtitle)"
     }
 
-    func activityViewControllerLinkMetadata(_ controller: UIActivityViewController) -> LPLinkMetadata? {
+    func activityViewControllerLinkMetadata(_ controller: UIActivityViewController)
+        -> LPLinkMetadata?
+    {
         let metadata = LPLinkMetadata()
         metadata.title = title
 
-        metadata.originalURL = URL(fileURLWithPath: subtitle.replacingOccurrences(of: "/", with: " "))
+        metadata.originalURL = URL(
+            fileURLWithPath: subtitle.replacingOccurrences(of: "/", with: " "))
         metadata.imageProvider = NSItemProvider(object: image)
 
         return metadata

@@ -5,11 +5,11 @@
 //  Created by Angelo Carasig on 17/8/2026.
 //
 
-import SwiftUI
 import GRDB
+import SwiftUI
 
-private extension EnvironmentValues {
-    @Entry var stepPressed = false
+extension EnvironmentValues {
+    @Entry fileprivate var stepPressed = false
 }
 
 private struct StepButtonStyle: ButtonStyle {
@@ -49,9 +49,13 @@ struct TrackerRestoreSetupScreen: View {
                 selectedTracker = restorableTrackers.first
             }
             .task(id: selectedTracker) {
-                guard let selectedTracker else { composer = nil; return }
+                guard let selectedTracker else {
+                    composer = nil
+                    return
+                }
                 composer = MigrationComposer(
-                    source: LiveTrackerImportSource(tracker: selectedTracker, trackers: compositor.trackers),
+                    source: LiveTrackerImportSource(
+                        tracker: selectedTracker, trackers: compositor.trackers),
                     searching: LiveMigrationSearcher(),
                     committing: LiveTrackerRestoreCommitter(
                         database: compositor.database,
@@ -62,7 +66,8 @@ struct TrackerRestoreSetupScreen: View {
                     ),
                     registry: compositor.registry,
                     precheck: { [database = compositor.database] entries in
-                        await Self.alreadyLinkedRemoteIds(among: entries.map(\.id), tracker: selectedTracker, database: database)
+                        await Self.alreadyLinkedRemoteIds(
+                            among: entries.map(\.id), tracker: selectedTracker, database: database)
                     },
                     precheckLabel: "Already Linked"
                 )
@@ -107,7 +112,9 @@ struct TrackerRestoreSetupScreen: View {
                         NavigationLink {
                             SourcesStep(composer)
                         } label: {
-                            Step(overline: "Next", title: "Sources", glyph: "arrow.right", tone: .brand)
+                            Step(
+                                overline: "Next", title: "Sources", glyph: "arrow.right",
+                                tone: .brand)
                         }
                         .buttonStyle(StepButtonStyle())
                     }
@@ -234,7 +241,8 @@ struct TrackerRestoreSetupScreen: View {
         .modifier(
             Chrome(
                 title: "Sources",
-                subtitle: Text("^[\(composer.selectedSourceSlugs.count) source](inflect: true) selected"),
+                subtitle: Text(
+                    "^[\(composer.selectedSourceSlugs.count) source](inflect: true) selected"),
                 onClose: onFinish
             ) {
                 StartButton(composer)
@@ -242,12 +250,15 @@ struct TrackerRestoreSetupScreen: View {
         )
         .navigationDestination(isPresented: $showingQueue) {
             if let selectedTracker {
-                TrackerRestoreScreen(composer: composer, tracker: selectedTracker, onFinish: onFinish)
+                TrackerRestoreScreen(
+                    composer: composer, tracker: selectedTracker, onFinish: onFinish)
             }
         }
     }
 
-    private func SourceRow(_ composer: MigrationComposer<TrackerImportEntry>, _ source: Source) -> some View {
+    private func SourceRow(_ composer: MigrationComposer<TrackerImportEntry>, _ source: Source)
+        -> some View
+    {
         let selected = composer.selectedSourceSlugs.contains(source.descriptor.slug)
 
         return HStack(spacing: dimensions.spacing.space12) {

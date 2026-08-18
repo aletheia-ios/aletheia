@@ -23,7 +23,8 @@ struct DetailsContent: View {
             ActionsSection(composer: composer, actions: actions)
             SynopsisSection(series: composer.series)
             TagsSection(series: composer.series)
-            TrackingSection(tracking: composer.tracking, library: composer.library, actions: actions)
+            TrackingSection(
+                tracking: composer.tracking, library: composer.library, actions: actions)
             SourcesSection(sources: composer.sources, refresh: composer.refresh, actions: actions)
             MetadataSection(series: composer.series)
             ChaptersSection(composer: composer, actions: actions)
@@ -186,7 +187,9 @@ private struct SourcesSection: View {
                     onSetPrimary: { id in Task { await sources.promote(id) } },
                     onReorder: { ids in Task { await sources.reorder(ids) } },
                     onRemove: { id in
-                        guard let origin = sources.origins.first(where: { $0.id == id }) else { return }
+                        guard let origin = sources.origins.first(where: { $0.id == id }) else {
+                            return
+                        }
                         actions.confirmRemove(origin)
                     },
                     onRetry: { id in Task { await refresh.retry(id) } }

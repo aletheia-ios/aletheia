@@ -5,8 +5,8 @@
 //  Created by Angelo Carasig on 9/8/2026.
 //
 
-import SwiftUI
 import BackgroundTasks
+import SwiftUI
 
 struct RefreshSettingsScreen: View {
     @AppStorage(Preferences.Key.refreshAutomatic)
@@ -27,13 +27,13 @@ struct RefreshSettingsScreen: View {
     @State private var refreshStatus: UIBackgroundRefreshStatus = .available
 
     #if DEBUG
-    @State private var armed: Armed = .none
+        @State private var armed: Armed = .none
 
-    private enum Armed: Equatable {
-        case none
-        case soon
-        case at(Date)
-    }
+        private enum Armed: Equatable {
+            case none
+            case soon
+            case at(Date)
+        }
     #endif
 
     var body: some View {
@@ -42,7 +42,8 @@ struct RefreshSettingsScreen: View {
                 Section {
                     Banner(
                         "Background App Refresh is off",
-                        message: "Turn it on in Settings > General > Background App Refresh, or your library is only checked when you open the app.",
+                        message:
+                            "Turn it on in Settings > General > Background App Refresh, or your library is only checked when you open the app",
                         systemImage: "arrow.trianglehead.2.clockwise.rotate.90",
                         action: openSettings
                     )
@@ -56,9 +57,10 @@ struct RefreshSettingsScreen: View {
             } header: {
                 Text("Automatic")
             } footer: {
-                Text(automatic
-                     ? "iOS chooses when this runs, usually while the device is idle and charging overnight. If it never runs, the check happens next time you open the app."
-                     : "Your library is only checked when you pull to refresh.")
+                Text(
+                    automatic
+                        ? "iOS chooses when this runs, usually while the device is idle and charging overnight. If it never runs, the check happens next time you open the app."
+                        : "Your library is only checked when you refresh it yourself.")
             }
 
             Section {
@@ -72,27 +74,27 @@ struct RefreshSettingsScreen: View {
             }
 
             #if DEBUG
-            Section {
-                Toggle("Run at the Next Opportunity", isOn: asap)
-                    .disabled(!automatic)
-                    .sensoryFeedback(.selection, trigger: armed)
-            } header: {
-                Text("Debug")
-            } footer: {
-                Text(scheduleFooter)
-            }
+                Section {
+                    Toggle("Run at the Next Opportunity", isOn: asap)
+                        .disabled(!automatic)
+                        .sensoryFeedback(.selection, trigger: armed)
+                } header: {
+                    Text("Debug")
+                } footer: {
+                    Text(scheduleFooter)
+                }
             #endif
         }
         #if DEBUG
-        .task { armed = await pendingRun() }
-        .onChange(of: compositor.refresh.isRunning) { _, running in
-            guard !running else { return }
-            Task { armed = await pendingRun() }
-        }
-        .onChange(of: scenePhase) { _, phase in
-            guard phase == .active else { return }
-            Task { armed = await pendingRun() }
-        }
+            .task { armed = await pendingRun() }
+            .onChange(of: compositor.refresh.isRunning) { _, running in
+                guard !running else { return }
+                Task { armed = await pendingRun() }
+            }
+            .onChange(of: scenePhase) { _, phase in
+                guard phase == .active else { return }
+                Task { armed = await pendingRun() }
+            }
         #endif
         .navigationTitle("Library Updates")
         .navigationBarTitleDisplayMode(.inline)
@@ -100,15 +102,17 @@ struct RefreshSettingsScreen: View {
             compositor.refresh.schedule()
 
             #if DEBUG
-            Task { armed = await pendingRun() }
+                Task { armed = await pendingRun() }
             #endif
 
             guard on else { return }
             Task { await Notifier.promote() }
         }
-        .onReceive(NotificationCenter.default.publisher(
-            for: UIApplication.backgroundRefreshStatusDidChangeNotification
-        )) { _ in
+        .onReceive(
+            NotificationCenter.default.publisher(
+                for: UIApplication.backgroundRefreshStatusDidChangeNotification
+            )
+        ) { _ in
             refreshStatus = UIApplication.shared.backgroundRefreshStatus
         }
         .onAppear { refreshStatus = UIApplication.shared.backgroundRefreshStatus }
@@ -124,48 +128,53 @@ struct RefreshSettingsScreen: View {
     }
 
     #if DEBUG
-    private var asap: Binding<Bool> {
-        Binding(
-            get: { armed == .soon },
-            set: { on in
-                compositor.refresh.schedule(asap: on)
-                Task { armed = await pendingRun() }
-            }
-        )
-    }
-
-    private func pendingRun() async -> Armed {
-        let request = await BGTaskScheduler.shared.pendingTaskRequests()
-            .first { $0.identifier == Constants.Tasks.scheduledRefresh }
-
-        guard let request else { return .none }
-        guard let earliest = request.earliestBeginDate else { return .soon }
-        return .at(earliest)
-    }
-
-    private var scheduleFooter: String {
-        guard automatic else { return "Turn automatic checks on to schedule one." }
-
-        #if targetEnvironment(simulator)
-        return "The simulator never accepts a scheduled request, so nothing is armed here. Run this on a device."
-        #else
-        switch armed {
-        case .none:
-            return "No run is armed."
-        case .soon:
-            return "Armed with no waiting period. iOS still picks the moment, and in practice that means while the device is idle and charging. This clears itself once a run takes it."
-        case .at(let date):
-            return "A run is armed for \(date.formatted(date: .abbreviated, time: .shortened)) at the earliest. Turn this on to drop that wait."
+        private var asap: Binding<Bool> {
+            Binding(
+                get: { armed == .soon },
+                set: { on in
+                    compositor.refresh.schedule(asap: on)
+                    Task { armed = await pendingRun() }
+                }
+            )
         }
-        #endif
-    }
+
+        private func pendingRun() async -> Armed {
+            let request = await BGTaskScheduler.shared.pendingTaskRequests()
+                .first { $0.identifier == Constants.Tasks.scheduledRefresh }
+
+            guard let request else { return .none }
+            guard let earliest = request.earliestBeginDate else { return .soon }
+            return .at(earliest)
+        }
+
+        private var scheduleFooter: String {
+            guard automatic else { return "Turn automatic checks on to schedule one." }
+
+            #if targetEnvironment(simulator)
+                return
+                    "Simulator can't schedule this. Try it on a device."
+            #else
+                switch armed {
+                case .none:
+                    return "No run is scheduled."
+                case .soon:
+                    return
+                        "Scheduled, no wait. iOS still decides when (usually idle and charging). Clears after a run."
+                case .at(let date):
+                    return
+                        "A run is armed for \(date.formatted(date: .abbreviated, time: .shortened)) at the earliest. Turn this on to drop that wait."
+                }
+            #endif
+        }
     #endif
 
     private var footer: String {
         var lines: [String] = []
 
         if skipCompleted {
-            lines.append("Finished series are skipped. Their status updates only when you open them, so a series that has resumed may be missed until then.")
+            lines.append(
+                "Finished series are skipped. Their status updates only when you open them, so a series that has resumed may be missed until then."
+            )
         }
         if skipUnread {
             lines.append("Series with chapters you haven't read yet are skipped.")

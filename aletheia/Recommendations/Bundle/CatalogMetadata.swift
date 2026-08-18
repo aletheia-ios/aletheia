@@ -62,12 +62,15 @@ struct CatalogMetadata: Sendable {
     func authors(_ row: Int) -> [String] { people(row, authorPtr, authorIdx) }
     func artists(_ row: Int) -> [String] { people(row, artistPtr, artistIdx) }
 
-    private func people(_ row: Int,
-                        _ pointers: MappedArray<UInt32>,
-                        _ indexes: MappedArray<UInt32>) -> [String] {
+    private func people(
+        _ row: Int,
+        _ pointers: MappedArray<UInt32>,
+        _ indexes: MappedArray<UInt32>
+    ) -> [String] {
         pointers.withUnsafeBufferPointer { ptr in
             guard row + 1 < ptr.count else { return [] }
-            let lo = Int(ptr[row]), hi = Int(ptr[row + 1])
+            let lo = Int(ptr[row])
+            let hi = Int(ptr[row + 1])
             guard hi > lo else { return [] }
             return indexes.withUnsafeBufferPointer { idx in
                 (lo..<hi).compactMap { span(nameBlob, nameOffsets, Int(idx[$0])) }
@@ -78,7 +81,8 @@ struct CatalogMetadata: Sendable {
     private func span(_ blob: Data, _ offsets: MappedArray<UInt32>, _ index: Int) -> String? {
         offsets.withUnsafeBufferPointer { off in
             guard index + 1 < off.count else { return nil }
-            let lo = Int(off[index]), hi = Int(off[index + 1])
+            let lo = Int(off[index])
+            let hi = Int(off[index + 1])
             guard hi >= lo, hi <= blob.count else { return nil }
             return String(data: blob[lo..<hi], encoding: .utf8)
         }

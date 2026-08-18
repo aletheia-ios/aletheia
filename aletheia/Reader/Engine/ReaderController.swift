@@ -5,8 +5,8 @@
 //  Created by Angelo Carasig on 7/8/2026.
 //
 
-import UIKit
 import Photos
+import UIKit
 
 @MainActor
 final class ReaderController: UIViewController {
@@ -151,7 +151,8 @@ final class ReaderController: UIViewController {
             let stale = collectionView.indexPathsForVisibleItems
                 .min { lhs, rhs in
                     let mid = { (path: IndexPath) -> CGFloat in
-                        self.collectionView.layoutAttributesForItem(at: path)?.frame.midY ?? .greatestFiniteMagnitude
+                        self.collectionView.layoutAttributesForItem(at: path)?.frame.midY
+                            ?? .greatestFiniteMagnitude
                     }
                     let target = collectionView.contentOffset.y + collectionView.bounds.height / 2
                     return abs(mid(lhs) - target) < abs(mid(rhs) - target)
@@ -207,8 +208,8 @@ final class ReaderController: UIViewController {
 
         let after = flatItems()
         guard let held,
-              let heldItem,
-              let index = after.firstIndex(of: heldItem)
+            let heldItem,
+            let index = after.firstIndex(of: heldItem)
         else {
             AppLog.shared.log(
                 "evict ch\(chapter): anchor lost, offset untouched",
@@ -218,11 +219,13 @@ final class ReaderController: UIViewController {
             return
         }
 
-        let restored = max(0, position(
-            of: Anchor(index: index, fraction: held.fraction),
-            in: after,
-            width: width
-        ))
+        let restored = max(
+            0,
+            position(
+                of: Anchor(index: index, fraction: held.fraction),
+                in: after,
+                width: width
+            ))
 
         var point = collectionView.contentOffset
         if vertical { point.y = restored } else { point.x = restored }
@@ -272,8 +275,9 @@ final class ReaderController: UIViewController {
 
     @discardableResult
     func advance(by pages: Int) -> Bool {
-        guard let path = centremostPath()
-            ?? lastReportedPage.flatMap({ dataSource.indexPath(for: .page($0)) })
+        guard
+            let path = centremostPath()
+                ?? lastReportedPage.flatMap({ dataSource.indexPath(for: .page($0)) })
         else { return false }
 
         if configuration.mode.isContinuous {
@@ -284,7 +288,8 @@ final class ReaderController: UIViewController {
         let flat = flatIndex(of: path)
         let target = flat + pages
         guard let next = item(atFlat: target),
-              let path = dataSource.indexPath(for: next) else { return false }
+            let path = dataSource.indexPath(for: next)
+        else { return false }
 
         collectionView.scrollToItem(at: path, at: scrollAnchor, animated: true)
         return true
@@ -407,26 +412,30 @@ final class ReaderController: UIViewController {
         collectionView.isPagingEnabled = configuration.mode.isPaged
         collectionView.delegate = self
         collectionView.register(PageCell.self, forCellWithReuseIdentifier: PageCell.reuseIdentifier)
-        collectionView.register(SeparatorCell.self, forCellWithReuseIdentifier: SeparatorCell.reuseIdentifier)
+        collectionView.register(
+            SeparatorCell.self, forCellWithReuseIdentifier: SeparatorCell.reuseIdentifier)
         applySemantics()
 
         let tap = UITapGestureRecognizer(target: self, action: #selector(handleTap))
         collectionView.addGestureRecognizer(tap)
 
         view.addSubview(collectionView)
-        prefetcher = PagePrefetcher(count: configuration.prefetchCount, width: pageWidth, scale: pageScale)
+        prefetcher = PagePrefetcher(
+            count: configuration.prefetchCount, width: pageWidth, scale: pageScale)
     }
 
     private func applySemantics() {
-        collectionView.semanticContentAttribute = configuration.mode.isRightToLeft
+        collectionView.semanticContentAttribute =
+            configuration.mode.isRightToLeft
             ? .forceRightToLeft
             : .forceLeftToRight
     }
 
     private func buildDataSource() {
-        dataSource = DataSource(collectionView: collectionView) { [weak self] collectionView, indexPath, item in
+        dataSource = DataSource(collectionView: collectionView) {
+            [weak self] collectionView, indexPath, item in
             switch item {
-            case let .page(page):
+            case .page(let page):
                 let cell = collectionView.dequeueReusableCell(
                     withReuseIdentifier: PageCell.reuseIdentifier,
                     for: indexPath
@@ -454,14 +463,16 @@ final class ReaderController: UIViewController {
                 cell.configure(with: page, width: self.pageWidth)
                 return cell
 
-            case let .separator(boundary):
+            case .separator(let boundary):
                 let cell = collectionView.dequeueReusableCell(
                     withReuseIdentifier: SeparatorCell.reuseIdentifier,
                     for: indexPath
                 )
                 guard let cell = cell as? SeparatorCell, let self else { return cell }
 
-                if let model = self.separatorModel?(boundary, self.separatorDirections[boundary] ?? .forward) {
+                if let model = self.separatorModel?(
+                    boundary, self.separatorDirections[boundary] ?? .forward)
+                {
                     cell.configure(with: model)
                 }
                 cell.onRetry = { [weak self] in
@@ -603,8 +614,9 @@ final class ReaderController: UIViewController {
     private func refreshSeparatorExtents() {
         var extents: [ReaderBoundary: CGFloat] = [:]
         for item in flatItems() {
-            guard case let .separator(boundary) = item else { continue }
-            extents[boundary] = separatorModel?(boundary, .forward)
+            guard case .separator(let boundary) = item else { continue }
+            extents[boundary] =
+                separatorModel?(boundary, .forward)
                 .height(for: traitCollection.preferredContentSizeCategory)
                 ?? ReaderSeparatorModel.Metrics.destination
         }
@@ -632,9 +644,9 @@ final class ReaderController: UIViewController {
         }
 
         switch item {
-        case let .page(page):
+        case .page(let page):
             return height(for: page, width: width)
-        case let .separator(boundary):
+        case .separator(let boundary):
             return separatorExtents[boundary] ?? ReaderSeparatorModel.Metrics.destination
         }
     }
@@ -659,12 +671,12 @@ final class ReaderController: UIViewController {
 
     private func readingPosition(of item: ReaderItem) -> ReadingPosition? {
         switch item {
-        case let .page(page):
+        case .page(let page):
             return order.firstIndex(of: page.chapter)
                 .map { ReadingPosition(slot: $0, index: page.index) }
         case .separator(.start):
             return ReadingPosition(slot: -1, index: .max)
-        case let .separator(.after(chapter)):
+        case .separator(.after(let chapter)):
             return order.firstIndex(of: chapter)
                 .map { ReadingPosition(slot: $0, index: .max) }
         }
@@ -672,17 +684,17 @@ final class ReaderController: UIViewController {
 
     private func travelDirection(to boundary: ReaderBoundary) -> ReadingDirection {
         guard let from = lastReportedPage,
-              let origin = readingPosition(of: .page(from)),
-              let target = readingPosition(of: .separator(boundary))
+            let origin = readingPosition(of: .page(from)),
+            let target = readingPosition(of: .separator(boundary))
         else { return .forward }
         return target < origin ? .backward : .forward
     }
 
     func reloadSeparators() {
         for path in collectionView.indexPathsForVisibleItems {
-            guard case let .separator(boundary) = dataSource.itemIdentifier(for: path),
-                  let cell = collectionView.cellForItem(at: path) as? SeparatorCell,
-                  let model = separatorModel?(boundary, separatorDirections[boundary] ?? .forward)
+            guard case .separator(let boundary) = dataSource.itemIdentifier(for: path),
+                let cell = collectionView.cellForItem(at: path) as? SeparatorCell,
+                let model = separatorModel?(boundary, separatorDirections[boundary] ?? .forward)
             else { continue }
             cell.configure(with: model)
         }
@@ -779,7 +791,8 @@ final class ReaderController: UIViewController {
                 }
                 onSaved?(.success(()))
             } catch {
-                AppLog.shared.log("saving a page failed - \(error)", level: .error, category: "reader")
+                AppLog.shared.log(
+                    "saving a page failed - \(error)", level: .error, category: "reader")
                 onSaved?(.failure(error))
             }
         }
@@ -888,7 +901,9 @@ extension ReaderController: UICollectionViewDelegate {
         willDisplay cell: UICollectionViewCell,
         forItemAt indexPath: IndexPath
     ) {
-        guard case let .separator(boundary) = dataSource.itemIdentifier(for: indexPath) else { return }
+        guard case .separator(let boundary) = dataSource.itemIdentifier(for: indexPath) else {
+            return
+        }
 
         let direction = travelDirection(to: boundary)
         separatorDirections[boundary] = direction
@@ -950,8 +965,10 @@ extension ReaderController: UICollectionViewDelegate {
 
     private func centremostPath() -> IndexPath? {
         let bounds = collectionView.bounds
-        guard let candidates = collectionView.collectionViewLayout
-            .layoutAttributesForElements(in: bounds) else { return nil }
+        guard
+            let candidates = collectionView.collectionViewLayout
+                .layoutAttributesForElements(in: bounds)
+        else { return nil }
 
         let vertical = configuration.mode.isVertical
         let centre = vertical ? bounds.midY : bounds.midX
@@ -974,7 +991,8 @@ extension ReaderController: UICollectionViewDelegate {
 
         let offset = vertical ? collectionView.contentOffset.y : collectionView.contentOffset.x
         let extent = vertical ? collectionView.bounds.height : collectionView.bounds.width
-        let content = vertical ? collectionView.contentSize.height : collectionView.contentSize.width
+        let content =
+            vertical ? collectionView.contentSize.height : collectionView.contentSize.width
 
         let fromStart = offset
         let fromEnd = content - (offset + extent)
@@ -1032,4 +1050,3 @@ private enum SaveError: DescribableError {
 
     var isRetryable: Bool { false }
 }
-

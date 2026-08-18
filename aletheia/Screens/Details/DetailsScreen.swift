@@ -39,9 +39,13 @@ struct DetailsScreen: View {
     @State private var scroll = DetailsScroll()
 
     private var phase: LoadPhase {
-        if composer?.ready == true { .content }
-        else if composer?.failure != nil { .failed }
-        else { .pending }
+        if composer?.ready == true {
+            .content
+        } else if composer?.failure != nil {
+            .failed
+        } else {
+            .pending
+        }
     }
 
     var body: some View {
@@ -132,7 +136,9 @@ struct DetailsScreen: View {
             }
             Button("Cancel", role: .cancel) { removing = nil }
         } message: {
-            Text("Removes its chapters too. Progress from other sources stays.")
+            Text(
+                "Removes its chapters too. Progress from other sources stays."
+            )
         }
         .alert(
             markTitle,
@@ -149,9 +155,13 @@ struct DetailsScreen: View {
         } message: {
             if let request = marking, request.affected > 0 {
                 if request.read {
-                    Text("\(request.affected) \(request.affected == 1 ? "chapter" : "chapters") you're partway through will be marked finished, losing your page position.")
+                    Text(
+                        "\(request.affected) \(request.affected == 1 ? "chapter" : "chapters") you're partway through will be marked finished, losing your page position."
+                    )
                 } else {
-                    Text("This clears your reading progress on \(request.affected) of them. This can't be undone.")
+                    Text(
+                        "This clears your reading progress on \(request.affected) of them. This can't be undone."
+                    )
                 }
             }
         }
@@ -213,7 +223,9 @@ struct DetailsScreen: View {
                         }
                     },
                     linkSheet: { tracker, opening, close in
-                        if opening, let link = tracking.links.first(where: { $0.tracker == tracker }) {
+                        if opening,
+                            let link = tracking.links.first(where: { $0.tracker == tracker })
+                        {
                             TrackerManage(link, composer, reconciles: false, onFinish: close)
                         } else {
                             TrackerLink(tracker, composer, reconciles: false, onFinish: close)
@@ -266,7 +278,9 @@ struct DetailsScreen: View {
                         isSaving: busy,
                         onSetTitle: { id in Task { await series.prefer(title: id) } },
                         onSetSynopsis: { id in Task { await series.prefer(synopsis: id) } },
-                        onSetClassification: { id in Task { await series.prefer(classification: id) } },
+                        onSetClassification: { id in
+                            Task { await series.prefer(classification: id) }
+                        },
                         onSetPublication: { id in Task { await series.prefer(publication: id) } }
                     )
                 }
@@ -389,7 +403,9 @@ struct DetailsScreen: View {
             },
             onUnlink: { removeRemote in
                 onFinish()
-                guard let link = tracking.links.first(where: { $0.tracker == tracker }) else { return }
+                guard let link = tracking.links.first(where: { $0.tracker == tracker }) else {
+                    return
+                }
                 Task { await tracking.unlink(link, removeRemote: removeRemote) }
             },
             onCancel: onFinish,
@@ -439,8 +455,10 @@ struct DetailsScreen: View {
 
     @ViewBuilder
     private func Loaded(_ composer: DetailsComposer) -> some View {
-        DetailsBackdrop(cover: composer.series.cover, referer: composer.series.referer, scroll: scroll)
-            .transition(.opacity)
+        DetailsBackdrop(
+            cover: composer.series.cover, referer: composer.series.referer, scroll: scroll
+        )
+        .transition(.opacity)
 
         ScrollView(.vertical, showsIndicators: false) {
             DetailsContent(composer: composer, actions: actions(composer))
@@ -512,9 +530,10 @@ struct DetailsScreen: View {
 
     private func live(_ composer: DetailsComposer) -> [DetailsComposer.Refresh.Outcome] {
         let refresh = compositor.refresh
-        let waiting = composer.seriesId.map {
-            refresh.isQueued(series: $0.rawValue) || refresh.isChecking(series: $0.rawValue)
-        } ?? false
+        let waiting =
+            composer.seriesId.map {
+                refresh.isQueued(series: $0.rawValue) || refresh.isChecking(series: $0.rawValue)
+            } ?? false
 
         return composer.refresh.origins.compactMap { target in
             guard refresh.isChecking(origin: target.id) || waiting else { return nil }
@@ -527,7 +546,8 @@ struct DetailsScreen: View {
         ContentUnavailableView {
             Label(
                 failure.title,
-                systemImage: failure.isRetryable ? "exclamationmark.triangle" : "questionmark.circle"
+                systemImage: failure.isRetryable
+                    ? "exclamationmark.triangle" : "questionmark.circle"
             )
         } description: {
             Text(failure.message)

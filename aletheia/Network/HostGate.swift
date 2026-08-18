@@ -72,7 +72,9 @@ actor HostGate {
             watchdog.cancel()
             let held = Date.now.timeIntervalSince(queued)
             if held >= 5 {
-                log.log("released onto \(host) after \(Int(held))s", level: .warning, category: "network")
+                log.log(
+                    "released onto \(host) after \(Int(held))s", level: .warning,
+                    category: "network")
             }
         }
 
@@ -111,7 +113,9 @@ actor HostGate {
     }
 
     private func abandon(_ id: UUID, host: String) {
-        guard var queue = waiting[host], let index = queue.firstIndex(where: { $0.id == id }) else { return }
+        guard var queue = waiting[host], let index = queue.firstIndex(where: { $0.id == id }) else {
+            return
+        }
         let waiter = queue.remove(at: index)
         waiting[host] = queue.isEmpty ? nil : queue
         waiter.continuation.resume()

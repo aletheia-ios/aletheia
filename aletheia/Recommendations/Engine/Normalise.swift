@@ -11,10 +11,11 @@ enum Normalise {
     static func key(_ value: String) -> String {
         let decomposed = value.decomposedStringWithCompatibilityMapping
 
-        let stripped = String(String.UnicodeScalarView(
-            decomposed.unicodeScalars.filter {
-                $0.properties.canonicalCombiningClass == .notReordered
-            }))
+        let stripped = String(
+            String.UnicodeScalarView(
+                decomposed.unicodeScalars.filter {
+                    $0.properties.canonicalCombiningClass == .notReordered
+                }))
 
         let folded = stripped.folding(options: .caseInsensitive, locale: nil)
 

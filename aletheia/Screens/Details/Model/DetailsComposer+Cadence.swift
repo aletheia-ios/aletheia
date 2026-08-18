@@ -5,8 +5,8 @@
 //  Created by Angelo Carasig on 15/8/2026.
 //
 
-import SwiftUI
 import Observation
+import SwiftUI
 
 extension DetailsComposer {
     @MainActor
@@ -55,8 +55,11 @@ extension DetailsComposer {
         }
 
         func force() {
-            forced = Self.resolve(events: events, claim: nil,
-                                  minimum: Limits.forcedEvents).state
+            forced =
+                Self.resolve(
+                    events: events, claim: nil,
+                    minimum: Limits.forcedEvents
+                ).state
         }
 
         func apply(_ stored: Stored) {
@@ -76,8 +79,8 @@ extension DetailsComposer {
 
 // MARK: - Derivation
 
-private extension DetailsComposer.Cadence {
-    enum Limits {
+extension DetailsComposer.Cadence {
+    fileprivate enum Limits {
         static let batchHours: Double = 48
         static let window = 10
         static let minimumEvents = 4
@@ -90,13 +93,13 @@ private extension DetailsComposer.Cadence {
         static let loose: Double = 0.40
     }
 
-    struct Resolved {
+    fileprivate struct Resolved {
         let state: State
         let interval: Double?
         let dispersion: Double?
     }
 
-    static func events(in stored: DetailsComposer.Stored) -> [Date] {
+    fileprivate static func events(in stored: DetailsComposer.Stored) -> [Date] {
         var earliest: [Double: Date] = [:]
         for row in stored.chapters {
             guard row.publishedDate > Constants.Cadence.epoch else { continue }
@@ -106,7 +109,10 @@ private extension DetailsComposer.Cadence {
 
         var collapsed: [Date] = []
         for date in earliest.values.sorted() {
-            guard let last = collapsed.last else { collapsed.append(date); continue }
+            guard let last = collapsed.last else {
+                collapsed.append(date)
+                continue
+            }
             if date.timeIntervalSince(last) > Limits.batchHours * 3600 {
                 collapsed.append(date)
             }
@@ -114,24 +120,30 @@ private extension DetailsComposer.Cadence {
         return collapsed
     }
 
-    static func resolve(events: [Date],
-                        claim: (value: Publication, attribution: String?)?,
-                        minimum: Int = Limits.minimumEvents,
-                        now: Date = .now) -> Resolved {
+    fileprivate static func resolve(
+        events: [Date],
+        claim: (value: Publication, attribution: String?)?,
+        minimum: Int = Limits.minimumEvents,
+        now: Date = .now
+    ) -> Resolved {
         let publication = claim
 
         if publication?.value == .Completed || publication?.value == .Cancelled {
-            return Resolved(state: .finished(publication?.value ?? .Completed,
-                                             source: publication?.attribution),
-                            interval: nil, dispersion: nil)
+            return Resolved(
+                state: .finished(
+                    publication?.value ?? .Completed,
+                    source: publication?.attribution),
+                interval: nil, dispersion: nil)
         }
         if publication?.value == .Hiatus {
-            return Resolved(state: .hiatus(source: publication?.attribution),
-                            interval: nil, dispersion: nil)
+            return Resolved(
+                state: .hiatus(source: publication?.attribution),
+                interval: nil, dispersion: nil)
         }
         guard events.count >= minimum, let last = events.last else {
-            return Resolved(state: events.isEmpty ? .none : .sparse(releases: events.count),
-                            interval: nil, dispersion: nil)
+            return Resolved(
+                state: events.isEmpty ? .none : .sparse(releases: events.count),
+                interval: nil, dispersion: nil)
         }
 
         let gaps = zip(events, events.dropFirst()).map { $1.timeIntervalSince($0) / 86400 }
@@ -158,24 +170,29 @@ private extension DetailsComposer.Cadence {
             return Resolved(state: .irregular, interval: gHat, dispersion: spread)
         }
         if elapsed > gHat {
-            return Resolved(state: .overdue(by: Int((elapsed - gHat).rounded())),
-                            interval: gHat, dispersion: spread)
+            return Resolved(
+                state: .overdue(by: Int((elapsed - gHat).rounded())),
+                interval: gHat, dispersion: spread)
         }
 
         let thin = seasonal.count < Limits.minimumEvents - 1
         let due = last.addingTimeInterval(gHat * 86400)
-        return Resolved(state: .predicted(due, !thin && spread < Limits.tight ? .high : .medium),
-                        interval: gHat, dispersion: spread)
+        return Resolved(
+            state: .predicted(due, !thin && spread < Limits.tight ? .high : .medium),
+            interval: gHat, dispersion: spread)
     }
 
-    static func publication(in stored: DetailsComposer.Stored)
-    -> (value: Publication, attribution: String?)? {
+    fileprivate static func publication(in stored: DetailsComposer.Stored)
+        -> (value: Publication, attribution: String?)?
+    {
         let stating = stored.suppliers.filter { $0.publication != .Unknown && !$0.detached }
-        guard let chosen = stating.first(where: \.isPublication) ?? stating.first else { return nil }
+        guard let chosen = stating.first(where: \.isPublication) ?? stating.first else {
+            return nil
+        }
         return (chosen.publication, chosen.tracker?.name ?? chosen.sourceName)
     }
 
-    static func median(_ values: [Double]) -> Double {
+    fileprivate static func median(_ values: [Double]) -> Double {
         guard !values.isEmpty else { return 0 }
         let sorted = values.sorted()
         let mid = sorted.count / 2
@@ -197,48 +214,55 @@ extension DetailsComposer.Cadence.State {
     var display: Display {
         switch self {
         case .none:
-            return Display(glyph: "questionmark.circle",
-                           label: "No chapters to predict from", value: nil)
+            return Display(
+                glyph: "questionmark.circle",
+                label: "No chapters to predict from", value: nil)
 
         case .finished(let publication, let source):
             let label: LocalizedStringKey
             switch (publication == .Cancelled, source) {
-            case (true, let who?):   label = "Series cancelled, per \(who)"
-            case (true, nil):        label = "Series cancelled"
-            case (false, let who?):  label = "Series completed, per \(who)"
-            case (false, nil):       label = "Series completed"
+            case (true, let who?): label = "Series cancelled, per \(who)"
+            case (true, nil): label = "Series cancelled"
+            case (false, let who?): label = "Series completed, per \(who)"
+            case (false, nil): label = "Series completed"
             }
             return Display(glyph: "checkmark.circle", label: label, value: nil)
 
         case .sparse(let releases):
-            return Display(glyph: "questionmark.circle",
-                           label: releases <= 1
-                               ? "All chapters arrived at once"
-                               : "Not enough separate releases to predict yet",
-                           value: nil)
+            return Display(
+                glyph: "questionmark.circle",
+                label: releases <= 1
+                    ? "All chapters arrived at once"
+                    : "Not enough separate releases to predict yet",
+                value: nil)
 
         case .irregular:
-            return Display(glyph: "questionmark.circle",
-                           label: "Chapters arrive too irregularly to predict", value: nil)
+            return Display(
+                glyph: "questionmark.circle",
+                label: "Chapters arrive too irregularly to predict", value: nil)
 
         case .hiatus(let source):
-            let label: LocalizedStringKey = source.map { "On hiatus, reported by \($0)" }
+            let label: LocalizedStringKey =
+                source.map { "On hiatus, per \($0)" }
                 ?? "On hiatus"
             return Display(glyph: "pause.circle", label: label, value: nil)
 
         case .dormant(let since):
-            return Display(glyph: "moon.zzz",
-                           label: "No chapters since", value: Self.back(since))
+            return Display(
+                glyph: "moon.zzz",
+                label: "No chapters since", value: Self.back(since))
 
         case .overdue(let days):
-            return Display(glyph: "clock.badge.exclamationmark",
-                           label: "Next chapter overdue by",
-                           value: "^[\(days) day](inflect: true)")
+            return Display(
+                glyph: "clock.badge.exclamationmark",
+                label: "Next chapter overdue by",
+                value: "^[\(days) day](inflect: true)")
 
         case .predicted(let date, let confidence):
-            return Display(glyph: "clock",
-                           label: confidence == .high ? "Next chapter" : "Next chapter around",
-                           value: Self.forward(date))
+            return Display(
+                glyph: "clock",
+                label: confidence == .high ? "Next chapter" : "Next chapter around",
+                value: Self.forward(date))
         }
     }
 
@@ -246,17 +270,19 @@ extension DetailsComposer.Cadence.State {
         if Calendar.current.isDateInToday(date) { return "today" }
         if Calendar.current.isDateInTomorrow(date) { return "tomorrow" }
         let sameYear = Calendar.current.isDate(date, equalTo: .now, toGranularity: .year)
-        let text = date.formatted(sameYear
-            ? .dateTime.day().month(.abbreviated)
-            : .dateTime.day().month(.abbreviated).year())
+        let text = date.formatted(
+            sameYear
+                ? .dateTime.day().month(.abbreviated)
+                : .dateTime.day().month(.abbreviated).year())
         return "\(text)"
     }
 
     private static func back(_ date: Date) -> LocalizedStringKey {
         let sameYear = Calendar.current.isDate(date, equalTo: .now, toGranularity: .year)
-        let text = date.formatted(sameYear
-            ? .dateTime.month(.wide)
-            : .dateTime.month(.wide).year())
+        let text = date.formatted(
+            sameYear
+                ? .dateTime.month(.wide)
+                : .dateTime.month(.wide).year())
         return "\(text)"
     }
 }

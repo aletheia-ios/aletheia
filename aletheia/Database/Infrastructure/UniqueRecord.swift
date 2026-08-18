@@ -12,7 +12,8 @@ protocol UniqueRecord: DatabaseRecord {
 }
 
 extension UniqueRecord {
-    static func findOrCreate(_ instance: Self, in db: Database) throws -> Self where Self: MutablePersistableRecord {
+    static func findOrCreate(_ instance: Self, in db: Database) throws -> Self
+    where Self: MutablePersistableRecord {
         if let existing = try Self.uniqueFilter(for: instance).fetchOne(db) {
             return existing
         }

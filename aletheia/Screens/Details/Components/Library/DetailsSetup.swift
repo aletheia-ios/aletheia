@@ -7,8 +7,8 @@
 
 import SwiftUI
 
-private extension EnvironmentValues {
-    @Entry var stepPressed = false
+extension EnvironmentValues {
+    @Entry fileprivate var stepPressed = false
 }
 
 private struct StepButtonStyle: ButtonStyle {
@@ -84,26 +84,32 @@ struct DetailsSetup<LinkSheet: View>: View {
                     isSaving: isSaving,
                     onClose: dismiss.callAsFunction
                 ) {
-                    NavigationLink { Reading } label: { Next("Reading Status") }
-                        .buttonStyle(StepButtonStyle())
+                    NavigationLink {
+                        Reading
+                    } label: {
+                        Next("Reading Status")
+                    }
+                    .buttonStyle(StepButtonStyle())
                 }
             )
-        .sheet(item: $linking) { tracker in
-            linkSheet(tracker, opening) { linking = nil }
-        }
-        .task { onPrefetch() }
-        .navigationDestination(isPresented: $connecting) {
-            TrackingScreen()
-                .containerBackground(.clear, for: .navigation)
-        }
-        .onChange(of: links) { was, now in
-            guard let fresh = now.first(where: { link in
-                !was.contains { $0.tracker == link.tracker }
-            }) else { return }
+            .sheet(item: $linking) { tracker in
+                linkSheet(tracker, opening) { linking = nil }
+            }
+            .task { onPrefetch() }
+            .navigationDestination(isPresented: $connecting) {
+                TrackingScreen()
+                    .containerBackground(.clear, for: .navigation)
+            }
+            .onChange(of: links) { was, now in
+                guard
+                    let fresh = now.first(where: { link in
+                        !was.contains { $0.tracker == link.tracker }
+                    })
+                else { return }
 
-            adopted = fresh.status
-            linking = nil
-        }
+                adopted = fresh.status
+                linking = nil
+            }
     }
 
     @ViewBuilder
@@ -112,7 +118,9 @@ struct DetailsSetup<LinkSheet: View>: View {
             ContentUnavailableView {
                 Label("No Accounts Connected", systemImage: "person.crop.circle.badge.plus")
             } description: {
-                Text("Connect AniList or MyAnimeList to keep your list in step with what you read here.")
+                Text(
+                    "Connect \(Tracker.allCases.map(\.name).formatted(.list(type: .or))) to sync your reading progress to your list."
+                )
             } actions: {
                 Button("Connect an Account") { connecting = true }
                     .buttonStyle(.glassProminent)
@@ -120,9 +128,11 @@ struct DetailsSetup<LinkSheet: View>: View {
         } else {
             ScrollView {
                 VStack(alignment: .leading, spacing: dimensions.spacing.space16) {
-                    Text("Link this series to sync your progress. You can also do it later.")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+                    Text(
+                        "Link this series to sync your progress. You can also do it later."
+                    )
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
 
                     DetailsTracking(
                         accounts: accounts,
@@ -131,8 +141,14 @@ struct DetailsSetup<LinkSheet: View>: View {
                         showsHeader: false,
                         needingSignIn: needingSignIn,
                         syncing: syncing,
-                        onLink: { linking = $0; opening = false },
-                        onOpen: { linking = $0.tracker; opening = true },
+                        onLink: {
+                            linking = $0
+                            opening = false
+                        },
+                        onOpen: {
+                            linking = $0.tracker
+                            opening = true
+                        },
                         onConnect: { connecting = true },
                         onRetry: { _ in },
                         reconciles: false,
@@ -183,8 +199,12 @@ struct DetailsSetup<LinkSheet: View>: View {
                 isSaving: isSaving,
                 onClose: dismiss.callAsFunction
             ) {
-                NavigationLink { Collections } label: { Next("Collections") }
-                    .buttonStyle(StepButtonStyle())
+                NavigationLink {
+                    Collections
+                } label: {
+                    Next("Collections")
+                }
+                .buttonStyle(StepButtonStyle())
             }
         )
     }
@@ -213,7 +233,9 @@ struct DetailsSetup<LinkSheet: View>: View {
         }
         .padding(dimensions.spacing.space12)
         .background(
-            chosen ? AnyShapeStyle(Palette.brandSubtle) : AnyShapeStyle(.primary.opacity(Layout.fillOpacity)),
+            chosen
+                ? AnyShapeStyle(Palette.brandSubtle)
+                : AnyShapeStyle(.primary.opacity(Layout.fillOpacity)),
             in: .rect(cornerRadius: dimensions.radius.radius12)
         )
         .contentShape(.rect)
@@ -300,13 +322,17 @@ struct DetailsSetup<LinkSheet: View>: View {
     }
 
     private func Finish() -> some View {
-        Button { dismiss() } label: {
+        Button {
+            dismiss()
+        } label: {
             Step(overline: "All set", title: "Done", glyph: "checkmark", tone: .success)
         }
         .buttonStyle(StepButtonStyle())
     }
 
-    private func Step(overline: String, title: String, glyph: String, tone: Palette.Tone) -> some View {
+    private func Step(overline: String, title: String, glyph: String, tone: Palette.Tone)
+        -> some View
+    {
         HStack(spacing: dimensions.spacing.space12) {
             VStack(alignment: .leading, spacing: dimensions.spacing.space4) {
                 Text(overline.uppercased())
@@ -349,9 +375,7 @@ struct DetailsSetup<LinkSheet: View>: View {
             .contentTransition(.symbolEffect(.replace))
 
         let reach: CGFloat =
-            if !streaked { Layout.streakEntry }
-            else if pressed { Layout.streakPressed }
-            else { 1 }
+            if !streaked { Layout.streakEntry } else if pressed { Layout.streakPressed } else { 1 }
 
         return ZStack(alignment: .trailing) {
             if streak {
@@ -422,7 +446,8 @@ private struct SetupPreview: View {
                 title: "Vagabond",
                 status: status,
                 collections: seed.map {
-                    .init(id: $0.id, name: $0.name, count: $0.count, contains: joined.contains($0.id))
+                    .init(
+                        id: $0.id, name: $0.name, count: $0.count, contains: joined.contains($0.id))
                 },
                 isSaving: false,
                 accounts: accounts,
@@ -446,7 +471,7 @@ private enum Sample {
         .init(id: 1, name: "Currently Reading", count: 12, contains: false),
         .init(id: 2, name: "Isekai", count: 48, contains: true),
         .init(id: 3, name: "Finished", count: 106, contains: false),
-        .init(id: 4, name: "Recommended by Ren", count: 1, contains: false)
+        .init(id: 4, name: "Recommended by Ren", count: 1, contains: false),
     ]
 
     static let linked = DetailsTracking.Link(

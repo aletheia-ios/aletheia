@@ -27,7 +27,8 @@ extension SourceService {
 
         var request = URLRequest(url: pingURL)
         if let authenticating = self as? any AuthenticatingSource,
-           let credential = await authenticating.requester.peek(slug: descriptor.slug) {
+            let credential = await authenticating.requester.peek(slug: descriptor.slug)
+        {
             credential.apply(to: &request)
         }
 

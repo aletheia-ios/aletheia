@@ -5,8 +5,8 @@
 //  Created by Angelo Carasig on 15/8/2026.
 //
 
-import SwiftUI
 import Observation
+import SwiftUI
 
 @Observable
 final class Router {
@@ -25,8 +25,9 @@ final class Router {
         let next = Search(text: trimmed, token: (search?.token ?? 0) + 1)
         search = next
         tab = .search
-        AppLog.shared.log("search all sources '\(trimmed)' token \(next.token)",
-                          category: "router")
+        AppLog.shared.log(
+            "search all sources '\(trimmed)' token \(next.token)",
+            category: "router")
     }
 }
 

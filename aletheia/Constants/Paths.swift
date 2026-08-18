@@ -12,7 +12,7 @@ extension Constants {
         static var database: URL {
             directory("Database").appendingPathComponent("aletheia.db")
         }
-        
+
         static let downloads: URL = directory("Downloads", backedUp: false)
 
         static let covers: URL = directory("Covers", backedUp: false)
@@ -29,10 +29,11 @@ extension Constants {
         static func resolve(_ relative: String?) -> URL? {
             guard let relative, !relative.isEmpty else { return nil }
             let url = containerURL.appending(path: relative)
-            return FileManager.default.fileExists(atPath: url.path(percentEncoded: false)) ? url : nil
+            return FileManager.default.fileExists(atPath: url.path(percentEncoded: false))
+                ? url : nil
         }
     }
-    
+
     // MARK: Private
 
     private static func trimmed(_ path: String) -> String {
@@ -42,15 +43,17 @@ extension Constants {
     }
 
     private static let containerURL: URL = {
-        guard let url = FileManager.default.containerURL(
-            forSecurityApplicationGroupIdentifier: Constants.App.identifier
-        ) else {
+        guard
+            let url = FileManager.default.containerURL(
+                forSecurityApplicationGroupIdentifier: Constants.App.identifier
+            )
+        else {
             fatalError("App Group '\(Constants.App.identifier)' not configured.")
         }
 
         return url
     }()
-    
+
     private static func directory(_ name: String, backedUp: Bool = true) -> URL {
         var url = containerURL.appendingPathComponent(name, isDirectory: true)
         try? FileManager.default.createDirectory(
@@ -66,5 +69,5 @@ extension Constants {
 
         return url
     }
-    
+
 }

@@ -47,9 +47,9 @@ final class SourcePresetViewModel {
     }
 
     #if DEBUG
-    func preview(phase: Phase) {
-        self.phase = phase
-    }
+        func preview(phase: Phase) {
+            self.phase = phase
+        }
     #endif
 
     func load() async {
@@ -59,9 +59,12 @@ final class SourcePresetViewModel {
             phase = .loaded(page.items)
             resume()
         } catch {
-            let cancelled = error is CancellationError || (error as? NetworkError)?.isCancellation == true
+            let cancelled =
+                error is CancellationError || (error as? NetworkError)?.isCancellation == true
             if !cancelled {
-                AppLog.shared.log("preset '\(preset.id)' load failed - \(error)", level: .error, category: "sources")
+                AppLog.shared.log(
+                    "preset '\(preset.id)' load failed - \(error)", level: .error,
+                    category: "sources")
             }
             phase = .failed(Failure(error, fallback: "Couldn't Load"))
         }

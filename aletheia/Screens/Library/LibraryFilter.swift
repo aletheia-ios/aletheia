@@ -6,8 +6,8 @@
 //
 
 import Foundation
-import Tagged
 import SwiftUI
+import Tagged
 
 struct LibraryFilter: Equatable, Codable {
     var statuses = TriSet<Status>()
@@ -52,7 +52,7 @@ struct LibraryFilter: Equatable, Codable {
 
         if !classifications.isEmpty {
             guard let classification = entry.classification,
-                  classifications.matches(classification)
+                classifications.matches(classification)
             else { return false }
         }
 
@@ -143,7 +143,7 @@ enum TrackerFilter: Codable, Hashable {
 
     var tracker: Tracker? {
         switch self {
-        case let .linked(tracker): tracker
+        case .linked(let tracker): tracker
         case .untracked: nil
         }
     }

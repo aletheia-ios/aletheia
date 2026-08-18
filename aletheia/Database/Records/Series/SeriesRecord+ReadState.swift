@@ -11,13 +11,15 @@ import Tagged
 
 extension SeriesRecord {
     static func markRead(_ seriesId: SeriesRecord.ID, at date: Date, db: Database) throws {
-        _ = try SeriesRecord
+        _ =
+            try SeriesRecord
             .filter(key: seriesId.rawValue)
             .filter(Columns.status != Status.reading.rawValue)
             .filter(Columns.status != Status.completed.rawValue)
             .updateAll(db, Columns.status.set(to: Status.reading.rawValue))
 
-        _ = try SeriesRecord
+        _ =
+            try SeriesRecord
             .filter(key: seriesId.rawValue)
             .updateAll(db, Columns.lastReadDate.set(to: date))
 

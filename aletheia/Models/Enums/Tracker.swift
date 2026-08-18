@@ -59,7 +59,8 @@ enum Tracker: String, Codable, Sendable, CaseIterable, Identifiable {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard trimmed.contains(host) else { return nil }
 
-        return trimmed
+        return
+            trimmed
             .split(whereSeparator: { "/?#".contains($0) })
             .compactMap { Int64($0) }
             .first

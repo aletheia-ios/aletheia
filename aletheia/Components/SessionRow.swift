@@ -5,9 +5,9 @@
 //  Created by Angelo Carasig on 9/8/2026.
 //
 
+import Kingfisher
 import SwiftUI
 import Tagged
-import Kingfisher
 
 struct SessionRow: View {
     let session: ReadingSessionEntry
@@ -60,7 +60,9 @@ struct SessionRow: View {
             }
         }
         .padding(dimensions.spacing.space12)
-        .background(.primary.opacity(Layout.fillOpacity), in: .rect(cornerRadius: dimensions.radius.radius12))
+        .background(
+            .primary.opacity(Layout.fillOpacity),
+            in: .rect(cornerRadius: dimensions.radius.radius12))
     }
 
     private var Cover: some View {
@@ -72,7 +74,9 @@ struct SessionRow: View {
                 if let cover = local ?? session.cover {
                     KFImage(cover)
                         .resizable()
-                        .placeholder { Rectangle().fill(.primary.opacity(Layout.placeholderOpacity)).shimmer() }
+                        .placeholder {
+                            Rectangle().fill(.primary.opacity(Layout.placeholderOpacity)).shimmer()
+                        }
                         .fade(duration: 0.25)
                         .scaledToFill()
                 } else {

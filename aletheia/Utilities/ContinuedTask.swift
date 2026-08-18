@@ -5,8 +5,8 @@
 //  Created by Angelo Carasig on 10/8/2026.
 //
 
-import Foundation
 import BackgroundTasks
+import Foundation
 
 @MainActor
 final class ContinuedTask {
@@ -40,42 +40,47 @@ final class ContinuedTask {
 
     nonisolated func register(onExpire: @escaping @MainActor () -> Void) {
         #if !targetEnvironment(simulator)
-        BGTaskScheduler.shared.register(
-            forTaskWithIdentifier: identifier,
-            using: nil
-        ) { task in
-            guard let task = task as? BGContinuedProcessingTask else {
-                task.setTaskCompleted(success: false)
-                return
+            BGTaskScheduler.shared.register(
+                forTaskWithIdentifier: identifier,
+                using: nil
+            ) { task in
+                guard let task = task as? BGContinuedProcessingTask else {
+                    task.setTaskCompleted(success: false)
+                    return
+                }
+                Task { @MainActor [weak self] in self?.adopt(task, onExpire: onExpire) }
             }
-            Task { @MainActor [weak self] in self?.adopt(task, onExpire: onExpire) }
-        }
 
-        log.log("registered \(identifier)", category: "tasks")
+            log.log("registered \(identifier)", category: "tasks")
         #endif
     }
 
     func submit(title: String, subtitle: String) {
         guard task == nil else {
-            log.log("\(identifier) already live, not submitting again", level: .warning, category: "tasks")
+            log.log(
+                "\(identifier) already live, not submitting again", level: .warning,
+                category: "tasks")
             return
         }
 
         #if targetEnvironment(simulator)
-        log.log("\(identifier) not submitted - simulator has no continued-processing tasks", category: "tasks")
+            log.log(
+                "\(identifier) not submitted - simulator has no continued-processing tasks",
+                category: "tasks")
         #else
-        let request = BGContinuedProcessingTaskRequest(
-            identifier: identifier,
-            title: title,
-            subtitle: subtitle
-        )
+            let request = BGContinuedProcessingTaskRequest(
+                identifier: identifier,
+                title: title,
+                subtitle: subtitle
+            )
 
-        do {
-            try BGTaskScheduler.shared.submit(request)
-            log.log("submitted \(identifier) - \"\(title)\" / \"\(subtitle)\"", category: "tasks")
-        } catch {
-            log.log("continued-processing task not granted - \(error)", category: "tasks")
-        }
+            do {
+                try BGTaskScheduler.shared.submit(request)
+                log.log(
+                    "submitted \(identifier) - \"\(title)\" / \"\(subtitle)\"", category: "tasks")
+            } catch {
+                log.log("continued-processing task not granted - \(error)", category: "tasks")
+            }
         #endif
     }
 
@@ -97,7 +102,8 @@ final class ContinuedTask {
 
     // MARK: Private
 
-    private func adopt(_ task: BGContinuedProcessingTask, onExpire: @escaping @MainActor () -> Void) {
+    private func adopt(_ task: BGContinuedProcessingTask, onExpire: @escaping @MainActor () -> Void)
+    {
         guard tick() != nil else {
             log.log("granted \(identifier) after the run ended - completing it", category: "tasks")
             task.setTaskCompleted(success: true)

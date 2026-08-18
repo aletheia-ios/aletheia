@@ -12,7 +12,9 @@ struct OtherReaderImportScreen: View {
         ContentUnavailableView {
             Label("Coming Soon", systemImage: "square.and.arrow.down")
         } description: {
-            Text("Tachiyomi/Mihon import isn't done yet.")
+            Text(
+                "Tachiyomi/Mihon import isn't done yet."
+            )
         }
         .navigationTitle("From Another Reader")
         .navigationBarTitleDisplayMode(.inline)

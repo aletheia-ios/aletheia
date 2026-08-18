@@ -23,9 +23,7 @@ struct ReaderScreen: View {
     @State private var showingFilters = false
 
     private var phase: LoadPhase {
-        if vm?.engine != nil { .content }
-        else if vm?.failure != nil { .failed }
-        else { .pending }
+        if vm?.engine != nil { .content } else if vm?.failure != nil { .failed } else { .pending }
     }
 
     var body: some View {
@@ -68,7 +66,10 @@ struct ReaderScreen: View {
             await model.load()
             model.flashTapZones()
         }
-        .sheet(isPresented: Binding(get: { vm?.isShowingTapZones ?? false }, set: { vm?.isShowingTapZones = $0 })) {
+        .sheet(
+            isPresented: Binding(
+                get: { vm?.isShowingTapZones ?? false }, set: { vm?.isShowingTapZones = $0 })
+        ) {
             if let vm {
                 ReaderTapZonePicker(
                     layout: vm.tapZone,
@@ -139,7 +140,8 @@ struct ReaderScreen: View {
             }
         }
         .task(id: vm?.engine?.configuration.keepScreenOn) {
-            UIApplication.shared.isIdleTimerDisabled = vm?.engine?.configuration.keepScreenOn ?? false
+            UIApplication.shared.isIdleTimerDisabled =
+                vm?.engine?.configuration.keepScreenOn ?? false
         }
         .onDisappear {
             UIApplication.shared.isIdleTimerDisabled = false
@@ -160,9 +162,9 @@ struct ReaderScreen: View {
     }
 }
 
-private extension ReaderScreen {
+extension ReaderScreen {
     @ViewBuilder
-    func Reading(_ vm: ReaderViewModel, _ engine: ReaderEngine) -> some View {
+    fileprivate func Reading(_ vm: ReaderViewModel, _ engine: ReaderEngine) -> some View {
         GeometryReader { proxy in
             ZStack {
                 ReaderSurface(engine: engine)
@@ -177,7 +179,8 @@ private extension ReaderScreen {
                     }
                     .overlay {
                         let warmth = engine.configuration.warmth
-                        let tone = warmth < 0
+                        let tone =
+                            warmth < 0
                             ? ReaderConfiguration.Defaults.coolTone
                             : ReaderConfiguration.Defaults.warmthTone
 
@@ -242,9 +245,11 @@ private extension ReaderScreen {
         }
     }
 
-    func Failed(_ error: ReaderError, engine: ReaderEngine) -> some View {
+    fileprivate func Failed(_ error: ReaderError, engine: ReaderEngine) -> some View {
         ContentUnavailableView {
-            Label(error.errorDescription ?? "Something Went Wrong", systemImage: "exclamationmark.triangle")
+            Label(
+                error.errorDescription ?? "Something Went Wrong",
+                systemImage: "exclamationmark.triangle")
         } description: {
             Text(error.failureReason ?? "")
         } actions: {
@@ -259,7 +264,7 @@ private extension ReaderScreen {
         .background(.ultraThinMaterial)
     }
 
-    func Unavailable(_ failure: Failure) -> some View {
+    fileprivate func Unavailable(_ failure: Failure) -> some View {
         ContentUnavailableView {
             Label(failure.title, systemImage: "book.closed")
         } description: {

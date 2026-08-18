@@ -5,8 +5,8 @@
 //  Created by Angelo Carasig on 14/8/2026.
 //
 
-import SwiftUI
 import Kingfisher
+import SwiftUI
 
 struct DetailsRecommendationSheet: View {
     let result: Recommendation
@@ -80,8 +80,10 @@ struct DetailsRecommendationSheet: View {
                 .fade(duration: 0.25)
                 .resizable()
                 .scaledToFill()
-                .frame(width: Layout.coverWidth,
-                       height: Layout.coverWidth / Layout.coverAspect)
+                .frame(
+                    width: Layout.coverWidth,
+                    height: Layout.coverWidth / Layout.coverAspect
+                )
                 .clipShape(.rect(cornerRadius: dimensions.radius.radius8, style: .continuous))
 
             VStack(alignment: .leading, spacing: dimensions.spacing.space8) {
@@ -100,12 +102,14 @@ struct DetailsRecommendationSheet: View {
 
                 FlowLayout(spacing: dimensions.spacing.space4) {
                     Badge(text: result.format.label, tone: .neutral, size: .compact)
-                    Badge(text: result.publication.rawValue,
-                          tone: result.publication.tone,
-                          size: .compact)
-                    Badge(text: result.classification.rawValue,
-                          tone: result.classification.tone,
-                          size: .compact)
+                    Badge(
+                        text: result.publication.rawValue,
+                        tone: result.publication.tone,
+                        size: .compact)
+                    Badge(
+                        text: result.classification.rawValue,
+                        tone: result.classification.tone,
+                        size: .compact)
                     if let year = result.year {
                         Badge(text: String(year), tone: .neutral, size: .compact)
                     }
@@ -137,10 +141,12 @@ struct DetailsRecommendationSheet: View {
                 Meter(label: "Era", value: result.blocks.era)
             }
 
-            Text("Ranked \(result.score.formatted(.number.precision(.fractionLength(2)))) above average for this title.")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
+            Text(
+                "Ranked \(result.score.formatted(.number.precision(.fractionLength(2)))) above average for this title."
+            )
+            .font(.caption)
+            .foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
         }
     }
 
@@ -191,8 +197,8 @@ extension Float {
     }
 }
 
-private extension CatalogFormat {
-    var label: String {
+extension CatalogFormat {
+    fileprivate var label: String {
         switch self {
         case .manga: "Manga"
         case .manhwa: "Manhwa"

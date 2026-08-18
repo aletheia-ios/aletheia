@@ -5,8 +5,8 @@
 //  Created by Angelo Carasig on 17/8/2026.
 //
 
-import SwiftUI
 import BackgroundTasks
+import SwiftUI
 
 struct MetadataRefreshSettingsScreen: View {
     @AppStorage(Preferences.Key.metadataRefreshInterval)
@@ -25,13 +25,13 @@ struct MetadataRefreshSettingsScreen: View {
     @Environment(\.scenePhase) private var scenePhase
 
     #if DEBUG
-    @State private var armed: Armed = .none
+        @State private var armed: Armed = .none
 
-    private enum Armed: Equatable {
-        case none
-        case soon
-        case at(Date)
-    }
+        private enum Armed: Equatable {
+            case none
+            case soon
+            case at(Date)
+        }
     #endif
 
     var body: some View {
@@ -59,27 +59,27 @@ struct MetadataRefreshSettingsScreen: View {
             }
 
             #if DEBUG
-            Section {
-                Toggle("Run at the Next Opportunity", isOn: asap)
-                    .disabled(interval == .off)
-                    .sensoryFeedback(.selection, trigger: armed)
-            } header: {
-                Text("Debug")
-            } footer: {
-                Text(scheduleFooter)
-            }
+                Section {
+                    Toggle("Run at the Next Opportunity", isOn: asap)
+                        .disabled(interval == .off)
+                        .sensoryFeedback(.selection, trigger: armed)
+                } header: {
+                    Text("Debug")
+                } footer: {
+                    Text(scheduleFooter)
+                }
             #endif
         }
         #if DEBUG
-        .task { armed = await pendingRun() }
-        .onChange(of: compositor.metadata.isRunning) { _, running in
-            guard !running else { return }
-            Task { armed = await pendingRun() }
-        }
-        .onChange(of: scenePhase) { _, phase in
-            guard phase == .active else { return }
-            Task { armed = await pendingRun() }
-        }
+            .task { armed = await pendingRun() }
+            .onChange(of: compositor.metadata.isRunning) { _, running in
+                guard !running else { return }
+                Task { armed = await pendingRun() }
+            }
+            .onChange(of: scenePhase) { _, phase in
+                guard phase == .active else { return }
+                Task { armed = await pendingRun() }
+            }
         #endif
         .navigationTitle("Metadata Updates")
         .navigationBarTitleDisplayMode(.inline)
@@ -87,7 +87,7 @@ struct MetadataRefreshSettingsScreen: View {
             compositor.metadata.schedule()
 
             #if DEBUG
-            Task { armed = await pendingRun() }
+                Task { armed = await pendingRun() }
             #endif
         }
     }
@@ -102,7 +102,9 @@ struct MetadataRefreshSettingsScreen: View {
         var lines: [String] = []
 
         if skipCompleted {
-            lines.append("Finished series are skipped. If one starts up again you won't see it until you open it.")
+            lines.append(
+                "Finished series are skipped. If one starts up again you won't see it until you open it."
+            )
         }
         if skipUnread {
             lines.append("Series with chapters you haven't read yet are skipped.")
@@ -117,41 +119,44 @@ struct MetadataRefreshSettingsScreen: View {
     }
 
     #if DEBUG
-    private var asap: Binding<Bool> {
-        Binding(
-            get: { armed == .soon },
-            set: { on in
-                compositor.metadata.schedule(asap: on)
-                Task { armed = await pendingRun() }
-            }
-        )
-    }
-
-    private func pendingRun() async -> Armed {
-        let request = await BGTaskScheduler.shared.pendingTaskRequests()
-            .first { $0.identifier == Constants.Tasks.scheduledMetadataRefresh }
-
-        guard let request else { return .none }
-        guard let earliest = request.earliestBeginDate else { return .soon }
-        return .at(earliest)
-    }
-
-    private var scheduleFooter: String {
-        guard interval != .off else { return "Turn automatic checks on to schedule one." }
-
-        #if targetEnvironment(simulator)
-        return "Doesn't work in the simulator. Use a device."
-        #else
-        switch armed {
-        case .none:
-            return "No run is armed."
-        case .soon:
-            return "Armed, no wait. iOS still decides when (usually idle + charging). Turns off after it runs."
-        case .at(let date):
-            return "A run is armed for \(date.formatted(date: .abbreviated, time: .shortened)) at the earliest. Turn on to skip the wait."
+        private var asap: Binding<Bool> {
+            Binding(
+                get: { armed == .soon },
+                set: { on in
+                    compositor.metadata.schedule(asap: on)
+                    Task { armed = await pendingRun() }
+                }
+            )
         }
-        #endif
-    }
+
+        private func pendingRun() async -> Armed {
+            let request = await BGTaskScheduler.shared.pendingTaskRequests()
+                .first { $0.identifier == Constants.Tasks.scheduledMetadataRefresh }
+
+            guard let request else { return .none }
+            guard let earliest = request.earliestBeginDate else { return .soon }
+            return .at(earliest)
+        }
+
+        private var scheduleFooter: String {
+            guard interval != .off else { return "Turn automatic checks on to schedule one." }
+
+            #if targetEnvironment(simulator)
+                return
+                    "Doesn't work in the simulator. Use a device."
+            #else
+                switch armed {
+                case .none:
+                    return "No run is scheduled."
+                case .soon:
+                    return
+                        "Scheduled, no wait. iOS still decides when (usually idle and charging). Clears after a run."
+                case .at(let date):
+                    return
+                        "A run is scheduled for \(date.formatted(date: .abbreviated, time: .shortened)) at the earliest. Turn on to skip the wait."
+                }
+            #endif
+        }
     #endif
 }
 

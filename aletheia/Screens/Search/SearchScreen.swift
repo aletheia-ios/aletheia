@@ -19,9 +19,12 @@ struct SearchScreen: View {
     @Environment(\.dimensions) private var dimensions
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var vm = SearchViewModel()
-    @AppStorage(Preferences.Key.includeAdultSources) private var includeAdult = Preferences.Default.includeAdultSources
-    @AppStorage(Preferences.Key.bypassAdultSources) private var bypassAdult = Preferences.Default.bypassAdultSources
-    @AppStorage(Preferences.Key.blurAdultSearch) private var blurAdult = Preferences.Default.blurAdultSearch
+    @AppStorage(Preferences.Key.includeAdultSources) private var includeAdult = Preferences.Default
+        .includeAdultSources
+    @AppStorage(Preferences.Key.bypassAdultSources) private var bypassAdult = Preferences.Default
+        .bypassAdultSources
+    @AppStorage(Preferences.Key.blurAdultSearch) private var blurAdult = Preferences.Default
+        .blurAdultSearch
     @State private var seriesRoute: SeriesRoute?
     @State private var gridRoute: GridRoute?
     @State private var gvm: SearchGridViewModel?
@@ -72,11 +75,15 @@ struct SearchScreen: View {
                     .toolbarVisibility(vm.active ? .visible : .hidden, for: .navigationBar)
                     .toolbarTitleDisplayMode(.large)
             }
-            .modifier(GlobalLifecycle(vm: vm, seed: query, compositor: compositor,
-                                      request: seed) {
-                seriesRoute = nil
-                gridRoute = nil
-            })
+            .modifier(
+                GlobalLifecycle(
+                    vm: vm, seed: query, compositor: compositor,
+                    request: seed
+                ) {
+                    seriesRoute = nil
+                    gridRoute = nil
+                }
+            )
             .onChange(of: reset) {
                 if seriesRoute != nil || gridRoute != nil {
                     seriesRoute = nil
@@ -177,17 +184,20 @@ struct SearchScreen: View {
         func body(content: Content) -> some View {
             content
                 .task {
-                    vm.configure(sources: compositor.registry.sources, database: compositor.database)
+                    vm.configure(
+                        sources: compositor.registry.sources, database: compositor.database)
                     guard !seed.isEmpty, vm.query.isEmpty, vm.submitted.isEmpty else { return }
                     vm.query = seed
                 }
                 .task(id: request?.token) {
                     guard let request else { return }
-                    vm.configure(sources: compositor.registry.sources, database: compositor.database)
+                    vm.configure(
+                        sources: compositor.registry.sources, database: compositor.database)
                     onRequest()
                     vm.query = request.text
-                    AppLog.shared.log("seeded '\(request.text)' token \(request.token)",
-                                      category: "router")
+                    AppLog.shared.log(
+                        "seeded '\(request.text)' token \(request.token)",
+                        category: "router")
                 }
                 .onAppear { vm.resume() }
                 .onDisappear { vm.stop() }
@@ -248,9 +258,11 @@ struct SearchScreen: View {
         .task {
             guard gvm == nil else { return }
             if let preset {
-                gvm = SearchGridViewModel(source: source, preset: preset, database: compositor.database)
+                gvm = SearchGridViewModel(
+                    source: source, preset: preset, database: compositor.database)
             } else {
-                gvm = SearchGridViewModel(source: source, query: query, database: compositor.database)
+                gvm = SearchGridViewModel(
+                    source: source, query: query, database: compositor.database)
             }
         }
     }

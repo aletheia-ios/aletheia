@@ -12,8 +12,10 @@ struct HomeScreen: View {
     @Environment(\.compositor) private var compositor
     @Environment(\.dimensions) private var dimensions
 
-    @AppStorage(Preferences.Key.blurAdultHome) private var blurAdult = Preferences.Default.blurAdultHome
-    @AppStorage(Preferences.Key.bypassAdultSources) private var bypassAdult = Preferences.Default.bypassAdultSources
+    @AppStorage(Preferences.Key.blurAdultHome) private var blurAdult = Preferences.Default
+        .blurAdultHome
+    @AppStorage(Preferences.Key.bypassAdultSources) private var bypassAdult = Preferences.Default
+        .bypassAdultSources
 
     @State private var vm: HomeViewModel?
     @State private var path = NavigationPath()
@@ -52,10 +54,15 @@ struct HomeScreen: View {
 
     private var phase: LoadPhase {
         if let vm {
-            if vm.failure != nil { .failed }
-            else if vm.snapshot == nil { .pending }
-            else if vm.isEmpty { .empty }
-            else { .content }
+            if vm.failure != nil {
+                .failed
+            } else if vm.snapshot == nil {
+                .pending
+            } else if vm.isEmpty {
+                .empty
+            } else {
+                .content
+            }
         } else {
             .pending
         }
@@ -136,8 +143,8 @@ struct HomeScreen: View {
 
 // MARK: - Content
 
-private extension HomeScreen {
-    func Content(_ vm: HomeViewModel) -> some View {
+extension HomeScreen {
+    fileprivate func Content(_ vm: HomeViewModel) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: dimensions.spacing.space24) {
                 let failing = vm.failingSources
@@ -196,10 +203,12 @@ private extension HomeScreen {
         .scrollIndicators(.hidden)
     }
 
-    func ContinueSection(_ vm: HomeViewModel, entries: [HomeViewModel.ContinueEntry]) -> some View {
+    fileprivate func ContinueSection(_ vm: HomeViewModel, entries: [HomeViewModel.ContinueEntry])
+        -> some View
+    {
         VStack(alignment: .leading, spacing: dimensions.spacing.space12) {
             SectionHeader("Continue Reading")
-            .padding(.horizontal, dimensions.screenMargin)
+                .padding(.horizontal, dimensions.screenMargin)
 
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: dimensions.spacing.space12) {
@@ -219,7 +228,8 @@ private extension HomeScreen {
                         )
                         .contentShape(.rect)
                         .tappable {
-                            reading = ReadingTarget(seriesId: entry.id, chapterId: entry.target.chapterId)
+                            reading = ReadingTarget(
+                                seriesId: entry.id, chapterId: entry.target.chapterId)
                         }
                         .contextMenu {
                             Button {
@@ -243,22 +253,21 @@ private extension HomeScreen {
         }
     }
 
-
-    var ContinueEmpty: some View {
+    fileprivate var ContinueEmpty: some View {
         Section(
             title: "Continue Reading",
             message: "Series you open from your library are listed here."
         )
     }
 
-    var UpdatesEmpty: some View {
+    fileprivate var UpdatesEmpty: some View {
         Section(
             title: "New Chapters",
             message: "New chapters from your sources land here after a refresh."
         )
     }
 
-    func Section(title: String, message: String) -> some View {
+    fileprivate func Section(title: String, message: String) -> some View {
         VStack(alignment: .leading, spacing: dimensions.spacing.space12) {
             SectionHeader(title)
 
@@ -275,7 +284,7 @@ private extension HomeScreen {
         .padding(.horizontal, dimensions.screenMargin)
     }
 
-    func UpdatesSection(_ updates: [HomeViewModel.UpdateEntry]) -> some View {
+    fileprivate func UpdatesSection(_ updates: [HomeViewModel.UpdateEntry]) -> some View {
         VStack(alignment: .leading, spacing: dimensions.spacing.space12) {
             SectionHeader("New Chapters")
 
@@ -283,8 +292,8 @@ private extension HomeScreen {
                 VStack(spacing: dimensions.spacing.space12) {
                     ForEach(updates) { entry in
                         UpdateCard(
-                        title: entry.title,
-                        cover: entry.cover,
+                            title: entry.title,
+                            cover: entry.cover,
                             count: entry.count,
                             latest: entry.latest,
                             obscured: obscured && entry.adult
@@ -295,9 +304,12 @@ private extension HomeScreen {
                         }
                         .contextMenu {
                             Button {
-                                reading = ReadingTarget(seriesId: entry.id, chapterId: entry.target.chapterId)
+                                reading = ReadingTarget(
+                                    seriesId: entry.id, chapterId: entry.target.chapterId)
                             } label: {
-                                Label("Read \(ReadingFormat.chapter(entry.target.number))", systemImage: "book.pages")
+                                Label(
+                                    "Read \(ReadingFormat.chapter(entry.target.number))",
+                                    systemImage: "book.pages")
                             }
                         }
                     }
@@ -307,7 +319,7 @@ private extension HomeScreen {
         .padding(.horizontal, dimensions.screenMargin)
     }
 
-    func FailingBanner(_ count: Int) -> some View {
+    fileprivate func FailingBanner(_ count: Int) -> some View {
         Banner(
             "^[\(count) source](inflect: true) couldn't update",
             message: "Their series aren't getting new chapters",
@@ -318,7 +330,7 @@ private extension HomeScreen {
         .accessibilityHint("Opens the list of sources needing attention")
     }
 
-    func StalledBanner(_ count: Int) -> some View {
+    fileprivate func StalledBanner(_ count: Int) -> some View {
         Banner(
             "^[\(count) series](inflect: true) isn't syncing",
             message: "Your progress hasn't reached the tracker yet",
@@ -329,7 +341,7 @@ private extension HomeScreen {
         .accessibilityHint("Opens the list of failures")
     }
 
-    func ShelfSection(
+    fileprivate func ShelfSection(
         title: String,
         entries: [HomeViewModel.ShelfEntry],
         detail: @escaping (HomeViewModel.ShelfEntry) -> String,
@@ -352,9 +364,12 @@ private extension HomeScreen {
                     }
                     .contextMenu {
                         Button {
-                            reading = ReadingTarget(seriesId: entry.id, chapterId: entry.target.chapterId)
+                            reading = ReadingTarget(
+                                seriesId: entry.id, chapterId: entry.target.chapterId)
                         } label: {
-                            Label("Read \(ReadingFormat.chapter(entry.target.number))", systemImage: "book.pages")
+                            Label(
+                                "Read \(ReadingFormat.chapter(entry.target.number))",
+                                systemImage: "book.pages")
                         }
                     }
                 }
@@ -363,18 +378,18 @@ private extension HomeScreen {
         .padding(.horizontal, dimensions.screenMargin)
     }
 
-    nonisolated static func position(_ entry: HomeViewModel.ShelfEntry) -> String {
-        guard case let .resume(_, number, progress) = entry.target else {
+    fileprivate nonisolated static func position(_ entry: HomeViewModel.ShelfEntry) -> String {
+        guard case .resume(_, let number, let progress) = entry.target else {
             return "Partway through"
         }
         return "\(Int(progress * 100))% through \(ReadingFormat.chapter(number))"
     }
 
-    nonisolated static func next(_ entry: HomeViewModel.ShelfEntry) -> String {
+    fileprivate nonisolated static func next(_ entry: HomeViewModel.ShelfEntry) -> String {
         "Next up: \(ReadingFormat.chapter(entry.target.number))"
     }
 
-    func AddedSection(entries: [HomeViewModel.AddedEntry]) -> some View {
+    fileprivate func AddedSection(entries: [HomeViewModel.AddedEntry]) -> some View {
         VStack(alignment: .leading, spacing: dimensions.spacing.space12) {
             SectionHeader("Recently Added")
                 .padding(.horizontal, dimensions.screenMargin)
@@ -407,8 +422,8 @@ private extension HomeScreen {
 
 // MARK: - States
 
-private extension HomeScreen {
-    var Empty: some View {
+extension HomeScreen {
+    fileprivate var Empty: some View {
         ContentUnavailableView {
             Label("No Series Yet", systemImage: "book.closed")
         } description: {
@@ -419,7 +434,7 @@ private extension HomeScreen {
         }
     }
 
-    func Unavailable(_ failure: Failure) -> some View {
+    fileprivate func Unavailable(_ failure: Failure) -> some View {
         ContentUnavailableView {
             Label(failure.title, systemImage: "exclamationmark.triangle")
         } description: {
@@ -432,7 +447,7 @@ private extension HomeScreen {
         }
     }
 
-    var Skeleton: some View {
+    fileprivate var Skeleton: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: dimensions.spacing.space24) {
                 VStack(alignment: .leading, spacing: dimensions.spacing.space12) {
@@ -482,147 +497,153 @@ private extension HomeScreen {
 // MARK: - Previews
 
 #if DEBUG
-private enum Mock {
-    static let titles: [String] = [
-        "A Former Hero Returned From Another World",
-        "Heavenly Solo Defender",
-        "The Villainess Wants a Quiet Life",
-        "Solo Leveling",
-        "Tower of God",
-        "Nano Machine",
-        "Omniscient Reader",
-        "Lookism"
-    ]
+    private enum Mock {
+        static let titles: [String] = [
+            "A Former Hero Returned From Another World",
+            "Heavenly Solo Defender",
+            "The Villainess Wants a Quiet Life",
+            "Solo Leveling",
+            "Tower of God",
+            "Nano Machine",
+            "Omniscient Reader",
+            "Lookism",
+        ]
 
-    static func title(_ index: Int) -> String {
-        titles[index % titles.count]
-    }
-
-    static func target(_ index: Int) -> ContinueTarget {
-        let id = ChapterRecord.ID(rawValue: Int64(index + 1))
-        if index.isMultiple(of: 2) {
-            return .resume(chapterId: id, number: Double(40 + index), progress: 0.45)
-        } else {
-            return .start(chapterId: id, number: Double(12 + index))
+        static func title(_ index: Int) -> String {
+            titles[index % titles.count]
         }
-    }
 
-    static func continuing(_ count: Int) -> [HomeViewModel.ContinueEntry] {
-        (0..<count).map { index in
-            let id = SeriesRecord.ID(rawValue: Int64(index + 1))
-            let read: Date = .now.addingTimeInterval(TimeInterval(-index * 3_600))
-            return HomeViewModel.ContinueEntry(
-                id: id,
-                title: title(index),
-                cover: nil,
-                unreadCount: index * 3,
-                lastReadDate: read,
-                target: target(index),
-                adult: index.isMultiple(of: 4)
+        static func target(_ index: Int) -> ContinueTarget {
+            let id = ChapterRecord.ID(rawValue: Int64(index + 1))
+            if index.isMultiple(of: 2) {
+                return .resume(chapterId: id, number: Double(40 + index), progress: 0.45)
+            } else {
+                return .start(chapterId: id, number: Double(12 + index))
+            }
+        }
+
+        static func continuing(_ count: Int) -> [HomeViewModel.ContinueEntry] {
+            (0..<count).map { index in
+                let id = SeriesRecord.ID(rawValue: Int64(index + 1))
+                let read: Date = .now.addingTimeInterval(TimeInterval(-index * 3_600))
+                return HomeViewModel.ContinueEntry(
+                    id: id,
+                    title: title(index),
+                    cover: nil,
+                    unreadCount: index * 3,
+                    lastReadDate: read,
+                    target: target(index),
+                    adult: index.isMultiple(of: 4)
+                )
+            }
+        }
+
+        static func added(_ count: Int) -> [HomeViewModel.AddedEntry] {
+            (0..<count).map { index in
+                let id = SeriesRecord.ID(rawValue: Int64(100 + index))
+                let unread: Int = index.isMultiple(of: 3) ? 0 : index * 7
+                return HomeViewModel.AddedEntry(
+                    id: id,
+                    title: title(index + 3),
+                    cover: nil,
+                    unreadCount: unread,
+                    addedDate: .now.addingTimeInterval(TimeInterval(-index * 86_400)),
+                    adult: index.isMultiple(of: 4)
+                )
+            }
+        }
+
+        static func updates(_ count: Int) -> [HomeViewModel.UpdateEntry] {
+            (0..<count).map { index in
+                let id = SeriesRecord.ID(rawValue: Int64(200 + index))
+                return HomeViewModel.UpdateEntry(
+                    id: id,
+                    title: title(index + 1),
+                    cover: nil,
+                    count: [3, 1, 12, 2, 7][index % 5],
+                    latest: .now.addingTimeInterval(TimeInterval(-index * 5_400)),
+                    target: target(index),
+                    adult: index.isMultiple(of: 4)
+                )
+            }
+        }
+
+        static func shelf(_ count: Int, resuming: Bool) -> [HomeViewModel.ShelfEntry] {
+            (0..<count).map { index in
+                let chapter = ChapterRecord.ID(rawValue: Int64(900 + index))
+                let target: ContinueTarget =
+                    resuming
+                    ? .resume(
+                        chapterId: chapter, number: Double(40 + index),
+                        progress: Double(20 + index * 17) / 100)
+                    : .start(chapterId: chapter, number: Double(112 + index * 3))
+                let unread: Int = resuming ? index : (index + 1) * 7
+
+                return HomeViewModel.ShelfEntry(
+                    id: SeriesRecord.ID(rawValue: Int64(500 + index)),
+                    title: titles[(index + 3) % titles.count],
+                    unreadCount: unread,
+                    target: target,
+                    adult: index.isMultiple(of: 4)
+                )
+            }
+        }
+
+        static func snapshot(
+            continuing count: Int = 4,
+            added addedCount: Int = 8,
+            updates updateCount: Int = 5,
+            stalled stalledCount: Int = 3,
+            waiting waitingCount: Int = 4,
+            failing: Int = 0
+        ) -> HomeViewModel.Snapshot {
+            HomeViewModel.Snapshot(
+                continueReading: continuing(count),
+                updates: updates(updateCount),
+                recentlyAdded: added(addedCount),
+                stalled: shelf(stalledCount, resuming: true),
+                waiting: shelf(waitingCount, resuming: false),
+                failingSources: failing
             )
         }
     }
 
-    static func added(_ count: Int) -> [HomeViewModel.AddedEntry] {
-        (0..<count).map { index in
-            let id = SeriesRecord.ID(rawValue: Int64(100 + index))
-            let unread: Int = index.isMultiple(of: 3) ? 0 : index * 7
-            return HomeViewModel.AddedEntry(
-                id: id,
-                title: title(index + 3),
-                cover: nil,
-                unreadCount: unread,
-                addedDate: .now.addingTimeInterval(TimeInterval(-index * 86_400)),
-                adult: index.isMultiple(of: 4)
-            )
-        }
+    #Preview("Content") {
+        HomeScreen(vm: .preview(snapshot: Mock.snapshot()))
     }
 
-    static func updates(_ count: Int) -> [HomeViewModel.UpdateEntry] {
-        (0..<count).map { index in
-            let id = SeriesRecord.ID(rawValue: Int64(200 + index))
-            return HomeViewModel.UpdateEntry(
-                id: id,
-                title: title(index + 1),
-                cover: nil,
-                count: [3, 1, 12, 2, 7][index % 5],
-                latest: .now.addingTimeInterval(TimeInterval(-index * 5_400)),
-                target: target(index),
-                adult: index.isMultiple(of: 4)
-            )
-        }
+    #Preview("Nothing Waiting") {
+        HomeScreen(vm: .preview(snapshot: Mock.snapshot(updates: 0)))
     }
 
-    static func shelf(_ count: Int, resuming: Bool) -> [HomeViewModel.ShelfEntry] {
-        (0..<count).map { index in
-            let chapter = ChapterRecord.ID(rawValue: Int64(900 + index))
-            let target: ContinueTarget = resuming
-                ? .resume(chapterId: chapter, number: Double(40 + index), progress: Double(20 + index * 17) / 100)
-                : .start(chapterId: chapter, number: Double(112 + index * 3))
-            let unread: Int = resuming ? index : (index + 1) * 7
-
-            return HomeViewModel.ShelfEntry(
-                id: SeriesRecord.ID(rawValue: Int64(500 + index)),
-                title: titles[(index + 3) % titles.count],
-                unreadCount: unread,
-                target: target,
-                adult: index.isMultiple(of: 4)
-            )
-        }
+    #Preview("Shelves") {
+        HomeScreen(
+            vm: .preview(
+                snapshot: Mock.snapshot(continuing: 1, added: 2, updates: 0, stalled: 4, waiting: 4)
+            ))
     }
 
-    static func snapshot(
-        continuing count: Int = 4,
-        added addedCount: Int = 8,
-        updates updateCount: Int = 5,
-        stalled stalledCount: Int = 3,
-        waiting waitingCount: Int = 4,
-        failing: Int = 0
-    ) -> HomeViewModel.Snapshot {
-        HomeViewModel.Snapshot(
-            continueReading: continuing(count),
-            updates: updates(updateCount),
-            recentlyAdded: added(addedCount),
-            stalled: shelf(stalledCount, resuming: true),
-            waiting: shelf(waitingCount, resuming: false),
-            failingSources: failing
+    #Preview("Caught Up") {
+        HomeScreen(vm: .preview(snapshot: Mock.snapshot(stalled: 0, waiting: 0)))
+    }
+
+    #Preview("Sources Failing") {
+        HomeScreen(vm: .preview(snapshot: Mock.snapshot(failing: 3)))
+    }
+
+    #Preview("Failed") {
+        HomeScreen(
+            vm: .preview(
+                failure: Failure(
+                    title: "Couldn't Load Home",
+                    message: "Something unexpected went wrong. Please try again.",
+                    isRetryable: true
+                )
+            )
         )
     }
-}
 
-#Preview("Content") {
-    HomeScreen(vm: .preview(snapshot: Mock.snapshot()))
-}
-
-#Preview("Nothing Waiting") {
-    HomeScreen(vm: .preview(snapshot: Mock.snapshot(updates: 0)))
-}
-
-#Preview("Shelves") {
-    HomeScreen(vm: .preview(snapshot: Mock.snapshot(continuing: 1, added: 2, updates: 0, stalled: 4, waiting: 4)))
-}
-
-#Preview("Caught Up") {
-    HomeScreen(vm: .preview(snapshot: Mock.snapshot(stalled: 0, waiting: 0)))
-}
-
-#Preview("Sources Failing") {
-    HomeScreen(vm: .preview(snapshot: Mock.snapshot(failing: 3)))
-}
-
-#Preview("Failed") {
-    HomeScreen(
-        vm: .preview(
-            failure: Failure(
-                title: "Couldn't Load Home",
-                message: "Something unexpected went wrong. Please try again.",
-                isRetryable: true
-            )
-        )
-    )
-}
-
-#Preview("Loading") {
-    HomeScreen(vm: .preview())
-}
+    #Preview("Loading") {
+        HomeScreen(vm: .preview())
+    }
 #endif

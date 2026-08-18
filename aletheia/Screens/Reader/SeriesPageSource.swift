@@ -18,9 +18,11 @@ struct SeriesPageSource: ReaderPageSource {
     func pages(for chapter: ReaderChapter.ID) async throws -> [ReaderPage] {
         let id = await fill.row(for: chapter)
 
-        guard let row = try await database.reader.read({ db in
-            try Self.locate(id, in: db)
-        }) else {
+        guard
+            let row = try await database.reader.read({ db in
+                try Self.locate(id, in: db)
+            })
+        else {
             throw ReaderError.notFound(chapter)
         }
 

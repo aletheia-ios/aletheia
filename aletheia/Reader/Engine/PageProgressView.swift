@@ -91,9 +91,10 @@ final class PageProgressView: UIView {
         fill.transform = CATransform3DRotate(CATransform3DIdentity, -.pi / 2, 0, 0, 1)
 
         let base = UIFont.systemFont(ofSize: Layout.text, weight: .bold)
-        label.font = base.fontDescriptor.withDesign(.rounded).map {
-            UIFont(descriptor: $0, size: Layout.text)
-        } ?? base
+        label.font =
+            base.fontDescriptor.withDesign(.rounded).map {
+                UIFont(descriptor: $0, size: Layout.text)
+            } ?? base
         label.textColor = .label
         label.textAlignment = .center
         label.translatesAutoresizingMaskIntoConstraints = false
@@ -101,7 +102,7 @@ final class PageProgressView: UIView {
 
         NSLayoutConstraint.activate([
             label.centerXAnchor.constraint(equalTo: centerXAnchor),
-            label.centerYAnchor.constraint(equalTo: centerYAnchor)
+            label.centerYAnchor.constraint(equalTo: centerYAnchor),
         ])
     }
 
