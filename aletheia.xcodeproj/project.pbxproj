@@ -11,6 +11,7 @@
 		84FA1E1A300B5B4100679291 /* Tagged in Frameworks */ = {isa = PBXBuildFile; productRef = 84FA1E15300B5B4100679291 /* Tagged */; };
 		84FA1E1B300B5B4100679291 /* SwiftSoup in Frameworks */ = {isa = PBXBuildFile; productRef = 84FA1E16300B5B4100679291 /* SwiftSoup */; };
 		84FA1E1C300B5B4100679291 /* Kingfisher in Frameworks */ = {isa = PBXBuildFile; productRef = 84FA1E17300B5B4100679291 /* Kingfisher */; };
+		84FA1E1D300B5B4100679291 /* SwiftProtobuf in Frameworks */ = {isa = PBXBuildFile; productRef = 84FA1E18300B5B4100679291 /* SwiftProtobuf */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -47,6 +48,7 @@
 				84FA1E1A300B5B4100679291 /* Tagged in Frameworks */,
 				84FA1E1B300B5B4100679291 /* SwiftSoup in Frameworks */,
 				84FA1E1C300B5B4100679291 /* Kingfisher in Frameworks */,
+				84FA1E1D300B5B4100679291 /* SwiftProtobuf in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -93,6 +95,7 @@
 				84FA1E15300B5B4100679291 /* Tagged */,
 				84FA1E16300B5B4100679291 /* SwiftSoup */,
 				84FA1E17300B5B4100679291 /* Kingfisher */,
+				84FA1E18300B5B4100679291 /* SwiftProtobuf */,
 			);
 			productName = aletheia;
 			productReference = 84F9DBF3300B56F500679291 /* aletheia.app */;
@@ -127,6 +130,7 @@
 				84FA1E10300B5B4100679291 /* XCRemoteSwiftPackageReference "swift-tagged" */,
 				84FA1E11300B5B4100679291 /* XCRemoteSwiftPackageReference "SwiftSoup" */,
 				84FA1E12300B5B4100679291 /* XCRemoteSwiftPackageReference "Kingfisher" */,
+				84FA1E13300B5B4100679291 /* XCRemoteSwiftPackageReference "swift-protobuf" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 84F9DBF4300B56F500679291 /* Products */;
@@ -416,6 +420,14 @@
 				minimumVersion = 8.0.0;
 			};
 		};
+		84FA1E13300B5B4100679291 /* XCRemoteSwiftPackageReference "swift-protobuf" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/apple/swift-protobuf.git";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 1.20.0;
+			};
+		};
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
@@ -438,6 +450,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = 84FA1E12300B5B4100679291 /* XCRemoteSwiftPackageReference "Kingfisher" */;
 			productName = Kingfisher;
+		};
+		84FA1E18300B5B4100679291 /* SwiftProtobuf */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 84FA1E13300B5B4100679291 /* XCRemoteSwiftPackageReference "swift-protobuf" */;
+			productName = SwiftProtobuf;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};
