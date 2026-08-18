@@ -118,7 +118,7 @@ extension DetailsComposer {
 
                     group.addTask { [refresher] in
                         if metadata {
-                            await refresher.metadata(
+                            _ = await refresher.metadata(
                                 source: source,
                                 seriesSlug: target.slug,
                                 originId: originId
