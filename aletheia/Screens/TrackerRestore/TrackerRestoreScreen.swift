@@ -8,7 +8,8 @@
 import SwiftUI
 
 struct TrackerRestoreScreen: View {
-    let composer: TrackerRestoreComposer
+    let composer: MigrationComposer<TrackerImportEntry>
+    let tracker: Tracker
     let onFinish: () -> Void
 
     @State private var searchingAll = false
@@ -27,7 +28,7 @@ struct TrackerRestoreScreen: View {
                 ForEach(composer.currentPageRows) { row in
                     TrackerRestoreRowView(
                         row: row,
-                        tracker: composer.selectedTracker,
+                        tracker: tracker,
                         sourcesBySlug: composer.sourcesBySlug,
                         onSelect: { candidate in composer.select(candidate, for: row.id) },
                         onSave: { Task { await composer.save(row.id) } },
@@ -139,7 +140,7 @@ struct TrackerRestoreScreen: View {
     private var FilterPills: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: dimensions.spacing.space8) {
-                ForEach(TrackerRestoreComposer.RowFilter.allCases) { filter in
+                ForEach(MigrationComposer<TrackerImportEntry>.RowFilter.allCases) { filter in
                     FilterPill(filter)
                 }
             }
@@ -148,11 +149,11 @@ struct TrackerRestoreScreen: View {
         .padding(.top, dimensions.spacing.space8)
     }
 
-    private func FilterPill(_ filter: TrackerRestoreComposer.RowFilter) -> some View {
+    private func FilterPill(_ filter: MigrationComposer<TrackerImportEntry>.RowFilter) -> some View {
         let active = composer.filter == filter
         let count = composer.count(for: filter)
 
-        return Text("\(filter.label) (\(count))")
+        return Text("\(composer.label(for: filter)) (\(count))")
             .font(.subheadline)
             .fontWeight(active ? .semibold : .regular)
             .foregroundStyle(active ? Palette.brandText : .secondary)

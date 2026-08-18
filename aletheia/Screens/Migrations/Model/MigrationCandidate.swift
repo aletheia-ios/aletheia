@@ -1,13 +1,13 @@
 //
-//  TrackerRestoreCandidate.swift
+//  MigrationCandidate.swift
 //  aletheia
 //
-//  Created by Angelo Carasig on 17/8/2026.
+//  Created by Angelo Carasig on 18/8/2026.
 //
 
 import Foundation
 
-struct TrackerRestoreCandidate: Identifiable, Sendable, Hashable {
+struct MigrationCandidate: Identifiable, Sendable, Hashable {
     let sourceSlug: String
     let stub: SeriesStub
 

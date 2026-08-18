@@ -1,17 +1,17 @@
 //
-//  TrackerRestoreSearching.swift
+//  MigrationSearching.swift
 //  aletheia
 //
-//  Created by Angelo Carasig on 17/8/2026.
+//  Created by Angelo Carasig on 18/8/2026.
 //
 
 import Foundation
 
-protocol TrackerRestoreSearching: Sendable {
-    func search(title: String, in sources: [Source]) async -> TrackerRestoreMatch
+protocol MigrationSearching: Sendable {
+    func search(title: String, in sources: [Source]) async -> MigrationMatch
 }
 
-struct LiveTrackerRestoreSearcher: TrackerRestoreSearching {
+struct LiveMigrationSearcher: MigrationSearching {
     private let log: AppLog
 
     init(log: AppLog = .shared) {
@@ -22,7 +22,7 @@ struct LiveTrackerRestoreSearcher: TrackerRestoreSearching {
         static let perSource: Duration = .seconds(15)
     }
 
-    func search(title: String, in sources: [Source]) async -> TrackerRestoreMatch {
+    func search(title: String, in sources: [Source]) async -> MigrationMatch {
         guard !sources.isEmpty else { return .notFound }
 
         let query = SearchQuery(text: title, filters: [], sort: nil, page: 1)
@@ -37,9 +37,9 @@ struct LiveTrackerRestoreSearcher: TrackerRestoreSearching {
                         return (source.descriptor.slug, .success(page.items))
                     } catch {
                         log.log(
-                            "restore search timed out or failed for '\(source.descriptor.slug)' - \(error)",
+                            "migration search timed out or failed for '\(source.descriptor.slug)' - \(error)",
                             level: .error,
-                            category: "restore"
+                            category: "migration"
                         )
                         return (source.descriptor.slug, .failure(error))
                     }
@@ -51,13 +51,13 @@ struct LiveTrackerRestoreSearcher: TrackerRestoreSearching {
             return collected
         }
 
-        var candidates: [TrackerRestoreCandidate] = []
+        var candidates: [MigrationCandidate] = []
         var failureCount = 0
 
         for (sourceSlug, outcome) in results {
             switch outcome {
             case .success(let stubs):
-                candidates.append(contentsOf: stubs.map { TrackerRestoreCandidate(sourceSlug: sourceSlug, stub: $0) })
+                candidates.append(contentsOf: stubs.map { MigrationCandidate(sourceSlug: sourceSlug, stub: $0) })
             case .failure:
                 failureCount += 1
             }

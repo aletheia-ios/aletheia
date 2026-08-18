@@ -1,0 +1,15 @@
+//
+//  MigrationEntry.swift
+//  aletheia
+//
+//  Created by Angelo Carasig on 18/8/2026.
+//
+
+import Foundation
+import Tagged
+
+protocol MigrationEntry: Identifiable, Sendable, Hashable {
+    var title: String { get }
+    var cover: URL? { get }
+    var existingSeriesId: SeriesRecord.ID? { get }
+}

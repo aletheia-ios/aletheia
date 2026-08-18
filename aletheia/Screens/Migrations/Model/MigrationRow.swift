@@ -1,27 +1,27 @@
 //
-//  TrackerRestoreRow.swift
+//  MigrationRow.swift
 //  aletheia
 //
-//  Created by Angelo Carasig on 17/8/2026.
+//  Created by Angelo Carasig on 18/8/2026.
 //
 
 import Foundation
 
-struct TrackerRestoreRow: Identifiable, Sendable {
-    let entry: TrackerImportEntry
-    var alreadyLinked = false
-    var match: TrackerRestoreMatch = .idle
+struct MigrationRow<Entry: MigrationEntry>: Identifiable, Sendable {
+    let entry: Entry
+    var precheckMatched = false
+    var match: MigrationMatch = .idle
     var saving = false
-    var outcome: TrackerRestoreOutcome?
+    var outcome: MigrationOutcome?
 
-    var id: Int64 { entry.id }
+    var id: Entry.ID { entry.id }
 
     var canSave: Bool {
-        !alreadyLinked && match.selected != nil && !saving && outcome == nil
+        !precheckMatched && match.selected != nil && !saving && outcome == nil
     }
 
     var canSkip: Bool {
-        guard !alreadyLinked else { return false }
+        guard !precheckMatched else { return false }
 
         switch outcome {
         case .failed, .cancelled: return true

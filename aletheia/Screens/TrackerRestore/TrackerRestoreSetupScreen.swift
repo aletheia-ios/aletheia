@@ -6,13 +6,14 @@
 //
 
 import SwiftUI
+import GRDB
 
 private extension EnvironmentValues {
     @Entry var stepPressed = false
 }
 
 private struct StepButtonStyle: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View {
+    func makeBody(configuration: ButtonStyleConfiguration) -> some View {
         configuration.label
             .environment(\.stepPressed, configuration.isPressed)
             .scaleEffect(configuration.isPressed ? 0.95 : 1)
@@ -24,7 +25,8 @@ private struct StepButtonStyle: ButtonStyle {
 struct TrackerRestoreSetupScreen: View {
     var onFinish: () -> Void
 
-    @State private var composer: TrackerRestoreComposer?
+    @State private var selectedTracker: Tracker?
+    @State private var composer: MigrationComposer<TrackerImportEntry>?
     @State private var showingQueue = false
     @State private var connecting = false
 
@@ -41,31 +43,30 @@ struct TrackerRestoreSetupScreen: View {
     private static let bulkListable: Set<Tracker> = [.anilist, .myAnimeList, .mangaBaka]
 
     var body: some View {
-        Group {
-            if let composer {
-                TrackerStep(composer)
-            } else {
-                ProgressView()
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+        TrackerStep
+            .task {
+                guard selectedTracker == nil else { return }
+                selectedTracker = restorableTrackers.first
             }
-        }
-        .task {
-            guard composer == nil else { return }
-            composer = TrackerRestoreComposer(
-                importSources: restorableTrackers.map {
-                    LiveTrackerImportSource(tracker: $0, trackers: compositor.trackers)
-                },
-                searching: LiveTrackerRestoreSearcher(),
-                committing: LiveTrackerRestoreCommitter(
-                    database: compositor.database,
+            .task(id: selectedTracker) {
+                guard let selectedTracker else { composer = nil; return }
+                composer = MigrationComposer(
+                    source: LiveTrackerImportSource(tracker: selectedTracker, trackers: compositor.trackers),
+                    searching: LiveMigrationSearcher(),
+                    committing: LiveTrackerRestoreCommitter(
+                        database: compositor.database,
+                        registry: compositor.registry,
+                        refresher: compositor.refresh,
+                        trackers: compositor.trackers,
+                        tracker: selectedTracker
+                    ),
                     registry: compositor.registry,
-                    refresher: compositor.refresh,
-                    trackers: compositor.trackers
-                ),
-                registry: compositor.registry,
-                database: compositor.database
-            )
-        }
+                    precheck: { [database = compositor.database] entries in
+                        await Self.alreadyLinkedRemoteIds(among: entries.map(\.id), tracker: selectedTracker, database: database)
+                    },
+                    precheckLabel: "Already Linked"
+                )
+            }
     }
 
     private var signedInTrackers: [Tracker] {
@@ -76,17 +77,33 @@ struct TrackerRestoreSetupScreen: View {
         signedInTrackers.filter { Self.bulkListable.contains($0) }
     }
 
+    private static func alreadyLinkedRemoteIds(
+        among remoteIds: [Int64],
+        tracker: Tracker,
+        database: DatabaseClient
+    ) async -> Set<Int64> {
+        guard !remoteIds.isEmpty else { return [] }
+
+        let rows = try? await database.reader.read { db in
+            try SeriesTrackerRecord
+                .filter(SeriesTrackerRecord.Columns.tracker == tracker.rawValue)
+                .filter(remoteIds.contains(SeriesTrackerRecord.Columns.remoteId))
+                .fetchAll(db)
+        }
+        return Set((rows ?? []).map(\.remoteId))
+    }
+
     // MARK: Step 1 - Tracker
 
-    private func TrackerStep(_ composer: TrackerRestoreComposer) -> some View {
-        TrackerStepContent(composer)
+    private var TrackerStep: some View {
+        TrackerStepContent
             .modifier(
                 Chrome(
                     title: "Restore from Tracker",
                     subtitle: Text("Choose which tracker to pull your library from"),
                     onClose: onFinish
                 ) {
-                    if !restorableTrackers.isEmpty {
+                    if !restorableTrackers.isEmpty, let composer {
                         NavigationLink {
                             SourcesStep(composer)
                         } label: {
@@ -103,16 +120,16 @@ struct TrackerRestoreSetupScreen: View {
     }
 
     @ViewBuilder
-    private func TrackerStepContent(_ composer: TrackerRestoreComposer) -> some View {
+    private var TrackerStepContent: some View {
         if restorableTrackers.isEmpty {
             NoAccounts
         } else {
             ScrollView {
                 VStack(alignment: .leading, spacing: dimensions.spacing.space12) {
                     ForEach(signedInTrackers) { tracker in
-                        TrackerRow(composer, tracker)
+                        TrackerRow(tracker)
                     }
-                    .sensoryFeedback(.selection, trigger: composer.selectedTracker)
+                    .sensoryFeedback(.selection, trigger: selectedTracker)
                 }
                 .padding(.horizontal, dimensions.screenMargin)
                 .padding(.top, dimensions.spacing.space8)
@@ -139,9 +156,9 @@ struct TrackerRestoreSetupScreen: View {
         }
     }
 
-    private func TrackerRow(_ composer: TrackerRestoreComposer, _ tracker: Tracker) -> some View {
+    private func TrackerRow(_ tracker: Tracker) -> some View {
         let restorable = Self.bulkListable.contains(tracker)
-        let chosen = restorable && composer.selectedTracker == tracker
+        let chosen = restorable && selectedTracker == tracker
 
         return HStack(spacing: dimensions.spacing.space12) {
             Image(tracker.icon)
@@ -185,14 +202,14 @@ struct TrackerRestoreSetupScreen: View {
         .contentShape(.rect)
         .tappable {
             guard restorable else { return }
-            composer.selectedTracker = tracker
+            selectedTracker = tracker
         }
         .accessibilityAddTraits(chosen ? .isSelected : [])
     }
 
     // MARK: Step 2 - Sources
 
-    private func SourcesStep(_ composer: TrackerRestoreComposer) -> some View {
+    private func SourcesStep(_ composer: MigrationComposer<TrackerImportEntry>) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: dimensions.spacing.space12) {
                 ForEach(composer.availableSources, id: \.descriptor.slug) { source in
@@ -224,11 +241,13 @@ struct TrackerRestoreSetupScreen: View {
             }
         )
         .navigationDestination(isPresented: $showingQueue) {
-            TrackerRestoreScreen(composer: composer, onFinish: onFinish)
+            if let selectedTracker {
+                TrackerRestoreScreen(composer: composer, tracker: selectedTracker, onFinish: onFinish)
+            }
         }
     }
 
-    private func SourceRow(_ composer: TrackerRestoreComposer, _ source: Source) -> some View {
+    private func SourceRow(_ composer: MigrationComposer<TrackerImportEntry>, _ source: Source) -> some View {
         let selected = composer.selectedSourceSlugs.contains(source.descriptor.slug)
 
         return HStack(spacing: dimensions.spacing.space12) {
@@ -276,10 +295,8 @@ struct TrackerRestoreSetupScreen: View {
         .sensoryFeedback(.selection, trigger: selected)
     }
 
-    private func StartButton(_ composer: TrackerRestoreComposer) -> some View {
-        let canStart = restorableTrackers.contains(composer.selectedTracker)
-            && !composer.selectedSourceSlugs.isEmpty
-            && !composer.loading
+    private func StartButton(_ composer: MigrationComposer<TrackerImportEntry>) -> some View {
+        let canStart = !composer.selectedSourceSlugs.isEmpty && !composer.loading
 
         return Button {
             Task {

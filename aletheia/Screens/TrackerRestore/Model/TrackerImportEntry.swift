@@ -6,12 +6,15 @@
 //
 
 import Foundation
+import Tagged
 
-struct TrackerImportEntry: Identifiable, Sendable, Hashable {
+struct TrackerImportEntry: MigrationEntry {
     let id: Int64
     let title: String
     let cover: URL?
     let progress: Int
     let remoteStatus: String
     let totalChapters: Int?
+
+    var existingSeriesId: SeriesRecord.ID? { nil }
 }

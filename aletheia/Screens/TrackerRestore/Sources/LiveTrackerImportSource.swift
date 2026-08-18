@@ -7,7 +7,7 @@
 
 import Foundation
 
-struct LiveTrackerImportSource: TrackerImportSource {
+struct LiveTrackerImportSource: MigrationSource {
     let tracker: Tracker
 
     private let trackers: Compositor.Trackers
@@ -17,7 +17,7 @@ struct LiveTrackerImportSource: TrackerImportSource {
         self.trackers = trackers
     }
 
-    func fetchLibrary() async throws -> [TrackerImportEntry] {
+    func fetch() async throws -> [TrackerImportEntry] {
         let list = try await trackers.list(tracker)
         return list.map {
             TrackerImportEntry(

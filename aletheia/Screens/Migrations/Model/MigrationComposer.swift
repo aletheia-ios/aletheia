@@ -1,32 +1,32 @@
 //
-//  TrackerRestoreComposer.swift
+//  MigrationComposer.swift
 //  aletheia
 //
-//  Created by Angelo Carasig on 17/8/2026.
+//  Created by Angelo Carasig on 18/8/2026.
 //
 
 import Foundation
-import GRDB
 import Observation
 import SwiftUI
 
+private enum MigrationComposerLayout {
+    static let pageSize = 20
+}
+
 @MainActor
 @Observable
-final class TrackerRestoreComposer {
-    private let importSources: [Tracker: TrackerImportSource]
-    private let searching: TrackerRestoreSearching
-    private let committing: TrackerRestoreCommitting
-    private let registry: Compositor.Registry
-    private let database: DatabaseClient
+final class MigrationComposer<Entry: MigrationEntry> {
+    private let source: any MigrationSource<Entry>
+    private let searching: any MigrationSearching
+    private let committing: any MigrationCommitting<Entry>
+    private let precheck: ([Entry]) async -> Set<Entry.ID>
     private let log: AppLog
 
     private(set) var availableSources: [Source]
     var selectedSourceSlugs: Set<String>
 
-    var selectedTracker: Tracker
-
     private(set) var loading = false
-    private(set) var rows: [TrackerRestoreRow] = []
+    private(set) var rows: [MigrationRow<Entry>] = []
     private(set) var loadFailure: String?
 
     var page = 0
@@ -34,42 +34,31 @@ final class TrackerRestoreComposer {
         didSet { guard filter != oldValue else { return }; page = 0 }
     }
 
-    private enum Layout {
-        static let pageSize = 20
-    }
+    private let precheckLabel: String
 
-    enum RowFilter: String, CaseIterable, Identifiable, Equatable {
+    enum RowFilter: CaseIterable, Identifiable, Hashable {
         case remaining
-        case linked
+        case precheckMatched
         case saved
         case failed
 
-        var id: String { rawValue }
-
-        var label: String {
-            switch self {
-            case .remaining: "Remaining"
-            case .linked: "Already Linked"
-            case .saved: "Saved"
-            case .failed: "Failed"
-            }
-        }
+        var id: Self { self }
     }
 
     init(
-        importSources: [TrackerImportSource],
-        searching: TrackerRestoreSearching,
-        committing: TrackerRestoreCommitting,
+        source: any MigrationSource<Entry>,
+        searching: any MigrationSearching,
+        committing: any MigrationCommitting<Entry>,
         registry: Compositor.Registry,
-        database: DatabaseClient,
+        precheck: @escaping ([Entry]) async -> Set<Entry.ID> = { _ in [] },
+        precheckLabel: String = "Already Linked",
         log: AppLog = .shared
     ) {
-        self.importSources = Dictionary(uniqueKeysWithValues: importSources.map { ($0.tracker, $0) })
-        self.selectedTracker = importSources.first?.tracker ?? .anilist
+        self.source = source
         self.searching = searching
         self.committing = committing
-        self.registry = registry
-        self.database = database
+        self.precheck = precheck
+        self.precheckLabel = precheckLabel
         self.log = log
 
         let defaults = UserDefaults.standard
@@ -88,29 +77,38 @@ final class TrackerRestoreComposer {
         Dictionary(uniqueKeysWithValues: availableSources.map { ($0.descriptor.slug, $0) })
     }
 
-    private var filteredRows: [TrackerRestoreRow] {
+    func label(for filter: RowFilter) -> String {
         switch filter {
-        case .remaining: rows.filter { !$0.alreadyLinked && !$0.isSettled }
-        case .linked: rows.filter { $0.alreadyLinked }
+        case .remaining: "Remaining"
+        case .precheckMatched: precheckLabel
+        case .saved: "Saved"
+        case .failed: "Failed"
+        }
+    }
+
+    private var filteredRows: [MigrationRow<Entry>] {
+        switch filter {
+        case .remaining: rows.filter { !$0.precheckMatched && !$0.isSettled }
+        case .precheckMatched: rows.filter { $0.precheckMatched }
         case .saved: rows.filter { $0.outcome == .saved }
         case .failed: rows.filter { if case .skipped = $0.outcome { true } else { false } }
         }
     }
 
     var pageCount: Int {
-        filteredRows.isEmpty ? 0 : (filteredRows.count + Layout.pageSize - 1) / Layout.pageSize
+        filteredRows.isEmpty ? 0 : (filteredRows.count + MigrationComposerLayout.pageSize - 1) / MigrationComposerLayout.pageSize
     }
 
-    var currentPageRows: [TrackerRestoreRow] {
-        let start = page * Layout.pageSize
+    var currentPageRows: [MigrationRow<Entry>] {
+        let start = page * MigrationComposerLayout.pageSize
         guard start < filteredRows.count else { return [] }
-        return Array(filteredRows[start..<min(start + Layout.pageSize, filteredRows.count)])
+        return Array(filteredRows[start..<min(start + MigrationComposerLayout.pageSize, filteredRows.count)])
     }
 
     func count(for filter: RowFilter) -> Int {
         switch filter {
-        case .remaining: rows.count { !$0.alreadyLinked && !$0.isSettled }
-        case .linked: rows.count { $0.alreadyLinked }
+        case .remaining: rows.count { !$0.precheckMatched && !$0.isSettled }
+        case .precheckMatched: rows.count { $0.precheckMatched }
         case .saved: savedCount
         case .failed: rows.count { if case .skipped = $0.outcome { true } else { false } }
         }
@@ -130,32 +128,19 @@ final class TrackerRestoreComposer {
     }
 
     func start() async {
-        guard !loading, let importSource = importSources[selectedTracker] else { return }
+        guard !loading else { return }
         loading = true
         defer { loading = false }
 
         do {
-            let entries = try await importSource.fetchLibrary()
-            let linked = try await alreadyLinkedRemoteIds(among: entries.map(\.id))
-            rows = entries.map { TrackerRestoreRow(entry: $0, alreadyLinked: linked.contains($0.id)) }
+            let entries = try await source.fetch()
+            let matched = await precheck(entries)
+            rows = entries.map { MigrationRow(entry: $0, precheckMatched: matched.contains($0.id)) }
             loadFailure = nil
         } catch {
-            loadFailure = Failure(error, fallback: "Couldn't load your list").sentence
-            log.log("restore fetchLibrary failed - \(error)", level: .error, category: "restore")
+            loadFailure = Failure(error, fallback: "Couldn't load your series").sentence
+            log.log("migration fetch failed - \(error)", level: .error, category: "migration")
         }
-    }
-
-    private func alreadyLinkedRemoteIds(among remoteIds: [Int64]) async throws -> Set<Int64> {
-        guard !remoteIds.isEmpty else { return [] }
-
-        let tracker = selectedTracker
-        let rows = try await database.reader.read { db in
-            try SeriesTrackerRecord
-                .filter(SeriesTrackerRecord.Columns.tracker == tracker.rawValue)
-                .filter(remoteIds.contains(SeriesTrackerRecord.Columns.remoteId))
-                .fetchAll(db)
-        }
-        return Set(rows.map(\.remoteId))
     }
 
     // MARK: Queue
@@ -167,7 +152,7 @@ final class TrackerRestoreComposer {
         }
     }
 
-    func search(_ id: Int64, query: String? = nil) async {
+    func search(_ id: Entry.ID, query: String? = nil) async {
         guard let index = rows.firstIndex(where: { $0.id == id }) else { return }
         let title = query ?? rows[index].entry.title
         rows[index].match = .searching
@@ -179,19 +164,19 @@ final class TrackerRestoreComposer {
         rows[index].match = match
     }
 
-    func select(_ candidate: TrackerRestoreCandidate, for id: Int64) {
+    func select(_ candidate: MigrationCandidate, for id: Entry.ID) {
         guard let index = rows.firstIndex(where: { $0.id == id }) else { return }
         rows[index].match = .found(rows[index].match.candidates, selected: candidate)
         rows[index].outcome = nil
     }
 
-    func save(_ id: Int64) async {
+    func save(_ id: Entry.ID) async {
         guard let index = rows.firstIndex(where: { $0.id == id }),
               let candidate = rows[index].match.selected
         else { return }
 
         withAnimation(.settle) { rows[index].saving = true }
-        let outcome = await committing.commit(rows[index].entry, candidate: candidate, tracker: selectedTracker)
+        let outcome = await committing.commit(rows[index].entry, candidate: candidate)
 
         guard let index = rows.firstIndex(where: { $0.id == id }) else { return }
         withAnimation(.settle) {
@@ -200,7 +185,7 @@ final class TrackerRestoreComposer {
         }
     }
 
-    func skip(_ id: Int64) {
+    func skip(_ id: Entry.ID) {
         guard let index = rows.firstIndex(where: { $0.id == id }) else { return }
 
         withAnimation(.settle) {

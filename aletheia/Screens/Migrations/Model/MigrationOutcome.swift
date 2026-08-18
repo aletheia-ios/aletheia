@@ -1,13 +1,13 @@
 //
-//  TrackerRestoreOutcome.swift
+//  MigrationOutcome.swift
 //  aletheia
 //
-//  Created by Angelo Carasig on 17/8/2026.
+//  Created by Angelo Carasig on 18/8/2026.
 //
 
 import Foundation
 
-enum TrackerRestoreOutcome: Equatable, Sendable {
+enum MigrationOutcome: Equatable, Sendable {
     case saved
     case failed(String)
     case skipped(String)
