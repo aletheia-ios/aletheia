@@ -1,20 +1,38 @@
 //
-//  BackupRestoreScreen.swift
+//  MigrationsScreen.swift
 //  aletheia
 //
-//  Created by Angelo Carasig on 17/8/2026.
+//  Created by Angelo Carasig on 18/8/2026.
 //
 
 import SwiftUI
 
-struct BackupRestoreScreen: View {
+struct MigrationsScreen: View {
     @Environment(\.dimensions) private var dimensions
 
     @State private var showingTrackerRestore = false
+    @State private var showingSourceMigration = false
+    @State private var showingDisconnectedMigration = false
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: dimensions.spacing.space24) {
+                VStack(alignment: .leading, spacing: dimensions.spacing.space12) {
+                    SectionHeader("Migrate")
+
+                    Card(
+                        "Between Sources",
+                        systemImage: "arrow.left.arrow.right",
+                        detail: "Move series from one installed source to another"
+                    ) { showingSourceMigration = true }
+
+                    Card(
+                        "Disconnected Sources",
+                        systemImage: "cable.connector.slash",
+                        detail: "Move a series off a source that's no longer installed"
+                    ) { showingDisconnectedMigration = true }
+                }
+
                 VStack(alignment: .leading, spacing: dimensions.spacing.space12) {
                     SectionHeader("Import")
 
@@ -33,12 +51,19 @@ struct BackupRestoreScreen: View {
             .padding(.vertical, dimensions.spacing.space16)
         }
         .scrollEdgeEffectStyle(.soft, for: .bottom)
-        .navigationTitle("Backup & Restore")
+        .navigationTitle("Migrations")
         .navigationBarTitleDisplayMode(.inline)
+        .navigationDestination(isPresented: $showingSourceMigration) {
+            SourceMigrationScreen()
+        }
+        .navigationDestination(isPresented: $showingDisconnectedMigration) {
+            DisconnectedSourceMigrationScreen()
+        }
         .sheet(isPresented: $showingTrackerRestore) {
             NavigationStack {
                 TrackerRestoreSetupScreen(onFinish: { showingTrackerRestore = false })
             }
+            .interactiveDismissDisabled(true)
         }
     }
 
@@ -90,6 +115,6 @@ struct BackupRestoreScreen: View {
 
 #Preview {
     NavigationStack {
-        BackupRestoreScreen()
+        MigrationsScreen()
     }
 }

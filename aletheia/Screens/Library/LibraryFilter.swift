@@ -10,14 +10,14 @@ import Tagged
 import SwiftUI
 
 struct LibraryFilter: Equatable, Codable {
-    var statuses: Set<Status> = []
-    var publications: Set<Publication> = []
-    var classifications: Set<Classification> = []
+    var statuses = TriSet<Status>()
+    var publications = TriSet<Publication>()
+    var classifications = TriSet<Classification>()
     var readStates: Set<ReadState> = []
 
-    var tags: Set<TagRecord.ID> = []
-    var sources: Set<SourceRecord.ID> = []
-    var trackers: Set<TrackerFilter> = []
+    var tags = TriSet<TagRecord.ID>()
+    var sources = TriSet<SourceRecord.ID>()
+    var trackers = TriSet<TrackerFilter>()
 
     static let detachedSource = SourceRecord.ID(rawValue: -1)
 
@@ -36,7 +36,7 @@ struct LibraryFilter: Equatable, Codable {
     }
 
     func matches(_ entry: LibraryViewModel.Entry, asOf: Date) -> Bool {
-        if !statuses.isEmpty, !statuses.contains(entry.status) {
+        if !statuses.matches(entry.status) {
             return false
         }
 
@@ -45,14 +45,14 @@ struct LibraryFilter: Equatable, Codable {
         }
 
         if !publications.isEmpty {
-            guard let publication = entry.publication, publications.contains(publication) else {
+            guard let publication = entry.publication, publications.matches(publication) else {
                 return false
             }
         }
 
         if !classifications.isEmpty {
             guard let classification = entry.classification,
-                  classifications.contains(classification)
+                  classifications.matches(classification)
             else { return false }
         }
 
@@ -64,15 +64,19 @@ struct LibraryFilter: Equatable, Codable {
         sourceIDs: Set<SourceRecord.ID>,
         linked: Set<Tracker>
     ) -> Bool {
-        if !tags.isEmpty, tags.isDisjoint(with: tagIDs) {
+        if !tags.matchesAny(tagIDs) {
             return false
         }
 
-        if !sources.isEmpty, sources.isDisjoint(with: sourceIDs) {
+        if !sources.matchesAny(sourceIDs) {
             return false
         }
 
-        if !trackers.isEmpty, !trackers.contains(where: { $0.matches(linked) }) {
+        if !trackers.excluded.isEmpty, trackers.excluded.contains(where: { $0.matches(linked) }) {
+            return false
+        }
+
+        if !trackers.included.isEmpty, !trackers.included.contains(where: { $0.matches(linked) }) {
             return false
         }
 
@@ -80,13 +84,56 @@ struct LibraryFilter: Equatable, Codable {
     }
 
     mutating func clear() {
-        statuses = []
-        publications = []
-        classifications = []
+        statuses = TriSet()
+        publications = TriSet()
+        classifications = TriSet()
         readStates = []
-        tags = []
-        sources = []
-        trackers = []
+        tags = TriSet()
+        sources = TriSet()
+        trackers = TriSet()
+    }
+}
+
+struct TriSet<Element: Hashable & Codable>: Equatable, Codable {
+    var included: Set<Element> = []
+    var excluded: Set<Element> = []
+
+    enum State { case off, included, excluded }
+
+    var isEmpty: Bool { included.isEmpty && excluded.isEmpty }
+    var count: Int { included.count + excluded.count }
+
+    func contains(_ element: Element) -> Bool {
+        included.contains(element) || excluded.contains(element)
+    }
+
+    func state(for element: Element) -> State {
+        if included.contains(element) { return .included }
+        if excluded.contains(element) { return .excluded }
+        return .off
+    }
+
+    mutating func cycle(_ element: Element) {
+        if included.contains(element) {
+            included.remove(element)
+            excluded.insert(element)
+        } else if excluded.contains(element) {
+            excluded.remove(element)
+        } else {
+            included.insert(element)
+        }
+    }
+
+    func matches(_ value: Element) -> Bool {
+        if excluded.contains(value) { return false }
+        if !included.isEmpty, !included.contains(value) { return false }
+        return true
+    }
+
+    func matchesAny(_ values: Set<Element>) -> Bool {
+        if !excluded.isDisjoint(with: values) { return false }
+        if !included.isEmpty, included.isDisjoint(with: values) { return false }
+        return true
     }
 }
 

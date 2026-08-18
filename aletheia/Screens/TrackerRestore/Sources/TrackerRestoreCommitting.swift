@@ -132,7 +132,7 @@ struct LiveTrackerRestoreCommitter: TrackerRestoreCommitting {
 
 // MARK: - Mapping
 
-private extension Status {
+extension Status {
     init?(raw: String, for tracker: Tracker) {
         switch tracker {
         case .anilist: self.init(anilist: raw)

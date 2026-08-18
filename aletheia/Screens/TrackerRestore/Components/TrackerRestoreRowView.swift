@@ -6,9 +6,11 @@
 //
 
 import SwiftUI
+import Kingfisher
 
 struct TrackerRestoreRowView: View {
     let row: TrackerRestoreRow
+    let tracker: Tracker
     let sourcesBySlug: [String: Source]
     let onSelect: (TrackerRestoreCandidate) -> Void
     let onSave: () -> Void
@@ -25,6 +27,8 @@ struct TrackerRestoreRowView: View {
         static let carouselVisible = 3
         static let previewCount = 8
         static let tint: Double = 0.25
+        static let savedCoverWidth: CGFloat = 64
+        static let savedCoverAspect: CGFloat = 11 / 16
     }
 
     var body: some View {
@@ -36,7 +40,7 @@ struct TrackerRestoreRowView: View {
                 Spacer()
                 StatusIcon
 
-                if case .found = row.match {
+                if case .found = row.match, row.outcome != .saved {
                     Image(systemName: "chevron.right")
                         .font(.caption.weight(.semibold))
                         .foregroundStyle(.secondary)
@@ -60,8 +64,13 @@ struct TrackerRestoreRowView: View {
                             .transition(.opacity)
 
                     case let .found(candidates, selected):
-                        ResultsCarousel(candidates, selected: selected)
-                            .transition(.opacity)
+                        if row.outcome == .saved {
+                            SavedSummary(selected)
+                                .transition(.opacity)
+                        } else {
+                            ResultsCarousel(candidates, selected: selected)
+                                .transition(.opacity)
+                        }
 
                     case .notFound:
                         NoMatchPrompt
@@ -202,6 +211,60 @@ struct TrackerRestoreRowView: View {
         .frame(height: Layout.promptHeight)
     }
 
+    private func SavedSummary(_ selected: TrackerRestoreCandidate?) -> some View {
+        let status = Status(raw: row.entry.remoteStatus, for: tracker) ?? .planning
+
+        return HStack(spacing: dimensions.spacing.space12) {
+            SavedCover(selected?.stub.cover)
+
+            VStack(alignment: .leading, spacing: dimensions.spacing.space8) {
+                Badge(text: status.label, tone: status.tone, size: .compact)
+
+                VStack(alignment: .leading, spacing: dimensions.spacing.space4) {
+                    if let total = row.entry.totalChapters, total > 0 {
+                        ProgressView(value: Double(row.entry.progress), total: Double(total))
+                            .tint(.brand)
+                    }
+
+                    ProgressText
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                }
+            }
+
+            Spacer(minLength: 0)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    @ViewBuilder
+    private var ProgressText: some View {
+        if let total = row.entry.totalChapters, total > 0 {
+            Text("\(row.entry.progress) of \(total)")
+        } else {
+            Text("^[\(row.entry.progress) chapter](inflect: true) read")
+        }
+    }
+
+    private func SavedCover(_ url: URL?) -> some View {
+        Color.clear
+            .aspectRatio(Layout.savedCoverAspect, contentMode: .fit)
+            .frame(width: Layout.savedCoverWidth)
+            .overlay {
+                if let url {
+                    KFImage(url)
+                        .resizable()
+                        .placeholder { Rectangle().fill(.primary.opacity(0.1)) }
+                        .fade(duration: 0.25)
+                        .scaledToFill()
+                } else {
+                    Rectangle().fill(.primary.opacity(0.1))
+                }
+            }
+            .clipShape(.rect(cornerRadius: dimensions.radius.radius12))
+            .clipped()
+    }
+
     private var SearchPrompt: some View {
         VStack(spacing: dimensions.spacing.space4) {
             Image(systemName: "magnifyingglass")
@@ -339,7 +402,14 @@ private struct RowPreview: View {
         ("Found, ambiguous", TrackerRestoreRow(entry: entry(3, "Solo Leveling"), match: .found(ambiguous, selected: nil))),
         ("Found, exact", TrackerRestoreRow(entry: entry(4, "Chainsaw Man"), match: .found(exact, selected: exact[0]))),
         ("Saving", TrackerRestoreRow(entry: entry(5, "Chainsaw Man"), match: .found(exact, selected: exact[0]), saving: true)),
-        ("Saved", TrackerRestoreRow(entry: entry(6, "Chainsaw Man"), match: .found(exact, selected: exact[0]), outcome: .saved)),
+        (
+            "Saved",
+            TrackerRestoreRow(
+                entry: TrackerImportEntry(id: 6, title: "Chainsaw Man", cover: nil, progress: 97, remoteStatus: "CURRENT", totalChapters: 156),
+                match: .found(exact, selected: exact[0]),
+                outcome: .saved
+            )
+        ),
         ("Not found", TrackerRestoreRow(entry: entry(7, "Some Title"), match: .notFound)),
         ("Search failed", TrackerRestoreRow(entry: entry(8, "One Piece"), match: .failed("Every source failed to respond."))),
         (
@@ -381,6 +451,7 @@ private struct RowPreview: View {
 
             TrackerRestoreRowView(
                 row: state.row,
+                tracker: .anilist,
                 sourcesBySlug: Self.sourcesBySlug,
                 onSelect: { _ in },
                 onSave: {},

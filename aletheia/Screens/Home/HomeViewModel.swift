@@ -206,14 +206,14 @@ final class HomeViewModel {
             SELECT
                 bc.seriesId AS seriesId,
                 COUNT(*) AS count,
-                MAX(c.\(ChapterRecord.Columns.addedDate.name)) AS latest
+                MAX(c.\(ChapterRecord.Columns.publishedDate.name)) AS latest
             FROM \(BestChapterView.databaseTableName) bc
             JOIN \(ChapterRecord.databaseTableName) c ON c.id = bc.chapterId
             JOIN \(SeriesRecord.databaseTableName) s ON s.id = bc.seriesId
             WHERE bc.rank = 1
               AND (bc.showHalfChapters = 1 OR bc.number = CAST(bc.number AS INTEGER))
               AND s.\(SeriesRecord.Columns.inLibrary.name) = 1
-              AND c.\(ChapterRecord.Columns.addedDate.name) > s.\(SeriesRecord.Columns.addedDate.name)
+              AND c.\(ChapterRecord.Columns.publishedDate.name) > s.\(SeriesRecord.Columns.addedDate.name)
               AND c.\(ChapterRecord.Columns.progress.name) < 1.0
             GROUP BY bc.seriesId
             ORDER BY latest DESC

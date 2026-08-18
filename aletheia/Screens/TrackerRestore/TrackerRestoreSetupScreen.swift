@@ -7,6 +7,20 @@
 
 import SwiftUI
 
+private extension EnvironmentValues {
+    @Entry var stepPressed = false
+}
+
+private struct StepButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .environment(\.stepPressed, configuration.isPressed)
+            .scaleEffect(configuration.isPressed ? 0.95 : 1)
+            .opacity(configuration.isPressed ? 0.8 : 1)
+            .animation(.spring(response: 0.2, dampingFraction: 0.8), value: configuration.isPressed)
+    }
+}
+
 struct TrackerRestoreSetupScreen: View {
     var onFinish: () -> Void
 
@@ -16,10 +30,12 @@ struct TrackerRestoreSetupScreen: View {
 
     @Environment(\.compositor) private var compositor
     @Environment(\.dimensions) private var dimensions
+    @Environment(\.stepPressed) private var pressed
 
     private enum Layout {
         static let iconSize: CGFloat = 32
         static let tint: Double = 0.3
+        static let overlineTracking: CGFloat = 1.2
     }
 
     private static let bulkListable: Set<Tracker> = [.anilist, .myAnimeList, .mangaBaka]
@@ -27,18 +43,10 @@ struct TrackerRestoreSetupScreen: View {
     var body: some View {
         Group {
             if let composer {
-                Content(composer)
+                TrackerStep(composer)
             } else {
                 ProgressView()
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-            }
-        }
-        .navigationTitle("Restore from Tracker")
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItem(placement: .topBarLeading) {
-                Button("Close", systemImage: "xmark", action: onFinish)
-                    .labelStyle(.iconOnly)
             }
         }
         .task {
@@ -68,57 +76,49 @@ struct TrackerRestoreSetupScreen: View {
         signedInTrackers.filter { Self.bulkListable.contains($0) }
     }
 
-    @ViewBuilder
-    private func Content(_ composer: TrackerRestoreComposer) -> some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: dimensions.spacing.space24) {
-                if restorableTrackers.isEmpty {
-                    NoAccounts
-                } else {
-                    VStack(alignment: .leading, spacing: dimensions.spacing.space12) {
-                        SectionHeader("Tracker")
+    // MARK: Step 1 - Tracker
 
-                        ForEach(signedInTrackers) { tracker in
-                            TrackerRow(composer, tracker)
+    private func TrackerStep(_ composer: TrackerRestoreComposer) -> some View {
+        TrackerStepContent(composer)
+            .modifier(
+                Chrome(
+                    title: "Restore from Tracker",
+                    subtitle: Text("Choose which tracker to pull your library from"),
+                    onClose: onFinish
+                ) {
+                    if !restorableTrackers.isEmpty {
+                        NavigationLink {
+                            SourcesStep(composer)
+                        } label: {
+                            Step(overline: "Next", title: "Sources", glyph: "arrow.right", tone: .brand)
                         }
-                        .sensoryFeedback(.selection, trigger: composer.selectedTracker)
+                        .buttonStyle(StepButtonStyle())
                     }
                 }
-
-                VStack(alignment: .leading, spacing: dimensions.spacing.space12) {
-                    SectionHeader("Sources to Search")
-
-                    ForEach(composer.availableSources, id: \.descriptor.slug) { source in
-                        SourceRow(composer, source)
-                    }
-
-                    Text("Every entry gets searched on these sources.")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
-
-                if let failure = composer.loadFailure {
-                    Text(failure)
-                        .font(.caption)
-                        .foregroundStyle(.dangerText)
-                }
+            )
+            .navigationDestination(isPresented: $connecting) {
+                TrackingScreen()
+                    .containerBackground(.clear, for: .navigation)
             }
-            .padding(.horizontal, dimensions.screenMargin)
-            .padding(.top, dimensions.spacing.space8)
-            .padding(.bottom, dimensions.spacing.space48)
-        }
-        .scrollEdgeEffectStyle(.soft, for: .bottom)
-        .safeAreaInset(edge: .bottom) {
-            StartButton(composer)
+    }
+
+    @ViewBuilder
+    private func TrackerStepContent(_ composer: TrackerRestoreComposer) -> some View {
+        if restorableTrackers.isEmpty {
+            NoAccounts
+        } else {
+            ScrollView {
+                VStack(alignment: .leading, spacing: dimensions.spacing.space12) {
+                    ForEach(signedInTrackers) { tracker in
+                        TrackerRow(composer, tracker)
+                    }
+                    .sensoryFeedback(.selection, trigger: composer.selectedTracker)
+                }
                 .padding(.horizontal, dimensions.screenMargin)
-                .padding(.bottom, dimensions.spacing.space8)
-        }
-        .navigationDestination(isPresented: $showingQueue) {
-            TrackerRestoreScreen(composer: composer, onFinish: onFinish)
-        }
-        .navigationDestination(isPresented: $connecting) {
-            TrackingScreen()
-                .containerBackground(.clear, for: .navigation)
+                .padding(.top, dimensions.spacing.space8)
+                .padding(.bottom, dimensions.spacing.space48)
+            }
+            .scrollEdgeEffectStyle(.soft, for: .bottom)
         }
     }
 
@@ -139,49 +139,6 @@ struct TrackerRestoreSetupScreen: View {
         }
     }
 
-    private func StartButton(_ composer: TrackerRestoreComposer) -> some View {
-        let canStart = restorableTrackers.contains(composer.selectedTracker)
-            && !composer.selectedSourceSlugs.isEmpty
-            && !composer.loading
-
-        return HStack(spacing: dimensions.spacing.space12) {
-            Image(systemName: "arrow.down.doc")
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(canStart ? Palette.brandText : .secondary)
-
-            Text(composer.loading ? "Loading Your List" : "Start Restoring")
-                .font(.subheadline)
-                .fontWeight(.semibold)
-
-            Spacer(minLength: 0)
-
-            if composer.loading {
-                ProgressView()
-            } else {
-                Image(systemName: "chevron.right")
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(.secondary)
-            }
-        }
-        .padding(.horizontal, dimensions.spacing.space16)
-        .padding(.vertical, dimensions.spacing.space16)
-        .frame(minHeight: dimensions.touchTarget)
-        .glassEffect(
-            canStart
-                ? .regular.tint(Palette.brand.opacity(Layout.tint)).interactive()
-                : .regular,
-            in: .capsule
-        )
-        .contentShape(.capsule)
-        .tappable {
-            Task {
-                await composer.start()
-                if !composer.rows.isEmpty { showingQueue = true }
-            }
-        }
-        .disabled(!canStart)
-    }
-
     private func TrackerRow(_ composer: TrackerRestoreComposer, _ tracker: Tracker) -> some View {
         let restorable = Self.bulkListable.contains(tracker)
         let chosen = restorable && composer.selectedTracker == tracker
@@ -193,14 +150,23 @@ struct TrackerRestoreSetupScreen: View {
                 .frame(width: Layout.iconSize, height: Layout.iconSize)
                 .clipShape(.rect(cornerRadius: dimensions.radius.radius8))
 
-            Text(tracker.name)
-                .font(.subheadline)
+            VStack(alignment: .leading, spacing: dimensions.spacing.space2) {
+                Text(tracker.name)
+                    .font(.subheadline)
+
+                if let username = compositor.trackers.accounts[tracker]?.username {
+                    Text(username)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
+            }
 
             Spacer(minLength: 0)
 
             if chosen {
                 Image(systemName: "checkmark.circle.fill")
-                    .font(.footnote)
+                    .font(.title3)
                     .foregroundStyle(Palette.brand)
                     .transition(.scale.combined(with: .opacity))
             } else if !restorable {
@@ -224,6 +190,44 @@ struct TrackerRestoreSetupScreen: View {
         .accessibilityAddTraits(chosen ? .isSelected : [])
     }
 
+    // MARK: Step 2 - Sources
+
+    private func SourcesStep(_ composer: TrackerRestoreComposer) -> some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: dimensions.spacing.space12) {
+                ForEach(composer.availableSources, id: \.descriptor.slug) { source in
+                    SourceRow(composer, source)
+                }
+
+                Text("Every entry gets searched on these sources.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+
+                if let failure = composer.loadFailure {
+                    Text(failure)
+                        .font(.caption)
+                        .foregroundStyle(.dangerText)
+                }
+            }
+            .padding(.horizontal, dimensions.screenMargin)
+            .padding(.top, dimensions.spacing.space8)
+            .padding(.bottom, dimensions.spacing.space48)
+        }
+        .scrollEdgeEffectStyle(.soft, for: .bottom)
+        .modifier(
+            Chrome(
+                title: "Sources",
+                subtitle: Text("^[\(composer.selectedSourceSlugs.count) source](inflect: true) selected"),
+                onClose: onFinish
+            ) {
+                StartButton(composer)
+            }
+        )
+        .navigationDestination(isPresented: $showingQueue) {
+            TrackerRestoreScreen(composer: composer, onFinish: onFinish)
+        }
+    }
+
     private func SourceRow(_ composer: TrackerRestoreComposer, _ source: Source) -> some View {
         let selected = composer.selectedSourceSlugs.contains(source.descriptor.slug)
 
@@ -234,14 +238,27 @@ struct TrackerRestoreSetupScreen: View {
                 .frame(width: Layout.iconSize, height: Layout.iconSize)
                 .clipShape(.rect(cornerRadius: dimensions.radius.radius8))
 
-            Text(source.descriptor.name)
-                .font(.subheadline)
+            VStack(alignment: .leading, spacing: dimensions.spacing.space2) {
+                Text(source.descriptor.name)
+                    .font(.subheadline)
+
+                Text(source.descriptor.baseURL.absoluteString)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+
+                Text(String(source.descriptor.fingerprint.prefix(12)))
+                    .font(.caption2.monospaced())
+                    .foregroundStyle(.muted)
+                    .lineLimit(1)
+            }
 
             Spacer(minLength: 0)
 
             if selected {
                 Image(systemName: "checkmark.circle.fill")
-                    .font(.footnote)
+                    .font(.title3)
                     .foregroundStyle(Palette.brand)
                     .transition(.scale.combined(with: .opacity))
             }
@@ -257,5 +274,104 @@ struct TrackerRestoreSetupScreen: View {
         .tappable { composer.toggleSource(source.descriptor.slug) }
         .accessibilityAddTraits(selected ? .isSelected : [])
         .sensoryFeedback(.selection, trigger: selected)
+    }
+
+    private func StartButton(_ composer: TrackerRestoreComposer) -> some View {
+        let canStart = restorableTrackers.contains(composer.selectedTracker)
+            && !composer.selectedSourceSlugs.isEmpty
+            && !composer.loading
+
+        return Button {
+            Task {
+                await composer.start()
+                if !composer.rows.isEmpty { showingQueue = true }
+            }
+        } label: {
+            Step(
+                overline: composer.loading ? "Loading" : "Start",
+                title: composer.loading ? "Your List" : "Restoring",
+                glyph: "arrow.right",
+                tone: .brand,
+                loading: composer.loading
+            )
+        }
+        .buttonStyle(StepButtonStyle())
+        .disabled(!canStart)
+        .opacity(canStart || composer.loading ? 1 : 0.5)
+    }
+
+    // MARK: Chrome
+
+    private func Step(
+        overline: String,
+        title: String,
+        glyph: String,
+        tone: Palette.Tone,
+        loading: Bool = false
+    ) -> some View {
+        HStack(spacing: dimensions.spacing.space12) {
+            VStack(alignment: .leading, spacing: dimensions.spacing.space4) {
+                Text(overline.uppercased())
+                    .font(.caption2)
+                    .fontWeight(.semibold)
+                    .tracking(Layout.overlineTracking)
+                    .foregroundStyle(.secondary)
+
+                Text(title)
+                    .font(.subheadline)
+                    .fontWeight(.semibold)
+                    .contentTransition(.opacity)
+            }
+
+            Spacer(minLength: 0)
+
+            if loading {
+                ProgressView()
+            } else {
+                Image(systemName: glyph)
+                    .font(.subheadline)
+                    .fontWeight(.semibold)
+                    .contentTransition(.symbolEffect(.replace))
+                    .scaleEffect(x: pressed ? 1.15 : 1, y: 1, anchor: .leading)
+                    .animation(.spring(response: 0.25, dampingFraction: 0.6), value: pressed)
+            }
+        }
+        .foregroundStyle(tone.text)
+        .padding(.horizontal, dimensions.spacing.space16)
+        .padding(.vertical, dimensions.spacing.space12)
+        .frame(minHeight: dimensions.touchTarget)
+        .background(
+            tone.subtle,
+            in: .rect(cornerRadius: dimensions.radius.radius12, style: .continuous)
+        )
+        .contentShape(.rect)
+        .animation(.settle, value: loading)
+    }
+
+    private struct Chrome<Footer: View>: ViewModifier {
+        let title: String
+        let subtitle: Text
+        var onClose: () -> Void
+        @ViewBuilder var footer: () -> Footer
+
+        @Environment(\.dimensions) private var dimensions
+
+        func body(content: Content) -> some View {
+            content
+                .navigationTitle(title)
+                .navigationSubtitle(subtitle)
+                .navigationBarTitleDisplayMode(.inline)
+                .safeAreaInset(edge: .bottom) {
+                    footer()
+                        .padding(.horizontal, dimensions.screenMargin)
+                        .padding(.bottom, dimensions.spacing.space8)
+                }
+                .toolbar {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button("Close", systemImage: "xmark", action: onClose)
+                            .labelStyle(.iconOnly)
+                    }
+                }
+        }
     }
 }

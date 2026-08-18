@@ -781,6 +781,10 @@ actor OriginRefresher {
 
                 if let origin = try OriginRecord.fetchOne(db, key: originId.rawValue) {
                     try SeriesLanguagePriorityRecord.seedDefaults(for: origin.seriesId, in: db)
+
+                    if inserted > 0 {
+                        try Self.touchUpdatedDate(seriesId: origin.seriesId, in: db)
+                    }
                 }
 
                 return inserted
@@ -928,5 +932,28 @@ extension OriginRefresher {
         }
 
         return inserted
+    }
+
+    @discardableResult
+    nonisolated fileprivate static func touchUpdatedDate(
+        seriesId: SeriesRecord.ID,
+        in db: Database
+    ) throws -> Bool {
+        let latest = try Date.fetchOne(
+            db,
+            sql: """
+                SELECT MAX(c.\(ChapterRecord.Columns.publishedDate.name))
+                FROM \(ChapterRecord.databaseTableName) c
+                JOIN \(OriginRecord.databaseTableName) o ON o.id = c.\(ChapterRecord.Columns.originId.name)
+                WHERE o.\(OriginRecord.Columns.seriesId.name) = ?
+                """,
+            arguments: [seriesId.rawValue]
+        )
+        guard let latest else { return false }
+
+        guard var series = try SeriesRecord.fetchOne(db, key: seriesId.rawValue) else { return false }
+        return try series.updateChanges(db) {
+            $0.updatedDate = latest
+        }
     }
 }

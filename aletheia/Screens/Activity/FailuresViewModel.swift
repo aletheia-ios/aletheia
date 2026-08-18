@@ -84,6 +84,14 @@ final class FailuresViewModel {
         )
     }
 
+    func retryAll(_ entries: [Entry]) async {
+        await withTaskGroup(of: Void.self) { group in
+            for entry in entries where !retrying.contains(entry.id) {
+                group.addTask { await self.retry(entry) }
+            }
+        }
+    }
+
     nonisolated private static func stored(in db: Database) throws -> [Entry] {
         let sql = """
             SELECT
