@@ -1,0 +1,56 @@
+syntax = "proto3";
+
+message LibraryBackup {
+  string exported_by_app_version = 1;
+  int64 exported_date = 2;
+  repeated SeriesEntry series = 3;
+
+  message SeriesEntry {
+    string preferred_title = 1;
+    string status = 2;
+    int64 added_date = 3;
+    int64 last_read_date = 4;
+    string orientation = 5;
+    bool show_all_chapters = 6;
+    bool show_half_chapters = 7;
+
+    repeated OriginEntry origins = 8;
+    repeated string tags = 9;
+    repeated string authors = 10;
+    repeated string collections = 11;
+    repeated TrackerLink tracker_links = 12;
+
+    optional int64 catalog_id = 13;
+
+    message OriginEntry {
+      string source_slug = 1;
+      string series_slug = 2;
+      int32 priority = 3;
+      repeated ChapterEntry chapters = 4;
+    }
+
+    message ChapterEntry {
+      double number = 1;
+      string slug = 2;
+      string title = 3;
+      string url = 4;
+      string language = 5;
+      string scanlator = 6;
+      int64 published_date = 7;
+      int64 added_date = 8;
+      double progress = 9;
+      optional int64 last_read_date = 10;
+    }
+
+    message TrackerLink {
+      string tracker = 1;
+      int64 remote_id = 2;
+      optional int64 remote_entry_id = 3;
+      string remote_title = 4;
+      optional string remote_status = 5;
+      int32 remote_progress = 6;
+      optional int32 remote_score = 7;
+      optional int32 total_chapters = 8;
+    }
+  }
+}

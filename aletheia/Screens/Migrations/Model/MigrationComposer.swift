@@ -20,6 +20,7 @@ final class MigrationComposer<Entry: MigrationEntry> {
     private let searching: any MigrationSearching
     private let committing: any MigrationCommitting<Entry>
     private let precheck: ([Entry]) async -> Set<Entry.ID>
+    private let initialMatch: (Entry) -> MigrationMatch
     private let log: AppLog
 
     private(set) var availableSources: [Source]
@@ -52,12 +53,14 @@ final class MigrationComposer<Entry: MigrationEntry> {
         registry: Compositor.Registry,
         precheck: @escaping ([Entry]) async -> Set<Entry.ID> = { _ in [] },
         precheckLabel: String = "Already Linked",
+        initialMatch: @escaping (Entry) -> MigrationMatch = { _ in .idle },
         log: AppLog = .shared
     ) {
         self.source = source
         self.searching = searching
         self.committing = committing
         self.precheck = precheck
+        self.initialMatch = initialMatch
         self.precheckLabel = precheckLabel
         self.log = log
 
@@ -135,7 +138,9 @@ final class MigrationComposer<Entry: MigrationEntry> {
         do {
             let entries = try await source.fetch()
             let matched = await precheck(entries)
-            rows = entries.map { MigrationRow(entry: $0, precheckMatched: matched.contains($0.id)) }
+            rows = entries.map {
+                MigrationRow(entry: $0, precheckMatched: matched.contains($0.id), match: initialMatch($0))
+            }
             loadFailure = nil
         } catch {
             loadFailure = Failure(error, fallback: "Couldn't load your series").sentence

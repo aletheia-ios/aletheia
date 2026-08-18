@@ -95,14 +95,17 @@ struct MigrationsScreen: View {
         .navigationDestination(isPresented: $showingOtherReaderImport) {
             OtherReaderImportScreen()
         }
-        .navigationDestination(isPresented: $showingAletheiaBackupImport) {
-            AletheiaBackupImportScreen()
-        }
         .navigationDestination(isPresented: $showingBackupExport) {
             BackupExportScreen()
         }
         .navigationDestination(isPresented: $showingCBZExport) {
             CBZExportScreen()
+        }
+        .sheet(isPresented: $showingAletheiaBackupImport) {
+            NavigationStack {
+                AletheiaBackupImportScreen(onFinish: { showingAletheiaBackupImport = false })
+            }
+            .interactiveDismissDisabled(true)
         }
         .sheet(isPresented: $showingSourceMigration) {
             NavigationStack {

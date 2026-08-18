@@ -1,5 +1,5 @@
 //
-//  SourceMigrationRowView.swift
+//  MigrationRowView.swift
 //  aletheia
 //
 //  Created by Angelo Carasig on 18/8/2026.
@@ -8,9 +8,20 @@
 import SwiftUI
 import Kingfisher
 
-struct SourceMigrationRowView: View {
-    let row: MigrationRow<SourceMigrationEntry>
+private enum MigrationRowLayout {
+    static let sourceIconSize: CGFloat = 20
+    static let promptHeight: CGFloat = 64
+    static let carouselVisible = 3
+    static let previewCount = 8
+    static let tint: Double = 0.25
+    static let savedCoverWidth: CGFloat = 64
+    static let savedCoverAspect: CGFloat = 11 / 16
+}
+
+struct MigrationRowView<Entry: MigrationEntry>: View {
+    let row: MigrationRow<Entry>
     let sourcesBySlug: [String: Source]
+    var savedLabel: String = "Moved"
     let onSelect: (MigrationCandidate) -> Void
     let onSave: () -> Void
     let onSkip: () -> Void
@@ -19,16 +30,6 @@ struct SourceMigrationRowView: View {
     @Environment(\.dimensions) private var dimensions
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var showingPicker = false
-
-    private enum Layout {
-        static let sourceIconSize: CGFloat = 20
-        static let promptHeight: CGFloat = 64
-        static let carouselVisible = 3
-        static let previewCount = 8
-        static let tint: Double = 0.25
-        static let savedCoverWidth: CGFloat = 64
-        static let savedCoverAspect: CGFloat = 11 / 16
-    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: dimensions.spacing.space8) {
@@ -132,7 +133,7 @@ struct SourceMigrationRowView: View {
         .padding(.vertical, dimensions.spacing.space8)
         .glassEffect(
             row.canSave
-                ? .regular.tint(Palette.brand.opacity(Layout.tint)).interactive()
+                ? .regular.tint(Palette.brand.opacity(MigrationRowLayout.tint)).interactive()
                 : .regular,
             in: .capsule
         )
@@ -152,7 +153,7 @@ struct SourceMigrationRowView: View {
         .foregroundStyle(.secondary)
         .padding(.horizontal, dimensions.spacing.space16)
         .padding(.vertical, dimensions.spacing.space8)
-        .glassEffect(.regular.tint(Palette.muted.opacity(Layout.tint)).interactive(), in: .capsule)
+        .glassEffect(.regular.tint(Palette.muted.opacity(MigrationRowLayout.tint)).interactive(), in: .capsule)
         .contentShape(.capsule)
         .tappable(action: onSkip)
     }
@@ -194,7 +195,7 @@ struct SourceMigrationRowView: View {
             SavedCover(selected?.stub.cover)
 
             VStack(alignment: .leading, spacing: dimensions.spacing.space4) {
-                Text("Moved")
+                Text(savedLabel)
                     .font(.caption)
                     .fontWeight(.semibold)
                     .foregroundStyle(.success)
@@ -213,8 +214,8 @@ struct SourceMigrationRowView: View {
 
     private func SavedCover(_ url: URL?) -> some View {
         Color.clear
-            .aspectRatio(Layout.savedCoverAspect, contentMode: .fit)
-            .frame(width: Layout.savedCoverWidth)
+            .aspectRatio(MigrationRowLayout.savedCoverAspect, contentMode: .fit)
+            .frame(width: MigrationRowLayout.savedCoverWidth)
             .overlay {
                 if let url {
                     KFImage(url)
@@ -240,7 +241,7 @@ struct SourceMigrationRowView: View {
                 .foregroundStyle(.secondary)
         }
         .frame(maxWidth: .infinity)
-        .frame(height: Layout.promptHeight)
+        .frame(height: MigrationRowLayout.promptHeight)
         .contentShape(.rect)
         .tappable { onSearch(nil) }
     }
@@ -248,11 +249,11 @@ struct SourceMigrationRowView: View {
     private var SearchingPrompt: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             LazyHStack(spacing: dimensions.spacing.space8) {
-                ForEach(0..<Layout.carouselVisible, id: \.self) { _ in
+                ForEach(0..<MigrationRowLayout.carouselVisible, id: \.self) { _ in
                     SourceCard()
                         .containerRelativeFrame(
                             .horizontal,
-                            count: Layout.carouselVisible,
+                            count: MigrationRowLayout.carouselVisible,
                             spacing: dimensions.spacing.space8
                         )
                 }
@@ -266,9 +267,9 @@ struct SourceMigrationRowView: View {
 
     private var NoMatchPrompt: some View {
         ContentUnavailableView {
-            Label("No Match Found", systemImage: "magnifyingglass")
+            Label("No Matches", systemImage: "magnifyingglass")
         } description: {
-            Text("No installed source had a result for this title.")
+            Text("None of the selected sources had a result for this title.")
         } actions: {
             DeadEndActions
         }
@@ -276,7 +277,7 @@ struct SourceMigrationRowView: View {
 
     private func FailurePrompt(_ reason: String) -> some View {
         ContentUnavailableView {
-            Label("Search Failed", systemImage: "exclamationmark.triangle")
+            Label("Couldn't Search", systemImage: "exclamationmark.triangle")
         } description: {
             Text(reason)
         } actions: {
@@ -289,7 +290,7 @@ struct SourceMigrationRowView: View {
     }
 
     private func ResultsCarousel(_ candidates: [MigrationCandidate], selected: MigrationCandidate?) -> some View {
-        let shown = candidates.prefix(Layout.previewCount)
+        let shown = candidates.prefix(MigrationRowLayout.previewCount)
 
         return VStack(alignment: .leading, spacing: dimensions.spacing.space8) {
             Subheadline(candidates, selected: selected)
@@ -307,7 +308,7 @@ struct SourceMigrationRowView: View {
                             .overlay(alignment: .topLeading) { SourceIcon(source) }
                             .containerRelativeFrame(
                                 .horizontal,
-                                count: Layout.carouselVisible,
+                                count: MigrationRowLayout.carouselVisible,
                                 spacing: dimensions.spacing.space8
                             )
                             .contentShape(.rect)
@@ -333,7 +334,7 @@ struct SourceMigrationRowView: View {
             Image(icon)
                 .resizable()
                 .scaledToFit()
-                .frame(width: Layout.sourceIconSize, height: Layout.sourceIconSize)
+                .frame(width: MigrationRowLayout.sourceIconSize, height: MigrationRowLayout.sourceIconSize)
                 .clipShape(.rect(cornerRadius: dimensions.radius.radius4))
                 .padding(dimensions.spacing.space4)
         }
