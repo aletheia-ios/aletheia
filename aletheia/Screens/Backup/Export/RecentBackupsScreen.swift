@@ -1,5 +1,5 @@
 //
-//  CBZExportScreen.swift
+//  RecentBackupsScreen.swift
 //  aletheia
 //
 //  Created by Angelo Carasig on 18/8/2026.
@@ -7,14 +7,14 @@
 
 import SwiftUI
 
-struct CBZExportScreen: View {
+struct RecentBackupsScreen: View {
     var body: some View {
         ContentUnavailableView {
-            Label("Coming Soon", systemImage: "doc.zipper")
+            Label("No Backups Yet", systemImage: "clock.arrow.circlepath")
         } description: {
-            Text("CBZ export is coming later.")
+            Text("Exported and auto backups show up here.")
         }
-        .navigationTitle("Export as CBZ")
+        .navigationTitle("Recent Backups")
         .navigationBarTitleDisplayMode(.inline)
     }
 }
@@ -23,6 +23,6 @@ struct CBZExportScreen: View {
 
 #Preview {
     NavigationStack {
-        CBZExportScreen()
+        RecentBackupsScreen()
     }
 }

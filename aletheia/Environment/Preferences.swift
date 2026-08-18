@@ -65,6 +65,8 @@ enum Preferences {
         static let metadataSkipNotStarted = "metadata.skipNotStarted"
 
         static let downloadQueue = "downloads.queue"
+
+        static let libraryBackupExportedDate = "backup.lastExport"
     }
 
     enum Default {
