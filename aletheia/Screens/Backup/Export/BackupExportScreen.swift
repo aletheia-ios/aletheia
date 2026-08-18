@@ -13,11 +13,12 @@ struct BackupExportScreen: View {
     @Environment(\.dimensions) private var dimensions
 
     @State private var phase: Phase = .idle
+    @State private var showingExporter = false
 
     private enum Phase: Equatable {
         case idle
         case exporting
-        case ready(LibraryBackupFile)
+        case ready(LibraryBackupDocument, filename: String)
         case failed(String)
     }
 
@@ -55,6 +56,24 @@ struct BackupExportScreen: View {
         .navigationTitle("Backup Your Library")
         .navigationBarTitleDisplayMode(.inline)
         .animation(.settle, value: phase)
+        .fileExporter(
+            isPresented: $showingExporter,
+            document: exportedDocument,
+            contentType: .aletheiaBackup,
+            defaultFilename: exportedFilename
+        ) { result in
+            if case let .failure(error) = result {
+                phase = .failed(Failure(error, fallback: "Couldn't save the backup").sentence)
+            }
+        }
+    }
+
+    private var exportedDocument: LibraryBackupDocument? {
+        if case let .ready(document, _) = phase { document } else { nil }
+    }
+
+    private var exportedFilename: String? {
+        if case let .ready(_, filename) = phase { filename } else { nil }
     }
 
     @ViewBuilder
@@ -74,10 +93,10 @@ struct BackupExportScreen: View {
             .frame(maxWidth: .infinity)
             .frame(minHeight: dimensions.touchTarget)
 
-        case let .ready(file):
-            ShareLink(item: file, preview: SharePreview(file.filename)) {
+        case .ready:
+            Button { showingExporter = true } label: {
                 HStack(spacing: dimensions.spacing.space8) {
-                    Image(systemName: "square.and.arrow.up")
+                    Image(systemName: "square.and.arrow.down")
                     Text("Save Backup")
                 }
             }
@@ -93,33 +112,13 @@ struct BackupExportScreen: View {
         do {
             let backup = try await LibraryBackupBuilder.build(database: compositor.database)
             let data = try LibraryBackupCodec.encode(backup)
-            phase = .ready(LibraryBackupFile(data: data))
+            let stamp = Date.now.formatted(.iso8601.year().month().day())
+            phase = .ready(LibraryBackupDocument(data: data), filename: "aletheia-backup-\(stamp)")
+            showingExporter = true
         } catch {
             phase = .failed(Failure(error, fallback: "Something went wrong while building the backup.").sentence)
         }
     }
-}
-
-private struct LibraryBackupFile: Transferable, Equatable {
-    let data: Data
-    let filename: String
-
-    init(data: Data) {
-        self.data = data
-        let stamp = Date.now.formatted(.iso8601.year().month().day())
-        self.filename = "aletheia-backup-\(stamp).althbackup"
-    }
-
-    static var transferRepresentation: some TransferRepresentation {
-        DataRepresentation(exportedContentType: .altheliaBackup) { file in
-            file.data
-        }
-        .suggestedFileName { $0.filename }
-    }
-}
-
-private extension UTType {
-    static let altheliaBackup = UTType(exportedAs: "moe.aletheia.backup", conformingTo: .data)
 }
 
 // MARK: - Previews
