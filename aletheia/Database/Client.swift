@@ -41,6 +41,7 @@ final class DatabaseClient: Sendable {
         ReadingEventRecord.self,
         ReadingSessionRecord.self,
         RecommendationImpressionRecord.self,
+        SeriesRecommendationRecord.self,
     ]
 
     private static let allViews: [any ViewRecord.Type] = [

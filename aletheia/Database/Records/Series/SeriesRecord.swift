@@ -31,8 +31,6 @@ struct SeriesRecord: Codable, Hashable, DatabaseRecord {
     var showAllChapters: Bool = false
     var showHalfChapters: Bool = true
 
-    var catalogId: Int64?
-
     init() {}
 }
 
@@ -52,7 +50,6 @@ extension SeriesRecord {
         static let preferredClassificationId = Column(CodingKeys.preferredClassificationId)
         static let preferredPublicationId = Column(CodingKeys.preferredPublicationId)
 
-        static let catalogId = Column(CodingKeys.catalogId)
         static let inLibrary = Column(CodingKeys.inLibrary)
         static let status = Column(CodingKeys.status)
         static let addedDate = Column(CodingKeys.addedDate)
@@ -94,14 +91,10 @@ extension SeriesRecord {
             t.column(Columns.orientation.name, .text).notNull()
             t.column(Columns.showAllChapters.name, .boolean).notNull().defaults(to: false)
             t.column(Columns.showHalfChapters.name, .boolean).notNull().defaults(to: true)
-            t.column(Columns.catalogId.name, .integer)
         }
     }
 
     static func createIndexes(db: Database) throws {
-        try db.create(
-            index: "idx_series_catalogId", on: databaseTableName, columns: [Columns.catalogId.name],
-            ifNotExists: true)
         try db.create(
             index: "idx_series_inLibrary", on: databaseTableName, columns: [Columns.inLibrary.name],
             ifNotExists: true)

@@ -11,7 +11,7 @@ import Tagged
 typealias CatalogID = Tagged<CatalogSeries, Int32>
 enum CatalogSeries {}
 
-struct Recommendation: Sendable, Identifiable, Hashable {
+struct Recommendation: Sendable, Identifiable, Hashable, Codable {
     let catalogId: CatalogID
     let row: Int
 
@@ -34,7 +34,7 @@ struct Recommendation: Sendable, Identifiable, Hashable {
 
     var id: CatalogID { catalogId }
 
-    struct Blocks: Sendable, Hashable {
+    struct Blocks: Sendable, Hashable, Codable {
         let tag: Float
         let embedding: Float
         let era: Float

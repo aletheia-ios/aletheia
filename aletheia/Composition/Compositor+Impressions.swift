@@ -54,21 +54,18 @@ extension Compositor {
             Task { await writer.tapped(catalogId: Int64(catalogId.rawValue), batchId: batchId) }
         }
 
-        func stamp(catalogId: CatalogID?, for series: SeriesRecord.ID) {
-            guard let catalogId else { return }
-            Task { await writer.stamp(catalogId: Int64(catalogId.rawValue), for: series) }
-        }
-
         func owned() async -> Set<CatalogID> {
             do {
                 return try await database.reader.read { db in
                     let ids = try Int64.fetchAll(
                         db,
                         sql: """
-                            SELECT \(SeriesRecord.Columns.catalogId.name)
-                            FROM \(SeriesRecord.databaseTableName)
-                            WHERE \(SeriesRecord.Columns.inLibrary.name) = 1
-                              AND \(SeriesRecord.Columns.catalogId.name) IS NOT NULL
+                            SELECT rc.\(SeriesRecommendationRecord.Columns.catalogId.name)
+                            FROM \(SeriesRecommendationRecord.databaseTableName) rc
+                            JOIN \(SeriesRecord.databaseTableName) s
+                              ON s.\(SeriesRecord.Columns.id.name) = rc.\(SeriesRecommendationRecord.Columns.seriesId.name)
+                            WHERE s.\(SeriesRecord.Columns.inLibrary.name) = 1
+                              AND rc.\(SeriesRecommendationRecord.Columns.catalogId.name) IS NOT NULL
                             """)
                     return Set(ids.map { CatalogID(rawValue: Int32($0)) })
                 }
@@ -160,28 +157,5 @@ extension Compositor.Impressions {
             }
         }
 
-        func stamp(catalogId: Int64, for series: SeriesRecord.ID) async {
-            do {
-                try await database.writer.write { db in
-                    try db.execute(
-                        sql: """
-                            UPDATE \(SeriesRecord.databaseTableName)
-                            SET \(SeriesRecord.Columns.catalogId.name) = ?
-                            WHERE \(SeriesRecord.Columns.id.name) = ?
-                              AND (\(SeriesRecord.Columns.catalogId.name) IS NULL
-                                   OR \(SeriesRecord.Columns.catalogId.name) <> ?)
-                            """, arguments: [catalogId, series.rawValue, catalogId])
-                    if db.changesCount > 0 {
-                        AppLog.shared.log(
-                            "stamped series \(series.rawValue) as catalog \(catalogId)",
-                            category: "impressions")
-                    }
-                }
-            } catch {
-                AppLog.shared.log(
-                    "catalogId not stamped - \(error)",
-                    level: .error, category: "impressions")
-            }
-        }
     }
 }

@@ -7,13 +7,13 @@
 
 import Foundation
 
-enum RegisterAxis: Int, Sendable, CaseIterable {
+enum RegisterAxis: Int, Sendable, Codable, CaseIterable {
     case general = 0
     case boysLove = 1
     case girlsLove = 2
 }
 
-enum CatalogFormat: Int, Sendable, CaseIterable {
+enum CatalogFormat: Int, Sendable, Codable, CaseIterable {
     case manga = 0
     case manhwa = 1
     case manhua = 2
