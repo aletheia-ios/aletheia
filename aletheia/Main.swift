@@ -35,6 +35,7 @@ struct AletheiaApp: App {
     @State private var bootstrap = Bootstrap()
     @State private var router = Router()
     @State private var retaps: [AppTab: Int] = [:]
+    @State private var recommenderRestartPending = false
 
     private var selection: Binding<AppTab> {
         Binding {
@@ -55,6 +56,23 @@ struct AletheiaApp: App {
                         .environment(\.database, compositor.database)
                         .environment(\.router, router)
                         .authChallenge(from: compositor.presenter)
+                        .task {
+                            for await pending in await compositor.recommendationsService
+                                .pendingRestartUpdates
+                            {
+                                recommenderRestartPending = pending
+                            }
+                        }
+                        .alert(
+                            "Recommendation Model Updated", isPresented: $recommenderRestartPending
+                        ) {
+                            Button("Later", role: .cancel) {}
+                            Button("Restart Now") {}
+                        } message: {
+                            Text(
+                                "Your picks for Similar Titles are about to change. Restart \(Constants.App.name) to start using it."
+                            )
+                        }
                 } else {
                     BootstrapScreen(phase: bootstrap.phase) {
                         Task { await bootstrap.run() }

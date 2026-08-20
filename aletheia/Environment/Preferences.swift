@@ -67,6 +67,8 @@ enum Preferences {
         static let downloadQueue = "downloads.queue"
 
         static let libraryBackupExportedDate = "backup.lastExport"
+
+        static let recommenderPackId = "recommender.packId"
     }
 
     enum Default {

@@ -11,6 +11,7 @@ struct RecommendationModelOption: Identifiable, Sendable {
     let packId: String
     let name: String
     let subtitle: String
+    let assetRoot: String
 
     var id: String { packId }
 
@@ -18,7 +19,8 @@ struct RecommendationModelOption: Identifiable, Sendable {
         RecommendationModelOption(
             packId: "protostar-1-0-0",
             name: "Protostar",
-            subtitle: "The current recommendation model"
+            subtitle: "The current recommendation model",
+            assetRoot: "protostar-1-0-0-2026.08"
         )
     ]
 }

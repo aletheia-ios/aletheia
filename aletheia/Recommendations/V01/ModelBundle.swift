@@ -5,7 +5,9 @@
 //  Created by Angelo Carasig on 14/8/2026.
 //
 
+import BackgroundAssets
 import Foundation
+import System
 
 struct ModelBundle: Sendable {
     static let supportedFormatVersion = 1
@@ -13,17 +15,23 @@ struct ModelBundle: Sendable {
 
     let manifest: ModelManifest
     let metadata: MetadataManifest?
+    let tagVocabularyData: Data
 
     private let mapped: [String: Data]
 
     var titleCount: Int { manifest.titleCount }
 
-    static func load(in bundle: Foundation.Bundle = .main) throws -> ModelBundle {
-        guard let manifestURL = url(for: "manifest.json", in: bundle) else {
+    enum Source: Sendable {
+        case appBundle(Foundation.Bundle = .main)
+        case assetPack(id: String, root: String)
+    }
+
+    static func load(from source: Source) throws -> ModelBundle {
+        guard let manifestData = try read("manifest.json", from: source) else {
             throw RecommenderError.unavailable
         }
 
-        let manifest: ModelManifest = try decode(manifestURL, as: ModelManifest.self)
+        let manifest: ModelManifest = try decode(manifestData, file: "manifest.json")
         guard manifest.formatVersion == supportedFormatVersion else {
             throw RecommenderError.unsupportedFormat(
                 found: manifest.formatVersion,
@@ -31,8 +39,8 @@ struct ModelBundle: Sendable {
         }
 
         var metadata: MetadataManifest?
-        if let metadataURL = url(for: "metadata.json", in: bundle) {
-            let pack: MetadataManifest = try decode(metadataURL, as: MetadataManifest.self)
+        if let metadataData = try read("metadata.json", from: source) {
+            let pack: MetadataManifest = try decode(metadataData, file: "metadata.json")
             guard pack.metadataVersion == supportedMetadataVersion else {
                 throw RecommenderError.unsupportedFormat(
                     found: pack.metadataVersion,
@@ -52,10 +60,9 @@ struct ModelBundle: Sendable {
 
         var mapped: [String: Data] = [:]
         for name in names {
-            guard let fileURL = url(for: name, in: bundle) else {
+            guard let data = try read(name, from: source) else {
                 throw RecommenderError.malformed(file: name, reason: "not in the bundle")
             }
-            let data = try Data(contentsOf: fileURL, options: .mappedIfSafe)
             if let expected = specs[name]?.fileBytes, data.count != expected {
                 throw RecommenderError.truncated(
                     file: name,
@@ -65,7 +72,30 @@ struct ModelBundle: Sendable {
             mapped[name] = data
         }
 
-        return ModelBundle(manifest: manifest, metadata: metadata, mapped: mapped)
+        guard let tagVocabularyData = try read("tagvocab.json", from: source) else {
+            throw RecommenderError.malformed(file: "tagvocab.json", reason: "missing")
+        }
+
+        return ModelBundle(
+            manifest: manifest, metadata: metadata,
+            tagVocabularyData: tagVocabularyData, mapped: mapped)
+    }
+
+    private static func read(_ file: String, from source: Source) throws -> Data? {
+        switch source {
+        case .appBundle(let bundle):
+            guard let fileURL = url(for: file, in: bundle) else { return nil }
+            return try Data(contentsOf: fileURL, options: .mappedIfSafe)
+        case .assetPack(let id, let root):
+            do {
+                return try AssetPackManager.shared.contents(
+                    at: FilePath("\(root)/\(file)"),
+                    searchingInAssetPackWithID: id,
+                    options: .mappedIfSafe)
+            } catch {
+                return nil
+            }
+        }
     }
 
     func array<Element: ModelScalar>(
@@ -109,13 +139,11 @@ struct ModelBundle: Sendable {
         return bundle.url(forResource: name, withExtension: ext)
     }
 
-    private static func decode<T: Decodable>(_ url: URL, as type: T.Type) throws -> T {
+    private static func decode<T: Decodable>(_ data: Data, file: String) throws -> T {
         do {
-            return try JSONDecoder().decode(T.self, from: try Data(contentsOf: url))
+            return try JSONDecoder().decode(T.self, from: data)
         } catch {
-            throw RecommenderError.malformed(
-                file: url.lastPathComponent,
-                reason: String(describing: error))
+            throw RecommenderError.malformed(file: file, reason: String(describing: error))
         }
     }
 }
