@@ -1,5 +1,5 @@
 //
-//  FNV1a.swift
+//  StableHash.swift
 //  aletheia
 //
 //  Created by Angelo Carasig on 14/8/2026.
@@ -7,7 +7,7 @@
 
 import Foundation
 
-enum FNV1a {
+enum StableHash {
     private static let offset: UInt64 = 0xCBF2_9CE4_8422_2325
     private static let prime: UInt64 = 0x0000_0100_0000_01B3
 
