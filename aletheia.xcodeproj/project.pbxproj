@@ -13,6 +13,7 @@
 		84FA1E1B300B5B4100679291 /* SwiftSoup in Frameworks */ = {isa = PBXBuildFile; productRef = 84FA1E16300B5B4100679291 /* SwiftSoup */; };
 		84FA1E1C300B5B4100679291 /* Kingfisher in Frameworks */ = {isa = PBXBuildFile; productRef = 84FA1E17300B5B4100679291 /* Kingfisher */; };
 		84FA1E1D300B5B4100679291 /* SwiftProtobuf in Frameworks */ = {isa = PBXBuildFile; productRef = 84FA1E18300B5B4100679291 /* SwiftProtobuf */; };
+		84FA1E1E300B5B4100679291 /* SentencepieceTokenizer in Frameworks */ = {isa = PBXBuildFile; productRef = 84FA1E19300B5B4100679291 /* SentencepieceTokenizer */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -98,6 +99,7 @@
 				84FA1E1B300B5B4100679291 /* SwiftSoup in Frameworks */,
 				84FA1E1C300B5B4100679291 /* Kingfisher in Frameworks */,
 				84FA1E1D300B5B4100679291 /* SwiftProtobuf in Frameworks */,
+				84FA1E1E300B5B4100679291 /* SentencepieceTokenizer in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -171,6 +173,7 @@
 				84FA1E16300B5B4100679291 /* SwiftSoup */,
 				84FA1E17300B5B4100679291 /* Kingfisher */,
 				84FA1E18300B5B4100679291 /* SwiftProtobuf */,
+				84FA1E19300B5B4100679291 /* SentencepieceTokenizer */,
 			);
 			productName = aletheia;
 			productReference = 84F9DBF3300B56F500679291 /* aletheia.app */;
@@ -209,6 +212,7 @@
 				84FA1E11300B5B4100679291 /* XCRemoteSwiftPackageReference "SwiftSoup" */,
 				84FA1E12300B5B4100679291 /* XCRemoteSwiftPackageReference "Kingfisher" */,
 				84FA1E13300B5B4100679291 /* XCRemoteSwiftPackageReference "swift-protobuf" */,
+				84FA1E14300B5B4100679291 /* XCRemoteSwiftPackageReference "swift-sentencepiece" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 84F9DBF4300B56F500679291 /* Products */;
@@ -596,6 +600,14 @@
 				minimumVersion = 1.20.0;
 			};
 		};
+		84FA1E14300B5B4100679291 /* XCRemoteSwiftPackageReference "swift-sentencepiece" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/jkrukowski/swift-sentencepiece.git";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 0.0.6;
+			};
+		};
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
@@ -623,6 +635,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = 84FA1E13300B5B4100679291 /* XCRemoteSwiftPackageReference "swift-protobuf" */;
 			productName = SwiftProtobuf;
+		};
+		84FA1E19300B5B4100679291 /* SentencepieceTokenizer */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 84FA1E14300B5B4100679291 /* XCRemoteSwiftPackageReference "swift-sentencepiece" */;
+			productName = SentencepieceTokenizer;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};
