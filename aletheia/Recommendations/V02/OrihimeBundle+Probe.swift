@@ -65,6 +65,33 @@
                         "orihime bundle self-check FAILED - \(problems.joined(separator: ", "))",
                         level: .error, category: "orihime")
                 }
+
+                let rails = try OrihimeRails(bundle: bundle)
+
+                let firstId = titles[0]
+                let found = rails.row(forCatalogId: firstId)
+                log("title \(firstId) -> row \(found.map(String.init) ?? "nil")")
+
+                if let seededCandidates = rails.candidates(
+                    forRow: 0, ceiling: .pornographic, formats: Set(CatalogFormat.allCases), limit: 5)
+                {
+                    log(
+                        "row 0 has a rail - top \(seededCandidates.count): "
+                            + seededCandidates.map {
+                                "catalogId \($0.catalogId) score \(String(format: "%.3f", $0.score))"
+                            }
+                            .joined(separator: ", "))
+                } else {
+                    log("row 0 has no rail")
+                }
+
+                if let missingRow = (0..<10000).first(where: {
+                    rails.candidates(
+                        forRow: $0, ceiling: .pornographic, formats: Set(CatalogFormat.allCases),
+                        limit: 1) == nil
+                }) {
+                    log("row \(missingRow) has no rail")
+                }
             } catch {
                 AppLog.shared.log(
                     "orihime probe FAILED - \(error)", level: .error, category: "orihime")
