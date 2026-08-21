@@ -1,0 +1,101 @@
+//
+//  OrihimeRails.swift
+//  aletheia
+//
+//  Created by Angelo Carasig on 21/8/2026.
+//
+
+import Foundation
+
+struct OrihimeCandidate: Sendable {
+    let row: Int
+    let catalogId: Int64
+    let score: Float
+}
+
+struct OrihimeRails: Sendable {
+    private let titles: MappedArray<Int64>
+    private let seedRows: MappedArray<Int32>
+    private let rows: MappedArray<Int32>
+    private let scores: MappedArray<Float16>
+    private let rating: MappedArray<UInt8>
+    private let type: MappedArray<UInt8>
+    private let register: MappedArray<UInt8>
+    private let excluded: MappedArray<UInt8>
+    private let formatByIndex: [Int: CatalogFormat]
+    private let k: Int
+
+    init(bundle: OrihimeBundle) throws {
+        titles = try bundle.array("titles.npy", of: Int64.self)
+        seedRows = try bundle.array("rails/seed_rows.npy", of: Int32.self)
+        rows = try bundle.array("rails/rows.npy", of: Int32.self)
+        scores = try bundle.array("rails/scores.npy", of: Float16.self)
+        rating = try bundle.array("rating.npy", of: UInt8.self)
+        type = try bundle.array("type.npy", of: UInt8.self)
+        register = try bundle.array("register.npy", of: UInt8.self)
+        excluded = try bundle.array("excluded.npy", of: UInt8.self)
+        k = bundle.manifest.counts.k
+
+        let byName: [String: CatalogFormat] = [
+            "manga": .manga, "manhwa": .manhwa, "manhua": .manhua,
+            "oel": .oel, "novel": .novel, "other": .other,
+        ]
+        var map: [Int: CatalogFormat] = [:]
+        for (index, name) in bundle.manifest.typeCodes.enumerated() {
+            map[index] = byName[name]
+        }
+        formatByIndex = map
+    }
+
+    func row(forCatalogId catalogId: Int64) -> Int? {
+        titles.withUnsafeBufferPointer { values in
+            var low = 0
+            var high = values.count - 1
+            while low <= high {
+                let mid = (low + high) / 2
+                if values[mid] == catalogId { return mid }
+                if values[mid] < catalogId { low = mid + 1 } else { high = mid - 1 }
+            }
+            return nil
+        }
+    }
+
+    private func seedIndex(forRow row: Int) -> Int? {
+        seedRows.withUnsafeBufferPointer { values in
+            var low = 0
+            var high = values.count - 1
+            let target = Int32(row)
+            while low <= high {
+                let mid = (low + high) / 2
+                if values[mid] == target { return mid }
+                if values[mid] < target { low = mid + 1 } else { high = mid - 1 }
+            }
+            return nil
+        }
+    }
+
+    func candidates(
+        forRow row: Int, ceiling: ContentCeiling, formats: Set<CatalogFormat>, limit: Int
+    ) -> [OrihimeCandidate]? {
+        guard let seed = seedIndex(forRow: row) else { return nil }
+        let seedRegister = register[row]
+        var results: [OrihimeCandidate] = []
+        results.reserveCapacity(min(limit, k))
+
+        for i in 0..<k {
+            guard results.count < limit else { break }
+            let candidateRow = Int(rows[seed * k + i])
+            guard excluded[candidateRow] == 0 else { continue }
+            guard rating[candidateRow] <= UInt8(ceiling.rawValue) else { continue }
+            guard register[candidateRow] == seedRegister else { continue }
+            guard let format = formatByIndex[Int(type[candidateRow])], formats.contains(format)
+            else { continue }
+            results.append(
+                OrihimeCandidate(
+                    row: candidateRow,
+                    catalogId: titles[candidateRow],
+                    score: Float(scores[seed * k + i])))
+        }
+        return results
+    }
+}
