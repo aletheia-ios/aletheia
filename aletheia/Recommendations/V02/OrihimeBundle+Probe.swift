@@ -10,20 +10,24 @@
     import Foundation
 
     extension OrihimeBundle {
-        static func probe() async {
+        static func ensureDownloadedBundle() async throws -> OrihimeBundle {
+            let log = { (m: String) in AppLog.shared.log(m, category: "orihime") }
+            _ = try await AssetPackManager.shared.checkForUpdates()
+
+            let pack = try await AssetPackManager.shared.assetPack(withID: "orihime-2-0-0")
+            log("orihime probe - requesting orihime-2-0-0 (\(pack.downloadSize) bytes)")
+            try await AssetPackManager.shared.ensureLocalAvailability(of: pack)
+            log("orihime probe - orihime-2-0-0 is now locally available")
+
+            let bundle = try OrihimeBundle.load(
+                from: .assetPack(id: "orihime-2-0-0", root: "orihime-2-0-0-2026.08"))
+            log("pack schema \(bundle.manifest.packSchema), built \(bundle.manifest.builtAt)")
+            return bundle
+        }
+
+        static func probe(bundle: OrihimeBundle) async {
             let log = { (m: String) in AppLog.shared.log(m, category: "orihime") }
             do {
-                _ = try await AssetPackManager.shared.checkForUpdates()
-
-                let pack = try await AssetPackManager.shared.assetPack(withID: "orihime-2-0-0")
-                log("orihime probe - requesting orihime-2-0-0 (\(pack.downloadSize) bytes)")
-                try await AssetPackManager.shared.ensureLocalAvailability(of: pack)
-                log("orihime probe - orihime-2-0-0 is now locally available")
-
-                let bundle = try OrihimeBundle.load(
-                    from: .assetPack(id: "orihime-2-0-0", root: "orihime-2-0-0-2026.08"))
-                log("pack schema \(bundle.manifest.packSchema), built \(bundle.manifest.builtAt)")
-
                 let seeds = bundle.manifest.counts.seeds
                 let k = bundle.manifest.counts.k
                 let titleCount = bundle.manifest.corpus.titles
