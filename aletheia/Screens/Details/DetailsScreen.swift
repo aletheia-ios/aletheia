@@ -36,6 +36,7 @@ struct DetailsScreen: View {
     @State private var markCommitted: UUID?
     @State private var showingDisambiguation = false
     @State private var inspecting: Recommendation?
+    @State private var showingResetConfirmation = false
     @State private var scroll = DetailsScroll()
 
     private var phase: LoadPhase {
@@ -124,10 +125,9 @@ struct DetailsScreen: View {
         .onChange(of: composer?.identity.isAmbiguous ?? false) { _, needs in
             showingDisambiguation = needs
         }
-        .confirmationDialog(
+        .alert(
             "Remove \(removing?.name ?? "this source")?",
-            isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }),
-            titleVisibility: .visible
+            isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } })
         ) {
             Button("Remove Source", role: .destructive) {
                 guard let id = removing?.id else { return }
@@ -138,6 +138,19 @@ struct DetailsScreen: View {
         } message: {
             Text(
                 "Removes its chapters too. Progress from other sources stays."
+            )
+        }
+        .alert(
+            "Reset Series?",
+            isPresented: $showingResetConfirmation
+        ) {
+            Button("Reset Series", role: .destructive) {
+                Task { await composer?.resetSeries() }
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text(
+                "Wipes progress, downloads, reading status and tracker links for this series and takes it out of your library and collections. Then it's re-fetched from the primary source only. This can't be undone."
             )
         }
         .alert(
@@ -515,7 +528,8 @@ struct DetailsScreen: View {
             catchUp: { progress in Task { await composer.catchUp(to: progress) } },
             mark: { read, numbers in requestMark(composer, read: read, numbers: numbers) },
             read: { chapter in open(chapter, in: composer) },
-            inspect: { inspecting = $0 }
+            inspect: { inspecting = $0 },
+            confirmReset: { showingResetConfirmation = true }
         )
     }
 

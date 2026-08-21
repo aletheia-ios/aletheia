@@ -178,14 +178,6 @@ extension DetailsComposer {
     }
 
     func settle() async {
-        if let held {
-            observe(held)
-        } else {
-            await store(into: nil)
-        }
-    }
-
-    func store(into existing: SeriesRecord.ID?) async {
         guard let opener, let stub else {
             failure = Failure(
                 title: "Source Unavailable",
@@ -195,6 +187,14 @@ extension DetailsComposer {
             return
         }
 
+        if let held {
+            observe(held)
+        } else {
+            await store(into: nil, opener: opener, stub: stub)
+        }
+    }
+
+    func store(into existing: SeriesRecord.ID?, opener: Source, stub: SeriesStub) async {
         do {
             let detail = try await opener.details(seriesSlug: stub.slug)
             let sourceSlug = opener.descriptor.slug
@@ -253,6 +253,34 @@ extension DetailsComposer {
         } catch {
             failure = Failure(error, fallback: "Couldn't Load Series")
         }
+    }
+
+    func resetSeries() async {
+        guard let id = seriesId else { return }
+        guard let origin = sources.origins.first, let sourceSlug = origin.sourceSlug,
+            let opener = registry.source(slug: sourceSlug)
+        else {
+            failure = Failure(
+                title: "Source Unavailable",
+                message: "No installed source can open this series.",
+                isRetryable: false
+            )
+            return
+        }
+        let stub = SeriesStub(slug: origin.slug, title: series.title, cover: series.cover)
+
+        do {
+            try await database.writer.write { db in
+                _ = try SeriesRecord.deleteOne(db, key: id.rawValue)
+            }
+        } catch {
+            failure = Failure(error, fallback: "Couldn't Reset Series")
+            return
+        }
+
+        seriesId = nil
+        held = nil
+        await store(into: nil, opener: opener, stub: stub)
     }
 }
 

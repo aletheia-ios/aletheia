@@ -46,6 +46,7 @@ extension DetailsComposer {
                     id: row.id,
                     name: row.sourceName ?? row.sourceSlug ?? "Unknown Source",
                     slug: row.slug,
+                    sourceSlug: row.sourceSlug,
                     host: row.sourceBaseURL?.host() ?? row.sourceSlug ?? "",
                     url: URL(string: row.url),
                     icon: row.sourceSlug.flatMap { registry.source(slug: $0) }?.descriptor.icon,
@@ -224,6 +225,7 @@ extension DetailsComposer.Sources {
         let id: Int64
         let name: String
         let slug: String
+        let sourceSlug: String?
         let host: String
         let url: URL?
         let icon: ImageResource?
