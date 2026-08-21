@@ -94,6 +94,10 @@ struct RecommendationsScreen: View {
                     .lineLimit(2)
             }
         }
+        .animation(.settle, value: state.progress)
+        .animation(.settle, value: state.status)
+        .animation(.settle, value: state.errorMessage)
+        .animation(.settle, value: vm.selectedPackId)
         .padding(dimensions.spacing.space12)
         .frame(minHeight: dimensions.touchTarget)
         .glassEffect(
