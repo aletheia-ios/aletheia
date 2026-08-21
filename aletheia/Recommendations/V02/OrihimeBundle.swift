@@ -18,6 +18,7 @@ extension Int16: NumpyScalar { static var numpyDtype: String { "i2" } }
 extension Int32: NumpyScalar { static var numpyDtype: String { "i4" } }
 extension Int64: NumpyScalar { static var numpyDtype: String { "i8" } }
 extension UInt8: NumpyScalar { static var numpyDtype: String { "u1" } }
+extension UInt32: NumpyScalar { static var numpyDtype: String { "u4" } }
 extension Float: NumpyScalar { static var numpyDtype: String { "f4" } }
 extension Float16: NumpyScalar { static var numpyDtype: String { "f2" } }
 
@@ -25,6 +26,7 @@ struct OrihimeBundle: Sendable {
     static let supportedPackSchema = 2
 
     let manifest: OrihimeManifest
+    let display: OrihimeDisplayManifest?
     private let mapped: [String: Data]
 
     enum Source: Sendable {
@@ -81,7 +83,25 @@ struct OrihimeBundle: Sendable {
             }
         }
 
-        return OrihimeBundle(manifest: manifest, mapped: mapped)
+        let npzNames = Set(npzMembers.keys)
+        for (name, spec) in manifest.files where spec.shape == nil && !npzNames.contains(name) {
+            guard let data = try read(name, from: source) else {
+                throw RecommenderError.malformed(file: name, reason: "not in the pack")
+            }
+            guard data.count == spec.bytes else {
+                throw RecommenderError.truncated(file: name, expected: spec.bytes, found: data.count)
+            }
+            mapped[name] = data
+        }
+
+        var display: OrihimeDisplayManifest?
+        if let data = mapped["display/metadata.json"] {
+            let displayDecoder = JSONDecoder()
+            displayDecoder.keyDecodingStrategy = .convertFromSnakeCase
+            display = try? displayDecoder.decode(OrihimeDisplayManifest.self, from: data)
+        }
+
+        return OrihimeBundle(manifest: manifest, display: display, mapped: mapped)
     }
 
     func array<Element: NumpyScalar>(
@@ -103,6 +123,13 @@ struct OrihimeBundle: Sendable {
         }
         let count = header.shape.reduce(1, *)
         return MappedArray(data: data, offset: header.dataOffset, count: count)
+    }
+
+    func blob(_ file: String) throws -> Data {
+        guard let data = mapped[file] else {
+            throw RecommenderError.malformed(file: file, reason: "not mapped")
+        }
+        return data
     }
 
     private static func validate(_ name: String, data: Data, spec: OrihimeManifest.FileSpec) throws {
