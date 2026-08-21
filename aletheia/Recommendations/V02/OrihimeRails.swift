@@ -113,4 +113,47 @@ struct OrihimeRails: Sendable {
         let value = year[row]
         return value == Self.yearUnknown ? nil : Int(value)
     }
+
+    var titleCount: Int { titles.count }
+
+    func candidateMask(ceiling: ContentCeiling, formats: Set<CatalogFormat>, register seedRegister: RegisterAxis)
+        -> [Bool]
+    {
+        var mask = [Bool](repeating: false, count: titleCount)
+        rating.withUnsafeBufferPointer { ratings in
+            type.withUnsafeBufferPointer { types in
+                register.withUnsafeBufferPointer { registers in
+                    excluded.withUnsafeBufferPointer { excludedFlags in
+                        for row in 0..<titleCount {
+                            guard excludedFlags[row] == 0 else { continue }
+                            guard ratings[row] <= UInt8(ceiling.rawValue) else { continue }
+                            guard registers[row] == UInt8(seedRegister.rawValue) else { continue }
+                            guard let format = formatByIndex[Int(types[row])], formats.contains(format)
+                            else { continue }
+                            mask[row] = true
+                        }
+                    }
+                }
+            }
+        }
+        return mask
+    }
+
+    func candidateMask(
+        forSeedRow seedRow: Int, ceiling: ContentCeiling, formats: Set<CatalogFormat>,
+        relatedRows: [Int]
+    ) -> [Bool] {
+        var mask = candidateMask(ceiling: ceiling, formats: formats, register: register(forRow: seedRow))
+        mask[seedRow] = false
+        for row in relatedRows where row < mask.count {
+            mask[row] = false
+        }
+        return mask
+    }
+
+    func withYears<R>(_ body: (UnsafeBufferPointer<Int16>) -> R) -> R {
+        year.withUnsafeBufferPointer(body)
+    }
+
+    static var yearUnknownRaw: Int16 { yearUnknown }
 }

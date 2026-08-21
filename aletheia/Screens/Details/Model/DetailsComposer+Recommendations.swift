@@ -33,16 +33,19 @@ extension DetailsComposer {
         @ObservationIgnored private let recommender: Recommender
         @ObservationIgnored private let impressions: Compositor.Impressions
         @ObservationIgnored private let recommendationsCache: Compositor.Recommendations
+        @ObservationIgnored private let assets: Compositor.Assets
         @ObservationIgnored private var seriesId: SeriesRecord.ID?
 
         init(
             recommender: Recommender,
             impressions: Compositor.Impressions,
-            recommendationsCache: Compositor.Recommendations
+            recommendationsCache: Compositor.Recommendations,
+            assets: Compositor.Assets
         ) {
             self.recommender = recommender
             self.impressions = impressions
             self.recommendationsCache = recommendationsCache
+            self.assets = assets
         }
 
         struct ImpressionContext: Equatable {
@@ -64,6 +67,12 @@ extension DetailsComposer {
                 next.catalogId = CatalogID(rawValue: Int32(linked.remoteId))
             }
 
+            next.synopsis = stored.entry.synopsis ?? ""
+            if let earliest = stored.chapters.map(\.publishedDate).min() {
+                next.year = Calendar.current.component(.year, from: earliest)
+            }
+            next.cover = assets.local(for: stored.entry.path)
+
             guard next != payload else { return }
             payload = next
             load(next)
@@ -72,6 +81,7 @@ extension DetailsComposer {
         private func load(_ payload: Payload) {
             running?.cancel()
             phase = .pending
+            let startedAt = Date.now
             running = Task { [recommender, impressions, recommendationsCache, seriesId] in
                 guard let seriesId else { return }
                 let descriptor = await recommender.descriptor
@@ -94,7 +104,12 @@ extension DetailsComposer {
                         ceiling: Self.ceiling,
                         formats: CatalogFormat.comics,
                         limit: Self.limit)
-                    guard !Task.isCancelled else { return }
+                    guard !Task.isCancelled else {
+                        AppLog.shared.log(
+                            "recommendations query cancelled mid-flight - series \(seriesId.rawValue), \(String(format: "%.2f", Date.now.timeIntervalSince(startedAt)))s in",
+                            category: "recommender")
+                        return
+                    }
 
                     let owned = await impressions.owned()
                     guard !Task.isCancelled else { return }

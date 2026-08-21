@@ -5,7 +5,9 @@
 //  Created by Angelo Carasig on 21/8/2026.
 //
 
+import CoreGraphics
 import Foundation
+import ImageIO
 import Tagged
 
 actor OrihimeRecommender: RecommenderService {
@@ -15,6 +17,11 @@ actor OrihimeRecommender: RecommenderService {
         let aliasIndex: OrihimeAliasIndex
         let tagVocabulary: OrihimeTagVocabulary
         let display: OrihimeDisplay?
+        let scorer: OrihimeScorer?
+        let relations: OrihimeRelations?
+        let coverProjection: OrihimeCoverProjection?
+        let textEncoder: OrihimeTextEncoder
+        let coverEncoder: OrihimeCoverEncoder
     }
 
     private var loaded: Loaded?
@@ -57,7 +64,7 @@ actor OrihimeRecommender: RecommenderService {
         let seed = resolve(payload, in: state)
 
         guard let row = seed.row else {
-            return RecommendationSet(seed: seed, seedCatalogId: nil, wTagEff: 0, used: 0, results: [])
+            return await projected(payload, in: state, ceiling: ceiling, formats: formats, limit: limit)
         }
         let seedCatalogId = catalogID(forRow: row, in: state)
 
@@ -65,13 +72,128 @@ actor OrihimeRecommender: RecommenderService {
             let candidates = state.rails.candidates(
                 forRow: row, ceiling: ceiling, formats: formats, limit: limit)
         else {
-            return RecommendationSet(
-                seed: seed, seedCatalogId: seedCatalogId, wTagEff: 0, used: 0, results: [])
+            return liveScore(row: row, seed: seed, seedCatalogId: seedCatalogId, in: state,
+                ceiling: ceiling, formats: formats, limit: limit)
         }
 
         let results = candidates.compactMap { present($0, in: state) }
         return RecommendationSet(
             seed: seed, seedCatalogId: seedCatalogId, wTagEff: 1, used: 1, results: results)
+    }
+
+    // MARK: live compute
+
+    private func projected(
+        _ payload: Payload, in state: Loaded, ceiling: ContentCeiling, formats: Set<CatalogFormat>,
+        limit: Int
+    ) async -> RecommendationSet {
+        let matchedColumns = state.tagVocabulary.columns(forNames: payload.tags)
+        let seed = Seed.projected(
+            encoded: matchedColumns.count, dropped: max(0, payload.tags.count - matchedColumns.count))
+
+        guard let scorer = state.scorer else {
+            return RecommendationSet(seed: seed, seedCatalogId: nil, wTagEff: 0, used: 0, results: [])
+        }
+
+        var virtualSeed = OrihimeVirtualSeed()
+        virtualSeed.title = payload.titles.first ?? ""
+        virtualSeed.synopsis = payload.synopsis
+        virtualSeed.tagNames = payload.tags
+        virtualSeed.year = payload.year
+
+        var synopsisEmbedding: [Float]?
+        let trimmedSynopsis = payload.synopsis.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !trimmedSynopsis.isEmpty {
+            do {
+                try await state.textEncoder.prepare(bundle: state.bundle)
+                let raw = try await state.textEncoder.encode(trimmedSynopsis)
+                synopsisEmbedding = scorer.synopsisVector(fromRawEmbedding: raw)
+            } catch {
+                AppLog.shared.log(
+                    "orihime live-compute text encode failed - \(error)",
+                    level: .error, category: "orihime")
+            }
+        }
+
+        var coverEmbedding: [Float]?
+        if let coverURL = payload.cover, let coverProjection = state.coverProjection,
+            let cgImage = Self.decodeCover(coverURL)
+        {
+            do {
+                try await state.coverEncoder.prepare(bundle: state.bundle)
+                let raw = try await state.coverEncoder.encode(cgImage)
+                coverEmbedding = try coverProjection.project(raw)
+            } catch {
+                AppLog.shared.log(
+                    "orihime live-compute cover encode failed - \(error)",
+                    level: .error, category: "orihime")
+            }
+        }
+
+        guard synopsisEmbedding != nil || coverEmbedding != nil || !matchedColumns.isEmpty else {
+            AppLog.shared.log(
+                "orihime live-compute refused (thin seed) - synopsis \(payload.synopsis.count) chars, cover \(payload.cover != nil ? "present" : "absent"), \(matchedColumns.count)/\(payload.tags.count) tags matched",
+                category: "orihime")
+            return RecommendationSet(seed: seed, seedCatalogId: nil, wTagEff: 0, used: 0, results: [])
+        }
+
+        let result = scorer.score(
+            seed: virtualSeed, synopsisEmbedding: synopsisEmbedding, coverEmbedding: coverEmbedding,
+            ceiling: ceiling, formats: formats, limit: limit)
+
+        let candidates = result.scored.map {
+            OrihimeCandidate(
+                row: $0.row, catalogId: state.rails.catalogId(forRow: $0.row), score: Float($0.score))
+        }
+        let results = candidates.compactMap { present($0, in: state) }
+        if result.scored.count != results.count {
+            AppLog.shared.log(
+                "orihime projected() - present() dropped \(result.scored.count - results.count) of \(result.scored.count) scored candidates",
+                level: .error, category: "orihime")
+        }
+
+        AppLog.shared.log(
+            "orihime live-compute - synopsis \(synopsisEmbedding != nil), cover \(coverEmbedding != nil), \(matchedColumns.count)/\(payload.tags.count) tags, used \(String(format: "%.2f", result.used)), \(results.count) results",
+            category: "orihime")
+
+        return RecommendationSet(
+            seed: seed, seedCatalogId: nil, wTagEff: Float(result.tagGate), used: Float(result.used),
+            results: results)
+    }
+
+    private func liveScore(
+        row: Int, seed: Seed, seedCatalogId: CatalogID?, in state: Loaded,
+        ceiling: ContentCeiling, formats: Set<CatalogFormat>, limit: Int
+    ) -> RecommendationSet {
+        guard let scorer = state.scorer, let relations = state.relations else {
+            return RecommendationSet(
+                seed: seed, seedCatalogId: seedCatalogId, wTagEff: 0, used: 0, results: [])
+        }
+
+        let result = scorer.score(
+            seedRow: row, relatedRows: relations.rows(relatedTo: row),
+            ceiling: ceiling, formats: formats, limit: limit)
+
+        let candidates = result.scored.map {
+            OrihimeCandidate(
+                row: $0.row, catalogId: state.rails.catalogId(forRow: $0.row), score: Float($0.score))
+        }
+        let results = candidates.compactMap { present($0, in: state) }
+
+        AppLog.shared.log(
+            "orihime live-compute (resolved row \(row)) - used \(String(format: "%.2f", result.used)), \(results.count) results",
+            category: "orihime")
+
+        return RecommendationSet(
+            seed: seed, seedCatalogId: seedCatalogId, wTagEff: Float(result.tagGate),
+            used: Float(result.used), results: results)
+    }
+
+    private static func decodeCover(_ url: URL) -> CGImage? {
+        guard let data = try? Data(contentsOf: url),
+            let source = CGImageSourceCreateWithData(data as CFData, nil)
+        else { return nil }
+        return CGImageSourceCreateImageAtIndex(source, 0, nil)
     }
 
     // MARK: resolution
@@ -129,12 +251,43 @@ actor OrihimeRecommender: RecommenderService {
         if let failure { throw failure }
         do {
             let bundle = try OrihimeBundle.load(from: source)
+            let rails = try OrihimeRails(bundle: bundle)
+            let tagVocabulary = try OrihimeTagVocabulary(bundle: bundle)
+
+            var scorer: OrihimeScorer?
+            do {
+                scorer = try OrihimeScorer(bundle: bundle, rails: rails, tagVocabulary: tagVocabulary)
+            } catch {
+                AppLog.shared.log(
+                    "orihime scorer unavailable, live compute disabled - \(error)",
+                    level: .error, category: "orihime")
+            }
+            var coverProjection: OrihimeCoverProjection?
+            do {
+                coverProjection = try OrihimeCoverProjection(bundle: bundle)
+            } catch {
+                AppLog.shared.log(
+                    "orihime cover projection unavailable - \(error)", level: .error, category: "orihime")
+            }
+            var relations: OrihimeRelations?
+            do {
+                relations = try OrihimeRelations(bundle: bundle)
+            } catch {
+                AppLog.shared.log(
+                    "orihime relations unavailable - \(error)", level: .error, category: "orihime")
+            }
+
             let state = Loaded(
                 bundle: bundle,
-                rails: try OrihimeRails(bundle: bundle),
+                rails: rails,
                 aliasIndex: try OrihimeAliasIndex(bundle: bundle),
-                tagVocabulary: try OrihimeTagVocabulary(bundle: bundle),
-                display: OrihimeDisplay(bundle: bundle))
+                tagVocabulary: tagVocabulary,
+                display: OrihimeDisplay(bundle: bundle),
+                scorer: scorer,
+                relations: relations,
+                coverProjection: coverProjection,
+                textEncoder: OrihimeTextEncoder(),
+                coverEncoder: OrihimeCoverEncoder())
             loaded = state
             return state
         } catch let error as RecommenderError {
