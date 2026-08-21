@@ -33,7 +33,7 @@ actor OrihimeTextEncoder {
 
             let tokenizerURL = try bundle.modelURL(
                 "models/text-tokenizer/sentencepiece.bpe.model")
-            tokenizer = try SentencepieceTokenizer(modelPath: tokenizerURL.path)
+            tokenizer = try SentencepieceTokenizer(modelPath: tokenizerURL.path, tokenOffset: 0)
         } catch let error as RecommenderError {
             failure = error
             throw error
@@ -60,18 +60,33 @@ actor OrihimeTextEncoder {
         return (0..<embedding.count).map { Float(truncating: embedding[$0]) }
     }
 
+    private static let bosId = 0
+    private static let padId = 1
+    private static let eosId = 2
+    private static let unkId = 3
+
+    private func xlmRobertaId(fromRaw raw: Int) -> Int {
+        switch raw {
+        case 0: return Self.unkId
+        case 1: return Self.bosId
+        case 2: return Self.eosId
+        default: return raw + 1
+        }
+    }
+
     private func tokenize(
         _ text: String, with tokenizer: SentencepieceTokenizer
     ) throws -> (MLMultiArray, MLMultiArray) {
-        let pieces = try tokenizer.encode("query: " + text)
+        let rawPieces = try tokenizer.encode("query: " + text)
+        let pieces = rawPieces.map(xlmRobertaId(fromRaw:))
         let budget = Self.sequenceLength - 2
         let truncated = pieces.count > budget ? Array(pieces.prefix(budget)) : pieces
 
-        var ids = [tokenizer.bosTokenId] + truncated + [tokenizer.eosTokenId]
+        var ids = [Self.bosId] + truncated + [Self.eosId]
         var mask = [Int](repeating: 1, count: ids.count)
         let padCount = Self.sequenceLength - ids.count
         if padCount > 0 {
-            ids.append(contentsOf: repeatElement(tokenizer.padTokenId, count: padCount))
+            ids.append(contentsOf: repeatElement(Self.padId, count: padCount))
             mask.append(contentsOf: repeatElement(0, count: padCount))
         }
 

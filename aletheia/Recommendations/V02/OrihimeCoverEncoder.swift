@@ -8,6 +8,7 @@
 import CoreML
 import CoreGraphics
 import Foundation
+import Vision
 
 actor OrihimeCoverEncoder {
     private var model: MLModel?
@@ -50,7 +51,10 @@ actor OrihimeCoverEncoder {
 
     func encode(_ image: CGImage) throws -> [Float] {
         guard let model, let constraint else { throw RecommenderError.unavailable }
-        let feature = try MLFeatureValue(cgImage: image, constraint: constraint, options: nil)
+        let options: [MLFeatureValue.ImageOption: Any] = [
+            .cropAndScale: VNImageCropAndScaleOption.centerCrop.rawValue
+        ]
+        let feature = try MLFeatureValue(cgImage: image, constraint: constraint, options: options)
         let input = try MLDictionaryFeatureProvider(dictionary: ["image": feature])
         let output = try model.prediction(from: input)
         guard let embedding = output.featureValue(for: "final_emb_1")?.multiArrayValue else {
