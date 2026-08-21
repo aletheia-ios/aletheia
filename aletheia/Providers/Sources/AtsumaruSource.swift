@@ -246,8 +246,17 @@ extension AtsumaruSource {
             covers: [Self.poster(document.poster), Self.poster(document.posterMedium)]
                 .compactMap { $0 },
             tags: document.tags ?? [],
-            authors: document.authors ?? []
+            authors: await authors(for: document, seriesSlug: seriesSlug)
         )
+    }
+
+    private func authors(for document: Detail, seriesSlug: String) async -> [String] {
+        if let authors = document.authors, !authors.isEmpty { return authors }
+
+        let page: MangaPage? = try? await fetch(
+            Self.api("manga/page", [.init(name: "id", value: seriesSlug)])
+        )
+        return page?.mangaPage.authors?.map(\.name) ?? []
     }
 
     private static func classification(_ document: Detail) -> Classification {
@@ -518,10 +527,15 @@ extension AtsumaruSource {
 
         struct Page: Decodable, Sendable {
             let scanlators: [Scanlator]
+            let authors: [Author]?
         }
 
         struct Scanlator: Decodable, Sendable {
             let id: String
+            let name: String
+        }
+
+        struct Author: Decodable, Sendable {
             let name: String
         }
     }
