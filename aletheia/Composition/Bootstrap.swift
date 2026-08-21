@@ -64,6 +64,7 @@ final class Bootstrap {
 
             compositor.assets.sweep()
             compositor.downloads.sweep()
+            compositor.recommendations.sweep()
 
             compositor.refresh.register()
             compositor.downloads.register()
@@ -89,11 +90,6 @@ final class Bootstrap {
                 #if DEBUG
                     await Task.detached { ModelBundle.probe() }.value
                     await ModelBundle.probe(compositor.recommender)
-                    if let orihimeBundle = try? await OrihimeBundle.ensureDownloadedBundle() {
-                        await OrihimeBundle.probe(bundle: orihimeBundle)
-                        await OrihimeTextEncoder.probe(bundle: orihimeBundle)
-                        await OrihimeCoverEncoder.probe(bundle: orihimeBundle)
-                    }
                 #endif
             }
         } catch {
