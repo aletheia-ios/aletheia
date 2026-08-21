@@ -83,10 +83,6 @@ struct DetailsRecommendations: View {
     private func Card(result: Recommendation) -> some View {
         VStack(alignment: .leading, spacing: dimensions.spacing.space4) {
             SourceCard(stub: result.stub)
-                .overlay(alignment: .topTrailing) {
-                    Badge(text: result.confidence.percent, tone: .neutral, size: .compact)
-                        .padding(dimensions.spacing.space8)
-                }
 
             Text("z \(result.score.formatted(.number.precision(.fractionLength(2))))")
                 .font(.caption2.monospacedDigit())

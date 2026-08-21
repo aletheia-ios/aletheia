@@ -21,6 +21,12 @@ struct RecommendationModelOption: Identifiable, Sendable {
             name: "Protostar",
             subtitle: "The current recommendation model",
             assetRoot: "protostar-1-0-0-2026.08"
-        )
+        ),
+        RecommendationModelOption(
+            packId: "orihime-2-0-0",
+            name: "Orihime",
+            subtitle: "Not wired to a recommender yet - for pack testing only",
+            assetRoot: "orihime-2-0-0-2026.08"
+        ),
     ]
 }
