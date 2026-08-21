@@ -22,8 +22,11 @@ struct OrihimeRails: Sendable {
     private let type: MappedArray<UInt8>
     private let register: MappedArray<UInt8>
     private let excluded: MappedArray<UInt8>
+    private let year: MappedArray<Int16>
     private let formatByIndex: [Int: CatalogFormat]
     private let k: Int
+
+    private static let yearUnknown: Int16 = -32768
 
     init(bundle: OrihimeBundle) throws {
         titles = try bundle.array("titles.npy", of: Int64.self)
@@ -34,6 +37,7 @@ struct OrihimeRails: Sendable {
         type = try bundle.array("type.npy", of: UInt8.self)
         register = try bundle.array("register.npy", of: UInt8.self)
         excluded = try bundle.array("excluded.npy", of: UInt8.self)
+        year = try bundle.array("year.npy", of: Int16.self)
         k = bundle.manifest.counts.k
 
         let byName: [String: CatalogFormat] = [
@@ -97,5 +101,15 @@ struct OrihimeRails: Sendable {
                     score: Float(scores[seed * k + i])))
         }
         return results
+    }
+
+    func format(forRow row: Int) -> CatalogFormat? { formatByIndex[Int(type[row])] }
+    func register(forRow row: Int) -> RegisterAxis { RegisterAxis(rawValue: Int(register[row])) ?? .general }
+    func classification(forRow row: Int) -> Classification {
+        ContentCeiling(rawValue: Int(rating[row]))?.classification ?? .Unknown
+    }
+    func year(forRow row: Int) -> Int? {
+        let value = year[row]
+        return value == Self.yearUnknown ? nil : Int(value)
     }
 }
