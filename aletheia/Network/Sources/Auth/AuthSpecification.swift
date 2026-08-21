@@ -19,8 +19,10 @@ struct AuthSpecification: Sendable {
     let maneuver: String
     let interactive: Bool
 
+    var pinChallengeURL: Bool = false
+
     func targeting(_ url: URL?) -> AuthSpecification {
-        guard let url, url.host() == challengeURL.host() else { return self }
+        guard !pinChallengeURL, let url, url.host() == challengeURL.host() else { return self }
 
         return AuthSpecification(
             requirements: requirements,

@@ -68,7 +68,8 @@ struct NHentaiSource: AuthenticatingSource {
             challengeURL: descriptor.baseURL,
             userAgent: nil,
             maneuver: "Finish the check if you get one. Closes on its own.",
-            interactive: true
+            interactive: true,
+            pinChallengeURL: true
         )
     }
 }
