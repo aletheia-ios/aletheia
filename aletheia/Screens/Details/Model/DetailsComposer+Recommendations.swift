@@ -9,11 +9,19 @@ import Foundation
 import Observation
 import Tagged
 
+enum RecommendationsPhase: Hashable {
+    case pending
+    case content
+    case empty
+    case noModel
+    case failed
+}
+
 extension DetailsComposer {
     @MainActor
     @Observable
     final class Recommendations: DetailsApplying {
-        private(set) var phase: LoadPhase = .pending
+        private(set) var phase: RecommendationsPhase = .pending
         private(set) var results: [Recommendation] = []
 
         private(set) var seed: Seed?
@@ -113,7 +121,11 @@ extension DetailsComposer {
                 } catch {
                     guard !Task.isCancelled else { return }
                     results = []
-                    phase = .empty
+                    if case RecommenderError.unavailable = error {
+                        phase = .noModel
+                    } else {
+                        phase = .failed
+                    }
                     AppLog.shared.log(
                         "recommendations unavailable - \(error)",
                         category: "recommender")
