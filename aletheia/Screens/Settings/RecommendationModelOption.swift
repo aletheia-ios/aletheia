@@ -7,11 +7,17 @@
 
 import Foundation
 
+enum RecommendationAdapter: Sendable {
+    case v01
+    case orihime
+}
+
 struct RecommendationModelOption: Identifiable, Sendable {
     let packId: String
     let name: String
     let subtitle: String
     let assetRoot: String
+    let adapter: RecommendationAdapter
 
     var id: String { packId }
 
@@ -20,13 +26,15 @@ struct RecommendationModelOption: Identifiable, Sendable {
             packId: "protostar-1-0-0",
             name: "Protostar",
             subtitle: "The current recommendation model",
-            assetRoot: "protostar-1-0-0-2026.08"
+            assetRoot: "protostar-1-0-0-2026.08",
+            adapter: .v01
         ),
         RecommendationModelOption(
             packId: "orihime-2-0-0",
             name: "Orihime",
-            subtitle: "Not wired to a recommender yet - for pack testing only",
-            assetRoot: "orihime-2-0-0-2026.08"
+            subtitle: "A richer blend - resolved titles only for now",
+            assetRoot: "orihime-2-0-0-2026.08",
+            adapter: .orihime
         ),
     ]
 }
