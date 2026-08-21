@@ -30,6 +30,13 @@ struct OrihimeBundle: Sendable {
     private let mapped: [String: Data]
     private let source: Source
 
+    var packId: String {
+        switch source {
+        case .appBundle: "app-bundle"
+        case .assetPack(let id, _): id
+        }
+    }
+
     enum Source: Sendable {
         case appBundle(Foundation.Bundle = .main)
         case assetPack(id: String, root: String)
