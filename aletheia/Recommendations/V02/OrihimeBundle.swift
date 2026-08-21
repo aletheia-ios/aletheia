@@ -28,6 +28,7 @@ struct OrihimeBundle: Sendable {
     let manifest: OrihimeManifest
     let display: OrihimeDisplayManifest?
     private let mapped: [String: Data]
+    private let source: Source
 
     enum Source: Sendable {
         case appBundle(Foundation.Bundle = .main)
@@ -101,7 +102,23 @@ struct OrihimeBundle: Sendable {
             display = try? displayDecoder.decode(OrihimeDisplayManifest.self, from: data)
         }
 
-        return OrihimeBundle(manifest: manifest, display: display, mapped: mapped)
+        return OrihimeBundle(manifest: manifest, display: display, mapped: mapped, source: source)
+    }
+
+    func modelURL(_ file: String) throws -> URL {
+        switch source {
+        case .appBundle(let bundle):
+            guard let url = bundle.url(forResource: file, withExtension: nil) else {
+                throw RecommenderError.malformed(file: file, reason: "not in the bundle")
+            }
+            return url
+        case .assetPack(let id, let root):
+            do {
+                return try AssetPackManager.shared.url(for: FilePath("\(root)/\(file)"))
+            } catch {
+                throw RecommenderError.malformed(file: file, reason: String(describing: error))
+            }
+        }
     }
 
     func array<Element: NumpyScalar>(
