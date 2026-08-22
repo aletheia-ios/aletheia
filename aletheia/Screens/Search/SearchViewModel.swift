@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import GRDB
 import Observation
 
 @MainActor
@@ -38,13 +39,6 @@ final class SearchViewModel {
 
     // MARK: Adult sources
 
-    var includeAdult = Preferences.Default.includeAdultSources {
-        didSet {
-            guard includeAdult != oldValue else { return }
-            scheduleSearch()
-        }
-    }
-
     var bypassAdult = Preferences.Default.bypassAdultSources {
         didSet {
             guard bypassAdult != oldValue else { return }
@@ -53,11 +47,17 @@ final class SearchViewModel {
     }
 
     private var searchable: [Source] {
-        bypassAdult && includeAdult ? sources : sources.filter { !$0.descriptor.adultOnly }
+        let base = bypassAdult ? sources : sources.filter { !$0.descriptor.adultOnly }
+        return base.filter { !hiddenSlugs.contains($0.descriptor.slug) }
     }
 
+    @ObservationIgnored private var hiddenSlugs: Set<String> = []
+
     var hiddenAdultCount: Int {
-        bypassAdult && !includeAdult ? sources.count { $0.descriptor.adultOnly } : 0
+        guard bypassAdult else { return 0 }
+        return sources.count {
+            $0.descriptor.adultOnly && hiddenSlugs.contains($0.descriptor.slug)
+        }
     }
     private(set) var active = false
     private(set) var submitted = ""
@@ -66,6 +66,7 @@ final class SearchViewModel {
     @ObservationIgnored private var sources: [Source] = []
     @ObservationIgnored private var correlators: [String: Correlator] = [:]
     @ObservationIgnored private var task: Task<Void, Never>?
+    @ObservationIgnored private var visibilityTask: Task<Void, Never>?
     @ObservationIgnored private var generation = 0
 
     private enum Timing {
@@ -88,6 +89,42 @@ final class SearchViewModel {
             uniqueKeysWithValues: sources.map {
                 ($0.descriptor.slug, Correlator(sourceSlug: $0.descriptor.slug, database: database))
             })
+
+        visibilityTask = Task { [weak self] in
+            guard let self else { return }
+            for await hidden in self.observeHiddenSlugs(sources: sources, database: database) {
+                guard !Task.isCancelled else { return }
+                guard hidden != self.hiddenSlugs else { continue }
+                self.hiddenSlugs = hidden
+                guard self.active else { continue }
+                self.run(self.submitted)
+            }
+        }
+    }
+
+    private func observeHiddenSlugs(sources: [Source], database: DatabaseClient)
+        -> AsyncStream<Set<String>>
+    {
+        let bySlug = Dictionary(uniqueKeysWithValues: sources.map { ($0.descriptor.slug, $0) })
+        let reader = database.reader
+
+        return AsyncStream { continuation in
+            let observation = ValueObservation.tracking { db in
+                try SourceRecord.fetchAll(db).compactMap { record -> String? in
+                    guard let source = bySlug[record.slug] else { return nil }
+                    let adult = source.descriptor.adultOnly
+                    return record.hideFromSearch.hides(adultSource: adult) ? record.slug : nil
+                }
+            }
+
+            let cancellable = observation.start(
+                in: reader,
+                onError: { _ in continuation.finish() },
+                onChange: { continuation.yield(Set($0)) }
+            )
+
+            continuation.onTermination = { _ in cancellable.cancel() }
+        }
     }
 
     func match(in sectionID: String, for stub: SeriesStub) -> SeriesMatch? {

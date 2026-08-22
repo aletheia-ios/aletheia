@@ -106,6 +106,7 @@ struct RefreshSettingsScreen: View {
             }
         #endif
         .navigationTitle("Library Updates")
+        .navigationSubtitle("When new chapters are checked for")
         .navigationBarTitleDisplayMode(.inline)
         .onChange(of: automatic) { _, on in
             compositor.refresh.schedule()

@@ -5,6 +5,14 @@ message LibraryBackup {
   int64 exported_date = 2;
   repeated SeriesEntry series = 3;
 
+  repeated CollectionSettings collection_settings = 4;
+
+  message CollectionSettings {
+    string name = 1;
+    bool hide_from_home = 2;
+    bool requires_face_id = 3;
+  }
+
   message SeriesEntry {
     string preferred_title = 1;
     string status = 2;

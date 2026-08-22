@@ -7,33 +7,9 @@
 
 import Foundation
 
-enum AdultBlur: String, CaseIterable {
-    case unset
-    case blurred
-    case shown
-
-    func blurs(adultSource: Bool) -> Bool {
-        switch self {
-        case .blurred: true
-        case .shown: false
-        case .unset: !adultSource
-        }
-    }
-
-    func toggled(adultSource: Bool) -> AdultBlur {
-        blurs(adultSource: adultSource) ? .shown : .blurred
-    }
-}
-
 enum Preferences {
     enum Key {
         static let gridColumns = "gridColumns"
-
-        static let blurAdultSearch = "content.blurAdult.state"
-        static let blurAdultLibrary = "content.blurAdult.library"
-        static let blurAdultHome = "content.blurAdult.home"
-
-        static let includeAdultSources = "search.includeAdultSources"
 
         static let recentSearches = "search.recent"
 
@@ -74,12 +50,6 @@ enum Preferences {
 
     enum Default {
         static let gridColumns = 3
-
-        static let blurAdultSearch = AdultBlur.unset
-        static let blurAdultLibrary = AdultBlur.unset
-        static let blurAdultHome = AdultBlur.unset
-
-        static let includeAdultSources = false
 
         static let bypassAdultSources = false
 

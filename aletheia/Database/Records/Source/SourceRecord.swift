@@ -24,6 +24,9 @@ struct SourceRecord: Codable, DatabaseRecord {
     var disabled: Bool = false
     var installed: Bool = true
 
+    var hideFromSearch: SearchVisibility = .unset
+    var requiresFaceId: Bool = false
+
     init(
         slug: String,
         name: String,
@@ -32,7 +35,9 @@ struct SourceRecord: Codable, DatabaseRecord {
         referer: URL,
         pinned: Bool = false,
         disabled: Bool = false,
-        installed: Bool = true
+        installed: Bool = true,
+        hideFromSearch: SearchVisibility = .unset,
+        requiresFaceId: Bool = false
     ) {
         self.id = nil
         self.slug = slug
@@ -43,6 +48,8 @@ struct SourceRecord: Codable, DatabaseRecord {
         self.pinned = pinned
         self.disabled = disabled
         self.installed = installed
+        self.hideFromSearch = hideFromSearch
+        self.requiresFaceId = requiresFaceId
     }
 }
 
@@ -76,6 +83,8 @@ extension SourceRecord {
         static let pinned = Column(CodingKeys.pinned)
         static let disabled = Column(CodingKeys.disabled)
         static let installed = Column(CodingKeys.installed)
+        static let hideFromSearch = Column(CodingKeys.hideFromSearch)
+        static let requiresFaceId = Column(CodingKeys.requiresFaceId)
     }
 
     static func createTable(db: Database) throws {
@@ -89,6 +98,9 @@ extension SourceRecord {
             t.column(Columns.pinned.name, .boolean).notNull().defaults(to: false)
             t.column(Columns.disabled.name, .boolean).notNull().defaults(to: false)
             t.column(Columns.installed.name, .boolean).notNull().defaults(to: true)
+            t.column(Columns.hideFromSearch.name, .text).notNull().defaults(
+                to: SearchVisibility.unset.rawValue)
+            t.column(Columns.requiresFaceId.name, .boolean).notNull().defaults(to: false)
         }
     }
 

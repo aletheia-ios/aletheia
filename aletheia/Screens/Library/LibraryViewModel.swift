@@ -17,6 +17,7 @@ final class LibraryViewModel {
     private let database: DatabaseClient
     private let assets: Compositor.Assets
     private let registry: Compositor.Registry
+    private let privacy: Compositor.Privacy
 
     private(set) var entries: [Entry] = []
     private(set) var collections: [Collection] = []
@@ -50,10 +51,14 @@ final class LibraryViewModel {
 
     private var matches: Set<SeriesRecord.ID>?
 
-    init(database: DatabaseClient, assets: Compositor.Assets, registry: Compositor.Registry) {
+    init(
+        database: DatabaseClient, assets: Compositor.Assets, registry: Compositor.Registry,
+        privacy: Compositor.Privacy
+    ) {
         self.database = database
         self.assets = assets
         self.registry = registry
+        self.privacy = privacy
 
         let defaults = UserDefaults.standard
 
@@ -119,17 +124,29 @@ final class LibraryViewModel {
             !membership.values.contains { $0.contains(entry.id) }
         }
         if !uncategorized.isEmpty {
-            result.append(Section(id: .uncategorized, name: "Uncategorized", entries: uncategorized))
+            result.append(Section(id: .uncategorized, name: "Uncategorised", entries: uncategorized))
         }
 
         for collection in collections {
             let members = membership[collection.id] ?? []
             let matched = base.filter { members.contains($0.id) }
             guard !matched.isEmpty else { continue }
-            result.append(Section(id: .collection(collection.id), name: collection.name, entries: matched))
+            let locked = collection.requiresFaceId && !privacy.isUnlocked(collection.id)
+            result.append(
+                Section(
+                    id: .collection(collection.id), name: collection.name, entries: matched,
+                    isLocked: locked))
         }
 
         return result
+    }
+
+    var blurredSeriesIds: Set<SeriesRecord.ID> {
+        collections
+            .filter { $0.requiresFaceId && !privacy.isUnlocked($0.id) }
+            .reduce(into: Set<SeriesRecord.ID>()) { result, collection in
+                result.formUnion(membership[collection.id] ?? [])
+            }
     }
 
     // MARK: Loading
@@ -268,7 +285,8 @@ final class LibraryViewModel {
                 return Collection(
                     id: id,
                     name: record.name,
-                    count: membership[id]?.intersection(library).count ?? 0
+                    count: membership[id]?.intersection(library).count ?? 0,
+                    requiresFaceId: record.requiresFaceId
                 )
             }
         } catch {
@@ -353,6 +371,7 @@ extension LibraryViewModel {
         let id: CollectionRecord.ID
         let name: String
         let count: Int
+        let requiresFaceId: Bool
     }
 
     enum SectionID: Hashable {
@@ -364,5 +383,6 @@ extension LibraryViewModel {
         let id: SectionID
         let name: String
         let entries: [Entry]
+        var isLocked: Bool = false
     }
 }

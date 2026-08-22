@@ -82,6 +82,7 @@ struct MetadataRefreshSettingsScreen: View {
             }
         #endif
         .navigationTitle("Metadata Updates")
+        .navigationSubtitle("How often series details are refreshed")
         .navigationBarTitleDisplayMode(.inline)
         .onChange(of: interval) { _, _ in
             compositor.metadata.schedule()
