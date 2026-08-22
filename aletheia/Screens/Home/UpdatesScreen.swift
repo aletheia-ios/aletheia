@@ -5,6 +5,7 @@
 //  Created by Angelo Carasig on 10/8/2026.
 //
 
+import Charts
 import SwiftUI
 import Tagged
 
@@ -15,6 +16,7 @@ struct UpdatesScreen: View {
     @State private var vm: UpdatesViewModel?
     @State private var reading: ReadingTarget?
     @State private var route: SeriesEntry?
+    @State private var selectedDay: Date?
 
     @AppStorage(Preferences.Key.blurAdultHome) private var blurAdult = Preferences.Default
         .blurAdultHome
@@ -52,7 +54,7 @@ struct UpdatesScreen: View {
             switch phase {
             case .content:
                 if let entries = vm?.entries {
-                    Content(entries)
+                    Content(entries, activity: vm?.activity ?? [])
                         .transition(.opacity)
                 }
             case .empty:
@@ -104,30 +106,50 @@ struct UpdatesScreen: View {
 // MARK: - Content
 
 extension UpdatesScreen {
-    fileprivate func Content(_ entries: [HomeViewModel.UpdateEntry]) -> some View {
-        ScrollView {
-            GlassEffectContainer(spacing: dimensions.spacing.space12) {
-                VStack(spacing: dimensions.spacing.space12) {
-                    ForEach(entries) { entry in
-                        UpdateCard(
-                            title: entry.title,
-                            cover: entry.cover,
-                            count: entry.count,
-                            latest: entry.latest,
-                            obscured: obscured && entry.adult
-                        )
-                        .contentShape(.rect)
-                        .tappable {
-                            route = .library(entry.id)
-                        }
-                        .contextMenu {
-                            Button {
-                                reading = ReadingTarget(
-                                    seriesId: entry.id, chapterId: entry.target.chapterId)
-                            } label: {
-                                Label(
-                                    "Read \(ReadingFormat.chapter(entry.target.number))",
-                                    systemImage: "book.pages")
+    fileprivate func Content(_ entries: [HomeViewModel.UpdateEntry], activity: [Date]) -> some View {
+        let buckets = UpdateBuckets.week(activity)
+        let filtered =
+            selectedDay.map { day in
+                entries.filter { Calendar.current.isDate($0.latest, inSameDayAs: day) }
+            } ?? entries
+
+        return ScrollView {
+            VStack(alignment: .leading, spacing: dimensions.spacing.space24) {
+                StatsSection(entries, buckets: buckets)
+
+                SectionHeader(selectedDay.map(dayLabel) ?? "All Updates")
+
+                if selectedDay != nil, filtered.isEmpty {
+                    Text("No series updated on this day.")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.vertical, dimensions.spacing.space24)
+                } else {
+                    GlassEffectContainer(spacing: dimensions.spacing.space12) {
+                        VStack(spacing: dimensions.spacing.space12) {
+                            ForEach(filtered) { entry in
+                                UpdateCard(
+                                    title: entry.title,
+                                    cover: entry.cover,
+                                    count: entry.count,
+                                    latest: entry.latest,
+                                    obscured: obscured && entry.adult
+                                )
+                                .contentShape(.rect)
+                                .tappable {
+                                    route = .library(entry.id)
+                                }
+                                .contextMenu {
+                                    Button {
+                                        reading = ReadingTarget(
+                                            seriesId: entry.id, chapterId: entry.target.chapterId)
+                                    } label: {
+                                        Label(
+                                            "Read \(ReadingFormat.chapter(entry.target.number))",
+                                            systemImage: "book.pages")
+                                    }
+                                }
                             }
                         }
                     }
@@ -139,6 +161,166 @@ extension UpdatesScreen {
         .scrollIndicators(.hidden)
         .scrollEdgeEffectStyle(.hard, for: .top)
         .scrollEdgeEffectStyle(.soft, for: .bottom)
+        .animation(.settle, value: selectedDay)
+    }
+
+    fileprivate func StatsSection(_ entries: [HomeViewModel.UpdateEntry], buckets: [UpdateBuckets.Bucket])
+        -> some View
+    {
+        let todaySeries = entries.filter { Calendar.current.isDateInToday($0.latest) }
+        let yesterdaySeries = entries.filter { Calendar.current.isDateInYesterday($0.latest) }
+        let todayChapters = buckets.last?.count ?? 0
+        let yesterdayChapters = buckets.count >= 2 ? buckets[buckets.count - 2].count : 0
+        let unreadToday = todaySeries.reduce(0) { $0 + $1.count }
+        let unreadYesterday = yesterdaySeries.reduce(0) { $0 + $1.count }
+
+        return VStack(alignment: .leading, spacing: dimensions.spacing.space16) {
+            VStack(alignment: .leading, spacing: dimensions.spacing.space8) {
+                Text("Today")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+
+                HStack(spacing: dimensions.spacing.space12) {
+                    StatTile(
+                        label: "Series Updated", value: "\(todaySeries.count)",
+                        trend: (current: todaySeries.count, previous: yesterdaySeries.count))
+                    StatTile(
+                        label: "New Chapters", value: "\(todayChapters)",
+                        trend: (current: todayChapters, previous: yesterdayChapters))
+                    StatTile(
+                        label: "Unread", value: "\(unreadToday)",
+                        trend: (current: unreadToday, previous: unreadYesterday))
+                }
+            }
+
+            VStack(alignment: .leading, spacing: dimensions.spacing.space2) {
+                Text("Update Activity")
+                    .font(.title3)
+                    .fontWeight(.bold)
+
+                Text("New chapters by publish date, last 7 days")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+
+            ActivityChart(buckets)
+        }
+    }
+
+    fileprivate func StatTile(
+        label: String, value: String, trend: (current: Int, previous: Int)? = nil
+    ) -> some View {
+        VStack(spacing: dimensions.spacing.space4) {
+            Text(value)
+                .font(.title3)
+                .fontWeight(.bold)
+
+            Text(label)
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+
+            Group {
+                if let trend {
+                    TrendBadge(trend)
+                } else {
+                    Color.clear
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .trailing)
+            .frame(height: Layout.trendRowHeight)
+            .padding(.top, dimensions.spacing.space8)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, dimensions.spacing.space12)
+        .padding(.horizontal, dimensions.spacing.space8)
+        .background(
+            .primary.opacity(Layout.fillOpacity),
+            in: .rect(cornerRadius: dimensions.radius.radius12))
+    }
+
+    fileprivate func TrendBadge(_ trend: (current: Int, previous: Int)) -> some View {
+        let delta = trend.current - trend.previous
+        let icon = delta > 0 ? "arrow.up.right" : delta < 0 ? "arrow.down.right" : "arrow.right"
+        let tint: Color = delta > 0 ? Palette.successText : .secondary
+
+        return HStack(spacing: dimensions.spacing.space2) {
+            Image(systemName: icon)
+            Text("\(trend.previous) yesterday")
+        }
+        .font(.system(size: Layout.trendFontSize))
+        .fontDesign(.monospaced)
+        .foregroundStyle(tint)
+    }
+
+    fileprivate func ActivityChart(_ buckets: [UpdateBuckets.Bucket]) -> some View {
+        Chart(buckets) { bucket in
+            BarMark(
+                x: .value("Day", bucket.start, unit: .day),
+                y: .value("Chapters", bucket.count),
+                width: .fixed(Layout.barWidth)
+            )
+            .clipShape(.rect(cornerRadius: Layout.barRadius))
+            .foregroundStyle(Palette.brand)
+            .opacity(
+                selectedDay == nil || selectedDay == bucket.start ? 1 : Layout.unselectedOpacity)
+        }
+        .chartXSelection(value: selection(over: buckets))
+        .chartGesture { proxy in
+            SpatialTapGesture()
+                .onEnded { proxy.selectXValue(at: $0.location.x) }
+        }
+        .chartYAxis {
+            AxisMarks(position: .leading) {
+                AxisGridLine().foregroundStyle(.quaternary)
+                AxisValueLabel()
+                    .font(.caption2)
+                    .foregroundStyle(.muted)
+            }
+        }
+        .chartXAxis {
+            AxisMarks(values: buckets.map(\.start)) { value in
+                AxisValueLabel {
+                    if let date = value.as(Date.self) {
+                        Text(String(date.formatted(.dateTime.weekday(.abbreviated)).prefix(2)))
+                            .font(.caption2)
+                            .foregroundStyle(.muted)
+                    }
+                }
+            }
+        }
+        .frame(height: Layout.chartHeight)
+        .animation(.snappy, value: selectedDay)
+    }
+
+    private func selection(over buckets: [UpdateBuckets.Bucket]) -> Binding<Date?> {
+        Binding(
+            get: { nil },
+            set: { value in
+                guard let value,
+                    let match = buckets.first(where: {
+                        Calendar.current.isDate($0.start, inSameDayAs: value)
+                    })
+                else { return }
+                selectedDay = selectedDay == match.start ? nil : match.start
+            }
+        )
+    }
+
+    private func dayLabel(_ date: Date) -> String {
+        let calendar = Calendar.current
+        if calendar.isDateInToday(date) { return "Today" }
+        if calendar.isDateInYesterday(date) { return "Yesterday" }
+        return date.formatted(.dateTime.weekday(.wide).day().month(.abbreviated))
+    }
+
+    private enum Layout {
+        static let fillOpacity = 0.05
+        static let chartHeight: CGFloat = 168
+        static let barWidth: CGFloat = 34
+        static let barRadius: CGFloat = 4
+        static let unselectedOpacity = 0.35
+        static let trendFontSize: CGFloat = 9
+        static let trendRowHeight: CGFloat = 14
     }
 }
 
@@ -169,17 +351,30 @@ extension UpdatesScreen {
         static func entries(_ count: Int) -> [HomeViewModel.UpdateEntry] {
             (0..<count).map(entry)
         }
+
+        static let activity: [Date] = {
+            let calendar = Calendar.current
+            let today = calendar.startOfDay(for: .now)
+            let perDay = [0: 4, 1: 1, 2: 0, 3: 6, 4: 2, 5: 3, 6: 1]
+
+            return perDay.flatMap { offset, count -> [Date] in
+                guard let day = calendar.date(byAdding: .day, value: -offset, to: today) else {
+                    return []
+                }
+                return (0..<count).map { day.addingTimeInterval(TimeInterval($0 * 3_600)) }
+            }
+        }()
     }
 
     #Preview("Populated") {
         NavigationStack {
-            UpdatesScreen(vm: .preview(entries: Mock.entries(9)))
+            UpdatesScreen(vm: .preview(entries: Mock.entries(9), activity: Mock.activity))
         }
     }
 
     #Preview("Empty") {
         NavigationStack {
-            UpdatesScreen(vm: .preview(entries: []))
+            UpdatesScreen(vm: .preview(entries: [], activity: []))
         }
     }
 #endif

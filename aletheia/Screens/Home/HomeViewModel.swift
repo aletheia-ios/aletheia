@@ -262,6 +262,31 @@ final class HomeViewModel {
         }
     }
 
+    nonisolated static func activity(
+        excluded: Set<Int64>,
+        since: Date,
+        in db: Database
+    ) throws -> [Date] {
+        let exclusion =
+            excluded.isEmpty
+            ? "" : "AND bc.seriesId NOT IN (\(excluded.map(String.init).joined(separator: ",")))"
+
+        let sql = """
+            SELECT c.\(ChapterRecord.Columns.publishedDate.name) AS publishedDate
+            FROM \(BestChapterView.databaseTableName) bc
+            JOIN \(ChapterRecord.databaseTableName) c ON c.id = bc.chapterId
+            JOIN \(SeriesRecord.databaseTableName) s ON s.id = bc.seriesId
+            WHERE bc.rank = 1
+              AND (bc.showHalfChapters = 1 OR bc.number = CAST(bc.number AS INTEGER))
+              AND s.\(SeriesRecord.Columns.inLibrary.name) = 1
+              AND c.\(ChapterRecord.Columns.publishedDate.name) > s.\(SeriesRecord.Columns.addedDate.name)
+              AND c.\(ChapterRecord.Columns.publishedDate.name) >= ?
+              \(exclusion)
+            """
+
+        return try Date.fetchAll(db, sql: sql, arguments: [since])
+    }
+
     nonisolated private static func continuing(
         from library: QueryInterfaceRequest<EntryView>,
         cutoff: Date,

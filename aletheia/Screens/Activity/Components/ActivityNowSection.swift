@@ -68,7 +68,7 @@ extension ActivityNowSection {
                     .foregroundStyle(.secondary)
 
                 VStack(alignment: .leading, spacing: dimensions.spacing.space2) {
-                    Text("Library")
+                    Text("Updates")
                         .font(.subheadline)
                         .fontWeight(.medium)
 
@@ -92,13 +92,13 @@ extension ActivityNowSection {
             }
             .contentShape(.rect)
             .tappable { onOpenUpdates() }
-            .accessibilityLabel("Library updates")
+            .accessibilityLabel("Updates")
 
         case .running(let scope, let seriesTitle, let completed, let total):
             VStack(alignment: .leading, spacing: dimensions.spacing.space8) {
                 HStack(spacing: dimensions.spacing.space12) {
                     VStack(alignment: .leading, spacing: dimensions.spacing.space2) {
-                        Text(scope.map { "Updating \($0)" } ?? "Updating Library")
+                        Text(scope.map { "Updating \($0)" } ?? "Updating library")
                             .font(.caption)
                             .foregroundStyle(.secondary)
 
@@ -151,10 +151,9 @@ extension ActivityNowSection {
 
                     if stored > 0 {
                         (bytes > 0
-                            ? Text("^[\(stored) chapter](inflect: true)")
-                                + Text(
-                                    " · \(ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file))"
-                                )
+                            ? Text(
+                                "^[\(stored) chapter](inflect: true) · \(ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file))"
+                            )
                             : Text("^[\(stored) chapter](inflect: true) in storage"))
                             .font(.caption)
                             .foregroundStyle(.secondary)
