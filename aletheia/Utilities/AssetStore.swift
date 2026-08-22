@@ -23,6 +23,7 @@ struct AssetStore: AssetStoring {
         try manager.createDirectory(at: asset.directory, withIntermediateDirectories: true)
 
         var written: URL?
+        var wroteAny = false
 
         let headers = asset.headers
 
@@ -43,13 +44,21 @@ struct AssetStore: AssetStoring {
             let destination = stem.appendingPathExtension(format)
             try data.write(to: destination, options: .atomic)
             written = destination
-
-            #if DEBUG
-                log.log("stored \(destination.path(percentEncoded: false))", category: "assets")
-            #endif
+            wroteAny = true
 
             progress?(index + 1, asset.parts.count)
         }
+
+        #if DEBUG
+            if wroteAny {
+                log.log(
+                    asset.collected
+                        ? "stored \(asset.parts.count) page(s) - \(asset.directory.path(percentEncoded: false))"
+                        : "stored \((written ?? asset.location).path(percentEncoded: false))",
+                    category: "assets"
+                )
+            }
+        #endif
 
         return Constants.Paths.relative(
             asset.collected ? asset.location : (written ?? asset.location))
