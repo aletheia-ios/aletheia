@@ -8,6 +8,7 @@
 import SwiftUI
 
 struct ReaderChapterList: View {
+    let seriesTitle: String
     let slots: [ChapterSlot]
     let current: Double?
     let isLoading: Bool
@@ -44,7 +45,7 @@ struct ReaderChapterList: View {
                 Content(proxy)
                     .overlay(alignment: .bottom) { JumpToCurrent(proxy) }
             }
-            .navigationTitle("Chapters")
+            .navigationTitle(seriesTitle)
             .navigationSubtitle(subtitle)
             .navigationBarTitleDisplayMode(.inline)
             .containerBackground(.clear, for: .navigation)

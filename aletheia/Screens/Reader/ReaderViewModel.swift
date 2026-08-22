@@ -41,7 +41,7 @@ final class ReaderViewModel {
     private var icons: [ReaderChapter.ID: ImageResource] = [:]
     @ObservationIgnored private var numbers: [ChapterRecord.ID: Double] = [:]
 
-    @ObservationIgnored private var seriesTitle = ""
+    @ObservationIgnored private(set) var seriesTitle = ""
 
     var explainingGap: ReaderSeparatorModel.Gap?
 
