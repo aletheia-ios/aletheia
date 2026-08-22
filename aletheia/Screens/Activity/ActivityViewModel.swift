@@ -79,6 +79,8 @@ final class ActivityViewModel {
                     """
             ) ?? 0
 
+        let downloadedBytes = downloadedChapters > 0 ? Self.downloadsSize() : 0
+
         let failingSources =
             try Int.fetchOne(
                 db,
@@ -94,8 +96,32 @@ final class ActivityViewModel {
         return Snapshot(
             lastChecked: lastChecked,
             downloadedChapters: downloadedChapters,
+            downloadedBytes: downloadedBytes,
             failingSources: failingSources
         )
+    }
+
+    nonisolated private static func downloadsSize() -> Int64 {
+        let fileManager = FileManager.default
+        guard
+            let enumerator = fileManager.enumerator(
+                at: Constants.Paths.downloads,
+                includingPropertiesForKeys: [.fileAllocatedSizeKey, .isDirectoryKey],
+                options: [.skipsHiddenFiles]
+            )
+        else { return 0 }
+
+        var total: Int64 = 0
+        for case let url as URL in enumerator {
+            guard
+                let values = try? url.resourceValues(
+                    forKeys: [.fileAllocatedSizeKey, .isDirectoryKey]),
+                values.isDirectory != true
+            else { continue }
+
+            total += Int64(values.fileAllocatedSize ?? 0)
+        }
+        return total
     }
 
 }
@@ -106,6 +132,7 @@ extension ActivityViewModel {
     struct Snapshot: Equatable, Sendable {
         let lastChecked: Date?
         let downloadedChapters: Int
+        let downloadedBytes: Int64
         let failingSources: Int
     }
 

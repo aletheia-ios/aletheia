@@ -2,6 +2,7 @@
   "sourceLanguage" : "en",
   "strings" : {
     "" : {},
+    " · %@" : {},
     "\"%@\" is deleted" : {},
     "\"%@\" is used by the library itself. Pick another name." : {},
     "%@" : {},
@@ -323,6 +324,7 @@
     "Download" : {},
     "Download Unread" : {},
     "Download a model in Settings to see titles like this one." : {},
+    "Download chapters to see series listed here by size." : {},
     "Downloaded" : {},
     "Downloading · ^[%lld chapter](inflect: true)" : {},
     "Downloads" : {},
@@ -423,6 +425,7 @@
     "No Chapters Yet" : {},
     "No Collections Yet" : {},
     "No Covers" : {},
+    "No Downloads Yet" : {},
     "No Languages Yet" : {},
     "No Logs" : {},
     "No Matching Series" : {},
@@ -577,6 +580,7 @@
     "Show Half" : {},
     "Show Less" : {},
     "Show More" : {},
+    "Show ^[%lld Chapter](inflect: true)" : {},
     "Showing %@" : {},
     "Showing everything" : {},
     "Shown" : {},
@@ -793,6 +797,7 @@
         }
       }
     },
+    "^[%lld series](inflect: true) downloaded" : {},
     "^[%lld series](inflect: true) in %@ will be refreshed." : {
       "localizations" : {
         "en" : {

@@ -136,7 +136,7 @@ extension ActivityScreen {
                             ? Double(downloads.completed) / Double(downloads.total)
                             : 0
                     )
-                    : .idle(stored: snapshot.downloadedChapters),
+                    : .idle(stored: snapshot.downloadedChapters, bytes: snapshot.downloadedBytes),
                 failing: snapshot.failingSources,
                 signedOut: Tracker.allCases.filter(compositor.trackers.needingSignIn.contains)
             ),
