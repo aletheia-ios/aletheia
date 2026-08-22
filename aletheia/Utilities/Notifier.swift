@@ -23,7 +23,9 @@ enum Notifier {
         _ = try? await center.requestAuthorization(options: [.alert, .sound, .badge])
     }
 
-    static func refreshed(added: Int, series: Int, checked: Int, failures: Int) async {
+    static func refreshed(
+        added: Int, series: Int, checked: Int, failures: Int, skipped: Int
+    ) async {
         let content = UNMutableNotificationContent()
 
         if added > 0 {
@@ -39,6 +41,13 @@ enum Notifier {
                 checked == 1
                 ? "No new chapters in one series."
                 : "No new chapters in \(checked) series."
+        }
+
+        if skipped > 0 {
+            content.body +=
+                skipped == 1
+                ? " One series skipped."
+                : " \(skipped) series skipped."
         }
 
         if failures > 0 {

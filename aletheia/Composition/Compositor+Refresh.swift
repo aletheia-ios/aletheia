@@ -26,6 +26,7 @@ extension Compositor {
         private(set) var completed = 0
         private(set) var total = 0
         private(set) var failures = 0
+        private(set) var skipped = 0
 
         private(set) var active: Set<Int64> = []
         private(set) var queued: Set<Int64> = []
@@ -130,7 +131,7 @@ extension Compositor {
         // MARK: The library walk
 
         func start(
-            collection: CollectionRecord.ID? = nil,
+            series: Set<SeriesRecord.ID>? = nil,
             named name: String? = nil,
             automatic: Bool = false
         ) {
@@ -158,11 +159,12 @@ extension Compositor {
             completed = 0
             total = 0
             failures = 0
+            skipped = 0
             added = 0
             touched = 0
 
             run = Task { [weak self] in
-                await self?.walk(collection: collection, order: order)
+                await self?.walk(series: series, order: order)
 
                 if !Task.isCancelled { await self?.report() }
 
@@ -202,16 +204,19 @@ extension Compositor {
                 added: added,
                 series: touched,
                 checked: completed,
-                failures: failures
+                failures: failures,
+                skipped: skipped
             )
         }
 
-        private func walk(collection: CollectionRecord.ID?, order: Order) async {
+        private func walk(series: Set<SeriesRecord.ID>?, order: Order) async {
             let work: [Series]
             do {
-                work = try await database.reader.read { [registry] db in
-                    try Self.work(collection: collection, order: order, registry: registry, in: db)
+                let result = try await database.reader.read { [registry] db in
+                    try Self.work(series: series, order: order, registry: registry, in: db)
                 }
+                work = result.series
+                skipped = result.skipped
             } catch {
                 log.log(
                     "library refresh could not build its work list - \(error)", level: .error,
@@ -548,23 +553,26 @@ extension Compositor.Refresh {
     }
 
     nonisolated fileprivate static func work(
-        collection: CollectionRecord.ID?,
+        series: Set<SeriesRecord.ID>?,
         order: Order,
         registry: Compositor.Registry,
         in db: Database
-    ) throws -> [Series] {
+    ) throws -> (series: [Series], skipped: Int) {
         let ordering = order.clause
-        let skips = Skips.stored.clauses
-        let scope =
-            collection == nil
-            ? ""
-            : """
-            AND EXISTS(
-                SELECT 1 FROM \(SeriesCollectionRecord.databaseTableName) sc
-                WHERE sc.\(SeriesCollectionRecord.Columns.seriesId.name) = e.\(EntryView.Columns.seriesId.name)
-                  AND sc.\(SeriesCollectionRecord.Columns.collectionId.name) = ?
-            )
-            """
+        let skips = Skips.stored
+
+        let scope: String
+        let scopeArguments: StatementArguments
+        if let series, !series.isEmpty {
+            scope = """
+                AND e.\(EntryView.Columns.seriesId.name)
+                    IN (\(databaseQuestionMarks(count: series.count)))
+                """
+            scopeArguments = StatementArguments(series.map(\.rawValue))
+        } else {
+            scope = ""
+            scopeArguments = StatementArguments()
+        }
 
         let sql = """
             SELECT
@@ -582,16 +590,30 @@ extension Compositor.Refresh {
               AND src.\(SourceRecord.Columns.installed.name) = 1
               AND src.\(SourceRecord.Columns.disabled.name) = 0
               \(scope)
-              \(skips)
+              \(skips.clauses)
             ORDER BY \(ordering), e.\(EntryView.Columns.seriesId.name) ASC,
                      o.\(OriginRecord.Columns.priority.name) ASC, o.id ASC
             """
 
-        let rows = try Row.fetchAll(
-            db,
-            sql: sql,
-            arguments: collection.map { StatementArguments([$0.rawValue]) } ?? StatementArguments()
-        )
+        let rows = try Row.fetchAll(db, sql: sql, arguments: scopeArguments + skips.arguments)
+
+        let eligible =
+            try Int.fetchOne(
+                db,
+                sql: """
+                    SELECT COUNT(DISTINCT e.\(EntryView.Columns.seriesId.name))
+                    FROM \(EntryView.databaseTableName) e
+                    JOIN \(OriginRecord.databaseTableName) o
+                      ON o.\(OriginRecord.Columns.seriesId.name) = e.\(EntryView.Columns.seriesId.name)
+                    JOIN \(SourceRecord.databaseTableName) src
+                      ON src.id = o.\(OriginRecord.Columns.sourceId.name)
+                    WHERE e.\(EntryView.Columns.inLibrary.name) = 1
+                      AND src.\(SourceRecord.Columns.installed.name) = 1
+                      AND src.\(SourceRecord.Columns.disabled.name) = 0
+                      \(scope)
+                    """,
+                arguments: scopeArguments
+            ) ?? 0
 
         var series: [Series] = []
         var currentId: Int64?
@@ -620,7 +642,7 @@ extension Compositor.Refresh {
         }
         flush()
 
-        return series
+        return (series, max(0, eligible - series.count))
     }
 
     enum Order: Sendable {
@@ -646,13 +668,20 @@ extension Compositor.Refresh {
         var completed = false
         var unread = false
         var notStarted = false
+        var recentInterval = SkipRecentInterval.off
 
         static var stored: Skips {
             let defaults = UserDefaults.standard
+            let recent =
+                defaults.string(forKey: Preferences.Key.refreshSkipRecentInterval)
+                .flatMap(SkipRecentInterval.init(rawValue:))
+                ?? Preferences.Default.refreshSkipRecentInterval
+
             return Skips(
                 completed: defaults.bool(forKey: Preferences.Key.refreshSkipCompleted),
                 unread: defaults.bool(forKey: Preferences.Key.refreshSkipUnread),
-                notStarted: defaults.bool(forKey: Preferences.Key.refreshSkipNotStarted)
+                notStarted: defaults.bool(forKey: Preferences.Key.refreshSkipNotStarted),
+                recentInterval: recent
             )
         }
 
@@ -676,7 +705,16 @@ extension Compositor.Refresh {
                     "AND e.\(EntryView.Columns.lastReadDate.name) > '1970-01-01 00:00:00.000'")
             }
 
+            if recentInterval.days != nil {
+                parts.append("AND o.\(OriginRecord.Columns.chaptersFetchedDate.name) < ?")
+            }
+
             return parts.joined(separator: "\n              ")
+        }
+
+        var arguments: StatementArguments {
+            guard let days = recentInterval.days else { return StatementArguments() }
+            return StatementArguments([Date.now.addingTimeInterval(-Double(days) * 86400)])
         }
     }
 

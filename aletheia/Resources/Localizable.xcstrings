@@ -275,7 +275,6 @@
     "Clear Logs?" : {},
     "Clear search" : {},
     "Close" : {},
-    "Close collections" : {},
     "Close options" : {},
     "Collapses this group" : {},
     "Collections" : {},
@@ -315,7 +314,6 @@
     "Debug" : {},
     "Decided by source priority" : {},
     "Decrease" : {},
-    "Delete" : {},
     "Delete Download" : {},
     "Delete Downloads" : {},
     "Description" : {},
@@ -365,6 +363,7 @@
     "Increase" : {},
     "Install a source before moving series between them." : {},
     "Install a source before reconnecting series to one." : {},
+    "Jump to Collection" : {},
     "Keep Going" : {},
     "Language Priority" : {},
     "Last backed up" : {},
@@ -414,7 +413,6 @@
     "More actions" : {},
     "Name" : {},
     "Never" : {},
-    "New" : {},
     "New Collection" : {},
     "Next" : {},
     "Next chapter" : {},
@@ -522,8 +520,11 @@
     "Recording chapter" : {},
     "Refine" : {},
     "Refine, filters applied" : {},
+    "Refresh" : {},
+    "Refresh %@?" : {},
     "Refresh Chapters" : {},
     "Refresh Details" : {},
+    "Refresh Library?" : {},
     "Release date" : {},
     "Remove %@" : {},
     "Remove %@?" : {},
@@ -533,7 +534,6 @@
     "Remove from queue" : {},
     "Removes every line on disk, including the previous launch. This cannot be undone." : {},
     "Removes its chapters too. Progress from other sources stays." : {},
-    "Rename" : {},
     "Reset Series" : {},
     "Reset Series?" : {},
     "Restart Now" : {},
@@ -602,6 +602,7 @@
     "Similar Title" : {},
     "Skip" : {},
     "Skip Finished Series" : {},
+    "Skip Recently Checked" : {},
     "Skip Series You Haven't Started" : {},
     "Skip Series with Unread Chapters" : {},
     "Something went wrong reading the recommendation data." : {},
@@ -807,7 +808,18 @@
         }
       }
     },
+    "^[%lld series](inflect: true) in %@ will be refreshed." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "^[%1$lld series](inflect: true) in %2$@ will be refreshed."
+          }
+        }
+      }
+    },
     "^[%lld series](inflect: true) isn't syncing" : {},
+    "^[%lld series](inflect: true) will be refreshed." : {},
     "^[%lld service](inflect: true) linked" : {},
     "^[%lld sitting](inflect: true)" : {},
     "^[%lld source](inflect: true)" : {
