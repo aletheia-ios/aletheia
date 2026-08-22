@@ -59,6 +59,31 @@ enum ReadingBuckets {
             sessions, into: starts, next: { calendar.date(byAdding: .hour, value: 1, to: $0) })
     }
 
+    static func day(
+        _ sessions: [ReadingSessionEntry],
+        on day: Date,
+        calendar: Calendar = .current
+    ) -> Bucket? {
+        guard let dayStart = calendar.dateInterval(of: .day, for: day)?.start else { return nil }
+        return distribute(
+            sessions, into: [dayStart], next: { calendar.date(byAdding: .day, value: 1, to: $0) }
+        ).first
+    }
+
+    static func week(
+        _ sessions: [ReadingSessionEntry],
+        weekOf day: Date,
+        calendar: Calendar = .current
+    ) -> Bucket? {
+        guard let weekStart = calendar.dateInterval(of: .weekOfYear, for: day)?.start else {
+            return nil
+        }
+        return distribute(
+            sessions, into: [weekStart],
+            next: { calendar.date(byAdding: .weekOfYear, value: 1, to: $0) }
+        ).first
+    }
+
     static func daily(
         _ sessions: [ReadingSessionEntry],
         weekOf day: Date,

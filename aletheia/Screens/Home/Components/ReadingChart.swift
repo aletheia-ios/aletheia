@@ -309,7 +309,7 @@ struct ReadingChart: View {
                     .clipShape(.rect(cornerRadius: Layout.radius))
                     .foregroundStyle(Palette.brand)
                     .opacity(
-                        selected == nil || selectedBucket?.id == bucket.id
+                        highlighted == nil || selectedBucket?.id == bucket.id
                             ? 1 : Layout.unselectedOpacity
                     )
                     .annotation(position: .top, overflowResolution: .init(x: .fit, y: .disabled)) {
@@ -420,20 +420,31 @@ struct ReadingChart: View {
         }
     }
 
+    private var highlighted: Date? {
+        switch scope {
+        case .day: selected
+        case .week: calendar.dateInterval(of: .day, for: anchor)?.start
+        }
+    }
+
     private var selectedBucket: ReadingBuckets.Bucket? {
-        guard let selected else { return nil }
-        return buckets.last { $0.start <= selected }
+        guard let highlighted else { return nil }
+        return buckets.last { $0.start <= highlighted }
     }
 
     private var selection: Binding<Date?> {
         Binding(
-            get: { selected },
+            get: { highlighted },
             set: { value in
                 guard let value, let bucket = buckets.last(where: { $0.start <= value }) else {
-                    selected = nil
+                    if scope == .day { selected = nil }
                     return
                 }
-                selected = bucket.start == selected ? nil : bucket.start
+
+                switch scope {
+                case .week: anchor = bucket.start
+                case .day: selected = bucket.start == selected ? nil : bucket.start
+                }
             }
         )
     }

@@ -310,7 +310,6 @@
     "Create Collection" : {},
     "Create a collection to group this series with others." : {},
     "Create a collection to organise your library" : {},
-    "Days" : {},
     "Debug" : {},
     "Decided by source priority" : {},
     "Decrease" : {},
@@ -355,7 +354,6 @@
     "From Another Reader" : {},
     "Go Back" : {},
     "Group by" : {},
-    "Grouping" : {},
     "History" : {},
     "Home" : {},
     "In Library" : {},
@@ -448,8 +446,6 @@
     "No matches" : {},
     "No other source has this chapter. Add another source to the series to read it from elsewhere." : {},
     "No reading" : {},
-    "No reading in this hour" : {},
-    "No reading on this day" : {},
     "No source has chapters for this series." : {},
     "No source you have installed has these chapters. Nothing has been removed from your library." : {},
     "None" : {},
@@ -564,7 +560,6 @@
     "Searching" : {},
     "Searching %@" : {},
     "Sends chapter %lld to every service this series is linked to. You can change their entries back on their own websites." : {},
-    "Series" : {},
     "Series cancelled" : {},
     "Series cancelled, per %@" : {},
     "Series completed" : {},
@@ -578,16 +573,6 @@
     "Set as preferred cover" : {},
     "Share" : {},
     "Show All" : {},
-    "Show All %lld %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Show All %1$lld %2$@"
-          }
-        }
-      }
-    },
     "Show All %lld Chapters" : {},
     "Show Half" : {},
     "Show Less" : {},
@@ -821,7 +806,6 @@
     "^[%lld series](inflect: true) isn't syncing" : {},
     "^[%lld series](inflect: true) will be refreshed." : {},
     "^[%lld service](inflect: true) linked" : {},
-    "^[%lld sitting](inflect: true)" : {},
     "^[%lld source](inflect: true)" : {
       "localizations" : {
         "en" : {
