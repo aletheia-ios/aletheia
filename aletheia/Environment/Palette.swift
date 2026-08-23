@@ -16,6 +16,7 @@ enum Palette {
     static let onBrand = Color.white
 
     static let danger = Color("red9")
+    static let dangerVivid = Color(red: 1, green: 0, blue: 0)
     static let dangerSubtle = Color("red3")
     static let dangerBorder = Color("red7")
     static let dangerText = Color("red11")
@@ -68,6 +69,7 @@ extension ShapeStyle where Self == Color {
     static var onBrand: Color { Palette.onBrand }
 
     static var danger: Color { Palette.danger }
+    static var dangerVivid: Color { Palette.dangerVivid }
     static var dangerSubtle: Color { Palette.dangerSubtle }
     static var dangerBorder: Color { Palette.dangerBorder }
     static var dangerText: Color { Palette.dangerText }

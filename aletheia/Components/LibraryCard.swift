@@ -121,7 +121,7 @@ struct LibraryCard: View {
                 .foregroundStyle(.onBrand)
                 .padding(.horizontal, dimensions.spacing.space8)
                 .padding(.vertical, dimensions.spacing.space2)
-                .background(.danger, in: .capsule)
+                .background(.dangerVivid, in: .capsule)
                 .padding(dimensions.spacing.space4)
         }
     }
