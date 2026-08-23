@@ -8,6 +8,10 @@
 import SwiftUI
 import Tagged
 
+private enum ScrollAnchor {
+    static let top = "library.top"
+}
+
 struct LibraryScreen: View {
     @Environment(\.database) private var database
     @Environment(\.dimensions) private var dimensions
@@ -64,6 +68,7 @@ struct LibraryScreen: View {
 
                         Content
                     }
+                    .id(ScrollAnchor.top)
                     .padding(.top, dimensions.spacing.space8)
                     .animation(.settle, value: phase)
                 }
@@ -105,6 +110,11 @@ struct LibraryScreen: View {
                                 activeID: activeSectionID,
                                 onJump: { id in
                                     withAnimation(.smooth) { proxy.scrollTo(id, anchor: .top) }
+                                },
+                                onTop: {
+                                    withAnimation(.smooth) {
+                                        proxy.scrollTo(ScrollAnchor.top, anchor: .top)
+                                    }
                                 },
                                 onCreate: { showingCollectionForm = true }
                             )
@@ -447,6 +457,7 @@ private struct LibraryMockPreview: View {
                             .onAppear { activeSectionID = section.id }
                         }
                     }
+                    .id(ScrollAnchor.top)
                     .padding(.horizontal, dimensions.screenMargin)
                     .padding(.top, dimensions.spacing.space8)
                 }
@@ -457,6 +468,11 @@ private struct LibraryMockPreview: View {
                             activeID: activeSectionID,
                             onJump: { id in
                                 withAnimation(.smooth) { proxy.scrollTo(id, anchor: .top) }
+                            },
+                            onTop: {
+                                withAnimation(.smooth) {
+                                    proxy.scrollTo(ScrollAnchor.top, anchor: .top)
+                                }
                             },
                             onCreate: {}
                         )

@@ -13,6 +13,7 @@ struct LibraryCategoryHopper: View {
     var sections: [LibraryViewModel.Section]
     var activeID: LibraryViewModel.SectionID?
     var onJump: (LibraryViewModel.SectionID) -> Void
+    var onTop: () -> Void
     var onCreate: () -> Void
 
     @State private var showingPicker = false
@@ -33,9 +34,13 @@ struct LibraryCategoryHopper: View {
 
     var body: some View {
         HStack(spacing: dimensions.spacing.space4) {
-            Chevron("chevron.up", target: previousID)
+            Chevron("chevron.up", enabled: true) {
+                if let previousID { onJump(previousID) } else { onTop() }
+            }
             CategoryButton
-            Chevron("chevron.down", target: nextID)
+            Chevron("chevron.down", enabled: nextID != nil) {
+                if let nextID { onJump(nextID) }
+            }
         }
         .glassEffect(.regular.interactive(), in: .capsule)
         .sheet(isPresented: $showingPicker) {
@@ -47,18 +52,17 @@ struct LibraryCategoryHopper: View {
 // MARK: - Buttons
 
 extension LibraryCategoryHopper {
-    fileprivate func Chevron(_ systemImage: String, target: LibraryViewModel.SectionID?) -> some View {
-        let enabled = target != nil
-
-        return Image(systemName: systemImage)
+    fileprivate func Chevron(
+        _ systemImage: String,
+        enabled: Bool,
+        action: @escaping () -> Void
+    ) -> some View {
+        Image(systemName: systemImage)
             .font(.system(size: dimensions.size.icon20, weight: .medium))
             .frame(width: dimensions.size.controlL, height: dimensions.size.controlL)
             .foregroundStyle(enabled ? AnyShapeStyle(.primary) : AnyShapeStyle(.tertiary))
             .contentShape(.circle)
-            .tappable {
-                guard let target else { return }
-                onJump(target)
-            }
+            .tappable(action: action)
             .disabled(!enabled)
     }
 
