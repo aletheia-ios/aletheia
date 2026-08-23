@@ -20,6 +20,7 @@ enum Migrations {
         registerV1_0_4(with: &migrator)
         registerV1_1_0(with: &migrator)
         registerV1_1_1(with: &migrator)
+        registerV1_1_2(with: &migrator)
     }
 
     // MARK: - v1.0.0: initial schema (all tables + views). CLOSED - do not edit
@@ -217,6 +218,60 @@ enum Migrations {
         migrator.registerMigration(name) { db in
             try PanelBookmarkRecord.createTable(db: db)
             try PanelBookmarkRecord.createIndexes(db: db)
+        }
+    }
+
+    // MARK: - v1.1.2: backfill orphaned chapter read state. CLOSED - do not edit
+
+    private static func registerV1_1_2(
+        with migrator: inout DatabaseMigrator
+    ) {
+        let name = DatabaseVersion(1, 1, 2).createMigrationName(
+            description: "backfill_chapter_read_state")
+        migrator.registerMigration(name) { db in
+            try db.execute(
+                sql: """
+                    WITH best AS (
+                        SELECT o.seriesId AS seriesId,
+                               c.number AS number,
+                               MAX(c.progress) AS progress
+                        FROM chapter c
+                        JOIN origin o ON o.id = c.originId
+                        GROUP BY o.seriesId, c.number
+                        HAVING MAX(c.progress) > 0
+                    )
+                    UPDATE chapter
+                    SET progress = (
+                        SELECT b.progress FROM best b
+                        JOIN origin o ON o.id = chapter.originId
+                        WHERE b.seriesId = o.seriesId AND b.number = chapter.number
+                    )
+                    WHERE EXISTS (
+                        SELECT 1 FROM best b
+                        JOIN origin o ON o.id = chapter.originId
+                        WHERE b.seriesId = o.seriesId
+                          AND b.number = chapter.number
+                          AND b.progress > chapter.progress
+                    )
+                    """)
+
+            try db.execute(
+                sql: """
+                    UPDATE chapter
+                    SET lastReadDate = (
+                        SELECT c2.lastReadDate
+                        FROM chapter c2
+                        JOIN origin o2 ON o2.id = c2.originId
+                        JOIN origin o ON o.id = chapter.originId
+                        WHERE o2.seriesId = o.seriesId
+                          AND c2.number = chapter.number
+                          AND c2.lastReadDate IS NOT NULL
+                        ORDER BY c2.progress DESC, c2.lastReadDate DESC
+                        LIMIT 1
+                    )
+                    WHERE chapter.lastReadDate IS NULL
+                      AND chapter.progress > 0
+                    """)
         }
     }
 }

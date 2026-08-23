@@ -136,7 +136,8 @@ struct MangaBallSource: SourceService, AuthenticatingSource {
             challengeURL: descriptor.baseURL.appendingPathComponent("error/404"),
             userAgent: nil,
             maneuver: "Complete the check if one appears. This window closes automatically.",
-            interactive: true
+            interactive: true,
+            pinChallengeURL: true
         )
     }
 

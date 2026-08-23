@@ -1005,6 +1005,8 @@ extension OriginRefresher {
         let bySlug = Dictionary(
             existing.map { ($0.slug, $0) }, uniquingKeysWith: { first, _ in first })
 
+        let inherited = try Self.readState(for: originId, in: db)
+
         for entry in entries {
             guard let scanlatorId = scanlators[entry.scanlator] else { continue }
 
@@ -1017,6 +1019,7 @@ extension OriginRefresher {
                     $0.url = entry.url
                 }
             } else {
+                let sibling = inherited[entry.number]
                 var chapter = ChapterRecord(
                     id: nil,
                     originId: originId,
@@ -1026,8 +1029,8 @@ extension OriginRefresher {
                     number: entry.number,
                     publishedDate: entry.publishedDate,
                     language: entry.language,
-                    progress: 0,
-                    lastReadDate: nil,
+                    progress: sibling?.progress ?? 0,
+                    lastReadDate: sibling?.lastReadDate,
                     url: entry.url,
                     path: nil
                 )
@@ -1037,6 +1040,38 @@ extension OriginRefresher {
         }
 
         return inserted
+    }
+
+    nonisolated fileprivate static func readState(
+        for originId: OriginRecord.ID,
+        in db: Database
+    ) throws -> [Double: (progress: Double, lastReadDate: Date?)] {
+        struct Row: Decodable, FetchableRecord {
+            let number: Double
+            let progress: Double
+            let lastReadDate: Date?
+        }
+
+        let sql = """
+            SELECT c.\(ChapterRecord.Columns.number.name) AS number,
+                   c.\(ChapterRecord.Columns.progress.name) AS progress,
+                   c.\(ChapterRecord.Columns.lastReadDate.name) AS lastReadDate
+            FROM \(ChapterRecord.databaseTableName) c
+            JOIN \(OriginRecord.databaseTableName) o
+                ON o.\(OriginRecord.Columns.id.name) = c.\(ChapterRecord.Columns.originId.name)
+            WHERE o.\(OriginRecord.Columns.seriesId.name) = (
+                      SELECT \(OriginRecord.Columns.seriesId.name)
+                      FROM \(OriginRecord.databaseTableName)
+                      WHERE \(OriginRecord.Columns.id.name) = ?
+                  )
+              AND c.\(ChapterRecord.Columns.progress.name) > 0
+            ORDER BY c.\(ChapterRecord.Columns.progress.name) ASC
+            """
+
+        return try Row.fetchAll(db, sql: sql, arguments: [originId.rawValue])
+            .reduce(into: [Double: (progress: Double, lastReadDate: Date?)]()) {
+                $0[$1.number] = (progress: $1.progress, lastReadDate: $1.lastReadDate)
+            }
     }
 
     @discardableResult
