@@ -23,6 +23,8 @@ struct PanelBookmarkRecord: Codable, DatabaseRecord {
 
     var path: String
 
+    var note: String?
+
     var createdDate: Date = .now
 }
 
@@ -41,6 +43,7 @@ extension PanelBookmarkRecord {
         static let chapterTitle = Column(CodingKeys.chapterTitle)
         static let index = Column(CodingKeys.index)
         static let path = Column(CodingKeys.path)
+        static let note = Column(CodingKeys.note)
         static let createdDate = Column(CodingKeys.createdDate)
     }
 
@@ -53,6 +56,7 @@ extension PanelBookmarkRecord {
             t.column(Columns.chapterTitle.name, .text).notNull()
             t.column(Columns.index.name, .integer).notNull()
             t.column(Columns.path.name, .text).notNull()
+            t.column(Columns.note.name, .text)
             t.column(Columns.createdDate.name, .datetime).notNull()
         }
     }

@@ -9,6 +9,7 @@ import GRDB
 import Observation
 import SwiftUI
 import Tagged
+import UIKit
 
 @MainActor
 @Observable
@@ -18,6 +19,7 @@ final class ReaderViewModel {
     private let database: DatabaseClient
     private let registry: Compositor.Registry
     private let trackers: Compositor.Trackers
+    private let assets: Compositor.Assets
 
     private let fill = ChapterFill()
 
@@ -40,12 +42,14 @@ final class ReaderViewModel {
     @ObservationIgnored private var stored: [ChapterRecord.ID: Double] = [:]
     private var icons: [ReaderChapter.ID: ImageResource] = [:]
     @ObservationIgnored private var numbers: [ChapterRecord.ID: Double] = [:]
+    @ObservationIgnored private var titles: [ChapterRecord.ID: String] = [:]
 
     @ObservationIgnored private(set) var seriesTitle = ""
 
     var explainingGap: ReaderSeparatorModel.Gap?
 
     var pageSave: PageSave?
+    var bookmarkOutcome: BookmarkOutcome?
 
     @ObservationIgnored private var sourceNames: [String] = []
 
@@ -81,13 +85,15 @@ final class ReaderViewModel {
         chapterId: ChapterRecord.ID,
         database: DatabaseClient,
         registry: Compositor.Registry,
-        trackers: Compositor.Trackers
+        trackers: Compositor.Trackers,
+        assets: Compositor.Assets
     ) {
         self.seriesId = seriesId
         self.startingChapter = chapterId
         self.database = database
         self.registry = registry
         self.trackers = trackers
+        self.assets = assets
     }
 
     // MARK: Lifecycle
@@ -164,6 +170,7 @@ final class ReaderViewModel {
             loaded.forEach { chapter in
                 stored[ChapterRecord.ID(rawValue: chapter.id)] = chapter.progress
                 numbers[ChapterRecord.ID(rawValue: chapter.id)] = chapter.number
+                titles[ChapterRecord.ID(rawValue: chapter.id)] = chapter.title
                 icons[chapter.id] =
                     chapter.sourceSlug
                     .flatMap { registry.source(slug: $0) }?
@@ -511,6 +518,9 @@ final class ReaderViewModel {
                 pageSave = .failed(Failure(error, fallback: "Couldn't Save Page"))
             }
         }
+        engine.onBookmarkPanel = { [weak self] page, snapshot in
+            Task { await self?.bookmarkPanel(page, snapshot: snapshot) }
+        }
         engine.onExplainGap = { [weak self] gap in
             guard let self else { return }
             explainingGap = .init(
@@ -571,6 +581,40 @@ final class ReaderViewModel {
             engine?.setEvent(nil, for: chapter.id)
             AppLog.shared.log(
                 "failed to record reading event - \(error)", level: .error, category: "reader")
+        }
+    }
+
+    // MARK: Bookmarks
+
+    private func bookmarkPanel(_ page: ReaderPage, snapshot: UIImage?) async {
+        let id = ChapterRecord.ID(rawValue: page.chapter)
+        guard let number = numbers[id], let title = titles[id],
+            let snapshot, let data = snapshot.pngData()
+        else {
+            bookmarkOutcome = .failed
+            return
+        }
+
+        do {
+            let path = try assets.store.storeLocal(
+                data, key: UUID().uuidString, folder: Constants.Paths.panels)
+
+            try await database.writer.write { [seriesId, seriesTitle] db in
+                var bookmark = PanelBookmarkRecord(
+                    seriesId: seriesId,
+                    seriesTitle: seriesTitle,
+                    chapterNumber: number,
+                    chapterTitle: title,
+                    index: page.index,
+                    path: path
+                )
+                try bookmark.insert(db)
+            }
+            bookmarkOutcome = .saved
+        } catch {
+            bookmarkOutcome = .failed
+            AppLog.shared.log(
+                "panel bookmark failed - \(error)", level: .error, category: "reader")
         }
     }
 
@@ -904,5 +948,10 @@ extension ReaderViewModel {
             case .failed(let failure): failure.sentence
             }
         }
+    }
+
+    enum BookmarkOutcome: Equatable {
+        case saved
+        case failed
     }
 }

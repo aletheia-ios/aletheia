@@ -64,6 +64,25 @@ struct AssetStore: AssetStoring {
             asset.collected ? asset.location : (written ?? asset.location))
     }
 
+    func storeLocal(_ data: Data, key: String, folder: URL) throws -> String {
+        let manager = FileManager.default
+        let stem = Asset.shardedPath(key: key, folder: folder)
+        try manager.createDirectory(
+            at: stem.deletingLastPathComponent(), withIntermediateDirectories: true)
+
+        guard let format = Self.format(of: data) else { throw AssetError.notAnImage(stem) }
+
+        let destination = stem.appendingPathExtension(format)
+        try data.write(to: destination, options: .atomic)
+
+        #if DEBUG
+            log.log(
+                "stored \(destination.path(percentEncoded: false))", category: "assets")
+        #endif
+
+        return Constants.Paths.relative(destination)
+    }
+
     private static func existing(_ stem: URL) -> URL? {
         let manager = FileManager.default
         let name = stem.lastPathComponent

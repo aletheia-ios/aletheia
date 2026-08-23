@@ -18,12 +18,16 @@ struct Asset: Sendable {
 }
 
 extension Asset {
-    var location: URL {
+    static func shardedPath(key: String, folder: URL) -> URL {
         let digest = Checksum.hex(key)
         return
             folder
             .appending(path: String(digest.prefix(2)))
             .appending(path: digest)
+    }
+
+    var location: URL {
+        Self.shardedPath(key: key, folder: folder)
     }
 
     func part(_ index: Int) -> URL {
@@ -37,6 +41,7 @@ extension Asset {
 
 protocol AssetStoring: Sendable {
     func store(_ asset: Asset, progress: (@Sendable (Int, Int) -> Void)?) async throws -> String
+    func storeLocal(_ data: Data, key: String, folder: URL) throws -> String
     func resolve(_ relative: String?) -> URL?
     func sweep(_ folder: URL, keeping live: Set<String>) throws -> Int
 }

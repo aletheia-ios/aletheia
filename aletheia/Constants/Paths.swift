@@ -17,6 +17,8 @@ extension Constants {
 
         static let covers: URL = directory("Covers", backedUp: false)
 
+        static let panels: URL = directory("Panels", backedUp: false)
+
         static let logs: URL = directory("Logs", backedUp: false)
 
         static func relative(_ url: URL) -> String {

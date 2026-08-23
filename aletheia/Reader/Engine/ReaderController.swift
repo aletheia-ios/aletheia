@@ -69,6 +69,7 @@ final class ReaderController: UIViewController {
     var onCanContinue: (() -> Bool)?
     var shareCaption: ((ReaderChapter.ID) -> (title: String, subtitle: String)?)?
     var onSaved: ((Result<Void, Error>) -> Void)?
+    var onBookmark: ((ReaderPage, UIImage?) -> Void)?
 
     init(configuration: ReaderConfiguration) {
         self.configuration = configuration
@@ -460,6 +461,12 @@ final class ReaderController: UIViewController {
                 cell.onSave = { [weak self] image in
                     self?.save(image)
                 }
+                cell.onCaptureSnapshot = { [weak self] in
+                    self?.captureViewportSnapshot()
+                }
+                cell.onBookmark = { [weak self] page, snapshot in
+                    self?.onBookmark?(page, snapshot)
+                }
                 cell.configure(with: page, width: self.pageWidth)
                 return cell
 
@@ -795,6 +802,15 @@ final class ReaderController: UIViewController {
                     "saving a page failed - \(error)", level: .error, category: "reader")
                 onSaved?(.failure(error))
             }
+        }
+    }
+
+    private func captureViewportSnapshot() -> UIImage? {
+        let bounds = collectionView.bounds
+        guard bounds.width > 0, bounds.height > 0 else { return nil }
+
+        return UIGraphicsImageRenderer(bounds: bounds).image { _ in
+            collectionView.drawHierarchy(in: bounds, afterScreenUpdates: false)
         }
     }
 

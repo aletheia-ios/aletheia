@@ -7,6 +7,7 @@
 
 import Foundation
 import Observation
+import UIKit
 
 @MainActor
 @Observable
@@ -54,6 +55,7 @@ final class ReaderEngine {
     var onExplainGap: ((ReaderSeparatorModel.Gap) -> Void)?
     var onPageSaved: ((Result<Void, Error>) -> Void)?
     var onRetryTracker: ((ReaderChapter.ID, String) -> Void)?
+    var onBookmarkPanel: ((ReaderPage, UIImage?) -> Void)?
 
     var chapterList: [ReaderChapter] { chapters }
 
@@ -127,6 +129,9 @@ final class ReaderEngine {
         }
         controller.onSaved = { [weak self] result in
             self?.onPageSaved?(result)
+        }
+        controller.onBookmark = { [weak self] page, snapshot in
+            self?.onBookmarkPanel?(page, snapshot)
         }
         controller.separatorModel = { [weak self] boundary, direction in
             self?.separator(for: boundary, direction: direction)

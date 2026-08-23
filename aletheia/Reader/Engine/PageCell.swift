@@ -20,12 +20,16 @@ final class PageCell: UICollectionViewCell {
     private var page: ReaderPage?
     private var width: CGFloat = .zero
     private var reportedZoom = false
+    private var contextSnapshot: UIImage?
+    private var contextAnchor: CGPoint?
 
     var onZoomChanged: ((Bool) -> Void)?
     var onSized: ((ReaderPage, CGSize) -> Void)?
     var onRetry: ((ReaderPage) -> Void)?
     var onShare: ((UIImage, ReaderPage) -> Void)?
     var onSave: ((UIImage) -> Void)?
+    var onCaptureSnapshot: (() -> UIImage?)?
+    var onBookmark: ((ReaderPage, UIImage?) -> Void)?
 
     private enum Layout {
         static let minimumZoom: CGFloat = 1
@@ -50,6 +54,8 @@ final class PageCell: UICollectionViewCell {
         token = nil
         page = nil
         reportedZoom = false
+        contextSnapshot = nil
+        contextAnchor = nil
         resetZoom()
         setFailure(nil)
         progress.end()
@@ -224,18 +230,30 @@ extension PageCell: UIContextMenuInteractionDelegate {
     ) -> UIContextMenuConfiguration? {
         guard !imageView.isHidden, let image = imageView.image, let page else { return nil }
 
-        return UIContextMenuConfiguration(identifier: nil, previewProvider: nil) { [weak self] _ in
+        let snapshot = onCaptureSnapshot?()
+        contextSnapshot = snapshot
+        contextAnchor = imageView.convert(location, to: contentView)
+
+        let payload = snapshot ?? image
+
+        return UIContextMenuConfiguration(
+            identifier: nil,
+            previewProvider: { SnapshotPreviewController(image: payload) }
+        ) { [weak self] _ in
             UIMenu(children: [
                 UIAction(title: "Copy", image: UIImage(systemName: "doc.on.doc")) { _ in
-                    UIPasteboard.general.image = image
+                    UIPasteboard.general.image = payload
                 },
                 UIAction(
                     title: "Save to Photos", image: UIImage(systemName: "square.and.arrow.down")
                 ) { _ in
-                    self?.onSave?(image)
+                    self?.onSave?(payload)
                 },
                 UIAction(title: "Share", image: UIImage(systemName: "square.and.arrow.up")) { _ in
-                    self?.onShare?(image, page)
+                    self?.onShare?(payload, page)
+                },
+                UIAction(title: "Save Panel", image: UIImage(systemName: "bookmark")) { _ in
+                    self?.onBookmark?(page, snapshot)
                 },
             ])
         }
@@ -258,8 +276,19 @@ extension PageCell: UIContextMenuInteractionDelegate {
     private func preview() -> UITargetedPreview {
         let parameters = UIPreviewParameters()
         parameters.backgroundColor = .clear
-        parameters.visiblePath = UIBezierPath(rect: drawn)
-        return UITargetedPreview(view: imageView, parameters: parameters)
+
+        guard let contextSnapshot else {
+            parameters.visiblePath = UIBezierPath(rect: drawn)
+            return UITargetedPreview(view: imageView, parameters: parameters)
+        }
+
+        let previewView = UIImageView(image: contextSnapshot)
+        previewView.contentMode = .scaleAspectFit
+        previewView.frame = CGRect(origin: .zero, size: contextSnapshot.size)
+
+        let target = UIPreviewTarget(
+            container: contentView, center: contextAnchor ?? contentView.center)
+        return UITargetedPreview(view: previewView, parameters: parameters, target: target)
     }
 
     private var drawn: CGRect {
@@ -277,5 +306,26 @@ extension PageCell: UIContextMenuInteractionDelegate {
             width: fitted.width,
             height: fitted.height
         )
+    }
+}
+
+private final class SnapshotPreviewController: UIViewController {
+    private let image: UIImage
+
+    init(image: UIImage) {
+        self.image = image
+        super.init(nibName: nil, bundle: nil)
+        preferredContentSize = image.size
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    override func loadView() {
+        let imageView = UIImageView(image: image)
+        imageView.contentMode = .scaleAspectFit
+        view = imageView
     }
 }

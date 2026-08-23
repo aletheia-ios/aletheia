@@ -13,6 +13,7 @@ private enum ActivityRoute: Hashable {
     case downloads
     case updates
     case tracking
+    case bookmarks
 }
 
 struct ActivityScreen: View {
@@ -80,6 +81,7 @@ struct ActivityScreen: View {
                 case .downloads: DownloadQueueScreen(downloads: compositor.downloads)
                 case .updates: UpdatesScreen()
                 case .tracking: TrackingScreen()
+                case .bookmarks: PanelBookmarksScreen()
                 }
             }
             .task {
@@ -138,13 +140,15 @@ extension ActivityScreen {
                     )
                     : .idle(stored: snapshot.downloadedChapters, bytes: snapshot.downloadedBytes),
                 failing: snapshot.failingSources,
-                signedOut: Tracker.allCases.filter(compositor.trackers.needingSignIn.contains)
+                signedOut: Tracker.allCases.filter(compositor.trackers.needingSignIn.contains),
+                bookmarkedPanels: snapshot.bookmarkedPanels
             ),
             onCancelRefresh: { refresh.cancel() },
             onOpenUpdates: { path.append(ActivityRoute.updates) },
             onOpenDownloads: { path.append(ActivityRoute.downloads) },
             onOpenFailures: { path.append(ActivityRoute.failures) },
-            onOpenTracking: { path.append(ActivityRoute.tracking) }
+            onOpenTracking: { path.append(ActivityRoute.tracking) },
+            onOpenBookmarks: { path.append(ActivityRoute.bookmarks) }
         )
         .animation(.settle, value: refresh.isRunning)
         .animation(.settle, value: queued > 0)

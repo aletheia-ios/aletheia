@@ -93,11 +93,14 @@ final class ActivityViewModel {
                     """
             ) ?? 0
 
+        let bookmarkedPanels = try PanelBookmarkRecord.fetchCount(db)
+
         return Snapshot(
             lastChecked: lastChecked,
             downloadedChapters: downloadedChapters,
             downloadedBytes: downloadedBytes,
-            failingSources: failingSources
+            failingSources: failingSources,
+            bookmarkedPanels: bookmarkedPanels
         )
     }
 
@@ -134,6 +137,7 @@ extension ActivityViewModel {
         let downloadedChapters: Int
         let downloadedBytes: Int64
         let failingSources: Int
+        let bookmarkedPanels: Int
     }
 
 }

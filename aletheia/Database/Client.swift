@@ -40,6 +40,7 @@ final class DatabaseClient: Sendable {
         SeriesLanguagePriorityRecord.self,
         ReadingEventRecord.self,
         ReadingSessionRecord.self,
+        PanelBookmarkRecord.self,
         RecommendationImpressionRecord.self,
         SeriesRecommendationRecord.self,
     ]

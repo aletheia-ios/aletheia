@@ -19,6 +19,7 @@ enum Migrations {
         registerV1_0_3(with: &migrator)
         registerV1_0_4(with: &migrator)
         registerV1_1_0(with: &migrator)
+        registerV1_1_1(with: &migrator)
     }
 
     // MARK: - v1.0.0: initial schema (all tables + views). CLOSED - do not edit

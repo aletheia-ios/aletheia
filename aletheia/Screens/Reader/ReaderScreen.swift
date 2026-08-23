@@ -26,6 +26,16 @@ struct ReaderScreen: View {
         if vm?.engine != nil { .content } else if vm?.failure != nil { .failed } else { .pending }
     }
 
+    private func bookmarkHaptic(
+        _ old: ReaderViewModel.BookmarkOutcome?, _ new: ReaderViewModel.BookmarkOutcome?
+    ) -> SensoryFeedback? {
+        switch new {
+        case .saved: .success
+        case .failed: .error
+        case nil: nil
+        }
+    }
+
     var body: some View {
         let save = vm?.pageSave
 
@@ -60,7 +70,8 @@ struct ReaderScreen: View {
                 chapterId: chapterId,
                 database: compositor.database,
                 registry: compositor.registry,
-                trackers: compositor.trackers
+                trackers: compositor.trackers,
+                assets: compositor.assets
             )
             vm = model
             await model.load()
@@ -119,6 +130,7 @@ struct ReaderScreen: View {
         } message: { save in
             Text(save.message)
         }
+        .sensoryFeedback(trigger: vm?.bookmarkOutcome, bookmarkHaptic)
         .sheet(isPresented: $showingSettings) {
             if let vm, let engine = vm.engine {
                 ReaderSettingsSheet(

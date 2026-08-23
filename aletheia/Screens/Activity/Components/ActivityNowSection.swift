@@ -14,6 +14,7 @@ struct ActivityNowSection: View {
     var onOpenDownloads: () -> Void = {}
     var onOpenFailures: () -> Void = {}
     var onOpenTracking: () -> Void = {}
+    var onOpenBookmarks: () -> Void = {}
 
     @Environment(\.dimensions) private var dimensions
 
@@ -22,6 +23,7 @@ struct ActivityNowSection: View {
         var downloads: DownloadState = .idle(stored: 0, bytes: 0)
         var failing: Int = 0
         var signedOut: [Tracker] = []
+        var bookmarkedPanels: Int = 0
 
         enum RefreshState: Equatable {
             case idle(lastChecked: Date?)
@@ -43,6 +45,8 @@ struct ActivityNowSection: View {
             RefreshRow
 
             DownloadsRow
+
+            BookmarksRow
 
             if model.failing > 0 {
                 FailingRow
@@ -199,6 +203,36 @@ extension ActivityNowSection {
             .accessibilityLabel(
                 "^[\(chapters) chapter](inflect: true) downloading. Opens the queue.")
         }
+    }
+
+    fileprivate var BookmarksRow: some View {
+        Card {
+            Image(systemName: "bookmark")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+
+            VStack(alignment: .leading, spacing: dimensions.spacing.space2) {
+                Text("Panels")
+                    .font(.subheadline)
+                    .fontWeight(.medium)
+
+                Text(
+                    model.bookmarkedPanels > 0
+                        ? "^[\(model.bookmarkedPanels) panel](inflect: true) saved"
+                        : "No panels saved yet"
+                )
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+
+            Image(systemName: "chevron.right")
+                .font(.caption)
+                .foregroundStyle(.tertiary)
+        }
+        .contentShape(.rect)
+        .tappable { onOpenBookmarks() }
+        .accessibilityLabel("Panels")
     }
 
     fileprivate var FailingRow: some View {
