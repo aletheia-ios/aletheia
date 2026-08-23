@@ -16,13 +16,19 @@ struct PageDownsampler: ImageProcessor {
     private let cap: CGFloat
 
     private enum Limit {
-        static let longSide: CGFloat = 8192
+        static let texture: CGFloat = 16384
+        static let budget: CGFloat = 64 * 1024 * 1024
+        static let bytesPerPixel: CGFloat = 4
     }
 
-    init(width: CGFloat, cap: CGFloat = Limit.longSide) {
-        self.width = max(1, width.rounded())
-        self.cap = cap
-        self.identifier = "moe.aletheia.page-downsample(\(Int(self.width)),\(Int(cap)))"
+    init(width: CGFloat) {
+        let width = max(1, width.rounded())
+        self.width = width
+        self.cap = min(
+            Limit.texture,
+            (Limit.budget / (width * Limit.bytesPerPixel)).rounded(.down)
+        )
+        self.identifier = "moe.aletheia.page-downsample(\(Int(width)),\(Int(self.cap)))"
     }
 
     func process(item: ImageProcessItem, options: KingfisherParsedOptionsInfo)
