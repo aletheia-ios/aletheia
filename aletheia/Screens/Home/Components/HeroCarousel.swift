@@ -25,8 +25,8 @@ struct HeroCarousel: View {
         static let dot: CGFloat = 4
         static let activeDot: CGFloat = 12
         static let idleDot: Double = 0.5
-        static let dotsHeight: CGFloat = 32
-        static let dotsOffset: CGFloat = -20
+        static let dotsHeight: CGFloat = 12
+        static let dotsOffset: CGFloat = -16
     }
 
     private enum Timing {
@@ -108,7 +108,7 @@ extension HeroCarousel {
                 }
             }
             .scrollTargetLayout()
-            .padding(.bottom, dimensions.spacing.space16)
+            .padding(.bottom, dimensions.spacing.space4)
         }
         .scrollTargetBehavior(.paging)
         .scrollPosition(id: $slot)

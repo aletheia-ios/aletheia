@@ -302,6 +302,17 @@ final class HomeViewModel {
             let page =
                 try library
                 .filter(EntryView.Columns.lastReadDate >= cutoff)
+                .filter(
+                    sql: """
+                        EXISTS (
+                            SELECT 1 FROM \(ChapterRecord.databaseTableName) c
+                            JOIN \(OriginRecord.databaseTableName) o
+                                ON o.\(OriginRecord.Columns.id.name) = c.\(ChapterRecord.Columns.originId.name)
+                            WHERE o.\(OriginRecord.Columns.seriesId.name) = \(EntryView.databaseTableName).\(EntryView.Columns.seriesId.name)
+                              AND c.\(ChapterRecord.Columns.progress.name) > 0
+                        )
+                        """
+                )
                 .order(EntryView.Columns.lastReadDate.desc)
                 .limit(Rule.continueBatch, offset: offset)
                 .fetchAll(db)

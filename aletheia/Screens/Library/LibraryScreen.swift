@@ -25,6 +25,12 @@ struct LibraryScreen: View {
     @State private var activeSectionID: LibraryViewModel.SectionID?
     @State private var confirmingLibraryRefresh = false
     @State private var confirmingSectionRefresh: LibraryViewModel.Section?
+    @State private var globalSearch: GlobalSearch?
+
+    private struct GlobalSearch: Identifiable, Hashable {
+        let text: String
+        var id: String { text }
+    }
 
     private enum Layout {
         static let placeholderCards = 12
@@ -50,7 +56,7 @@ struct LibraryScreen: View {
                                 handoff: .init(
                                     tint: .brand,
                                     label: { "Search every source for \"\($0)\"" },
-                                    onSelect: { text in log("handoff to sources - \(text)") }
+                                    onSelect: { text in globalSearch = GlobalSearch(text: text) }
                                 )
                             )
                             .padding(.horizontal, dimensions.screenMargin)
@@ -120,6 +126,9 @@ struct LibraryScreen: View {
                 .navigationSubtitle(subtitle)
             .toolbarTitleDisplayMode(.large)
             .navigationDestination(for: SeriesEntry.self) { DetailsScreen(entry: $0) }
+            .navigationDestination(item: $globalSearch) { search in
+                SearchScreen(query: search.text, embedded: true)
+            }
             .sheet(isPresented: $showingSort) {
                 if let vm {
                     LibrarySortSheet(

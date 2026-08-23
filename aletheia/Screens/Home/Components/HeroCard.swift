@@ -34,20 +34,25 @@ struct HeroCard: View {
         static let transitOffset: CGFloat = 40
     }
 
-    private var started: Bool { entry.lastReadNumber != nil }
+    private var displayNumber: Double { entry.target.number }
 
-    private var measurable: Bool { started && entry.totalChapters > 0 }
+    private var resuming: Bool {
+        if case .resume = entry.target { return true }
+        return false
+    }
+
+    private var measurable: Bool { entry.totalChapters > 0 }
 
     private var fraction: Double {
-        guard let read = entry.lastReadNumber, entry.totalChapters > 0 else { return 0 }
-        return min(max(read / Double(entry.totalChapters), 0), 1)
+        switch entry.target {
+        case .resume(_, _, let pageProgress): return min(max(pageProgress, 0), 1)
+        case .start: return 0
+        }
     }
 
     private var position: String {
-        guard measurable, let read = entry.lastReadNumber else {
-            return entry.totalChapters > 0 ? "\(entry.totalChapters) CH" : ""
-        }
-        return "Ch \(Self.number(read)) of \(entry.totalChapters)"
+        guard measurable else { return "" }
+        return "Ch \(Self.number(displayNumber)) of \(entry.totalChapters)"
     }
 
     var body: some View {
@@ -91,14 +96,14 @@ extension HeroCard {
                     .padding(.bottom, dimensions.spacing.space4)
 
                 Text(entry.title)
-                    .font(.subheadline.weight(.bold))
+                    .font(.title3.weight(.semibold))
                     .foregroundStyle(.textPrimary)
                     .lineLimit(Layout.titleLines)
                     .multilineTextAlignment(.leading)
 
                 if let authors = entry.authors {
                     Text(authors)
-                        .font(.caption)
+                        .font(.footnote)
                         .foregroundStyle(.muted)
                         .lineLimit(Layout.authorLines)
                         .truncationMode(.tail)
@@ -151,10 +156,10 @@ extension HeroCard {
             Button(action: onDetails) {
                 HStack(spacing: dimensions.spacing.space8) {
                     Image(systemName: "info.circle")
-                        .font(.caption2.weight(.bold))
+                        .font(.footnote.weight(.bold))
 
                     Text("Details")
-                        .font(.caption.weight(.medium))
+                        .font(.subheadline.weight(.semibold))
                 }
                 .foregroundStyle(.textPrimary)
                 .lineLimit(1)
@@ -193,14 +198,14 @@ extension HeroCard {
     fileprivate func ResumeFace(faded: Bool) -> some View {
         HStack(spacing: dimensions.spacing.space8) {
             Image(systemName: "play.fill")
-                .font(.caption2.weight(.bold))
+                .font(.footnote.weight(.bold))
 
             Text(
-                started
+                resuming
                     ? "Continue Ch \(Self.number(entry.target.number))"
                     : "Start Ch \(Self.number(entry.target.number))"
             )
-            .font(.caption.weight(.semibold))
+            .font(.subheadline.weight(.semibold))
         }
         .foregroundStyle(Palette.onBrand.opacity(faded ? Layout.trackLabel : 1))
         .lineLimit(1)
