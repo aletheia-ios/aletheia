@@ -11,7 +11,7 @@ struct CollectionPicker: View {
     let collections: [CollectionPicker.Item]
     let isSaving: Bool
     var onToggle: (Int64) -> Void
-    var onCreate: (String, String?) -> Void
+    var onCreate: (CollectionForm.Draft) -> Void
 
     @Environment(\.dimensions) private var dimensions
     @Environment(\.dismiss) private var dismiss
@@ -24,7 +24,7 @@ struct CollectionPicker: View {
         collections: [CollectionPicker.Item],
         isSaving: Bool,
         onToggle: @escaping (Int64) -> Void,
-        onCreate: @escaping (String, String?) -> Void
+        onCreate: @escaping (CollectionForm.Draft) -> Void
     ) {
         self.collections = collections
         self.isSaving = isSaving
@@ -208,7 +208,7 @@ private enum Sample {
             collections: Sample.many,
             isSaving: false,
             onToggle: { _ in },
-            onCreate: { _, _ in }
+            onCreate: { _ in }
         )
     }
 }
@@ -221,7 +221,7 @@ private enum Sample {
             },
             isSaving: false,
             onToggle: { _ in },
-            onCreate: { _, _ in }
+            onCreate: { _ in }
         )
     }
 }
@@ -232,7 +232,7 @@ private enum Sample {
             collections: [],
             isSaving: false,
             onToggle: { _ in },
-            onCreate: { _, _ in }
+            onCreate: { _ in }
         )
     }
 }

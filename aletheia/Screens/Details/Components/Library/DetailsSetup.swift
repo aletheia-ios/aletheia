@@ -53,7 +53,7 @@ struct DetailsSetup<LinkSheet: View>: View {
     var onAutoLink: (Tracker, TrackerCandidate) -> Void = { _, _ in }
     var onSetStatus: (Status) -> Void
     var onToggleCollection: (Int64) -> Void
-    var onCreateCollection: (String, String?) -> Void
+    var onCreateCollection: (CollectionForm.Draft) -> Void
     @ViewBuilder var linkSheet: (Tracker, Bool, @escaping () -> Void) -> LinkSheet
 
     @Environment(\.dimensions) private var dimensions
@@ -459,7 +459,7 @@ private struct SetupPreview: View {
                 onToggleCollection: { id in
                     if joined.contains(id) { joined.remove(id) } else { joined.insert(id) }
                 },
-                onCreateCollection: { _, _ in },
+                onCreateCollection: { _ in },
                 linkSheet: { tracker, _, _ in Text("Link to \(tracker.name)") }
             )
         }

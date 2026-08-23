@@ -134,7 +134,8 @@ final class LibraryViewModel {
             let locked = collection.requiresFaceId && !privacy.isUnlocked(collection.id)
             result.append(
                 Section(
-                    id: .collection(collection.id), name: collection.name, entries: matched,
+                    id: .collection(collection.id), name: collection.name,
+                    summary: collection.summary, entries: matched,
                     isLocked: locked))
         }
 
@@ -285,6 +286,7 @@ final class LibraryViewModel {
                 return Collection(
                     id: id,
                     name: record.name,
+                    summary: record.description,
                     count: membership[id]?.intersection(library).count ?? 0,
                     requiresFaceId: record.requiresFaceId
                 )
@@ -328,13 +330,18 @@ final class LibraryViewModel {
 
     // MARK: Writes
 
-    func createCollection(name: String, description: String?) async {
+    func createCollection(_ draft: CollectionForm.Draft) async {
         isSaving = true
         defer { isSaving = false }
 
         do {
             try await database.writer.write { db in
-                var collection = CollectionRecord(name: name, description: description)
+                var collection = CollectionRecord(
+                    name: draft.name,
+                    description: draft.description,
+                    hideFromHome: draft.hideFromHome,
+                    requiresFaceId: draft.requiresFaceId
+                )
                 try collection.insert(db)
             }
             await loadCollections()
@@ -370,6 +377,7 @@ extension LibraryViewModel {
     struct Collection: Identifiable, Hashable {
         let id: CollectionRecord.ID
         let name: String
+        let summary: String?
         let count: Int
         let requiresFaceId: Bool
     }
@@ -382,6 +390,7 @@ extension LibraryViewModel {
     struct Section: Identifiable, Hashable {
         let id: SectionID
         let name: String
+        var summary: String?
         let entries: [Entry]
         var isLocked: Bool = false
     }

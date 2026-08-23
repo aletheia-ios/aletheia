@@ -100,8 +100,7 @@ extension DetailsComposer {
         }
 
         func create(
-            collection name: String,
-            description: String?,
+            collection draft: CollectionForm.Draft,
             joining: Bool
         ) async {
             saving = true
@@ -109,7 +108,12 @@ extension DetailsComposer {
 
             do {
                 let id = try await database.writer.write { db -> Int64 in
-                    var collection = CollectionRecord(name: name, description: description)
+                    var collection = CollectionRecord(
+                        name: draft.name,
+                        description: draft.description,
+                        hideFromHome: draft.hideFromHome,
+                        requiresFaceId: draft.requiresFaceId
+                    )
                     try collection.insert(db)
 
                     guard let id = collection.id else { throw RecordError.missingIdentifier }

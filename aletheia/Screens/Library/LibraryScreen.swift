@@ -159,8 +159,8 @@ struct LibraryScreen: View {
             }
             .sheet(isPresented: $showingCollectionForm) {
                 if let vm {
-                    CollectionForm(isSaving: vm.isSaving) { name, description in
-                        Task { await vm.createCollection(name: name, description: description) }
+                    CollectionForm(isSaving: vm.isSaving) { draft in
+                        Task { await vm.createCollection(draft) }
                     }
                 }
             }
@@ -329,31 +329,40 @@ extension LibraryScreen {
     }
 
     fileprivate func SectionHeader(_ section: LibraryViewModel.Section) -> some View {
-        HStack(spacing: dimensions.spacing.space12) {
-            if section.isLocked {
-                GlitchText(text: section.name)
-                    .font(.headline)
-            } else {
-                Text(section.name)
-                    .font(.headline)
+        VStack(alignment: .leading, spacing: dimensions.spacing.space2) {
+            HStack(spacing: dimensions.spacing.space12) {
+                if section.isLocked {
+                    GlitchText(text: section.name)
+                        .font(.headline)
+                } else {
+                    Text(section.name)
+                        .font(.headline)
+                }
+
+                Text("\(section.entries.count)")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .monospacedDigit()
+
+                Spacer()
+
+                if section.isLocked {
+                    Image(systemName: "lock.fill")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                } else {
+                    Image(systemName: "arrow.clockwise")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                        .tappable { confirmingSectionRefresh = section }
+                }
             }
 
-            Text("\(section.entries.count)")
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-                .monospacedDigit()
-
-            Spacer()
-
-            if section.isLocked {
-                Image(systemName: "lock.fill")
-                    .font(.subheadline)
+            if let summary = section.summary, !section.isLocked {
+                Text(summary)
+                    .font(.caption)
                     .foregroundStyle(.secondary)
-            } else {
-                Image(systemName: "arrow.clockwise")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                    .tappable { confirmingSectionRefresh = section }
+                    .lineLimit(2)
             }
         }
         .padding(.top, dimensions.spacing.space12)

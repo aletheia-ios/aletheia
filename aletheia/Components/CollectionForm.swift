@@ -9,7 +9,7 @@ import SwiftUI
 
 struct CollectionForm: View {
     let isSaving: Bool
-    var onCreate: (String, String?) -> Void
+    var onCreate: (Draft) -> Void
 
     @Environment(\.dimensions) private var dimensions
     @Environment(\.dismiss) private var dismiss
@@ -17,6 +17,15 @@ struct CollectionForm: View {
 
     @State private var name = ""
     @State private var summary = ""
+    @State private var hideFromHome = false
+    @State private var requiresFaceId = false
+
+    struct Draft {
+        var name: String
+        var description: String?
+        var hideFromHome: Bool
+        var requiresFaceId: Bool
+    }
 
     private enum Field {
         case name
@@ -28,10 +37,17 @@ struct CollectionForm: View {
         static let summaryLimit = 200
         static let summaryLines = 3...6
         static let warnAt = 10
+        static let previewCards = 3
+        static let previewCardWidth: CGFloat = 64
+        static let untitled = "New Collection"
     }
 
     private var trimmed: String {
         name.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    private var trimmedSummary: String {
+        summary.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
     private var isReserved: Bool {
@@ -45,6 +61,12 @@ struct CollectionForm: View {
     var body: some View {
         NavigationStack {
             Form {
+                Section {
+                    Preview
+                        .listRowInsets(EdgeInsets())
+                        .listRowBackground(Color.clear)
+                }
+
                 Section {
                     TextField("Name", text: $name)
                         .focused($focused, equals: .name)
@@ -76,6 +98,20 @@ struct CollectionForm: View {
                 } footer: {
                     Remaining(summary.count, of: Layout.summaryLimit)
                 }
+
+                Section {
+                    Toggle("Hide from Home", isOn: $hideFromHome)
+                } footer: {
+                    Text("Series in this collection won't appear anywhere on Home.")
+                }
+
+                Section {
+                    Toggle("Require Face ID", isOn: $requiresFaceId)
+                } footer: {
+                    Text(
+                        "This collection's section in Library stays hidden until unlocked with Face ID. A series it shares with another collection shows blurred there until unlocked. Unlocking lasts for this app session only."
+                    )
+                }
             }
             .navigationTitle("New Collection")
             .navigationBarTitleDisplayMode(.inline)
@@ -87,8 +123,14 @@ struct CollectionForm: View {
 
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Create") {
-                        let description = summary.trimmingCharacters(in: .whitespacesAndNewlines)
-                        onCreate(trimmed, description.isEmpty ? nil : description)
+                        onCreate(
+                            Draft(
+                                name: trimmed,
+                                description: trimmedSummary.isEmpty ? nil : trimmedSummary,
+                                hideFromHome: hideFromHome,
+                                requiresFaceId: requiresFaceId
+                            )
+                        )
                         dismiss()
                     }
                     .fontWeight(.semibold)
@@ -97,7 +139,7 @@ struct CollectionForm: View {
             }
             .task { focused = .name }
         }
-        .presentationDetents([.medium, .large])
+        .presentationDetents([.large])
     }
 
     @ViewBuilder
@@ -111,14 +153,91 @@ struct CollectionForm: View {
     }
 }
 
+// MARK: - Preview block
+
+extension CollectionForm {
+    fileprivate var Preview: some View {
+        VStack(alignment: .leading, spacing: dimensions.spacing.space8) {
+            Text("Preview")
+                .font(.caption2)
+                .fontWeight(.semibold)
+                .foregroundStyle(.tertiary)
+
+            PreviewHeader
+
+            HStack(spacing: dimensions.spacing.space12) {
+                ForEach(0..<Layout.previewCards, id: \.self) { _ in
+                    LibraryCard()
+                        .frame(width: Layout.previewCardWidth)
+                }
+
+                Spacer(minLength: 0)
+            }
+            .shimmer()
+
+            if hideFromHome {
+                Chip("Hidden from Home", systemImage: "house.slash")
+                    .transition(.opacity.combined(with: .scale(scale: 0.9, anchor: .leading)))
+            }
+        }
+        .padding(dimensions.spacing.space16)
+        .animation(.smooth, value: hideFromHome)
+        .animation(.smooth, value: requiresFaceId)
+    }
+
+    fileprivate var PreviewHeader: some View {
+        VStack(alignment: .leading, spacing: dimensions.spacing.space2) {
+            HStack(spacing: dimensions.spacing.space12) {
+                if requiresFaceId {
+                    GlitchText(text: trimmed.isEmpty ? Layout.untitled : trimmed)
+                        .font(.headline)
+                        .foregroundStyle(trimmed.isEmpty ? .tertiary : .primary)
+                } else {
+                    Text(trimmed.isEmpty ? Layout.untitled : trimmed)
+                        .font(.headline)
+                        .foregroundStyle(trimmed.isEmpty ? .tertiary : .primary)
+                }
+
+                Text("0")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .monospacedDigit()
+
+                Spacer(minLength: 0)
+
+                Image(systemName: requiresFaceId ? "lock.fill" : "arrow.clockwise")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+            }
+            .lineLimit(1)
+
+            if !trimmedSummary.isEmpty {
+                Text(trimmedSummary)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(2)
+            }
+        }
+    }
+
+    fileprivate func Chip(_ title: String, systemImage: String) -> some View {
+        Label(title, systemImage: systemImage)
+            .font(.caption2)
+            .foregroundStyle(Palette.Tone.neutral.text)
+            .padding(.horizontal, dimensions.spacing.space8)
+            .padding(.vertical, dimensions.spacing.space4)
+            .background(Palette.Tone.neutral.subtle, in: .capsule)
+    }
+}
+
 #Preview("New collection") {
     Color.clear.sheet(isPresented: .constant(true)) {
-        CollectionForm(isSaving: false, onCreate: { _, _ in })
+        CollectionForm(isSaving: false, onCreate: { _ in })
     }
 }
 
 #Preview("Saving") {
     Color.clear.sheet(isPresented: .constant(true)) {
-        CollectionForm(isSaving: true, onCreate: { _, _ in })
+        CollectionForm(isSaving: true, onCreate: { _ in })
     }
 }

@@ -235,14 +235,8 @@ struct DetailsScreen: View {
                         collections: library.collections,
                         isSaving: busy,
                         onToggle: { id in Task { await library.toggle(collection: id) } },
-                        onCreate: { name, description in
-                            Task {
-                                await library.create(
-                                    collection: name,
-                                    description: description,
-                                    joining: true
-                                )
-                            }
+                        onCreate: { draft in
+                            Task { await library.create(collection: draft, joining: true) }
                         }
                     )
                 }
@@ -273,14 +267,8 @@ struct DetailsScreen: View {
                     },
                     onSetStatus: { status in Task { await library.set(status: status) } },
                     onToggleCollection: { id in Task { await library.toggle(collection: id) } },
-                    onCreateCollection: { name, description in
-                        Task {
-                            await library.create(
-                                collection: name,
-                                description: description,
-                                joining: true
-                            )
-                        }
+                    onCreateCollection: { draft in
+                        Task { await library.create(collection: draft, joining: true) }
                     },
                     linkSheet: { tracker, opening, close in
                         if opening,
