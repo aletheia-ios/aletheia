@@ -411,7 +411,7 @@ final class ReaderEngine {
         let states = trackerStates[chapter] ?? [:]
         return trackers.map { row in
             var resolved = row
-            resolved.state = states[row.id] ?? .skipped
+            resolved.state = states[row.id] ?? .queued
             return resolved
         }
     }

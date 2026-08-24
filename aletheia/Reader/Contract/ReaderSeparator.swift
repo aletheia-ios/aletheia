@@ -38,6 +38,7 @@ struct ReaderSeparatorModel: Equatable, Sendable {
         var state: State
 
         enum State: Equatable, Sendable {
+            case queued
             case loading
             case tracked
             case skipped

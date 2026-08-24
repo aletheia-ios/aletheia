@@ -153,7 +153,7 @@ final class ReaderViewModel {
                     id: link.tracker.rawValue,
                     name: link.tracker.name,
                     icon: link.tracker.icon,
-                    state: .skipped
+                    state: .queued
                 )
             }
 

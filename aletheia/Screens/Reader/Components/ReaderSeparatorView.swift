@@ -171,6 +171,10 @@ extension ReaderSeparatorView {
     fileprivate func TrackerState(_ state: ReaderSeparatorModel.Tracker.State) -> some View {
         Group {
             switch state {
+            case .queued:
+                Image(systemName: "clock")
+                    .transition(reduceMotion ? .opacity : AnyTransition(.symbolEffect(.drawOn)))
+
             case .loading:
                 Image(systemName: "progress.indicator")
                     .symbolEffect(.rotate, options: .repeat(.continuous), isActive: !reduceMotion)
@@ -357,6 +361,7 @@ extension ReaderSeparatorModel.Continuity {
 extension ReaderSeparatorModel.Tracker.State {
     fileprivate var label: String {
         switch self {
+        case .queued: "Queued"
         case .loading: "Syncing"
         case .tracked: "Synced"
         case .skipped: "Skipped"
@@ -367,7 +372,7 @@ extension ReaderSeparatorModel.Tracker.State {
 
     fileprivate var tint: Color {
         switch self {
-        case .loading, .tracked: Palette.muted
+        case .queued, .loading, .tracked: Palette.muted
         case .skipped: Palette.muted
         case .errored, .signedOut: Palette.warningText
         }
@@ -518,7 +523,7 @@ private struct Sheet<Content: View>: View {
 
     let phases:
         [(String, ReaderSeparatorModel.EventStatus?, [ReaderSeparatorModel.Tracker.State])] = [
-            ("Not crossed yet", nil, [.skipped, .skipped]),
+            ("Not crossed yet", nil, [.queued, .queued]),
             ("Just crossed", .recording, [.loading, .loading]),
             ("Recorded, still pushing", .recorded, [.loading, .loading]),
             ("AniList landed", .recorded, [.tracked, .loading]),
