@@ -15,6 +15,16 @@ struct DetailsTitles: View {
     @Environment(\.dimensions) private var dimensions
     @Environment(\.dismiss) private var dismiss
 
+    @State private var staged: Int64?
+    @State private var touched = false
+
+    init(titles: [Title], isSaving: Bool, onSetPreferred: @escaping (Int64?) -> Void) {
+        self.titles = titles
+        self.isSaving = isSaving
+        self.onSetPreferred = onSetPreferred
+        _staged = State(initialValue: titles.first(where: \.isPreferred)?.id)
+    }
+
     private enum Layout {
         static let iconSize: CGFloat = 22
         static let fillOpacity: Double = 0.1
@@ -31,6 +41,10 @@ struct DetailsTitles: View {
         titles.first(where: \.isPreferred)?.id
     }
 
+    private var changed: Bool {
+        staged != preferred
+    }
+
     var body: some View {
         NavigationStack {
             Content
@@ -40,13 +54,26 @@ struct DetailsTitles: View {
                 )
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
+                    ToolbarItem(placement: .topBarLeading) {
+                        Button("Cancel") { dismiss() }
+                            .disabled(isSaving)
+                    }
+
                     ToolbarItem(placement: .topBarTrailing) {
-                        Button("Close", systemImage: "xmark") { dismiss() }
-                            .labelStyle(.iconOnly)
+                        Button("Done") {
+                            if changed { onSetPreferred(staged) }
+                            dismiss()
+                        }
+                        .fontWeight(.semibold)
+                        .disabled(!changed || isSaving)
                     }
                 }
         }
         .presentationDetents([.medium, .large])
+        .onChange(of: titles) { _, latest in
+            guard !touched else { return }
+            staged = latest.first(where: \.isPreferred)?.id
+        }
     }
 
     @ViewBuilder
@@ -61,15 +88,15 @@ struct DetailsTitles: View {
                     LazyVStack(spacing: dimensions.spacing.space8) {
                         AutomaticRow
                             .tappable {
-                                guard preferred != nil else { return }
-                                onSetPreferred(nil)
+                                touched = true
+                                staged = nil
                             }
 
                         ForEach(titles) { title in
                             Row(title)
                                 .tappable {
-                                    guard !title.isPreferred else { return }
-                                    onSetPreferred(title.id)
+                                    touched = true
+                                    staged = title.id
                                 }
                         }
                     }
@@ -78,7 +105,7 @@ struct DetailsTitles: View {
                 .padding(.bottom, dimensions.spacing.space24)
             }
             .opacity(isSaving ? Layout.savingOpacity : 1)
-            .animation(Layout.settle, value: preferred)
+            .animation(Layout.settle, value: staged)
         }
     }
 
@@ -101,7 +128,7 @@ struct DetailsTitles: View {
             VStack(alignment: .leading, spacing: dimensions.spacing.space2) {
                 Text("Automatic")
                     .font(.subheadline)
-                    .fontWeight(preferred == nil ? .semibold : .regular)
+                    .fontWeight(staged == nil ? .semibold : .regular)
 
                 Text("Decided by source priority")
                     .font(.caption)
@@ -109,44 +136,46 @@ struct DetailsTitles: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
 
-            if preferred == nil {
+            if staged == nil {
                 Check
             }
         }
         .padding(dimensions.spacing.space12)
         .glassEffect(
-            preferred == nil
+            staged == nil
                 ? .regular.tint(Palette.brand.opacity(Layout.tintOpacity))
                 : .regular.interactive(),
             in: .rect(cornerRadius: dimensions.radius.radius16)
         )
         .contentShape(.rect)
-        .accessibilityAddTraits(preferred == nil ? .isSelected : [])
+        .accessibilityAddTraits(staged == nil ? .isSelected : [])
     }
 
     private func Row(_ title: Title) -> some View {
-        HStack(spacing: dimensions.spacing.space12) {
+        let selected = staged == title.id
+
+        return HStack(spacing: dimensions.spacing.space12) {
             Icon(title)
 
             Text(title.value)
                 .font(.subheadline)
-                .fontWeight(title.isPreferred ? .semibold : .regular)
+                .fontWeight(selected ? .semibold : .regular)
                 .multilineTextAlignment(.leading)
                 .frame(maxWidth: .infinity, alignment: .leading)
 
-            if title.isPreferred {
+            if selected {
                 Check
             }
         }
         .padding(dimensions.spacing.space12)
         .glassEffect(
-            title.isPreferred
+            selected
                 ? .regular.tint(Palette.brand.opacity(Layout.tintOpacity))
                 : .regular.interactive(),
             in: .rect(cornerRadius: dimensions.radius.radius16)
         )
         .contentShape(.rect)
-        .accessibilityAddTraits(title.isPreferred ? .isSelected : [])
+        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
     private var Check: some View {
