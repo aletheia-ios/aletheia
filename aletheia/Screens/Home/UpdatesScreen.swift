@@ -235,7 +235,8 @@ extension UpdatesScreen {
     fileprivate func TrendBadge(_ trend: (current: Int, previous: Int)) -> some View {
         let delta = trend.current - trend.previous
         let icon = delta > 0 ? "arrow.up.right" : delta < 0 ? "arrow.down.right" : "arrow.right"
-        let tint: Color = delta > 0 ? Palette.successText : .secondary
+        let tint: Color =
+            delta > 0 ? Palette.successText : delta < 0 ? Palette.dangerVivid : .secondary
 
         return HStack(spacing: dimensions.spacing.space2) {
             Image(systemName: icon)
