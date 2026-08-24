@@ -365,6 +365,8 @@ struct DetailsTracking: View {
                 .contentShape(.circle)
                 .tappable { onRetry(link) }
                 .accessibilityLabel("Retry syncing to \(tracker.name)")
+        } else if case .searching? = match(tracker, link: link) {
+            Searching(tracker)
         } else if case .found(let candidate)? = match(tracker, link: link),
             !syncing.contains(tracker)
         {
@@ -378,16 +380,28 @@ struct DetailsTracking: View {
                     .accessibilityLabel("Search \(tracker.name) for another entry")
             }
             .disabled(linking.contains(tracker))
+            .transition(.opacity)
         } else if link == nil, !syncing.contains(tracker) {
             Glyph(for: tracker, link: nil)
                 .glassEffect(.regular.interactive(), in: .circle)
                 .contentShape(.circle)
                 .tappable { onLink(tracker) }
                 .accessibilityLabel("Link to \(tracker.name)")
+                .transition(.opacity)
         } else {
             Glyph(for: tracker, link: link)
                 .accessibilityHidden(true)
         }
+    }
+
+    private func Searching(_ tracker: Tracker) -> some View {
+        Image(systemName: "progress.indicator")
+            .font(.footnote)
+            .foregroundStyle(.secondary)
+            .symbolEffect(.rotate, options: .repeat(.continuous), isActive: !reduceMotion)
+            .frame(width: dimensions.touchTarget, height: dimensions.touchTarget)
+            .transition(.opacity)
+            .accessibilityLabel("Searching \(tracker.name)")
     }
 
     private func Glyph(for tracker: Tracker, link: Link?) -> some View {
