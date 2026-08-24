@@ -83,6 +83,10 @@ final class DatabaseClient: Sendable {
             with: &migrator, records: DatabaseClient.allRecords, views: DatabaseClient.allViews)
         try migrator.migrate(pool)
 
+        #if DEBUG
+            try pool.read { try SeriesFTS5View.verifyTriggers(db: $0) }
+        #endif
+
         self.reader = pool
         self.writer = pool
     }
@@ -97,6 +101,7 @@ final class DatabaseClient: Sendable {
             Migrations.register(
                 with: &migrator, records: DatabaseClient.allRecords, views: DatabaseClient.allViews)
             try migrator.migrate(queue)
+            try queue.read { try SeriesFTS5View.verifyTriggers(db: $0) }
 
             self.reader = queue
             self.writer = queue

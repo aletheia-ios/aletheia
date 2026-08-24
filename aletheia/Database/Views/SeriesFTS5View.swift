@@ -160,6 +160,32 @@ extension SeriesFTS5View {
                 """)
     }
 
+    #if DEBUG
+        static let expectedTriggerNames: Set<String> = [
+            "series_fts_series_ai", "series_fts_series_ad",
+            "series_fts_title_ai", "series_fts_title_au", "series_fts_title_ad",
+            "series_fts_metadata_ai", "series_fts_metadata_au", "series_fts_metadata_ad",
+            "series_fts_seriestag_ai", "series_fts_seriestag_ad",
+            "series_fts_tag_au",
+        ]
+
+        static func verifyTriggers(db: Database) throws {
+            let present = try Set(
+                String.fetchAll(
+                    db, sql: "SELECT name FROM sqlite_master WHERE type = 'trigger'"))
+
+            let missing = expectedTriggerNames.subtracting(present)
+            guard missing.isEmpty else {
+                assertionFailure(
+                    "series_fts triggers missing: "
+                        + missing.sorted().joined(separator: ", ")
+                        + " (table rebuild drops them)"
+                )
+                return
+            }
+        }
+    #endif
+
     static func rebuild(db: Database) throws {
         try db.execute(
             sql: "INSERT INTO \(databaseTableName)(\(databaseTableName)) VALUES('rebuild')")

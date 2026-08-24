@@ -21,6 +21,7 @@ enum Migrations {
         registerV1_1_0(with: &migrator)
         registerV1_1_1(with: &migrator)
         registerV1_1_2(with: &migrator)
+        registerV1_1_3(with: &migrator)
     }
 
     // MARK: - v1.0.0: initial schema (all tables + views). CLOSED - do not edit
@@ -271,6 +272,53 @@ enum Migrations {
                     )
                     WHERE chapter.lastReadDate IS NULL
                       AND chapter.progress > 0
+                    """)
+        }
+    }
+
+    // MARK: - v1.1.3: restore the series_fts triggers v1.0.3 dropped. CLOSED - do not edit
+
+    private static func registerV1_1_3(
+        with migrator: inout DatabaseMigrator
+    ) {
+        let name = DatabaseVersion(1, 1, 3).createMigrationName(
+            description: "restore_series_fts_triggers")
+        migrator.registerMigration(name) { db in
+            try db.execute(
+                sql: """
+                    CREATE TRIGGER IF NOT EXISTS series_fts_series_ai
+                    AFTER INSERT ON series
+                    BEGIN
+                        INSERT INTO series_fts (rowid, titles, synopses, tags)
+                        VALUES (NEW.id, '', '', '');
+                    END
+                    """)
+
+            try db.execute(
+                sql: """
+                    CREATE TRIGGER IF NOT EXISTS series_fts_series_ad
+                    AFTER DELETE ON series
+                    BEGIN
+                        DELETE FROM series_fts WHERE rowid = OLD.id;
+                    END
+                    """)
+
+            try db.execute(sql: "DELETE FROM series_fts")
+
+            try db.execute(
+                sql: """
+                    INSERT INTO series_fts (rowid, titles, synopses, tags)
+                    SELECT
+                        s.id,
+                        COALESCE((SELECT GROUP_CONCAT(value, ' | ')
+                                  FROM title WHERE seriesId = s.id), ''),
+                        COALESCE((SELECT GROUP_CONCAT(synopsis, ' | ')
+                                  FROM metadata WHERE seriesId = s.id), ''),
+                        COALESCE((SELECT GROUP_CONCAT(t.displayName, ' | ')
+                                  FROM tag t
+                                  JOIN series_tag st ON t.id = st.tagId
+                                  WHERE st.seriesId = s.id), '')
+                    FROM series s
                     """)
         }
     }
