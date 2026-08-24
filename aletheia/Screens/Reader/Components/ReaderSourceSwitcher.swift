@@ -16,19 +16,19 @@ struct ReaderSourceSwitcher: View {
     @Environment(\.dimensions) private var dimensions
     @Environment(\.dismiss) private var dismiss
 
-    @State private var expanded: Set<OriginRecord.ID> = []
-
     private enum Layout {
-        static let iconSize: CGFloat = 32
+        static let iconSize: CGFloat = 24
+        static let markerSize: CGFloat = 8
+        static let titleInset: CGFloat = 20
+        static let untitled = "No title provided"
         static let fillOpacity: Double = 0.1
-        static let currentOpacity: Double = 0.15
-        static let rowSpacing: CGFloat = 2
-        static let indent: CGFloat = 44
-        static let expand: Animation = .snappy(duration: 0.25)
+        static let rowSpacing: CGFloat = 8
+        static let sectionGap: CGFloat = 20
+        static let tintOpacity: Double = 0.3
         static let skeletonRows = 6
     }
 
-    private struct Source: Identifiable {
+    fileprivate struct Source: Identifiable {
         let id: OriginRecord.ID
         let name: String
         let icon: ImageResource?
@@ -79,7 +79,7 @@ struct ReaderSourceSwitcher: View {
 
 extension ReaderSourceSwitcher {
     fileprivate var phase: LoadPhase {
-        if let slot, slot.options.count > 1 {
+        if let slot, !slot.options.isEmpty {
             .content
         } else if isLoading {
             .pending
@@ -101,10 +101,10 @@ extension ReaderSourceSwitcher {
                 .transition(.opacity)
         case .empty, .failed:
             ContentUnavailableView(
-                "Only One Source",
+                "No Sources",
                 systemImage: "square.stack.3d.up.slash",
                 description: Text(
-                    "No other source has this chapter. Add another source to the series to read it from elsewhere."
+                    "No installed source has this chapter. Add another source to the series to read it from elsewhere."
                 )
             )
             .transition(.opacity)
@@ -112,116 +112,115 @@ extension ReaderSourceSwitcher {
     }
 
     fileprivate func Options(_ slot: ChapterSlot) -> some View {
-        ScrollView {
-            LazyVStack(spacing: Layout.rowSpacing) {
-                ForEach(sources(of: slot)) { source in
-                    SourceRow(source)
+        let grouped = sources(of: slot)
 
-                    if source.options.count > 1, expanded.contains(source.id) {
-                        ForEach(source.options) { option in
-                            ScanlatorRow(option)
+        return ScrollView {
+            GlassEffectContainer(spacing: dimensions.spacing.space4) {
+                LazyVStack(alignment: .leading, spacing: Layout.sectionGap) {
+                    ForEach(grouped) { source in
+                        VStack(alignment: .leading, spacing: Layout.rowSpacing) {
+                            SourceHeader(source)
+
+                            ForEach(source.options) { option in
+                                OptionRow(option, slot: slot)
+                            }
                         }
+                    }
+
+                    if slot.options.count == 1 {
+                        Alone
                     }
                 }
             }
             .padding(.horizontal, dimensions.screenMargin)
+            .padding(.top, dimensions.spacing.space8)
             .padding(.bottom, dimensions.spacing.space24)
         }
         .scrollContentBackground(.hidden)
-        .animation(Layout.expand, value: expanded)
         .animation(.settle, value: active)
-        .onAppear {
-            guard let source = sources(of: slot).first(where: { holds($0) }) else { return }
-            expanded.insert(source.id)
-        }
     }
 
-    private func SourceRow(_ source: Source) -> some View {
-        let many = source.options.count > 1
-
-        return HStack(spacing: dimensions.spacing.space12) {
+    fileprivate func SourceHeader(_ source: Source) -> some View {
+        HStack(spacing: dimensions.spacing.space8) {
             SourceIcon(source.icon)
 
-            VStack(alignment: .leading, spacing: dimensions.spacing.space2) {
-                Text(source.name)
-                    .font(.subheadline)
-                    .fontWeight(.semibold)
-                    .lineLimit(1)
-
-                Group {
-                    if many {
-                        Text("^[\(source.options.count) scanlator](inflect: true)")
-                    } else {
-                        Text(meta(source.options[0]))
-                    }
-                }
-                .font(.caption)
+            Text(source.name)
+                .font(.footnote)
+                .fontWeight(.semibold)
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-
-            if many {
-                Image(systemName: "chevron.down")
-                    .font(.caption)
-                    .fontWeight(.semibold)
-                    .foregroundStyle(.secondary)
-                    .rotationEffect(.degrees(expanded.contains(source.id) ? 0 : -90))
-            }
         }
+        .padding(.horizontal, dimensions.spacing.space12)
+        .padding(.bottom, dimensions.spacing.space4)
+        .accessibilityAddTraits(.isHeader)
+    }
+
+    fileprivate func OptionRow(_ option: ChapterSlot.Option, slot: ChapterSlot) -> some View {
+        let current = option.id == active
+
+        return VStack(alignment: .leading, spacing: dimensions.spacing.space4) {
+            HStack(spacing: dimensions.spacing.space12) {
+                Marker(current)
+
+                Text(headline(option))
+                    .font(.subheadline)
+                    .fontWeight(current ? .semibold : .regular)
+                    .lineLimit(1)
+
+                Spacer(minLength: dimensions.spacing.space8)
+
+                HStack(spacing: dimensions.spacing.space4) {
+                    Stored(option.downloaded)
+
+                    Text(detail(option, current: current))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
+                .layoutPriority(1)
+            }
+
+            Text(distinctTitle(option, slot: slot) ?? Layout.untitled)
+                .font(.caption)
+                .foregroundStyle(.tertiary)
+                .lineLimit(1)
+                .padding(.leading, Layout.titleInset)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .padding(dimensions.spacing.space12)
-        .background { Highlight(holds(source) && !expanded.contains(source.id)) }
+        .glassEffect(
+            current
+                ? .regular.tint(Palette.brand.opacity(Layout.tintOpacity)).interactive()
+                : .regular.interactive(),
+            in: .rect(cornerRadius: dimensions.radius.radius16)
+        )
         .contentShape(.rect)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(current ? .isSelected : [])
         .tappable {
-            guard many else {
-                onSelect(source.options[0])
+            guard !current else {
                 dismiss()
                 return
             }
-            if expanded.contains(source.id) {
-                expanded.remove(source.id)
-            } else {
-                expanded.insert(source.id)
-            }
-        }
-    }
-
-    fileprivate func ScanlatorRow(_ option: ChapterSlot.Option) -> some View {
-        HStack(spacing: dimensions.spacing.space12) {
-            Text(meta(option))
-                .font(.subheadline)
-                .lineLimit(1)
-                .frame(maxWidth: .infinity, alignment: .leading)
-
-            Stored(option.downloaded)
-        }
-        .padding(dimensions.spacing.space12)
-        .padding(.leading, Layout.indent)
-        .background { Highlight(option.id == active) }
-        .contentShape(.rect)
-        .accessibilityAddTraits(option.id == active ? .isSelected : [])
-        .tappable {
             onSelect(option)
             dismiss()
         }
-        .transition(.opacity.combined(with: .move(edge: .top)))
+    }
+
+    @ViewBuilder
+    fileprivate func Marker(_ shown: Bool) -> some View {
+        Circle()
+            .fill(shown ? Palette.brand : .clear)
+            .frame(width: Layout.markerSize, height: Layout.markerSize)
     }
 
     @ViewBuilder
     fileprivate func Stored(_ shown: Bool) -> some View {
         if shown {
             Image(systemName: "arrow.down.circle.fill")
-                .font(.footnote)
-                .foregroundStyle(.secondary)
+                .font(.caption)
+                .foregroundStyle(Palette.successText)
                 .accessibilityLabel("Downloaded")
-        }
-    }
-
-    @ViewBuilder
-    fileprivate func Highlight(_ shown: Bool) -> some View {
-        if shown {
-            RoundedRectangle(cornerRadius: dimensions.radius.radius16)
-                .fill(Palette.brand.opacity(Layout.currentOpacity))
         }
     }
 
@@ -232,16 +231,22 @@ extension ReaderSourceSwitcher {
                 .resizable()
                 .scaledToFit()
                 .frame(width: Layout.iconSize, height: Layout.iconSize)
-                .clipShape(.rect(cornerRadius: dimensions.radius.radius8))
+                .clipShape(.rect(cornerRadius: dimensions.radius.radius4))
         } else {
-            RoundedRectangle(cornerRadius: dimensions.radius.radius8)
+            RoundedRectangle(cornerRadius: dimensions.radius.radius4)
                 .fill(.primary.opacity(Layout.fillOpacity))
                 .frame(width: Layout.iconSize, height: Layout.iconSize)
         }
     }
 
-    private func holds(_ source: Source) -> Bool {
-        source.options.contains { $0.id == active }
+    fileprivate var Alone: some View {
+        Text(
+            "No other source has this chapter. Add another source to the series to read it from elsewhere."
+        )
+        .font(.caption)
+        .foregroundStyle(.secondary)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, dimensions.spacing.space12)
     }
 }
 
@@ -261,9 +266,27 @@ extension ReaderSourceSwitcher {
         value.formatted(.number.precision(.fractionLength(0...2)))
     }
 
-    fileprivate func meta(_ option: ChapterSlot.Option) -> String {
-        [option.scanlator, option.language.flag]
-            .filter { !$0.isEmpty }
-            .joined(separator: " • ")
+    fileprivate func headline(_ option: ChapterSlot.Option) -> String {
+        let scanlator = option.scanlator.isEmpty ? "Unknown scanlator" : option.scanlator
+        let flag = option.language.flag
+        return flag.isEmpty ? scanlator : "\(scanlator)  \(flag)"
+    }
+
+    fileprivate func detail(_ option: ChapterSlot.Option, current: Bool) -> String {
+        let published = option.publishedDate.formatted(
+            .relative(presentation: .numeric, unitsStyle: .abbreviated))
+        return current ? "Reading now · \(published)" : published
+    }
+
+    fileprivate func distinctTitle(_ option: ChapterSlot.Option, slot: ChapterSlot) -> String? {
+        let title = option.title.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !title.isEmpty else { return nil }
+
+        let plain = number(slot.number)
+        let restatements = [plain, "Chapter \(plain)", "Ch. \(plain)", "Ch \(plain)"]
+        guard !restatements.contains(where: { $0.caseInsensitiveCompare(title) == .orderedSame })
+        else { return nil }
+
+        return title
     }
 }
