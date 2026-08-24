@@ -19,6 +19,7 @@ struct SourcesScreen: View {
     @State private var collapsed: Set<String> = ["disabled"]
     @State private var route: Route?
     @State private var globalSearch: GlobalSearch?
+    @State private var showingSourceSettings = false
 
     private struct Route: Identifiable, Hashable {
         let slug: String
@@ -76,6 +77,15 @@ struct SourcesScreen: View {
             .frame(maxHeight: .infinity, alignment: .top)
             .navigationTitle("Sources")
             .toolbarTitleDisplayMode(.large)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Image(systemName: "gearshape")
+                        .tappable { showingSourceSettings = true }
+                }
+            }
+            .navigationDestination(isPresented: $showingSourceSettings) {
+                SourceSettingsListScreen()
+            }
             .navigationDestination(item: $route) { route in
                 if let source = compositor.registry.source(slug: route.slug) {
                     SourceHomeScreen(
