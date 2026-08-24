@@ -5,6 +5,7 @@
 //  Created by Angelo Carasig on 5/8/2026.
 //
 
+import Kingfisher
 import SwiftUI
 import Tagged
 
@@ -22,6 +23,8 @@ struct HomeScreen: View {
     @State private var showingUpdates = false
     @State private var showingFailures = false
     @State private var showingSettings = false
+    @State private var panels: PanelBookmarksViewModel?
+    @State private var panelRoute: PanelBookmarkRecord.ID?
 
     init(vm: HomeViewModel? = nil) {
         _vm = State(initialValue: vm)
@@ -35,6 +38,9 @@ struct HomeScreen: View {
 
     private enum Layout {
         static let addedColumns = 3
+        static let panelColumns = 3
+        static let panelLimit = 8
+        static let panelAspect: CGFloat = 11 / 16
         static let skeletonUpdates = 3
         static let skeletonDots: CGFloat = 44
         static let skeletonDot: CGFloat = 6
@@ -111,6 +117,11 @@ struct HomeScreen: View {
             .navigationDestination(isPresented: $showingSettings) {
                 SettingsScreen()
             }
+            .navigationDestination(item: $panelRoute) { id in
+                if let panels, let bookmark = panels.bookmarks.first(where: { $0.id == id }) {
+                    PanelBookmarkDetailScreen(bookmark: bookmark, vm: panels)
+                }
+            }
             .task {
                 guard vm == nil else { return }
                 let model = HomeViewModel(
@@ -119,6 +130,13 @@ struct HomeScreen: View {
                     registry: compositor.registry
                 )
                 vm = model
+                model.observe()
+            }
+            .task {
+                guard panels == nil else { return }
+                let model = PanelBookmarksViewModel(
+                    database: compositor.database, assets: compositor.assets)
+                panels = model
                 model.observe()
             }
             .onChange(of: bypassAdult) { vm?.retry() }
@@ -171,28 +189,12 @@ extension HomeScreen {
                         UpdatesEmpty
                     }
 
+                    if let panels, !panels.bookmarks.isEmpty {
+                        PanelsSection(panels)
+                    }
+
                     if !added.isEmpty {
                         AddedSection(entries: added)
-                    }
-
-                    let stalled = vm.stalled
-                    if !stalled.isEmpty {
-                        ShelfSection(
-                            title: "Pick Back Up",
-                            entries: stalled,
-                            detail: Self.position,
-                            accessory: { _ in nil }
-                        )
-                    }
-
-                    let waiting = vm.waiting
-                    if !waiting.isEmpty {
-                        ShelfSection(
-                            title: "Waiting For You",
-                            entries: waiting,
-                            detail: Self.next,
-                            accessory: { Text("\($0.unreadCount)") }
-                        )
                     }
                 }
                 .offset(y: hasHero ? Layout.contentOffset : 0)
@@ -291,52 +293,88 @@ extension HomeScreen {
         .accessibilityHint("Opens the list of failures")
     }
 
-    fileprivate func ShelfSection(
-        title: String,
-        entries: [HomeViewModel.ShelfEntry],
-        detail: @escaping (HomeViewModel.ShelfEntry) -> String,
-        accessory: @escaping (HomeViewModel.ShelfEntry) -> Text?
-    ) -> some View {
-        VStack(alignment: .leading, spacing: dimensions.spacing.space12) {
-            SectionHeader(title)
+    fileprivate func PanelsSection(_ panels: PanelBookmarksViewModel) -> some View {
+        let recent = Array(panels.bookmarks.prefix(Layout.panelLimit))
 
-            VStack(spacing: dimensions.spacing.space8) {
-                ForEach(entries) { entry in
-                    ShelfRow(
-                        title: entry.title,
-                        cover: entry.cover,
-                        detail: detail(entry),
-                        accessory: accessory(entry),
-                        obscured: false
-                    )
-                    .tappable {
-                        path.append(SeriesEntry.library(entry.id))
-                    }
-                    .contextMenu {
-                        Button {
-                            reading = ReadingTarget(
-                                seriesId: entry.id, chapterId: entry.target.chapterId)
-                        } label: {
-                            Label(
-                                "Read \(ReadingFormat.chapter(entry.target.number))",
-                                systemImage: "book.pages")
-                        }
-                    }
+        return VStack(alignment: .leading, spacing: dimensions.spacing.space12) {
+            SectionHeader(title: "Saved Panels") {
+                if panels.bookmarks.count > Layout.panelLimit {
+                    Text("\(panels.bookmarks.count)")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                        .monospacedDigit()
                 }
             }
+            .padding(.horizontal, dimensions.screenMargin)
+
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(alignment: .top, spacing: dimensions.spacing.space12) {
+                    ForEach(recent, id: \.id) { bookmark in
+                        PanelCard(bookmark, cover: panels.cover(for: bookmark))
+                            .containerRelativeFrame(
+                                .horizontal,
+                                count: Layout.panelColumns,
+                                span: 1,
+                                spacing: dimensions.spacing.space12
+                            )
+                            .contentShape(.rect)
+                            .tappable { panelRoute = bookmark.id }
+                            .contextMenu {
+                                Button("Delete", systemImage: "trash", role: .destructive) {
+                                    Task { await panels.delete(bookmark) }
+                                }
+                            }
+                    }
+                }
+                .scrollTargetLayout()
+            }
+            .padding(.horizontal, dimensions.screenMargin)
+            .scrollTargetBehavior(.viewAligned)
         }
-        .padding(.horizontal, dimensions.screenMargin)
     }
 
-    fileprivate nonisolated static func position(_ entry: HomeViewModel.ShelfEntry) -> String {
-        guard case .resume(_, let number, let progress) = entry.target else {
-            return "Partway through"
+    fileprivate func PanelCard(_ bookmark: PanelBookmarkRecord, cover: URL?) -> some View {
+        VStack(alignment: .leading, spacing: dimensions.spacing.space8) {
+            Color.clear
+                .aspectRatio(Layout.panelAspect, contentMode: .fit)
+                .overlay {
+                    if let cover {
+                        KFImage(cover)
+                            .resizable()
+                            .placeholder { Panel.shimmer() }
+                            .fade(duration: 0.25)
+                            .scaledToFill()
+                    } else {
+                        Panel
+                    }
+                }
+                .clipShape(.rect(cornerRadius: dimensions.radius.radius12))
+
+            VStack(alignment: .leading, spacing: dimensions.spacing.space2) {
+                Text(bookmark.seriesTitle)
+                    .font(.caption)
+                    .fontWeight(.medium)
+                    .lineLimit(1)
+
+                Text(noteOrChapter(bookmark))
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
-        return "\(Int(progress * 100))% through \(ReadingFormat.chapter(number))"
     }
 
-    fileprivate nonisolated static func next(_ entry: HomeViewModel.ShelfEntry) -> String {
-        "Next up: \(ReadingFormat.chapter(entry.target.number))"
+    fileprivate nonisolated func noteOrChapter(_ bookmark: PanelBookmarkRecord) -> String {
+        if let note = bookmark.note, !note.trimmingCharacters(in: .whitespaces).isEmpty {
+            return note
+        }
+        return ReadingFormat.chapter(bookmark.chapterNumber)
+    }
+
+    fileprivate var Panel: some View {
+        Rectangle()
+            .fill(.primary.opacity(Layout.emptyFillOpacity))
     }
 
     fileprivate func AddedSection(entries: [HomeViewModel.AddedEntry]) -> some View {
@@ -525,41 +563,16 @@ extension HomeScreen {
             }
         }
 
-        static func shelf(_ count: Int, resuming: Bool) -> [HomeViewModel.ShelfEntry] {
-            (0..<count).map { index in
-                let chapter = ChapterRecord.ID(rawValue: Int64(900 + index))
-                let target: ContinueTarget =
-                    resuming
-                    ? .resume(
-                        chapterId: chapter, number: Double(40 + index),
-                        progress: Double(20 + index * 17) / 100)
-                    : .start(chapterId: chapter, number: Double(112 + index * 3))
-                let unread: Int = resuming ? index : (index + 1) * 7
-
-                return HomeViewModel.ShelfEntry(
-                    id: SeriesRecord.ID(rawValue: Int64(500 + index)),
-                    title: titles[(index + 3) % titles.count],
-                    unreadCount: unread,
-                    target: target,
-                    adult: index.isMultiple(of: 4)
-                )
-            }
-        }
-
         static func snapshot(
             continuing count: Int = 4,
             added addedCount: Int = 8,
             updates updateCount: Int = 5,
-            stalled stalledCount: Int = 3,
-            waiting waitingCount: Int = 4,
             failing: Int = 0
         ) -> HomeViewModel.Snapshot {
             HomeViewModel.Snapshot(
                 continueReading: continuing(count),
                 updates: updates(updateCount),
                 recentlyAdded: added(addedCount),
-                stalled: shelf(stalledCount, resuming: true),
-                waiting: shelf(waitingCount, resuming: false),
                 failingSources: failing
             )
         }
@@ -573,15 +586,8 @@ extension HomeScreen {
         HomeScreen(vm: .preview(snapshot: Mock.snapshot(updates: 0)))
     }
 
-    #Preview("Shelves") {
-        HomeScreen(
-            vm: .preview(
-                snapshot: Mock.snapshot(continuing: 1, added: 2, updates: 0, stalled: 4, waiting: 4)
-            ))
-    }
-
-    #Preview("Caught Up") {
-        HomeScreen(vm: .preview(snapshot: Mock.snapshot(stalled: 0, waiting: 0)))
+    #Preview("Sparse") {
+        HomeScreen(vm: .preview(snapshot: Mock.snapshot(continuing: 1, added: 2, updates: 0)))
     }
 
     #Preview("Sources Failing") {

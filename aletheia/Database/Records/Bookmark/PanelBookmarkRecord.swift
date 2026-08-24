@@ -9,7 +9,7 @@ import Foundation
 import GRDB
 import Tagged
 
-struct PanelBookmarkRecord: Codable, DatabaseRecord {
+struct PanelBookmarkRecord: Codable, Equatable, DatabaseRecord {
     typealias ID = Tagged<Self, Int64>
     private(set) var id: ID?
 

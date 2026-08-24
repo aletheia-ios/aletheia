@@ -52,7 +52,7 @@ struct PanelBookmarksScreen: View {
         .task {
             let model = vm ?? PanelBookmarksViewModel(database: compositor.database, assets: compositor.assets)
             vm = model
-            await model.load()
+            model.observe()
         }
     }
 

@@ -19,25 +19,49 @@ final class PanelBookmarksViewModel {
     private(set) var bookmarks: [PanelBookmarkRecord] = []
     private(set) var isLoading = false
 
+    @ObservationIgnored private var stream: Task<Void, Never>?
+
     init(database: DatabaseClient, assets: Compositor.Assets) {
         self.database = database
         self.assets = assets
+    }
+
+    deinit {
+        stream?.cancel()
     }
 
     func cover(for bookmark: PanelBookmarkRecord) -> URL? {
         assets.local(for: bookmark.path)
     }
 
-    func load() async {
+    func observe() {
+        guard stream == nil else { return }
         isLoading = true
-        defer { isLoading = false }
 
-        bookmarks =
-            (try? await database.reader.read { db in
-                try PanelBookmarkRecord
-                    .order(PanelBookmarkRecord.Columns.createdDate.desc)
-                    .fetchAll(db)
-            }) ?? []
+        stream = Task { [weak self, database] in
+            let observation =
+                ValueObservation
+                .tracking { db in
+                    try PanelBookmarkRecord
+                        .order(PanelBookmarkRecord.Columns.createdDate.desc)
+                        .fetchAll(db)
+                }
+                .removeDuplicates()
+
+            do {
+                for try await rows in observation.values(in: database.reader) {
+                    guard let self, !Task.isCancelled else { break }
+                    self.bookmarks = rows
+                    self.isLoading = false
+                }
+            } catch {
+                guard let self else { return }
+                self.isLoading = false
+                AppLog.shared.log(
+                    "panel bookmark observation failed - \(error)", level: .error,
+                    category: "bookmarks")
+            }
+        }
     }
 
     func resolveChapter(for bookmark: PanelBookmarkRecord) async -> ChapterRecord.ID? {
@@ -59,7 +83,6 @@ final class PanelBookmarksViewModel {
                 .filter(key: id.rawValue)
                 .updateAll(db, PanelBookmarkRecord.Columns.note.set(to: note))
         }
-        await load()
     }
 
     func delete(_ bookmark: PanelBookmarkRecord) async {
@@ -78,6 +101,5 @@ final class PanelBookmarksViewModel {
         try? await database.writer.write { db in
             _ = try PanelBookmarkRecord.deleteOne(db, key: id.rawValue)
         }
-        await load()
     }
 }
