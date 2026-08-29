@@ -22,6 +22,7 @@ enum Migrations {
         registerV1_1_1(with: &migrator)
         registerV1_1_2(with: &migrator)
         registerV1_1_3(with: &migrator)
+        registerV1_1_4(with: &migrator)
     }
 
     // MARK: - v1.0.0: initial schema (all tables + views). CLOSED - do not edit
@@ -320,6 +321,33 @@ enum Migrations {
                                   WHERE st.seriesId = s.id), '')
                     FROM series s
                     """)
+        }
+    }
+
+    // MARK: - v1.1.4: per-series chapter numbering and sort. CLOSED - do not edit
+
+    private static func registerV1_1_4(
+        with migrator: inout DatabaseMigrator
+    ) {
+        let name = DatabaseVersion(1, 1, 4).createMigrationName(
+            description: "chapter_numbering_and_sort")
+        migrator.registerMigration(name) { db in
+            try db.execute(
+                sql: """
+                    ALTER TABLE series ADD COLUMN numbering TEXT NOT NULL DEFAULT 'all'
+                    """)
+            try db.execute(
+                sql: """
+                    ALTER TABLE series
+                    ADD COLUMN chapterSort TEXT NOT NULL DEFAULT 'numberDescending'
+                    """)
+
+            try db.execute(
+                sql: "UPDATE series SET numbering = 'whole' WHERE showHalfChapters = 0")
+
+            try BestChapterView.rebuild(db: db)
+            try EntryView.rebuild(db: db)
+            try RichfulEntryView.rebuild(db: db)
         }
     }
 }

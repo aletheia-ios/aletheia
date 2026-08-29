@@ -29,7 +29,11 @@ struct SeriesRecord: Codable, Hashable, DatabaseRecord {
 
     var orientation: Orientation = .unknown
     var showAllChapters: Bool = false
+
     var showHalfChapters: Bool = true
+
+    var numbering: ChapterNumbering = .all
+    var chapterSort: ChapterSort = .numberDescending
 
     init() {}
 }
@@ -59,6 +63,8 @@ extension SeriesRecord {
         static let orientation = Column(CodingKeys.orientation)
         static let showAllChapters = Column(CodingKeys.showAllChapters)
         static let showHalfChapters = Column(CodingKeys.showHalfChapters)
+        static let numbering = Column(CodingKeys.numbering)
+        static let chapterSort = Column(CodingKeys.chapterSort)
     }
 
     static func createTable(db: Database) throws {
@@ -91,6 +97,13 @@ extension SeriesRecord {
             t.column(Columns.orientation.name, .text).notNull()
             t.column(Columns.showAllChapters.name, .boolean).notNull().defaults(to: false)
             t.column(Columns.showHalfChapters.name, .boolean).notNull().defaults(to: true)
+
+            t.column(Columns.numbering.name, .text)
+                .notNull()
+                .defaults(to: ChapterNumbering.all.rawValue)
+            t.column(Columns.chapterSort.name, .text)
+                .notNull()
+                .defaults(to: ChapterSort.numberDescending.rawValue)
         }
     }
 
@@ -139,12 +152,11 @@ extension SeriesRecord {
             JOIN \(BestChapterView.databaseTableName) bc ON c.id = bc.chapterId
             WHERE bc.seriesId = ?
               AND bc.rank = 1
-              AND (? = 1 OR bc.showHalfChapters = 1 OR bc.number = CAST(bc.number AS INTEGER))
+              AND bc.isVisible = 1
             ORDER BY bc.number ASC
             """
 
-        return ChapterRecord.filter(
-            sql: sql, arguments: [seriesId.rawValue, showAllChapters ? 1 : 0])
+        return ChapterRecord.filter(sql: sql, arguments: [seriesId.rawValue])
     }
 
     var allChapters: QueryInterfaceRequest<ChapterRecord> {

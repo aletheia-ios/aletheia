@@ -72,6 +72,10 @@ nonisolated struct LibraryBackup: Sendable {
     var hasCatalogID: Bool {self._catalogID != nil}
     mutating func clearCatalogID() {self._catalogID = nil}
 
+    var numbering: String = String()
+
+    var chapterSort: String = String()
+
     var unknownFields = SwiftProtobuf.UnknownStorage()
 
     nonisolated struct OriginEntry: Sendable {
@@ -259,7 +263,7 @@ nonisolated extension LibraryBackup.CollectionSettings: SwiftProtobuf.Message, S
 
 nonisolated extension LibraryBackup.SeriesEntry: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   static let protoMessageName: String = LibraryBackup.protoMessageName + ".SeriesEntry"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}preferred_title\0\u{1}status\0\u{3}added_date\0\u{3}last_read_date\0\u{1}orientation\0\u{3}show_all_chapters\0\u{3}show_half_chapters\0\u{1}origins\0\u{1}tags\0\u{1}authors\0\u{1}collections\0\u{3}tracker_links\0\u{3}catalog_id\0")
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}preferred_title\0\u{1}status\0\u{3}added_date\0\u{3}last_read_date\0\u{1}orientation\0\u{3}show_all_chapters\0\u{3}show_half_chapters\0\u{1}origins\0\u{1}tags\0\u{1}authors\0\u{1}collections\0\u{3}tracker_links\0\u{3}catalog_id\0\u{1}numbering\0\u{3}chapter_sort\0")
 
   mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -277,6 +281,8 @@ nonisolated extension LibraryBackup.SeriesEntry: SwiftProtobuf.Message, SwiftPro
       case 11: try { try decoder.decodeRepeatedStringField(value: &self.collections) }()
       case 12: try { try decoder.decodeRepeatedMessageField(value: &self.trackerLinks) }()
       case 13: try { try decoder.decodeSingularInt64Field(value: &self._catalogID) }()
+      case 14: try { try decoder.decodeSingularStringField(value: &self.numbering) }()
+      case 15: try { try decoder.decodeSingularStringField(value: &self.chapterSort) }()
       default: break
       }
     }
@@ -322,6 +328,12 @@ nonisolated extension LibraryBackup.SeriesEntry: SwiftProtobuf.Message, SwiftPro
     try { if let v = self._catalogID {
       try visitor.visitSingularInt64Field(value: v, fieldNumber: 13)
     } }()
+    if !self.numbering.isEmpty {
+      try visitor.visitSingularStringField(value: self.numbering, fieldNumber: 14)
+    }
+    if !self.chapterSort.isEmpty {
+      try visitor.visitSingularStringField(value: self.chapterSort, fieldNumber: 15)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -339,6 +351,8 @@ nonisolated extension LibraryBackup.SeriesEntry: SwiftProtobuf.Message, SwiftPro
     if lhs.collections != rhs.collections {return false}
     if lhs.trackerLinks != rhs.trackerLinks {return false}
     if lhs._catalogID != rhs._catalogID {return false}
+    if lhs.numbering != rhs.numbering {return false}
+    if lhs.chapterSort != rhs.chapterSort {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

@@ -225,6 +225,15 @@ extension Compositor {
             }
         }
 
+        func delete(chapters ids: [ChapterRecord.ID]) {
+            guard !ids.isEmpty else { return }
+            Task { [weak self] in
+                guard let self else { return }
+                await self.worker.forget(ids)
+                self.sweep()
+            }
+        }
+
         func delete(for series: SeriesRecord.ID) {
             Task { [weak self] in
                 guard let self else { return }

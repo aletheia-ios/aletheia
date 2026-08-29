@@ -40,7 +40,8 @@ struct DetailsScreen: View {
     @State private var downloadingUnread: Int?
     @State private var downloadingAll: Int?
     @State private var deletingDownloads: Int?
-    @State private var showingNoDownloads = false
+    @State private var nothingToDelete: String?
+    @State private var deletingRead: Int?
     @State private var scroll = DetailsScroll()
 
     private var phase: LoadPhase {
@@ -212,7 +213,7 @@ struct DetailsScreen: View {
             isPresented: Binding(
                 get: { deletingDownloads != nil }, set: { if !$0 { deletingDownloads = nil } })
         ) {
-            Button("Delete Downloads", role: .destructive) {
+            Button("Delete All", role: .destructive) {
                 deletingDownloads = nil
                 guard let id = composer?.seriesId else { return }
                 compositor.downloads.delete(for: id)
@@ -221,10 +222,28 @@ struct DetailsScreen: View {
         } message: {
             Text("This can't be undone.")
         }
-        .alert("Nothing to Delete", isPresented: $showingNoDownloads) {
+        .alert(
+            deleteReadTitle,
+            isPresented: Binding(
+                get: { deletingRead != nil }, set: { if !$0 { deletingRead = nil } })
+        ) {
+            Button("Delete Read", role: .destructive) {
+                deletingRead = nil
+                guard let composer else { return }
+                compositor.downloads.delete(chapters: readDownloads(composer))
+            }
+            Button("Cancel", role: .cancel) { deletingRead = nil }
+        } message: {
+            Text("Chapters you haven't finished stay downloaded. This can't be undone.")
+        }
+        .alert(
+            "Nothing to Delete",
+            isPresented: Binding(
+                get: { nothingToDelete != nil }, set: { if !$0 { nothingToDelete = nil } })
+        ) {
             Button("OK", role: .cancel) {}
         } message: {
-            Text("No chapters are downloaded for this series.")
+            Text(nothingToDelete ?? "")
         }
         .sheet(isPresented: $showingCollections) {
             if let composer {
@@ -567,7 +586,8 @@ struct DetailsScreen: View {
             confirmReset: { showingResetConfirmation = true },
             confirmDownloadUnread: { requestDownloadUnread(composer) },
             confirmDownloadAll: { requestDownloadAll(composer) },
-            confirmDeleteDownloads: { requestDeleteDownloads(composer) }
+            confirmDeleteDownloads: { requestDeleteDownloads(composer) },
+            confirmDeleteRead: { requestDeleteRead(composer) }
         )
     }
 
@@ -648,6 +668,11 @@ struct DetailsScreen: View {
         return "Delete \(count) downloaded \(count == 1 ? "chapter" : "chapters")?"
     }
 
+    private var deleteReadTitle: String {
+        let count = deletingRead ?? 0
+        return "Delete \(count) read \(count == 1 ? "chapter" : "chapters")?"
+    }
+
     private func requestDownloadUnread(_ composer: DetailsComposer) {
         let count = composer.chapters.chapters.filter { !$0.finished && !$0.downloaded }.count
         guard count > 0 else { return }
@@ -663,9 +688,24 @@ struct DetailsScreen: View {
     private func requestDeleteDownloads(_ composer: DetailsComposer) {
         let count = composer.chapters.chapters.filter(\.downloaded).count
         guard count > 0 else {
-            showingNoDownloads = true
+            nothingToDelete = "No chapters are downloaded for this series."
             return
         }
         deletingDownloads = count
+    }
+
+    private func readDownloads(_ composer: DetailsComposer) -> [ChapterRecord.ID] {
+        composer.chapters.chapters
+            .filter { $0.downloaded && $0.finished }
+            .map { ChapterRecord.ID(rawValue: $0.id) }
+    }
+
+    private func requestDeleteRead(_ composer: DetailsComposer) {
+        let count = readDownloads(composer).count
+        guard count > 0 else {
+            nothingToDelete = "No read chapters are downloaded for this series."
+            return
+        }
+        deletingRead = count
     }
 }

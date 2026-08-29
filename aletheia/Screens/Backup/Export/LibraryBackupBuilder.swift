@@ -191,7 +191,9 @@ enum LibraryBackupBuilder {
             entry.lastReadDate = Int64(row.lastReadDate.timeIntervalSince1970)
             entry.orientation = row.orientation.rawValue
             entry.showAllChapters = row.showAllChapters
-            entry.showHalfChapters = row.showHalfChapters
+            entry.numbering = row.numbering.rawValue
+            entry.chapterSort = row.chapterSort.rawValue
+            entry.showHalfChapters = row.numbering != .whole
 
             entry.origins = (originsBySeriesId[seriesId] ?? []).compactMap { origin in
                 guard let originId = origin.id,

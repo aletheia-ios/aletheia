@@ -225,8 +225,15 @@ enum LibraryBackupRestorer {
                 SeriesRecord.Columns.orientation.set(
                     to: (Orientation(rawValue: entry.orientation) ?? .unknown).rawValue),
                 SeriesRecord.Columns.showAllChapters.set(to: entry.showAllChapters),
-                SeriesRecord.Columns.showHalfChapters.set(to: entry.showHalfChapters)
+                SeriesRecord.Columns.numbering.set(to: numbering(from: entry).rawValue),
+                SeriesRecord.Columns.chapterSort.set(
+                    to: (ChapterSort(rawValue: entry.chapterSort) ?? .numberDescending).rawValue)
             )
+    }
+
+    private static func numbering(from entry: LibraryBackup.SeriesEntry) -> ChapterNumbering {
+        if let stored = ChapterNumbering(rawValue: entry.numbering) { return stored }
+        return entry.showHalfChapters ? .all : .whole
     }
 
     private static func touchUpdatedDate(for seriesId: SeriesRecord.ID, in db: Database) throws {

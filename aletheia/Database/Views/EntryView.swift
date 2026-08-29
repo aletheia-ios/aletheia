@@ -103,7 +103,7 @@ extension EntryView {
                          WHERE bc.seriesId = m.id
                            AND bc.rank = 1
                            AND bc.progress < 1.0
-                           AND (bc.showHalfChapters = 1 OR bc.number = CAST(bc.number AS INTEGER))
+                           AND bc.isVisible = 1
                         ), 0
                     ) as unreadCount,
 

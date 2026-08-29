@@ -12,7 +12,7 @@ internal struct BestChapterView: ViewRecord {
     let number: Double
     let progress: Double
     let seriesId: Int64
-    let showHalfChapters: Bool
+    let numbering: String
     let showAllChapters: Bool
     let isVisible: Bool
     let rank: Int
@@ -42,12 +42,13 @@ extension BestChapterView {
                     c.number,
                     c.progress,
                     o.seriesId,
-                    m.showHalfChapters,
+                    m.numbering,
                     m.showAllChapters,
                     CASE
                         WHEN m.showAllChapters = 1 THEN 1
-                        WHEN m.showHalfChapters = 1 THEN 1
-                        WHEN c.number = CAST(c.number AS INTEGER) THEN 1
+                        WHEN m.numbering = 'all' THEN 1
+                        WHEN m.numbering = 'whole' AND c.number = CAST(c.number AS INTEGER) THEN 1
+                        WHEN m.numbering = 'split' AND c.number != CAST(c.number AS INTEGER) THEN 1
                         ELSE 0
                     END as isVisible,
                     ROW_NUMBER() OVER (

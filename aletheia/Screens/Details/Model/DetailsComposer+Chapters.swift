@@ -18,7 +18,8 @@ extension DetailsComposer {
     final class Chapters: DetailsApplying, DetailsWriting {
         private(set) var chapters: [Row] = []
         private(set) var showAll = false
-        private(set) var showHalf = true
+        private(set) var numbering: ChapterNumbering = .all
+        private(set) var sort: ChapterSort = .numberDescending
 
         private(set) var saving = false
         private(set) var failure: Failure?
@@ -36,9 +37,8 @@ extension DetailsComposer {
 
             if chapters != stored.chapters { chapters = stored.chapters }
             if showAll != stored.series.showAllChapters { showAll = stored.series.showAllChapters }
-            if showHalf != stored.series.showHalfChapters {
-                showHalf = stored.series.showHalfChapters
-            }
+            if numbering != stored.series.numbering { numbering = stored.series.numbering }
+            if sort != stored.series.chapterSort { sort = stored.series.chapterSort }
         }
 
         func clear() {
@@ -121,11 +121,15 @@ extension DetailsComposer {
             await write(SeriesRecord.Columns.showAllChapters, value)
         }
 
-        func show(half value: Bool) async {
-            await write(SeriesRecord.Columns.showHalfChapters, value)
+        func set(numbering value: ChapterNumbering) async {
+            await write(SeriesRecord.Columns.numbering, value.rawValue)
         }
 
-        private func write(_ column: Column, _ value: Bool) async {
+        func set(sort value: ChapterSort) async {
+            await write(SeriesRecord.Columns.chapterSort, value.rawValue)
+        }
+
+        private func write(_ column: Column, _ value: some DatabaseValueConvertible) async {
             guard let seriesId else { return }
 
             saving = true

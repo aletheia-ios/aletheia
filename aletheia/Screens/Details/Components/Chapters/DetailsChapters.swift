@@ -17,15 +17,18 @@ struct DetailsChapters: View {
     var sourceCount: Int = 0
     var canRefresh: Bool = true
     var showAllChapters: Bool = false
-    var showHalfChapters: Bool = true
+    var numbering: ChapterNumbering = .all
+    var sort: ChapterSort = .numberDescending
     var onShowAllChapters: (Bool) -> Void
-    var onShowHalfChapters: (Bool) -> Void
+    var onNumbering: (ChapterNumbering) -> Void
+    var onSort: (ChapterSort) -> Void
     var onSources: () -> Void
     var onScanlators: () -> Void
     var onLanguages: () -> Void
     var onDownloadUnread: () -> Void = {}
     var onDownloadAll: () -> Void = {}
     var onDeleteDownloads: () -> Void = {}
+    var onDeleteRead: () -> Void = {}
     var onMark: (_ read: Bool, _ numbers: [Double]) -> Void
     var downloads: Compositor.Downloads?
     var onDownload: (_ id: Int64) -> Void = { _ in }
@@ -35,34 +38,8 @@ struct DetailsChapters: View {
 
     @Environment(\.dimensions) private var dimensions
 
-    @State private var sort: Sort = .numberDescending
     @State private var isExpanded = false
     @State private var hideRead = false
-
-    private enum Sort: Hashable {
-        case numberDescending
-        case numberAscending
-        case dateNewest
-        case dateOldest
-
-        var label: String {
-            switch self {
-            case .numberDescending: "Latest"
-            case .numberAscending: "First"
-            case .dateNewest: "Recent"
-            case .dateOldest: "Oldest"
-            }
-        }
-
-        var icon: String {
-            switch self {
-            case .numberDescending: "sparkles"
-            case .numberAscending: "1.circle"
-            case .dateNewest: "clock"
-            case .dateOldest: "clock.arrow.circlepath"
-            }
-        }
-    }
 
     private enum Layout {
         static let collapsedLimit = 8
@@ -176,14 +153,23 @@ extension DetailsChapters {
 
     private var Visibility: some View {
         Menu {
+            Section("Numbering") {
+                ForEach(ChapterNumbering.allCases, id: \.self) { option in
+                    Button {
+                        onNumbering(option)
+                    } label: {
+                        Label(
+                            option.label,
+                            systemImage: option == numbering ? "checkmark" : option.icon
+                        )
+                    }
+                }
+            }
+            .disabled(showAllChapters)
+
             Toggle(isOn: allChapters) {
                 Label("Show All", systemImage: "square.on.square")
             }
-
-            Toggle(isOn: halfChapters) {
-                Label("Show Half", systemImage: "circle.lefthalf.filled")
-            }
-            .disabled(showAllChapters)
 
             Toggle(isOn: $hideRead) {
                 Label("Hide Read", systemImage: "checkmark.circle")
@@ -200,13 +186,6 @@ extension DetailsChapters {
 
     private var allChapters: Binding<Bool> {
         Binding(get: { showAllChapters }, set: onShowAllChapters)
-    }
-
-    private var halfChapters: Binding<Bool> {
-        Binding(
-            get: { showAllChapters || showHalfChapters },
-            set: onShowHalfChapters
-        )
     }
 
     private var Filters: some View {
@@ -237,8 +216,12 @@ extension DetailsChapters {
                 }
                 .disabled(!canRefresh)
 
+                Button(role: .destructive, action: onDeleteRead) {
+                    Label("Delete Read", systemImage: "checkmark.circle.badge.xmark")
+                }
+
                 Button(role: .destructive, action: onDeleteDownloads) {
-                    Label("Delete Downloads", systemImage: "trash")
+                    Label("Delete All", systemImage: "trash")
                 }
             }
 
@@ -265,9 +248,9 @@ extension DetailsChapters {
         .accessibilityLabel("Chapter settings")
     }
 
-    private func Option(_ option: Sort) -> some View {
+    private func Option(_ option: ChapterSort) -> some View {
         Button {
-            sort = option
+            onSort(option)
         } label: {
             Label(option.label, systemImage: option == sort ? "checkmark" : option.icon)
         }

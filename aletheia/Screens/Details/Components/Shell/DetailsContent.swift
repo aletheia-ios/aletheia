@@ -59,6 +59,7 @@ extension DetailsContent {
         var confirmDownloadUnread: () -> Void
         var confirmDownloadAll: () -> Void
         var confirmDeleteDownloads: () -> Void
+        var confirmDeleteRead: () -> Void
     }
 }
 
@@ -227,15 +228,18 @@ private struct ChaptersSection: View {
                 sourceCount: composer.sources.origins.count,
                 canRefresh: composer.refresh.canStart,
                 showAllChapters: chapters.showAll,
-                showHalfChapters: chapters.showHalf,
+                numbering: chapters.numbering,
+                sort: chapters.sort,
                 onShowAllChapters: { on in Task { await chapters.show(all: on) } },
-                onShowHalfChapters: { on in Task { await chapters.show(half: on) } },
+                onNumbering: { value in Task { await chapters.set(numbering: value) } },
+                onSort: { value in Task { await chapters.set(sort: value) } },
                 onSources: actions.openSourceOrder,
                 onScanlators: actions.openScanlatorOrder,
                 onLanguages: actions.openLanguageOrder,
                 onDownloadUnread: actions.confirmDownloadUnread,
                 onDownloadAll: actions.confirmDownloadAll,
                 onDeleteDownloads: actions.confirmDeleteDownloads,
+                onDeleteRead: actions.confirmDeleteRead,
                 onMark: actions.mark,
                 downloads: compositor.downloads,
                 onDownload: { id in

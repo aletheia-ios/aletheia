@@ -30,6 +30,9 @@ message LibraryBackup {
 
     optional int64 catalog_id = 13;
 
+    string numbering = 14;
+    string chapter_sort = 15;
+
     message OriginEntry {
       string source_slug = 1;
       string series_slug = 2;
