@@ -39,7 +39,8 @@ struct DetailsChapters: View {
     @Environment(\.dimensions) private var dimensions
 
     @State private var isExpanded = false
-    @State private var hideRead = false
+    @State private var filter = ChapterFilter()
+    @State private var showingFilters = false
 
     private enum Layout {
         static let collapsedLimit = 8
@@ -87,12 +88,21 @@ struct DetailsChapters: View {
             Header
             Chapters
         }
+        .sheet(isPresented: $showingFilters) {
+            DetailsChapterFilters(
+                filter: $filter,
+                numbering: numbering,
+                showAll: showAllChapters,
+                onNumbering: onNumbering,
+                onShowAll: onShowAllChapters
+            )
+        }
         .animation(.settle, value: phase)
     }
 
     private var visible: [Chapter] {
-        guard hideRead else { return chapters }
-        return chapters.filter { !$0.finished }
+        guard filter.isActive else { return chapters }
+        return chapters.filter { filter.matches($0) }
     }
 
     private var sorted: [Chapter] {
@@ -152,40 +162,24 @@ extension DetailsChapters {
     }
 
     private var Visibility: some View {
-        Menu {
-            Section("Numbering") {
-                ForEach(ChapterNumbering.allCases, id: \.self) { option in
-                    Button {
-                        onNumbering(option)
-                    } label: {
-                        Label(
-                            option.label,
-                            systemImage: option == numbering ? "checkmark" : option.icon
-                        )
-                    }
-                }
-            }
-            .disabled(showAllChapters)
+        HStack(spacing: dimensions.spacing.space4) {
+            Icon("line.3.horizontal.decrease")
 
-            Toggle(isOn: allChapters) {
-                Label("Show All", systemImage: "square.on.square")
+            if filter.isActive {
+                Text("\(filter.count)")
+                    .font(.subheadline)
+                    .fontWeight(.semibold)
+                    .foregroundStyle(.brandText)
+                    .monospacedDigit()
+                    .padding(.trailing, dimensions.spacing.space12)
+                    .transition(.scale.combined(with: .opacity))
             }
-
-            Toggle(isOn: $hideRead) {
-                Label("Hide Read", systemImage: "checkmark.circle")
-            }
-        } label: {
-            Icon("square.stack.3d.up")
-                .chipBackground(Layout.fillOpacity)
-                .contentShape(.capsule)
         }
-        .menuStyle(.button)
-        .buttonStyle(.plain)
-        .accessibilityLabel("Chapter visibility")
-    }
-
-    private var allChapters: Binding<Bool> {
-        Binding(get: { showAllChapters }, set: onShowAllChapters)
+        .chipBackground(Layout.fillOpacity)
+        .contentShape(.capsule)
+        .tappable { showingFilters = true }
+        .animation(.settle, value: filter)
+        .accessibilityLabel("Chapter filters")
     }
 
     private var Filters: some View {
