@@ -25,39 +25,35 @@ struct DetailsChapterFilters: View {
     }
 
     private enum Layout {
-        static let tintOpacity: Double = 0.3
-        static let artwork: CGFloat = 16
+        static let artwork: CGFloat = 22
     }
 
     private var subtitle: Text {
         if filter.isActive {
             Text("^[\(filter.count) filter](inflect: true) applied")
         } else {
-            Text("Showing every chapter")
+            Text("No filters applied")
         }
+    }
+
+    private var feedbackTrigger: Int {
+        filter.count
     }
 
     var body: some View {
         NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: dimensions.spacing.space20) {
-                    Numbering
-                    Duplicates
+            Form {
+                Numbering
+                Duplicates
+                Progress
+                Downloads
 
-                    Divider()
-                        .padding(.vertical, dimensions.spacing.space4)
-
-                    Progress
-                    Downloads
-
-                    if sources.count > 1 { Sources }
-                    if scanlators.count > 1 { Scanlators }
-                    if languages.count > 1 { Languages }
-                }
-                .padding(.horizontal, dimensions.screenMargin)
-                .padding(.vertical, dimensions.spacing.space16)
+                if sources.count > 1 { Sources }
+                if scanlators.count > 1 { Scanlators }
+                if languages.count > 1 { Languages }
             }
-            .navigationTitle("Chapters")
+            .scrollContentBackground(.hidden)
+            .navigationTitle("Filters")
             .navigationSubtitle(subtitle)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -75,63 +71,59 @@ struct DetailsChapterFilters: View {
             }
         }
         .presentationDetents([.medium, .large])
+        .presentationDragIndicator(.visible)
         .animation(Motion.settle, value: filter)
+        .sensoryFeedback(.selection, trigger: feedbackTrigger)
+        .sensoryFeedback(.selection, trigger: numbering)
+        .sensoryFeedback(.selection, trigger: showAll)
     }
 }
-
-// MARK: - Series settings
 
 extension DetailsChapterFilters {
     fileprivate var Numbering: some View {
-        Section(
-            "Numbering",
-            note: "Sources often publish the same story whole and split. Pick which run to read."
-        ) {
-            ForEach(ChapterNumbering.allCases, id: \.self) { option in
-                Chip(
-                    option.label,
-                    icon: option.icon,
-                    selected: numbering == option,
-                    enabled: !showAll
-                ) {
-                    onNumbering(option)
+        Section {
+            Picker(
+                "Numbering",
+                selection: Binding(get: { numbering }, set: onNumbering)
+            ) {
+                ForEach(ChapterNumbering.allCases, id: \.self) { option in
+                    Label(option.label, systemImage: option.icon)
+                        .tag(option)
                 }
             }
+            .pickerStyle(.inline)
+            .labelsHidden()
+            .disabled(showAll)
+        } header: {
+            Text("Numbering")
+        } footer: {
+            Text(
+                showAll
+                    ? "Turn off Show Every Source to pick a numbering track."
+                    : "Sources often publish the same story whole and split. Pick which run to read."
+            )
         }
-        .opacity(showAll ? Layout.tintOpacity + 0.2 : 1)
     }
 
     fileprivate var Duplicates: some View {
-        Section(
-            "Duplicates",
-            note: showAll
-                ? "Every source's copy of a chapter is its own row, so numbering has nothing to pick between."
-                : "Only the best source for each chapter number is shown."
-        ) {
-            Chip(
+        Section {
+            Toggle(
                 "Show Every Source",
-                icon: "square.on.square",
-                selected: showAll,
-                enabled: true
-            ) {
-                onShowAll(!showAll)
-            }
+                isOn: Binding(get: { showAll }, set: onShowAll)
+            )
+        } footer: {
+            Text(
+                showAll
+                    ? "Every source's copy of a chapter is its own row."
+                    : "Only the best source for each chapter number is shown."
+            )
         }
     }
-}
 
-// MARK: - Session filters
-
-extension DetailsChapterFilters {
     fileprivate var Progress: some View {
-        Section("Progress", note: nil) {
+        Section("Progress") {
             ForEach(ChapterReadState.allCases, id: \.self) { state in
-                Chip(
-                    state.label,
-                    icon: nil,
-                    selected: filter.readStates.contains(state),
-                    enabled: true
-                ) {
+                SelectRow(state.label, selected: filter.readStates.contains(state)) {
                     filter.readStates.toggle(state)
                 }
             }
@@ -139,14 +131,9 @@ extension DetailsChapterFilters {
     }
 
     fileprivate var Downloads: some View {
-        Section("Downloads", note: nil) {
+        Section("Downloads") {
             ForEach(ChapterDownloadState.allCases, id: \.self) { state in
-                Chip(
-                    state.label,
-                    icon: nil,
-                    selected: filter.downloads.contains(state),
-                    enabled: true
-                ) {
+                SelectRow(state.label, selected: filter.downloads.contains(state)) {
                     filter.downloads.toggle(state)
                 }
             }
@@ -154,18 +141,15 @@ extension DetailsChapterFilters {
     }
 }
 
-// MARK: - Provenance
-
 extension DetailsChapterFilters {
     fileprivate var Sources: some View {
-        Section("Sources", note: nil) {
+        Section("Sources") {
             ForEach(sources) { option in
-                Chip(
-                    "\(option.name)  \(option.count)",
-                    icon: nil,
+                SelectRow(
+                    option.name,
                     artwork: option.artwork,
-                    selected: filter.sources.contains(option.id),
-                    enabled: true
+                    count: option.count,
+                    selected: filter.sources.contains(option.id)
                 ) {
                     filter.sources.toggle(option.id)
                 }
@@ -174,14 +158,12 @@ extension DetailsChapterFilters {
     }
 
     fileprivate var Scanlators: some View {
-        Section("Scanlators", note: nil) {
+        Section("Scanlators") {
             ForEach(scanlators) { option in
-                Chip(
-                    "\(option.name)  \(option.count)",
-                    icon: nil,
-                    artwork: nil,
-                    selected: filter.scanlators.contains(option.id),
-                    enabled: true
+                SelectRow(
+                    option.name,
+                    count: option.count,
+                    selected: filter.scanlators.contains(option.id)
                 ) {
                     filter.scanlators.toggle(option.id)
                 }
@@ -190,14 +172,12 @@ extension DetailsChapterFilters {
     }
 
     fileprivate var Languages: some View {
-        Section("Languages", note: nil) {
+        Section("Languages") {
             ForEach(languages) { option in
-                Chip(
-                    "\(option.name)  \(option.count)",
-                    icon: nil,
-                    artwork: nil,
-                    selected: filter.languages.contains(option.id),
-                    enabled: true
+                SelectRow(
+                    option.name,
+                    count: option.count,
+                    selected: filter.languages.contains(option.id)
                 ) {
                     filter.languages.toggle(option.id)
                 }
@@ -206,68 +186,43 @@ extension DetailsChapterFilters {
     }
 }
 
-// MARK: - Pieces
-
 extension DetailsChapterFilters {
-    fileprivate func Section<Content: View>(
+    fileprivate func SelectRow(
         _ title: String,
-        note: String?,
-        @ViewBuilder content: () -> Content
-    ) -> some View {
-        VStack(alignment: .leading, spacing: dimensions.spacing.space8) {
-            Text(title)
-                .font(.subheadline)
-                .fontWeight(.semibold)
-
-            FlowLayout(spacing: dimensions.spacing.space8) {
-                content()
-            }
-
-            if let note {
-                Text(note)
-                    .font(.caption)
-                    .foregroundStyle(.muted)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-        }
-    }
-
-    fileprivate func Chip(
-        _ title: String,
-        icon: String?,
         artwork: ImageResource? = nil,
+        count: Int? = nil,
         selected: Bool,
-        enabled: Bool,
         action: @escaping () -> Void
     ) -> some View {
-        HStack(spacing: dimensions.spacing.space4) {
-            if let artwork {
-                Image(artwork)
-                    .resizable()
-                    .scaledToFit()
-                    .frame(width: Layout.artwork, height: Layout.artwork)
-                    .clipShape(.rect(cornerRadius: dimensions.radius.radius4))
-            } else if let icon {
-                Image(systemName: icon)
-                    .font(.caption)
-            }
+        Button(action: action) {
+            HStack(spacing: dimensions.spacing.space12) {
+                if let artwork {
+                    Image(artwork)
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: Layout.artwork, height: Layout.artwork)
+                        .clipShape(.rect(cornerRadius: dimensions.radius.radius4))
+                }
 
-            Text(title)
-                .font(.subheadline)
-                .fontWeight(selected ? .semibold : .regular)
+                Text(title)
+                    .foregroundStyle(.textPrimary)
+                    .lineLimit(1)
+
+                Spacer(minLength: dimensions.spacing.space8)
+
+                if let count {
+                    Text("\(count)")
+                        .foregroundStyle(.secondary)
+                        .monospacedDigit()
+                }
+
+                Image(systemName: "checkmark")
+                    .fontWeight(.semibold)
+                    .foregroundStyle(.brand)
+                    .opacity(selected ? 1 : 0)
+            }
         }
-        .foregroundStyle(selected ? Palette.brandText : .textPrimary)
-        .padding(.horizontal, dimensions.spacing.space12)
-        .frame(height: dimensions.touchTarget)
-        .glassEffect(
-            selected
-                ? .regular.tint(Palette.brand.opacity(Layout.tintOpacity)).interactive()
-                : .regular.interactive(),
-            in: .capsule
-        )
-        .contentShape(.capsule)
-        .tappable(action: action)
-        .disabled(!enabled)
+        .buttonStyle(.plain)
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
 }
@@ -295,6 +250,14 @@ extension DetailsChapterFilters {
             filter: $filter,
             numbering: .split,
             showAll: true,
+            sources: [
+                .init(id: "mangadex", name: "MangaDex", artwork: nil, count: 42),
+                .init(id: "comick", name: "Comick", artwork: nil, count: 18),
+            ],
+            scanlators: [
+                .init(id: "Asura", name: "Asura Scans", artwork: nil, count: 30),
+                .init(id: "Flame", name: "Flame Scans", artwork: nil, count: 30),
+            ],
             onNumbering: { _ in },
             onShowAll: { _ in }
         )
