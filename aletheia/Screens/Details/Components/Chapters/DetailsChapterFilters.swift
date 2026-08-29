@@ -11,6 +11,9 @@ struct DetailsChapterFilters: View {
     @Binding var filter: ChapterFilter
     let numbering: ChapterNumbering
     let showAll: Bool
+    var sources: [ChapterFilter.Option<String>] = []
+    var scanlators: [ChapterFilter.Option<String>] = []
+    var languages: [ChapterFilter.Option<LanguageCode>] = []
     var onNumbering: (ChapterNumbering) -> Void
     var onShowAll: (Bool) -> Void
 
@@ -23,6 +26,7 @@ struct DetailsChapterFilters: View {
 
     private enum Layout {
         static let tintOpacity: Double = 0.3
+        static let artwork: CGFloat = 16
     }
 
     private var subtitle: Text {
@@ -45,6 +49,10 @@ struct DetailsChapterFilters: View {
 
                     Progress
                     Downloads
+
+                    if sources.count > 1 { Sources }
+                    if scanlators.count > 1 { Scanlators }
+                    if languages.count > 1 { Languages }
                 }
                 .padding(.horizontal, dimensions.screenMargin)
                 .padding(.vertical, dimensions.spacing.space16)
@@ -146,6 +154,58 @@ extension DetailsChapterFilters {
     }
 }
 
+// MARK: - Provenance
+
+extension DetailsChapterFilters {
+    fileprivate var Sources: some View {
+        Section("Sources", note: nil) {
+            ForEach(sources) { option in
+                Chip(
+                    "\(option.name)  \(option.count)",
+                    icon: nil,
+                    artwork: option.artwork,
+                    selected: filter.sources.contains(option.id),
+                    enabled: true
+                ) {
+                    filter.sources.toggle(option.id)
+                }
+            }
+        }
+    }
+
+    fileprivate var Scanlators: some View {
+        Section("Scanlators", note: nil) {
+            ForEach(scanlators) { option in
+                Chip(
+                    "\(option.name)  \(option.count)",
+                    icon: nil,
+                    artwork: nil,
+                    selected: filter.scanlators.contains(option.id),
+                    enabled: true
+                ) {
+                    filter.scanlators.toggle(option.id)
+                }
+            }
+        }
+    }
+
+    fileprivate var Languages: some View {
+        Section("Languages", note: nil) {
+            ForEach(languages) { option in
+                Chip(
+                    "\(option.name)  \(option.count)",
+                    icon: nil,
+                    artwork: nil,
+                    selected: filter.languages.contains(option.id),
+                    enabled: true
+                ) {
+                    filter.languages.toggle(option.id)
+                }
+            }
+        }
+    }
+}
+
 // MARK: - Pieces
 
 extension DetailsChapterFilters {
@@ -175,12 +235,19 @@ extension DetailsChapterFilters {
     fileprivate func Chip(
         _ title: String,
         icon: String?,
+        artwork: ImageResource? = nil,
         selected: Bool,
         enabled: Bool,
         action: @escaping () -> Void
     ) -> some View {
         HStack(spacing: dimensions.spacing.space4) {
-            if let icon {
+            if let artwork {
+                Image(artwork)
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: Layout.artwork, height: Layout.artwork)
+                    .clipShape(.rect(cornerRadius: dimensions.radius.radius4))
+            } else if let icon {
                 Image(systemName: icon)
                     .font(.caption)
             }

@@ -160,6 +160,8 @@ extension DetailsComposer.Chapters {
         let progress: Double
         let url: URL
 
+        let sourceSlug: String?
+        let sourceName: String?
         let sourceIcon: ImageResource?
         let canRead: Bool
 
@@ -250,6 +252,8 @@ extension DetailsComposer.Chapters {
                 publishedDate: row.publishedDate,
                 progress: row.progress,
                 url: row.url,
+                sourceSlug: row.sourceSlug,
+                sourceName: source?.descriptor.name,
                 sourceIcon: source?.descriptor.icon,
                 canRead: source != nil,
                 downloaded: row.path != nil

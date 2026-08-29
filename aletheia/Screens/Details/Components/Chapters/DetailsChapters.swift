@@ -93,6 +93,9 @@ struct DetailsChapters: View {
                 filter: $filter,
                 numbering: numbering,
                 showAll: showAllChapters,
+                sources: ChapterFilter.sources(in: chapters),
+                scanlators: ChapterFilter.scanlators(in: chapters),
+                languages: ChapterFilter.languages(in: chapters),
                 onNumbering: onNumbering,
                 onShowAll: onShowAllChapters
             )
@@ -323,8 +326,14 @@ extension DetailsChapters {
                     .transition(.opacity)
 
             case .content where visible.isEmpty:
-                AllRead
-                    .transition(.opacity)
+                Group {
+                    if chapters.allSatisfy(\.finished) {
+                        AllRead
+                    } else {
+                        NoMatches
+                    }
+                }
+                .transition(.opacity)
 
             case .content:
                 LazyVStack(spacing: 0) {
@@ -401,8 +410,22 @@ extension DetailsChapters {
         ContentUnavailableView(
             "All Caught Up",
             systemImage: "checkmark.circle",
-            description: Text("Every chapter is marked read. Turn off Hide Read to see them.")
+            description: Text("Every chapter here is marked read.")
         )
+        .frame(height: Layout.emptyStateHeight)
+    }
+
+    private var NoMatches: some View {
+        ContentUnavailableView {
+            Label("No Matching Chapters", systemImage: "line.3.horizontal.decrease")
+        } description: {
+            Text("This series has chapters, but none of them match the filters you've set.")
+        } actions: {
+            Button("Clear Filters") {
+                withAnimation(.settle) { filter.clear() }
+            }
+            .buttonStyle(.glassProminent)
+        }
         .frame(height: Layout.emptyStateHeight)
     }
 
