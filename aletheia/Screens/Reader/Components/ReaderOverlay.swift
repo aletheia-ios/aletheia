@@ -22,6 +22,8 @@ struct ReaderOverlay: View {
     var onSources: () -> Void
     var onSettings: () -> Void
     var onTapZones: () -> Void
+    var onInfo: () -> Void
+    var onComments: () -> Void
     var onDismiss: () -> Void
 
     @Environment(\.dimensions) private var dimensions
@@ -52,6 +54,8 @@ struct ReaderOverlay: View {
                 SpeedPanel
                     .transition(.move(edge: .bottom).combined(with: .opacity))
             }
+
+            Satellites
 
             Controls
         }
@@ -151,6 +155,29 @@ extension ReaderOverlay {
 // MARK: - Controls
 
 extension ReaderOverlay {
+    fileprivate var Satellites: some View {
+        HStack(spacing: 0) {
+            Satellite("info", label: "Series info", action: onInfo)
+            Spacer(minLength: 0)
+            Satellite("bubble", label: "Comments", action: onComments)
+        }
+    }
+
+    fileprivate func Satellite(
+        _ name: String,
+        label: String,
+        action: @escaping () -> Void
+    ) -> some View {
+        GlassEffectContainer {
+            Icon(name)
+                .frame(width: dimensions.size.icon40, height: dimensions.size.icon40)
+                .glassEffect(surface, in: .circle)
+                .contentShape(.circle)
+                .tappable(action: action)
+                .accessibilityLabel(label)
+        }
+    }
+
     fileprivate var Controls: some View {
         GlassEffectContainer(spacing: dimensions.spacing.space8) {
             VStack(spacing: dimensions.spacing.space12) {
@@ -186,7 +213,7 @@ extension ReaderOverlay {
     fileprivate var TrailingActions: some View {
         HStack(spacing: dimensions.spacing.space4) {
             ModeMenu
-            Action("hand.tap", action: onTapZones)
+            Action("rectangle.split.3x3", action: onTapZones)
         }
     }
 
@@ -238,7 +265,7 @@ extension ReaderOverlay {
 extension ReaderOverlay {
     fileprivate var AutoScrollToggle: some View {
         Action(
-            engine.isAutoScrolling ? "pause.fill" : "play.fill",
+            engine.isAutoScrolling ? "pause.fill" : "timer",
             action: { engine.toggleAutoScroll() }
         )
         .disabled(engine.error != nil)

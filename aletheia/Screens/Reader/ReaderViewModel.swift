@@ -69,6 +69,34 @@ final class ReaderViewModel {
         chapter.flatMap { icons[$0] }
     }
 
+    func info() async -> Info? {
+        try? await database.reader.read { [seriesId, registry, assets] db in
+            guard
+                let row =
+                    try RichfulEntryView
+                    .filter(RichfulEntryView.Columns.seriesId == seriesId.rawValue)
+                    .fetchOne(db)
+            else { return nil }
+
+            let referer =
+                try row.sourceId
+                .flatMap { try SourceRecord.fetchOne(db, key: $0) }
+                .flatMap { registry.source(slug: $0.slug) }?
+                .descriptor.referer
+
+            return Info(
+                title: row.title,
+                cover: assets.local(for: row.path) ?? row.cover,
+                referer: referer,
+                authors: row.authors.flatMap { $0.isEmpty ? nil : $0 },
+                synopsis: row.synopsis.flatMap { $0.isEmpty ? nil : $0 },
+                tags: row.tags.map { $0.components(separatedBy: ", ") } ?? [],
+                classification: row.classification,
+                publication: row.publication
+            )
+        }
+    }
+
     @ObservationIgnored private var flash: Task<Void, Never>?
 
     private enum Save {
@@ -931,6 +959,17 @@ final class ReaderViewModel {
 // MARK: - Page save
 
 extension ReaderViewModel {
+    struct Info: Sendable {
+        let title: String
+        let cover: URL?
+        let referer: URL?
+        let authors: String?
+        let synopsis: String?
+        let tags: [String]
+        let classification: Classification?
+        let publication: Publication?
+    }
+
     enum PageSave: Equatable {
         case saved
         case failed(Failure)

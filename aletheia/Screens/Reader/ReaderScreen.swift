@@ -21,6 +21,8 @@ struct ReaderScreen: View {
     @State private var showingSources = false
     @State private var showingSettings = false
     @State private var showingFilters = false
+    @State private var showingInfo = false
+    @State private var showingComments = false
 
     private var phase: LoadPhase {
         if vm?.engine != nil { .content } else if vm?.failure != nil { .failed } else { .pending }
@@ -140,6 +142,11 @@ struct ReaderScreen: View {
                 )
             }
         }
+        .sheet(isPresented: $showingInfo) {
+            if let vm {
+                ReaderInfoSheet(load: { await vm.info() })
+            }
+        }
         .sheet(isPresented: $showingFilters) {
             if let vm, let engine = vm.engine {
                 ReaderFiltersSheet(
@@ -243,6 +250,8 @@ extension ReaderScreen {
                     onSources: { showingSources = true },
                     onSettings: { showingSettings = true },
                     onTapZones: { vm.isShowingTapZones = true },
+                    onInfo: { showingInfo = true },
+                    onComments: { showingComments = true },
                     onDismiss: { dismiss() }
                 )
                 .transition(.opacity)
