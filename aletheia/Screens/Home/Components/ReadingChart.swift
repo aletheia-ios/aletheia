@@ -39,6 +39,7 @@ struct ReadingChart: View {
         static let readoutHeight: CGFloat = 44
         static let dayBarWidth: CGFloat = 8
         static let weekBarWidth: CGFloat = 34
+        static let hourTickStride = 3
         static let radius: CGFloat = 4
         static let dayFloor = 40
         static let weekFloor = 200
@@ -373,7 +374,7 @@ struct ReadingChart: View {
         .chartXAxis {
             AxisMarks(values: axisValues) { value in
                 AxisValueLabel(centered: scope == .week) {
-                    if let date = value.as(Date.self) {
+                    if let date = value.as(Date.self), labelled(date) {
                         Text(axisLabel(date))
                             .font(.caption2)
                             .foregroundStyle(
@@ -486,10 +487,12 @@ struct ReadingChart: View {
     }
 
     private var domain: ClosedRange<Date> {
-        guard let first = buckets.first?.start, let last = buckets.last?.start else {
+        guard let first = buckets.first?.start, let last = buckets.last?.start,
+            let end = calendar.date(byAdding: unit, value: 1, to: last)
+        else {
             return anchor...anchor
         }
-        return first...last
+        return first...end
     }
 
     private var unit: Calendar.Component { scope == .day ? .hour : .day }
@@ -498,9 +501,20 @@ struct ReadingChart: View {
 
     private var axisValues: [Date] {
         switch scope {
-        case .day: buckets.indices.filter { $0.isMultiple(of: 6) }.map { buckets[$0].start }
-        case .week: buckets.map(\.start)
+        case .day:
+            return buckets.indices.filter { $0.isMultiple(of: Layout.hourTickStride) }
+                .map { buckets[$0].start }
+        case .week:
+            let starts = buckets.map(\.start)
+            guard let last = starts.last,
+                let end = calendar.date(byAdding: .day, value: 1, to: last)
+            else { return starts }
+            return starts + [end]
         }
+    }
+
+    private func labelled(_ date: Date) -> Bool {
+        scope == .day || buckets.contains { $0.start == date }
     }
 
     private func axisLabel(_ date: Date) -> String {
