@@ -26,6 +26,10 @@ final class SourceSettingsViewModel {
         bypassAdult ? all : all.filter { !isAdult($0) }
     }
 
+    var pinned: [SourceRecord] { ordered(sources.filter { $0.pinned && !$0.disabled }) }
+    var active: [SourceRecord] { ordered(sources.filter { !$0.pinned && !$0.disabled }) }
+    var disabled: [SourceRecord] { ordered(sources.filter(\.disabled)) }
+
     init(database: DatabaseClient, registry: Compositor.Registry) {
         self.database = database
         self.registry = registry
@@ -33,6 +37,20 @@ final class SourceSettingsViewModel {
 
     func icon(for source: SourceRecord) -> ImageResource? {
         registry.source(slug: source.slug)?.descriptor.icon
+    }
+
+    func isAdultSource(_ record: SourceRecord) -> Bool {
+        isAdult(record)
+    }
+
+    private func ordered(_ records: [SourceRecord]) -> [SourceRecord] {
+        records.sorted { lhs, rhs in
+            let left = isAdult(lhs)
+            let right = isAdult(rhs)
+
+            guard left == right else { return !left }
+            return lhs.name.localizedStandardCompare(rhs.name) == .orderedAscending
+        }
     }
 
     private func isAdult(_ record: SourceRecord) -> Bool {

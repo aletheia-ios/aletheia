@@ -13,45 +13,130 @@ struct CollectionSettingsListScreen: View {
 
     @State private var vm: CollectionSettingsViewModel?
     @State private var route: CollectionRecord.ID?
+    @State private var editing = false
+    @State private var creating = false
+    @State private var deleting: CollectionRecord?
 
     var body: some View {
-        ScrollView {
-            if let vm {
-                if vm.collections.isEmpty, !vm.isLoading {
-                    ContentUnavailableView(
-                        "No Collections",
-                        systemImage: "rectangle.stack",
-                        description: Text("Collections you create in Library appear here.")
-                    )
-                } else {
-                    VStack(spacing: dimensions.spacing.space12) {
-                        ForEach(vm.collections, id: \.id) { collection in
-                            SettingsCard(
-                                title: collection.name,
-                                systemImage: "rectangle.stack",
-                                detail: detail(for: collection)
-                            ) { route = collection.id }
+        Content
+            .navigationTitle("Collections")
+            .navigationSubtitle("Groups of series in your library")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    if let vm, !vm.collections.isEmpty {
+                        Button(editing ? "Done" : "Edit") {
+                            withAnimation(.smooth) { editing.toggle() }
                         }
                     }
-                    .padding(.horizontal, dimensions.screenMargin)
-                    .padding(.vertical, dimensions.spacing.space16)
+                }
+
+                ToolbarSpacer(.fixed, placement: .topBarTrailing)
+
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button {
+                        creating = true
+                    } label: {
+                        Image(systemName: "plus")
+                    }
+                    .disabled(editing)
                 }
             }
-        }
-        .scrollEdgeEffectStyle(.soft, for: .bottom)
-        .navigationTitle("Collections")
-        .navigationSubtitle("Hide from Home, or lock behind Face ID")
-        .navigationBarTitleDisplayMode(.inline)
-        .navigationDestination(item: $route) { id in
-            if let vm, let collection = vm.collections.first(where: { $0.id == id }) {
-                CollectionSettingsScreen(vm: vm, collection: collection)
+            .navigationDestination(item: $route) { id in
+                if let vm, let collection = vm.collections.first(where: { $0.id == id }) {
+                    CollectionSettingsScreen(vm: vm, collection: collection)
+                }
+            }
+            .sheet(isPresented: $creating) {
+                if let vm {
+                    CollectionForm(isSaving: vm.isSaving) { draft in
+                        Task { await vm.create(draft) }
+                    }
+                }
+            }
+            .alert(
+                "Delete \(deleting?.name ?? "")?",
+                isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }),
+                presenting: deleting
+            ) { collection in
+                Button("Delete", role: .destructive) {
+                    if let id = collection.id, let vm {
+                        Task { await vm.delete(id) }
+                    }
+                    deleting = nil
+                }
+                Button("Cancel", role: .cancel) { deleting = nil }
+            } message: { _ in
+                Text("The series in it stay in your library.")
+            }
+            .task {
+                let model = vm ?? CollectionSettingsViewModel(database: database)
+                vm = model
+                await model.load()
+            }
+    }
+
+    @ViewBuilder
+    private var Content: some View {
+        if let vm {
+            if vm.collections.isEmpty, !vm.isLoading {
+                ContentUnavailableView {
+                    Label("No Collections Yet", systemImage: "rectangle.stack")
+                } description: {
+                    Text("Group series in your library, and control what shows on Home.")
+                } actions: {
+                    Button("Create Collection") { creating = true }
+                        .buttonStyle(.glassProminent)
+                }
+            } else {
+                List {
+                    ForEach(vm.collections, id: \.id) { collection in
+                        Row(collection)
+                    }
+                    .onMove { offsets, destination in
+                        var ordered = vm.collections
+                        ordered.move(fromOffsets: offsets, toOffset: destination)
+                        Task { await vm.reorder(ordered.compactMap(\.id)) }
+                    }
+                    .onDelete { offsets in
+                        guard let first = offsets.first else { return }
+                        deleting = vm.collections[first]
+                    }
+                }
+                .environment(\.editMode, .constant(editing ? .active : .inactive))
             }
         }
-        .task {
-            let model = vm ?? CollectionSettingsViewModel(database: database)
-            vm = model
-            await model.load()
+    }
+
+    private func Row(_ collection: CollectionRecord) -> some View {
+        Button {
+            guard !editing else { return }
+            route = collection.id
+        } label: {
+            HStack(spacing: dimensions.spacing.space12) {
+                VStack(alignment: .leading, spacing: dimensions.spacing.space2) {
+                    Text(collection.name)
+                        .foregroundStyle(.textPrimary)
+                        .lineLimit(1)
+
+                    Text(detail(for: collection))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
+
+                Spacer(minLength: dimensions.spacing.space8)
+
+                if !editing {
+                    Image(systemName: "chevron.right")
+                        .font(.footnote)
+                        .fontWeight(.semibold)
+                        .foregroundStyle(.tertiary)
+                }
+            }
+            .contentShape(.rect)
         }
+        .buttonStyle(.plain)
     }
 
     private func detail(for collection: CollectionRecord) -> String {

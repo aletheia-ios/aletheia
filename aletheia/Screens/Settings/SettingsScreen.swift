@@ -52,13 +52,13 @@ struct SettingsScreen: View {
                     SettingsCard(
                         title: "Collections",
                         systemImage: "rectangle.stack.badge.person.crop",
-                        detail: "Hide from Home, or lock behind Face ID"
+                        detail: "Group your library, and choose what stays private"
                     ) { showingCollectionSettings = true }
 
                     SettingsCard(
                         title: "Sources",
                         systemImage: "puzzlepiece.extension",
-                        detail: "Hide from search, or lock behind Face ID"
+                        detail: "Where series come from, and what stays private"
                     ) { showingSourceSettings = true }
                 }
 

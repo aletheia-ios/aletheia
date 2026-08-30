@@ -12,12 +12,20 @@ struct SettingsCard: View {
     var systemImage: String? = nil
     var icon: ImageResource? = nil
     let detail: String
+    var adult: Bool = false
     let action: () -> Void
 
     @Environment(\.dimensions) private var dimensions
 
     private enum Layout {
         static let glyphWidth: CGFloat = 28
+        static let adultTint: Double = 0.05
+        static let adultBorder: Double = 0.15
+    }
+
+    private var glass: Glass {
+        guard adult else { return .regular.interactive() }
+        return .regular.tint(Palette.danger.opacity(Layout.adultTint)).interactive()
     }
 
     var body: some View {
@@ -47,9 +55,15 @@ struct SettingsCard: View {
         .padding(dimensions.spacing.space12)
         .frame(minHeight: dimensions.touchTarget)
         .glassEffect(
-            .regular.interactive(),
+            glass,
             in: .rect(cornerRadius: dimensions.radius.radius12, style: .continuous)
         )
+        .overlay {
+            if adult {
+                RoundedRectangle(cornerRadius: dimensions.radius.radius12, style: .continuous)
+                    .strokeBorder(.danger.opacity(Layout.adultBorder), lineWidth: 1)
+            }
+        }
         .contentShape(.rect)
         .tappable(action: action)
     }

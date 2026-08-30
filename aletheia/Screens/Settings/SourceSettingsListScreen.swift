@@ -26,15 +26,10 @@ struct SourceSettingsListScreen: View {
                         description: Text("Sources you install appear here.")
                     )
                 } else {
-                    VStack(spacing: dimensions.spacing.space12) {
-                        ForEach(vm.sources, id: \.id) { source in
-                            SettingsCard(
-                                title: source.name,
-                                systemImage: vm.icon(for: source) == nil ? "puzzlepiece.extension" : nil,
-                                icon: vm.icon(for: source),
-                                detail: detail(for: source)
-                            ) { editing = source.id }
-                        }
+                    VStack(alignment: .leading, spacing: dimensions.spacing.space24) {
+                        Section("Pinned", vm.pinned, in: vm)
+                        Section("Active", vm.active, in: vm)
+                        Section("Disabled", vm.disabled, in: vm)
                     }
                     .padding(.horizontal, dimensions.screenMargin)
                     .padding(.vertical, dimensions.spacing.space16)
@@ -43,7 +38,7 @@ struct SourceSettingsListScreen: View {
         }
         .scrollEdgeEffectStyle(.soft, for: .bottom)
         .navigationTitle("Sources")
-        .navigationSubtitle("Hide from search, or lock behind Face ID")
+        .navigationSubtitle("Where your series are read from")
         .navigationBarTitleDisplayMode(.inline)
         .sheet(
             isPresented: Binding(
@@ -62,6 +57,29 @@ struct SourceSettingsListScreen: View {
             await model.load()
         }
         .task(id: bypassAdult) { vm?.bypassAdult = bypassAdult }
+    }
+
+    @ViewBuilder
+    private func Section(
+        _ title: String,
+        _ sources: [SourceRecord],
+        in vm: SourceSettingsViewModel
+    ) -> some View {
+        if !sources.isEmpty {
+            VStack(alignment: .leading, spacing: dimensions.spacing.space12) {
+                SectionHeader(title)
+
+                ForEach(sources, id: \.id) { source in
+                    SettingsCard(
+                        title: source.name,
+                        systemImage: vm.icon(for: source) == nil ? "puzzlepiece.extension" : nil,
+                        icon: vm.icon(for: source),
+                        detail: detail(for: source),
+                        adult: vm.isAdultSource(source)
+                    ) { editing = source.id }
+                }
+            }
+        }
     }
 
     private func detail(for source: SourceRecord) -> String {
