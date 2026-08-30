@@ -72,7 +72,6 @@ struct ActivityScreen: View {
                 }
             }
             .animation(.settle, value: phase)
-            .wallpaper()
             .navigationTitle("Activity")
             .toolbarTitleDisplayMode(.large)
             .navigationDestination(for: SeriesEntry.self) { DetailsScreen(entry: $0) }
