@@ -66,6 +66,7 @@ struct LibraryScreen: View {
                     .padding(.top, dimensions.spacing.space8)
                     .animation(.settle, value: phase)
                 }
+                .wallpaper()
                 .refreshable {
                     confirmingLibraryRefresh = true
                 }

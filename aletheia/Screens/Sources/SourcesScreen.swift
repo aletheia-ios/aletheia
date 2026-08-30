@@ -70,6 +70,7 @@ struct SourcesScreen: View {
                 .padding(.bottom, dimensions.screenMargin)
             }
             .frame(maxHeight: .infinity, alignment: .top)
+            .wallpaper()
             .navigationTitle("Sources")
             .toolbarTitleDisplayMode(.large)
             .toolbar {

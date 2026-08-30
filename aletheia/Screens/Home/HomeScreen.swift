@@ -92,6 +92,7 @@ struct HomeScreen: View {
                 }
             }
             .animation(.settle, value: phase)
+            .wallpaper()
             .navigationTitle("Home")
             .toolbarTitleDisplayMode(.inlineLarge)
             .toolbar {
