@@ -164,11 +164,13 @@ enum ReadingBuckets {
         var chapters = [Int](repeating: 0, count: starts.count)
         var seconds = [Int](repeating: 0, count: starts.count)
 
+        let ends = starts.map(next)
+
         for session in sessions {
             let span = session.endedDate.timeIntervalSince(session.startedDate)
 
             for (index, bucketStart) in starts.enumerated() {
-                guard let bucketEnd = next(bucketStart) else { continue }
+                guard let bucketEnd = ends[index] else { continue }
 
                 let from = max(session.startedDate, bucketStart)
                 let to = min(session.endedDate, bucketEnd)
