@@ -17,8 +17,8 @@ struct LibraryFilterSheet: View {
     @Environment(\.dismiss) private var dismiss
 
     private enum Motion {
-        static let settle: Animation = .snappy(duration: 0.28)
-        static let chip: AnyTransition = .scale(scale: 0.85).combined(with: .opacity)
+        static let settle: Animation = .snappy(duration: 0.14)
+        static let glyph: Animation = .snappy(duration: 0.1)
     }
 
     private enum Titles {
@@ -36,6 +36,10 @@ struct LibraryFilterSheet: View {
         static let shown = 60
     }
 
+    private enum Layout {
+        static let artwork: CGFloat = 22
+    }
+
     @State private var expanded: Set<String> = []
 
     @State private var searches: [String: String] = [:]
@@ -44,95 +48,93 @@ struct LibraryFilterSheet: View {
         if filter.isActive {
             Text("^[\(filter.count) filter](inflect: true) applied")
         } else {
-            Text("Showing everything")
+            Text("No filters applied")
         }
     }
 
     var body: some View {
         NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: dimensions.spacing.space12) {
-                    Group(
-                        Titles.progress,
-                        icon: "book.pages",
-                        options: ReadState.ordered,
-                        id: \.self,
-                        label: \.label,
-                        selection: $filter.readStates
-                    )
-
-                    Group(
-                        Titles.status,
-                        icon: "bookmark",
-                        options: Status.ordered,
-                        id: \.self,
-                        label: \.label,
-                        selection: $filter.statuses
-                    )
-
-                    Band
-
-                    Group(
-                        Titles.publication,
-                        icon: "calendar",
-                        options: Publication.ordered,
-                        id: \.self,
-                        label: \.label,
-                        selection: $filter.publications
-                    )
-
-                    Group(
-                        Titles.rating,
-                        icon: "shield",
-                        options: Classification.ordered,
-                        id: \.self,
-                        label: \.label,
-                        selection: $filter.classifications
-                    )
-
-                    if !tags.isEmpty || !sources.isEmpty || !trackers.isEmpty {
-                        Band
+            List {
+                Section {
+                    ForEach(ReadState.ordered, id: \.self) { state in
+                        Row(
+                            state.label,
+                            state: filter.readStates.contains(state) ? .included : .off
+                        ) {
+                            filter.readStates.toggle(state)
+                        }
                     }
+                } header: {
+                    Text(Titles.progress)
+                } footer: {
+                    Text("Not Read Lately covers series you're reading but haven't opened in two months.")
+                }
 
-                    if !tags.isEmpty {
-                        Group(
-                            Titles.tags,
-                            icon: "tag",
-                            options: tags,
-                            id: \.id,
-                            label: \.name,
-                            searchFirst: true,
-                            selection: $filter.tags
-                        )
+                Section {
+                    ForEach(Status.ordered, id: \.self) { option in
+                        TriRow(option.label, selection: $filter.statuses, key: option)
                     }
+                } header: {
+                    Text(Titles.status)
+                } footer: {
+                    Text("Tap once to keep only these. Tap again to hide them instead.")
+                }
 
-                    if !sources.isEmpty {
-                        Group(
-                            Titles.sources,
-                            icon: "square.stack.3d.up",
-                            options: sources,
-                            id: \.id,
-                            label: \.name,
-                            artwork: \.artwork,
-                            selection: $filter.sources
-                        )
-                    }
-
-                    if !trackers.isEmpty {
-                        Group(
-                            Titles.trackers,
-                            icon: "app.connected.to.app.below.fill",
-                            options: trackers,
-                            id: \.self,
-                            label: \.label,
-                            artwork: \.artwork,
-                            selection: $filter.trackers
-                        )
+                Section(Titles.publication) {
+                    ForEach(Publication.ordered, id: \.self) { option in
+                        TriRow(option.label, selection: $filter.publications, key: option)
                     }
                 }
-                .padding(.horizontal, dimensions.screenMargin)
-                .padding(.vertical, dimensions.spacing.space16)
+
+                Section {
+                    ForEach(Classification.ordered, id: \.self) { option in
+                        TriRow(option.label, selection: $filter.classifications, key: option)
+                    }
+                } header: {
+                    Text(Titles.rating)
+                } footer: {
+                    Text("Unrated means no source rated it, not that it's safe.")
+                }
+
+                if !tags.isEmpty {
+                    Collapsible(
+                        Titles.tags,
+                        icon: "tag",
+                        options: tags,
+                        id: \.id,
+                        label: \.name,
+                        searchFirst: true,
+                        note: "Hiding wins: a series with a hidden tag stays out even if it matches everything else.",
+                        selection: $filter.tags
+                    )
+                }
+
+                if !sources.isEmpty {
+                    Collapsible(
+                        Titles.sources,
+                        icon: "square.stack.3d.up",
+                        options: sources,
+                        id: \.id,
+                        label: \.name,
+                        artwork: \.artwork,
+                        selection: $filter.sources
+                    )
+                }
+
+                if !trackers.isEmpty {
+                    Collapsible(
+                        Titles.trackers,
+                        icon: "app.connected.to.app.below.fill",
+                        options: trackers,
+                        id: \.self,
+                        label: \.label,
+                        artwork: \.artwork,
+                        note: "Not Linked: series not tracked on any service.",
+                        selection: $filter.trackers
+                    )
+                }
             }
+            .scrollContentBackground(.hidden)
             .navigationTitle("Filters")
             .navigationSubtitle(subtitle)
             .navigationBarTitleDisplayMode(.inline)
@@ -141,41 +143,32 @@ struct LibraryFilterSheet: View {
                     Button("Clear") {
                         withAnimation(Motion.settle) { filter.clear() }
                     }
+                    .tint(Palette.danger)
                     .disabled(!filter.isActive)
                 }
 
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button("Close", systemImage: "xmark") { dismiss() }
-                        .labelStyle(.iconOnly)
+                    Button("Done") { dismiss() }
+                        .fontWeight(.semibold)
                 }
             }
         }
         .presentationDetents([.medium, .large])
-        .animation(Motion.settle, value: filter)
+        .sensoryFeedback(.selection, trigger: filter.count)
         .task { seed() }
     }
 
     private func seed() {
         guard expanded.isEmpty else { return }
 
-        if !filter.readStates.isEmpty { expanded.insert(Titles.progress) }
-        if !filter.statuses.isEmpty { expanded.insert(Titles.status) }
-        if !filter.publications.isEmpty { expanded.insert(Titles.publication) }
-        if !filter.classifications.isEmpty { expanded.insert(Titles.rating) }
         if !filter.tags.isEmpty { expanded.insert(Titles.tags) }
         if !filter.sources.isEmpty { expanded.insert(Titles.sources) }
         if !filter.trackers.isEmpty { expanded.insert(Titles.trackers) }
-
-        if expanded.isEmpty { expanded.insert(Titles.progress) }
     }
+}
 
-    private var Band: some View {
-        Divider()
-            .padding(.horizontal, dimensions.spacing.space12)
-            .padding(.vertical, dimensions.spacing.space4)
-    }
-
-    private func Group<Option: Hashable, Key: Hashable>(
+extension LibraryFilterSheet {
+    fileprivate func Collapsible<Option: Hashable, Key: Hashable>(
         _ title: String,
         icon: String,
         options: [Option],
@@ -183,26 +176,16 @@ struct LibraryFilterSheet: View {
         label: KeyPath<Option, String>,
         artwork: KeyPath<Option, ImageResource?>? = nil,
         searchFirst: Bool = false,
-        selection: Binding<Set<Key>>
+        note: String? = nil,
+        selection: Binding<TriSet<Key>>
     ) -> some View {
-        let isOpen = expanded.contains(title)
         let shown = visible(
-            options,
-            in: title,
-            id: id,
-            label: label,
-            searchFirst: searchFirst,
-            selection: selection
+            options, in: title, id: id, label: label,
+            searchFirst: searchFirst, selection: selection
         )
 
-        return VStack(alignment: .leading, spacing: dimensions.spacing.space12) {
-            Header(title, icon: icon, count: selection.wrappedValue.count, isOpen: isOpen)
-                .contentShape(.rect)
-                .tappable {
-                    withAnimation(Motion.settle) { expanded.toggle(title) }
-                }
-
-            if isOpen {
+        return Section {
+            DisclosureGroup(isExpanded: expansion(of: title)) {
                 if searchFirst || options.count > Threshold.searchable {
                     Searchbar(
                         searchText: Binding(
@@ -211,170 +194,48 @@ struct LibraryFilterSheet: View {
                         ),
                         placeholder: "Search \(options.count) \(title.lowercased())"
                     )
+                    .listRowInsets(EdgeInsets())
+                    .listRowBackground(Color.clear)
                 }
 
                 if shown.isEmpty {
                     Text(searches[title]?.isEmpty == false ? "No matches" : "Type to find a tag")
                         .font(.caption)
                         .foregroundStyle(.secondary)
-                        .transition(.opacity)
                 } else {
-                    FlowLayout(spacing: dimensions.spacing.space8) {
-                        ForEach(shown, id: id) { option in
-                            let key = option[keyPath: id]
-                            let isOn = selection.wrappedValue.contains(key)
+                    ForEach(shown, id: id) { option in
+                        let key = option[keyPath: id]
 
-                            FilterChip(
-                                label: option[keyPath: label],
-                                tint: isOn ? Palette.brand : nil,
-                                glyph: isOn ? "checkmark" : nil,
-                                artwork: artwork.flatMap { option[keyPath: $0] }
-                            ) {
-                                withAnimation(Motion.settle) { selection.wrappedValue.toggle(key) }
-                            }
-                            .accessibilityAddTraits(isOn ? [.isSelected] : [])
-                            .transition(Motion.chip)
-                        }
+                        TriRow(
+                            option[keyPath: label],
+                            artwork: artwork.flatMap { option[keyPath: $0] },
+                            selection: selection,
+                            key: key
+                        )
                     }
                 }
+            } label: {
+                Header(title, icon: icon, count: selection.wrappedValue.count)
+            }
+        } footer: {
+            if let note {
+                Text(note)
             }
         }
-        .padding(dimensions.spacing.space12)
-        .background(.primary.opacity(0.04), in: .rect(cornerRadius: dimensions.radius.radius16))
-        .animation(Motion.settle, value: shown.map { $0[keyPath: id] })
     }
 
-    private func Group<Option: Hashable, Key: Hashable>(
-        _ title: String,
-        icon: String,
-        options: [Option],
-        id: KeyPath<Option, Key>,
-        label: KeyPath<Option, String>,
-        artwork: KeyPath<Option, ImageResource?>? = nil,
-        searchFirst: Bool = false,
-        selection: Binding<TriSet<Key>>
-    ) -> some View {
-        let isOpen = expanded.contains(title)
-        let shown = visible(
-            options,
-            in: title,
-            id: id,
-            label: label,
-            searchFirst: searchFirst,
-            selection: selection
+    private func expansion(of title: String) -> Binding<Bool> {
+        Binding(
+            get: { expanded.contains(title) },
+            set: { open in
+                withAnimation(Motion.settle) {
+                    if open { expanded.insert(title) } else { expanded.remove(title) }
+                }
+            }
         )
-
-        return VStack(alignment: .leading, spacing: dimensions.spacing.space12) {
-            Header(title, icon: icon, count: selection.wrappedValue.count, isOpen: isOpen)
-                .contentShape(.rect)
-                .tappable {
-                    withAnimation(Motion.settle) { expanded.toggle(title) }
-                }
-
-            if isOpen {
-                if searchFirst || options.count > Threshold.searchable {
-                    Searchbar(
-                        searchText: Binding(
-                            get: { searches[title] ?? "" },
-                            set: { searches[title] = $0 }
-                        ),
-                        placeholder: "Search \(options.count) \(title.lowercased())"
-                    )
-                }
-
-                if shown.isEmpty {
-                    Text(searches[title]?.isEmpty == false ? "No matches" : "Type to find a tag")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .transition(.opacity)
-                } else {
-                    FlowLayout(spacing: dimensions.spacing.space8) {
-                        ForEach(shown, id: id) { option in
-                            let key = option[keyPath: id]
-                            let state = selection.wrappedValue.state(for: key)
-
-                            FilterChip(
-                                label: option[keyPath: label],
-                                tint: tint(for: state),
-                                glyph: glyph(for: state),
-                                artwork: artwork.flatMap { option[keyPath: $0] },
-                                strikethrough: state == .excluded
-                            ) {
-                                withAnimation(Motion.settle) { selection.wrappedValue.cycle(key) }
-                            }
-                            .accessibilityAddTraits(state == .included ? [.isSelected] : [])
-                            .transition(Motion.chip)
-                        }
-                    }
-                }
-            }
-        }
-        .padding(dimensions.spacing.space12)
-        .background(.primary.opacity(0.04), in: .rect(cornerRadius: dimensions.radius.radius16))
-        .animation(Motion.settle, value: shown.map { $0[keyPath: id] })
     }
 
-    private func tint(for state: TriSet<some Hashable>.State) -> Color? {
-        switch state {
-        case .off: nil
-        case .included: Palette.brand
-        case .excluded: .danger
-        }
-    }
-
-    private func glyph(for state: TriSet<some Hashable>.State) -> String? {
-        switch state {
-        case .off: nil
-        case .included: "checkmark"
-        case .excluded: "minus"
-        }
-    }
-
-    private func visible<Option: Hashable, Key: Hashable>(
-        _ options: [Option],
-        in title: String,
-        id: KeyPath<Option, Key>,
-        label: KeyPath<Option, String>,
-        searchFirst: Bool,
-        selection: Binding<Set<Key>>
-    ) -> [Option] {
-        let query = (searches[title] ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-        let chosen = options.filter { selection.wrappedValue.contains($0[keyPath: id]) }
-
-        guard !query.isEmpty else {
-            guard !searchFirst else { return chosen }
-            guard options.count > Threshold.shown else { return options }
-
-            let rest = options.filter { !selection.wrappedValue.contains($0[keyPath: id]) }
-            return chosen + rest.prefix(Threshold.shown - chosen.count)
-        }
-
-        return options.filter { $0[keyPath: label].localizedCaseInsensitiveContains(query) }
-    }
-
-    private func visible<Option: Hashable, Key: Hashable>(
-        _ options: [Option],
-        in title: String,
-        id: KeyPath<Option, Key>,
-        label: KeyPath<Option, String>,
-        searchFirst: Bool,
-        selection: Binding<TriSet<Key>>
-    ) -> [Option] {
-        let query = (searches[title] ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-        let chosen = options.filter { selection.wrappedValue.contains($0[keyPath: id]) }
-
-        guard !query.isEmpty else {
-            guard !searchFirst else { return chosen }
-            guard options.count > Threshold.shown else { return options }
-
-            let rest = options.filter { !selection.wrappedValue.contains($0[keyPath: id]) }
-            return chosen + rest.prefix(Threshold.shown - chosen.count)
-        }
-
-        return options.filter { $0[keyPath: label].localizedCaseInsensitiveContains(query) }
-    }
-
-    private func Header(_ title: String, icon: String, count: Int, isOpen: Bool) -> some View {
+    fileprivate func Header(_ title: String, icon: String, count: Int) -> some View {
         let isActive = count > 0
 
         return HStack(spacing: dimensions.spacing.space8) {
@@ -386,27 +247,138 @@ struct LibraryFilterSheet: View {
                 .contentTransition(.symbolEffect(.replace))
 
             Text(title)
-                .font(.subheadline)
-                .fontWeight(.semibold)
-
-            if isActive {
-                Text("\(count)")
-                    .font(.caption)
-                    .fontWeight(.semibold)
-                    .foregroundStyle(.brand)
-                    .contentTransition(.numericText())
-                    .transition(.scale.combined(with: .opacity))
-            }
 
             Spacer(minLength: 0)
 
-            Image(systemName: "chevron.down")
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(.secondary)
-                .rotationEffect(.degrees(isOpen ? 0 : -90))
+            if isActive {
+                Text("\(count)")
+                    .font(.subheadline)
+                    .fontWeight(.semibold)
+                    .foregroundStyle(.brand)
+                    .monospacedDigit()
+                    .contentTransition(.numericText())
+            }
         }
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(.isButton)
-        .accessibilityHint(isOpen ? "Collapses this group" : "Expands this group")
+    }
+}
+
+extension LibraryFilterSheet {
+    enum RowState {
+        case off
+        case included
+        case excluded
+
+        init<Key: Hashable>(_ state: TriSet<Key>.State) {
+            switch state {
+            case .off: self = .off
+            case .included: self = .included
+            case .excluded: self = .excluded
+            }
+        }
+    }
+
+    fileprivate func TriRow<Key: Hashable>(
+        _ title: String,
+        artwork: ImageResource? = nil,
+        selection: Binding<TriSet<Key>>,
+        key: Key
+    ) -> some View {
+        Row(
+            title,
+            artwork: artwork,
+            state: RowState(selection.wrappedValue.state(for: key))
+        ) {
+            selection.wrappedValue.cycle(key)
+        }
+    }
+
+    fileprivate func Row(
+        _ title: String,
+        artwork: ImageResource? = nil,
+        state: RowState,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            HStack(spacing: dimensions.spacing.space12) {
+                if let artwork {
+                    Image(artwork)
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: Layout.artwork, height: Layout.artwork)
+                        .clipShape(.rect(cornerRadius: dimensions.radius.radius4))
+                }
+
+                Text(title)
+                    .foregroundStyle(state == .excluded ? AnyShapeStyle(.secondary) : AnyShapeStyle(.textPrimary))
+                    .strikethrough(state == .excluded)
+                    .lineLimit(1)
+
+                Spacer(minLength: dimensions.spacing.space8)
+
+                Image(systemName: glyph(for: state))
+                    .fontWeight(.semibold)
+                    .foregroundStyle(tint(for: state))
+                    .opacity(state == .off ? 0 : 1)
+                    .contentTransition(.symbolEffect(.replace))
+            }
+            .animation(Motion.glyph, value: state)
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(state == .included ? [.isSelected] : [])
+        .accessibilityHint(hint(for: state))
+    }
+
+    private func glyph(for state: RowState) -> String {
+        switch state {
+        case .off, .included: "checkmark"
+        case .excluded: "minus"
+        }
+    }
+
+    private func tint(for state: RowState) -> Color {
+        switch state {
+        case .off, .included: Palette.brand
+        case .excluded: Palette.danger
+        }
+    }
+
+    private func hint(for state: RowState) -> String {
+        switch state {
+        case .off: "Include"
+        case .included: "Exclude"
+        case .excluded: "Clear"
+        }
+    }
+}
+
+extension LibraryFilterSheet {
+    fileprivate func visible<Option: Hashable, Key: Hashable>(
+        _ options: [Option],
+        in title: String,
+        id: KeyPath<Option, Key>,
+        label: KeyPath<Option, String>,
+        searchFirst: Bool,
+        selection: Binding<TriSet<Key>>
+    ) -> [Option] {
+        let query = (searches[title] ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        let chosen = options.filter { selection.wrappedValue.contains($0[keyPath: id]) }
+
+        guard !query.isEmpty else {
+            guard !searchFirst else { return chosen }
+            guard options.count > Threshold.shown else { return options }
+
+            let rest = options.filter { !selection.wrappedValue.contains($0[keyPath: id]) }
+            return chosen + rest.prefix(Threshold.shown - chosen.count)
+        }
+
+        return options.filter { $0[keyPath: label].localizedCaseInsensitiveContains(query) }
+    }
+}
+
+#Preview("Filters") {
+    @Previewable @State var filter = LibraryFilter()
+
+    Color.clear.sheet(isPresented: .constant(true)) {
+        LibraryFilterSheet(filter: $filter)
     }
 }

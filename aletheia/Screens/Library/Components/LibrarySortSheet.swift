@@ -32,12 +32,14 @@ struct LibrarySortSheet: View {
                     .listRowBackground(Color.clear)
                 }
             }
+            .scrollContentBackground(.hidden)
             .navigationTitle("Sort")
             .navigationSubtitle(sort.direction(ascending: ascending))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button("Close", systemImage: "xmark") { dismiss() }
+                    Button("Done") { dismiss() }
+                        .fontWeight(.semibold)
                 }
             }
         }
@@ -83,11 +85,10 @@ struct LibrarySortSheet: View {
 
             Spacer(minLength: 0)
 
-            if isSelected {
-                Image(systemName: "checkmark")
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(.brand)
-            }
+            Image(systemName: "checkmark")
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(.brand)
+                .opacity(isSelected ? 1 : 0)
         }
         .contentShape(.rect)
         .tappable {

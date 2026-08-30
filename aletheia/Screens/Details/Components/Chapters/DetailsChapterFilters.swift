@@ -21,7 +21,7 @@ struct DetailsChapterFilters: View {
     @Environment(\.dismiss) private var dismiss
 
     private enum Motion {
-        static let settle: Animation = .snappy(duration: 0.28)
+        static let settle: Animation = .snappy(duration: 0.14)
     }
 
     private enum Layout {
@@ -61,6 +61,7 @@ struct DetailsChapterFilters: View {
                     Button("Clear") {
                         withAnimation(Motion.settle) { filter.clear() }
                     }
+                    .tint(Palette.danger)
                     .disabled(!filter.isActive)
                 }
 
@@ -131,12 +132,16 @@ extension DetailsChapterFilters {
     }
 
     fileprivate var Downloads: some View {
-        Section("Downloads") {
+        Section {
             ForEach(ChapterDownloadState.allCases, id: \.self) { state in
                 SelectRow(state.label, selected: filter.downloads.contains(state)) {
                     filter.downloads.toggle(state)
                 }
             }
+        } header: {
+            Text("Downloads")
+        } footer: {
+            Text("Picking nothing in a group is the same as picking everything in it.")
         }
     }
 }
