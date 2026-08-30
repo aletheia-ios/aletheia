@@ -236,7 +236,7 @@ extension DetailsChapters {
                 }
             }
         } label: {
-            Icon("gearshape")
+            Icon("ellipsis")
                 .chipBackground(Layout.fillOpacity)
                 .contentShape(.capsule)
         }
