@@ -109,6 +109,7 @@ extension DetailsComposer {
                     local: artwork(nil, path: row.path),
                     sourceName: name(source: row.sourceName, tracker: row.tracker),
                     sourceIcon: glyph(slug: row.sourceSlug, tracker: row.tracker),
+                    referer: referer(slug: row.sourceSlug),
                     isPreferred: row.isPreferred
                 )
             }
@@ -144,6 +145,10 @@ extension DetailsComposer {
 
         private func icon(_ slug: String?) -> ImageResource? {
             slug.flatMap { registry.source(slug: $0) }?.descriptor.icon
+        }
+
+        private func referer(slug: String?) -> URL? {
+            slug.flatMap { registry.source(slug: $0) }?.descriptor.referer
         }
 
         private func name(source: String?, tracker: Tracker?) -> String? {
@@ -222,6 +227,7 @@ extension DetailsComposer.Series {
         let local: URL?
         let sourceName: String?
         let sourceIcon: SwiftUI.ImageResource?
+        let referer: URL?
         let isPreferred: Bool
 
         var artwork: URL { local ?? url }

@@ -411,7 +411,6 @@ struct DetailsScreen: View {
                 Busy(saving: series.saving) { busy in
                     DetailsCovers(
                         covers: series.covers,
-                        referer: series.referer,
                         isSaving: busy,
                         onSetPreferred: { id in Task { await series.prefer(cover: id) } }
                     )

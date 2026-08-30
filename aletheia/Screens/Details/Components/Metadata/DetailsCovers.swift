@@ -10,7 +10,6 @@ import SwiftUI
 
 struct DetailsCovers: View {
     let covers: [Cover]
-    let referer: URL?
     let isSaving: Bool
     var onSetPreferred: (Int64?) -> Void
 
@@ -25,10 +24,8 @@ struct DetailsCovers: View {
     @State private var saveFailed = false
     @Namespace private var zoom
 
-    init(covers: [Cover], referer: URL?, isSaving: Bool, onSetPreferred: @escaping (Int64?) -> Void)
-    {
+    init(covers: [Cover], isSaving: Bool, onSetPreferred: @escaping (Int64?) -> Void) {
         self.covers = covers
-        self.referer = referer
         self.isSaving = isSaving
         self.onSetPreferred = onSetPreferred
         let preferred = covers.first(where: \.isPreferred)?.id
@@ -111,7 +108,7 @@ struct DetailsCovers: View {
         .sensoryFeedback(.error, trigger: saveFailed)
         .fullScreenCover(item: $previewing) { cover in
             CoverPreview(
-                cover: cover, referer: referer, covers: covers, zoom: zoom,
+                cover: cover, covers: covers, zoom: zoom,
                 onSave: { save($0) }
             )
         }
@@ -176,7 +173,7 @@ extension DetailsCovers {
 
     fileprivate func Artwork(_ cover: Cover) -> some View {
         KFImage(cover.artwork)
-            .requestModifier(AnyModifier.referer(referer))
+            .requestModifier(AnyModifier.referer(cover.referer))
             .resizable()
             .placeholder { Placeholder.shimmer() }
             .fade(duration: 0.25)
@@ -263,7 +260,7 @@ extension DetailsCovers {
         let selected = staged == cover.id
 
         return KFImage(cover.artwork)
-            .requestModifier(AnyModifier.referer(referer))
+            .requestModifier(AnyModifier.referer(cover.referer))
             .resizable()
             .placeholder { Placeholder.shimmer() }
             .fade(duration: 0.25)
@@ -338,7 +335,7 @@ extension DetailsCovers {
             .overlay {
                 if let current {
                     KFImage(current.artwork)
-                        .requestModifier(AnyModifier.referer(referer))
+                        .requestModifier(AnyModifier.referer(current.referer))
                         .resizable()
                         .placeholder { Color.clear }
                         .fade(duration: 0.25)
@@ -380,7 +377,7 @@ extension DetailsCovers {
     }
 
     fileprivate func save(_ cover: Cover) {
-        let options: KingfisherOptionsInfo = [.requestModifier(AnyModifier.referer(referer))]
+        let options: KingfisherOptionsInfo = [.requestModifier(AnyModifier.referer(cover.referer))]
 
         KingfisherManager.shared.retrieveImage(with: cover.artwork, options: options) { result in
             guard case .success(let value) = result else {
@@ -397,7 +394,6 @@ extension DetailsCovers {
 
 private struct CoverPreview: View {
     let cover: DetailsCovers.Cover
-    let referer: URL?
     let covers: [DetailsCovers.Cover]
     let zoom: Namespace.ID
     var onSave: (DetailsCovers.Cover) -> Void
@@ -440,7 +436,7 @@ private struct CoverPreview: View {
 
     private func Zoomable(_ entry: DetailsCovers.Cover) -> some View {
         KFImage(entry.artwork)
-            .requestModifier(AnyModifier.referer(referer))
+            .requestModifier(AnyModifier.referer(entry.referer))
             .resizable()
             .placeholder { ProgressView().tint(.white) }
             .scaledToFit()

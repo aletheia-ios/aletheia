@@ -230,10 +230,12 @@ struct DetailsSources: View {
             }
             .disabled(origin.url == nil)
 
-            Button {
-                UIPasteboard.general.string = origin.slug
-            } label: {
-                Label("Copy Code", systemImage: "number")
+            if origin.quotable {
+                Button {
+                    UIPasteboard.general.string = origin.slug
+                } label: {
+                    Label("Copy Code", systemImage: "number")
+                }
             }
 
             Divider()
