@@ -270,7 +270,7 @@ extension MangaFireSource {
         var components = URLComponents(
             url: URL(string: "https://mangafire.to")!, resolvingAgainstBaseURL: false)!
         components.path = path
-        components.queryItems = items + [MangaFireSigner.sign(path: path, items: items)]
+        components.queryItems = items + [Signer.sign(path: path, items: items)]
         return components.url!
     }
 

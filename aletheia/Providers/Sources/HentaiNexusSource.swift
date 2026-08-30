@@ -262,7 +262,7 @@ extension HentaiNexusSource {
         else { throw URLError(.cannotParseResponse) }
 
         let payload = try JSONDecoder().decode(
-            [Page].self, from: try HentaiNexusDecoder.decode(blob))
+            [Page].self, from: try Decoder.decode(blob))
 
         return payload
             .filter { $0.type == "image" }
