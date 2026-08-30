@@ -40,6 +40,7 @@ struct Compositor: Sendable {
             WeebCentralSource(network: network),
             ScansGGSource(network: network),
             NHentaiSource(requester: requester, network: network),
+            HentaiNexusSource(network: network),
             ToonilySource(requester: requester),
             MangaBallSource(requester: requester),
         ]

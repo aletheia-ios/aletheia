@@ -16,6 +16,7 @@ struct HomeScreen: View {
     @AppStorage(Preferences.Key.bypassAdultSources) private var bypassAdult = Preferences.Default
         .bypassAdultSources
 
+    @State private var version: DatabaseVersion?
     @State private var vm: HomeViewModel?
     @State private var path = NavigationPath()
     @State private var reading: ReadingTarget?
@@ -94,6 +95,7 @@ struct HomeScreen: View {
             .animation(.settle, value: phase)
             .wallpaper()
             .navigationTitle("Home")
+            .navigationSubtitle(version?.description ?? "")
             .toolbarTitleDisplayMode(.inlineLarge)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
@@ -123,6 +125,7 @@ struct HomeScreen: View {
                     PanelBookmarkDetailScreen(bookmark: bookmark, vm: panels)
                 }
             }
+            .task { version = try? compositor.database.appliedSchema() }
             .task {
                 guard vm == nil else { return }
                 let model = HomeViewModel(
