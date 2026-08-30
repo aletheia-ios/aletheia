@@ -86,12 +86,30 @@ final class DatabaseClient: Sendable {
 
         #if DEBUG
             try pool.read { try SeriesFTS5View.verifyTriggers(db: $0) }
+            DatabaseClient.verifyVersioning(migrator)
         #endif
 
         self.reader = pool
         self.writer = pool
         self.migrator = migrator
     }
+
+    #if DEBUG
+        private static func verifyVersioning(_ migrator: DatabaseMigrator) {
+            guard
+                let newest = migrator.migrations.compactMap(DatabaseVersion.init(migration:)).max(),
+                let app = DatabaseVersion(marketing: Constants.App.version)
+            else { return }
+
+            guard newest <= app else {
+                assertionFailure(
+                    "migration \(newest.description) > MARKETING_VERSION \(Constants.App.version), "
+                        + "bump the version or rename the migration"
+                )
+                return
+            }
+        }
+    #endif
 
     func appliedSchema() throws -> DatabaseVersion? {
         try reader.read { db in

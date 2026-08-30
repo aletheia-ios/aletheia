@@ -31,6 +31,26 @@ enum Changelog {
 
     static let releases: [Release] = [
         Release(
+            version: DatabaseVersion(1, 2, 0),
+            date: day(2026, 8, 30),
+            notes: [
+                .init(
+                    kind: .added,
+                    text:
+                        "Search sources using any of a series' alt titles."
+                ),
+                .init(
+                    kind: .added,
+                    text: "Changelog in Settings (or tap the version)"),
+                .init(kind: .changed, text: "Grid background on tabs."),
+                .init(
+                    kind: .fixed,
+                    text:
+                        "Searching from a recommendation jumped to the Search tab."
+                ),
+            ]
+        ),
+        Release(
             version: DatabaseVersion(1, 1, 5),
             date: day(2026, 8, 30),
             notes: [

@@ -16,6 +16,10 @@ struct DatabaseVersion: Comparable, Sendable {
         "v\(major).\(minor).\(patch)"
     }
 
+    var number: String {
+        "\(major).\(minor).\(patch)"
+    }
+
     init(_ major: Int, _ minor: Int = 0, _ patch: Int = 0) {
         self.major = major
         self.minor = minor
@@ -37,5 +41,11 @@ struct DatabaseVersion: Comparable, Sendable {
         let parts = head.dropFirst().split(separator: ".").compactMap { Int($0) }
         guard head.hasPrefix("v"), parts.count == 3 else { return nil }
         self.init(parts[0], parts[1], parts[2])
+    }
+
+    init?(marketing string: String) {
+        let parts = string.split(separator: ".").compactMap { Int($0) }
+        guard (2...3).contains(parts.count) else { return nil }
+        self.init(parts[0], parts[1], parts.count == 3 ? parts[2] : 0)
     }
 }

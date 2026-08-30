@@ -23,6 +23,8 @@ struct ChangelogScreen: View {
                 ForEach(Changelog.releases) { release in
                     Release(release)
                 }
+
+                Schema
             }
             .padding(.horizontal, dimensions.screenMargin)
             .padding(.vertical, dimensions.spacing.space16)
@@ -35,8 +37,8 @@ struct ChangelogScreen: View {
 
     private func Release(_ release: Changelog.Release) -> some View {
         VStack(alignment: .leading, spacing: dimensions.spacing.space8) {
-            SectionHeader(title: release.version.description) {
-                if release.version == applied {
+            SectionHeader(title: release.version.number) {
+                if release.version == current {
                     Badge(text: "Installed", tone: .success, size: .compact)
                 }
             }
@@ -51,6 +53,21 @@ struct ChangelogScreen: View {
                 }
             }
             .padding(.top, dimensions.spacing.space4)
+        }
+    }
+
+    private var current: DatabaseVersion? {
+        DatabaseVersion(marketing: Constants.App.version)
+    }
+
+    @ViewBuilder
+    private var Schema: some View {
+        if let applied {
+            Text("Database at \(applied.description)")
+                .font(.caption)
+                .foregroundStyle(.muted)
+                .frame(maxWidth: .infinity, alignment: .center)
+                .padding(.top, dimensions.spacing.space8)
         }
     }
 

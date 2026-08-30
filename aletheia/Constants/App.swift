@@ -23,8 +23,16 @@ extension Constants {
 
         static let name = "Aletheia"
 
+        private static var shortVersion: String? {
+            Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String
+        }
+
         static var version: String {
-            Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "unknown"
+            shortVersion ?? "Unknown"
+        }
+
+        static var versionLabel: String? {
+            shortVersion.map { "v\($0)" }
         }
 
         static var isPreview: Bool {
