@@ -49,8 +49,10 @@ actor AuthRequester {
         Data, HTTPURLResponse
     ) {
         var authed = request
-        let credential = try await credential(for: source, targeting: request.url)
-        credential.apply(to: &authed)
+
+        if let cached = peek(slug: source.descriptor.slug), cached.isValid() {
+            cached.apply(to: &authed)
+        }
 
         let (data, response) = try await network.send(authed)
 

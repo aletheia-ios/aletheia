@@ -47,7 +47,12 @@ final class WebAuthCapturer: NSObject, AuthCapturing {
     private var holding = false
     private var startedAt: ContinuousClock.Instant?
 
+    private var queue: Task<Void, Never>?
+
     private static let stallSeconds = 4
+
+    private static let idleTimeoutSeconds = 10
+    private static let workingTimeoutSeconds = 60
 
     private static var demanding: Set<String> = []
 
@@ -58,6 +63,18 @@ final class WebAuthCapturer: NSObject, AuthCapturing {
     }
 
     func capture(for specification: AuthSpecification) async throws -> SourceCredential {
+        let previous = queue
+        let capture = Task { @MainActor [weak self] in
+            await previous?.value
+            guard let self else { throw CaptureFailure.cancelled }
+            return try await self.perform(specification)
+        }
+
+        queue = Task { _ = try? await capture.value }
+        return try await capture.value
+    }
+
+    private func perform(_ specification: AuthSpecification) async throws -> SourceCredential {
         try await withCheckedThrowingContinuation { continuation in
             self.continuation = continuation
             self.specification = specification
@@ -104,9 +121,22 @@ final class WebAuthCapturer: NSObject, AuthCapturing {
         startPolling(dataStore.httpCookieStore)
         trackNavigation()
 
+        timeoutTask?.cancel()
         timeoutTask = Task { [weak self] in
-            try? await Task.sleep(for: .seconds(60))
-            self?.fail(.timedOut)
+            try? await Task.sleep(for: .seconds(Self.idleTimeoutSeconds))
+            guard let self, self.continuation != nil else { return }
+
+            guard holding || sawWidget || presented else {
+                log.log(
+                    "nothing served in \(Self.idleTimeoutSeconds)s - this wall isn't challenging",
+                    category: "auth")
+                fail(.timedOut)
+                return
+            }
+
+            try? await Task.sleep(
+                for: .seconds(Self.workingTimeoutSeconds - Self.idleTimeoutSeconds))
+            self.fail(.timedOut)
         }
     }
 
