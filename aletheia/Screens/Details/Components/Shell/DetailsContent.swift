@@ -84,6 +84,8 @@ private struct ActionsSection: View {
     let composer: DetailsComposer
     let actions: DetailsContent.Actions
 
+    @State private var onScreen = true
+
     var body: some View {
         let library = composer.library
 
@@ -116,7 +118,40 @@ private struct ActionsSection: View {
 
             SectionFailure(failure: library.failure) { library.clear() }
         }
+        .onScrollVisibilityChange(threshold: Layout.overflowThreshold) { visible in
+            onScreen = visible
+        }
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Menu {
+                    DetailsOverflowMenu(
+                        inLibrary: composer.library.inLibrary,
+                        canRefresh: composer.refresh.canStart,
+                        canRefreshMetadata: composer.refresh.canRefreshMetadata,
+                        onRefreshChapters: { Task { await composer.refreshChapters() } },
+                        onRefreshMetadata: { Task { await composer.refreshMetadata() } },
+                        onEditDetails: actions.openEdit,
+                        onMerge: actions.openMerge,
+                        onResetSeries: actions.confirmReset
+                    )
+                } label: {
+                    Image(systemName: "ellipsis")
+                }
+                .opacity(onScreen ? 0 : 1)
+                .scaleEffect(onScreen ? Layout.hiddenScale : 1)
+                .disabled(onScreen)
+                .accessibilityHidden(onScreen)
+                .accessibilityLabel("More actions")
+                .animation(.settle, value: onScreen)
+            }
+            .sharedBackgroundVisibility(onScreen ? .hidden : .automatic)
+        }
         .animation(.settle, value: library.failure)
+    }
+
+    private enum Layout {
+        static let overflowThreshold: Double = 0.01
+        static let hiddenScale: CGFloat = 0.8
     }
 }
 

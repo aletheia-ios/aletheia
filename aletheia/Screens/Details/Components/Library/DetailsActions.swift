@@ -157,31 +157,16 @@ struct DetailsActions: View {
 
     private var Overflow: some View {
         Menu {
-            Button(action: onEditDetails) {
-                Label("Edit Details", systemImage: "pencil")
-            }
-
-            Button(action: onRefreshMetadata) {
-                Label("Refresh Metadata", systemImage: "arrow.triangle.2.circlepath")
-            }
-            .disabled(!canRefreshMetadata)
-
-            Button(action: onRefreshChapters) {
-                Label("Refresh Chapters", systemImage: "arrow.clockwise")
-            }
-            .disabled(!canRefresh)
-
-            Button(action: onMerge) {
-                Label("Merge Into", systemImage: "arrow.triangle.merge")
-            }
-            .disabled(!inLibrary)
-
-            Divider()
-
-            Button(role: .destructive, action: onResetSeries) {
-                Label("Reset Series", systemImage: "arrow.counterclockwise")
-            }
-            .disabled(!inLibrary)
+            DetailsOverflowMenu(
+                inLibrary: inLibrary,
+                canRefresh: canRefresh,
+                canRefreshMetadata: canRefreshMetadata,
+                onRefreshChapters: onRefreshChapters,
+                onRefreshMetadata: onRefreshMetadata,
+                onEditDetails: onEditDetails,
+                onMerge: onMerge,
+                onResetSeries: onResetSeries
+            )
         } label: {
             Image(systemName: "ellipsis")
                 .modifier(Square(tint: fill(true), label: label(true)))
