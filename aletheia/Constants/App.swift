@@ -23,6 +23,10 @@ extension Constants {
 
         static let name = "Aletheia"
 
+        static var version: String {
+            Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "unknown"
+        }
+
         static var isPreview: Bool {
             Bundle.main.bundlePath.contains("/Previews/")
         }

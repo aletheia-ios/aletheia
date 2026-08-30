@@ -31,4 +31,11 @@ struct DatabaseVersion: Comparable, Sendable {
     func createMigrationName(description: String) -> String {
         "\(self.description) \(description)".replacingOccurrences(of: " ", with: "_")
     }
+
+    init?(migration name: String) {
+        let head = name.split(separator: "_", maxSplits: 1).first ?? ""
+        let parts = head.dropFirst().split(separator: ".").compactMap { Int($0) }
+        guard head.hasPrefix("v"), parts.count == 3 else { return nil }
+        self.init(parts[0], parts[1], parts[2])
+    }
 }

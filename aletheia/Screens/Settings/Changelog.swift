@@ -1,0 +1,193 @@
+//
+//  Changelog.swift
+//  aletheia
+//
+//  Created by Angelo Carasig on 30/8/2026.
+//
+
+import Foundation
+
+enum Changelog {
+    enum Kind: String, Sendable {
+        case added = "Added"
+        case changed = "Changed"
+        case fixed = "Fixed"
+    }
+
+    struct Note: Identifiable, Sendable {
+        let kind: Kind
+        let text: String
+
+        var id: String { "\(kind.rawValue) \(text)" }
+    }
+
+    struct Release: Identifiable, Sendable {
+        let version: DatabaseVersion
+        let date: Date
+        let notes: [Note]
+
+        var id: String { version.description }
+    }
+
+    static let releases: [Release] = [
+        Release(
+            version: DatabaseVersion(1, 1, 5),
+            date: day(2026, 8, 30),
+            notes: [
+                .init(
+                    kind: .added,
+                    text:
+                        "Search sources using any of a series' alt titles."
+                ),
+                .init(kind: .added, text: "Filter chapters by source, scanlator and language."),
+                .init(
+                    kind: .changed,
+                    text: "Per-collection sort, set from the collection header."),
+                .init(kind: .changed, text: "Collections can be reordered and removed in one place."),
+                .init(kind: .changed, text: "Chapter controls moved into a filter sheet."),
+                .init(
+                    kind: .fixed,
+                    text:
+                        "Status and collection changes were slow to show up."
+                ),
+            ]
+        ),
+        Release(
+            version: DatabaseVersion(1, 1, 4),
+            date: day(2026, 8, 29),
+            notes: [
+                .init(
+                    kind: .added,
+                    text:
+                        "Chapter numbering and sort saved per series. Split chapters (3.1, 3.2 etc) can be shown, hidden or shown alone."
+                )
+            ]
+        ),
+        Release(
+            version: DatabaseVersion(1, 1, 3),
+            date: day(2026, 8, 24),
+            notes: [
+                .init(
+                    kind: .fixed,
+                    text:
+                        "Library search returned no results."
+                ),
+                .init(
+                    kind: .fixed,
+                    text: "Tracker row showed Link before its search finished."),
+                .init(
+                    kind: .fixed, text: "The titles sheet saved on every tap instead of on Done."),
+                .init(kind: .added, text: "Gear button in Sources for source settings."),
+                .init(
+                    kind: .changed, text: "Reworked the covers sheet around the selected cover."),
+                .init(
+                    kind: .changed,
+                    text: "Reader source sheet always shows the current source."),
+                .init(
+                    kind: .changed, text: "Home: saved panels rail replaces the two shelves."),
+            ]
+        ),
+        Release(
+            version: DatabaseVersion(1, 1, 2),
+            date: day(2026, 8, 23),
+            notes: [
+                .init(
+                    kind: .fixed,
+                    text: "Adding a source to a series wiped chapter read state."),
+                .init(
+                    kind: .fixed,
+                    text:
+                        "Hero carousel used last opened instead of reading progress."
+                ),
+                .init(
+                    kind: .fixed,
+                    text:
+                        "Collection hopper up chevron did nothing with no section above."
+                ),
+                .init(
+                    kind: .changed,
+                    text: "Unread badges are red now, easier to see on covers."),
+                .init(
+                    kind: .changed,
+                    text: "Creating a collection captures the whole collection, with a preview."),
+            ]
+        ),
+        Release(
+            version: DatabaseVersion(1, 1, 1),
+            date: day(2026, 8, 23),
+            notes: [
+                .init(
+                    kind: .added,
+                    text: "Panel bookmarks, from the reader's context menu.")
+            ]
+        ),
+        Release(
+            version: DatabaseVersion(1, 1, 0),
+            date: day(2026, 8, 23),
+            notes: [
+                .init(
+                    kind: .added,
+                    text: "Hide collections and sources, or lock them with Face ID.")
+            ]
+        ),
+        Release(
+            version: DatabaseVersion(1, 0, 4),
+            date: day(2026, 8, 23),
+            notes: [
+                .init(
+                    kind: .fixed,
+                    text:
+                        "A collection named \"Uncategorised\" could shadow the library's own section."
+                )
+            ]
+        ),
+        Release(
+            version: DatabaseVersion(1, 0, 3),
+            date: day(2026, 8, 20),
+            notes: [
+                .init(
+                    kind: .added,
+                    text:
+                        "Orihime on-device recommendations. Download the pack, pick it in Settings."
+                ),
+                .init(kind: .added, text: "Reset Series option for stuck series."),
+                .init(
+                    kind: .changed,
+                    text: "Recommendations are cached, and cleared after three days."),
+            ]
+        ),
+        Release(
+            version: DatabaseVersion(1, 0, 2),
+            date: day(2026, 8, 18),
+            notes: [
+                .init(kind: .added, text: "Library backup, export and import."),
+                .init(
+                    kind: .added,
+                    text:
+                        "Migrate a series between sources, even from an uninstalled one."
+                ),
+                .init(
+                    kind: .added, text: "Chapter-recency ordering and tri-state library filters."),
+            ]
+        ),
+        Release(
+            version: DatabaseVersion(1, 0, 1),
+            date: day(2026, 8, 6),
+            notes: [
+                .init(kind: .changed, text: "Faster library and search queries.")
+            ]
+        ),
+        Release(
+            version: DatabaseVersion(1, 0, 0),
+            date: day(2026, 8, 6),
+            notes: [
+                .init(kind: .added, text: "Initial release.")
+            ]
+        ),
+    ]
+
+    private static func day(_ year: Int, _ month: Int, _ day: Int) -> Date {
+        Calendar.current.date(from: DateComponents(year: year, month: month, day: day))
+            ?? .distantPast
+    }
+}

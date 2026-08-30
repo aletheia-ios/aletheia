@@ -17,6 +17,7 @@ final class DatabaseClient: Sendable {
 
     let reader: DatabaseReader
     let writer: DatabaseWriter
+    private let migrator: DatabaseMigrator
 
     private static let path: URL = Constants.Paths.database
 
@@ -89,6 +90,15 @@ final class DatabaseClient: Sendable {
 
         self.reader = pool
         self.writer = pool
+        self.migrator = migrator
+    }
+
+    func appliedSchema() throws -> DatabaseVersion? {
+        try reader.read { db in
+            try migrator.appliedIdentifiers(db)
+                .compactMap(DatabaseVersion.init(migration:))
+                .max()
+        }
     }
 
     #if DEBUG
@@ -105,6 +115,7 @@ final class DatabaseClient: Sendable {
 
             self.reader = queue
             self.writer = queue
+            self.migrator = migrator
         }
     #endif
 }

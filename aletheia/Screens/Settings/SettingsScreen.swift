@@ -19,6 +19,10 @@ struct SettingsScreen: View {
     @State private var showingRecommendations = false
     @State private var showingCollectionSettings = false
     @State private var showingSourceSettings = false
+    @State private var appliedSchema: DatabaseVersion?
+    @State private var showingChangelog = false
+
+    @Environment(\.database) private var database
 
     var body: some View {
         ScrollView {
@@ -86,6 +90,18 @@ struct SettingsScreen: View {
                         detail: "What the app recorded, including last launch"
                     ) { showingLogs = true }
                 }
+
+                VStack(alignment: .leading, spacing: dimensions.spacing.space12) {
+                    SectionHeader("Changelog")
+
+                    SettingsCard(
+                        title: "What's New",
+                        systemImage: "sparkles",
+                        detail: "Release notes"
+                    ) { showingChangelog = true }
+                }
+
+                Footer
             }
             .padding(.horizontal, dimensions.screenMargin)
             .padding(.vertical, dimensions.spacing.space16)
@@ -105,7 +121,26 @@ struct SettingsScreen: View {
             CollectionSettingsListScreen()
         }
         .navigationDestination(isPresented: $showingSourceSettings) { SourceSettingsListScreen() }
+        .navigationDestination(isPresented: $showingChangelog) { ChangelogScreen() }
         .task { compositor.trackers.hydrate() }
+        .task { appliedSchema = try? database.appliedSchema() }
+    }
+
+    private var Footer: some View {
+        HStack(spacing: dimensions.spacing.space4) {
+            Text(Constants.App.name)
+                .foregroundStyle(.muted)
+
+            Text(appliedSchema?.description ?? "unknown")
+                .fontWeight(.medium)
+                .monospacedDigit()
+                .foregroundStyle(.textPrimary)
+        }
+        .font(.caption)
+        .frame(maxWidth: .infinity)
+        .padding(.top, dimensions.spacing.space8)
+        .contentShape(.rect)
+        .tappable { showingChangelog = true }
     }
 
     private var connected: String? {

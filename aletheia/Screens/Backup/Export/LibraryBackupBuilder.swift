@@ -171,7 +171,7 @@ enum LibraryBackupBuilder {
         let originsBySeriesId = Dictionary(grouping: origins, by: \.seriesId)
 
         var backup = LibraryBackup()
-        backup.exportedByAppVersion = Bundle.main.appVersion
+        backup.exportedByAppVersion = Constants.App.version
         backup.exportedDate = Int64(Date.now.timeIntervalSince1970)
         backup.collectionSettings = referencedCollectionIds.compactMap { id in
             guard let collection = collectionsById[id] else { return nil }
@@ -256,8 +256,3 @@ enum LibraryBackupBuilder {
     }
 }
 
-extension Bundle {
-    fileprivate var appVersion: String {
-        infoDictionary?["CFBundleShortVersionString"] as? String ?? "unknown"
-    }
-}
