@@ -361,7 +361,8 @@ struct BackupImportScreen: View {
             tagCount: 58,
             authorCount: 96,
             collectionCount: 6,
-            trackerLinkCount: 37
+            trackerLinkCount: 37,
+            sessionCount: 512
         )
 
         private static let restoredSummary = LibraryBackupRestorer.Summary(

@@ -15,6 +15,7 @@ struct BackupExportScreen: View {
     @State private var summary: LibraryBackupSummary?
     @State private var lastBackupDate: Date?
     @State private var showingExporter = false
+    @State private var showingTerms = false
     @Namespace private var glass
 
     enum Phase: Equatable {
@@ -57,6 +58,9 @@ struct BackupExportScreen: View {
                 UserDefaults.standard.object(
                     forKey: Preferences.Key.libraryBackupExportedDate
                 ) as? Date
+        }
+        .sheet(isPresented: $showingTerms) {
+            BackupTermsSheet { Task { await export() } }
         }
         .fileExporter(
             isPresented: $showingExporter,
@@ -130,6 +134,14 @@ struct BackupExportScreen: View {
                         ("person", "Authors", summary?.authorCount),
                         ("folder", "Collections", summary?.collectionCount),
                         ("link", "Tracker Links", summary?.trackerLinkCount),
+                    ]
+                )
+
+                LibraryBackupManifestGroup(
+                    title: "History",
+                    rows: [
+                        ("clock.arrow.trianglehead.counterclockwise.rotate.90", "Reading Sessions",
+                            summary?.sessionCount)
                     ]
                 )
 
@@ -223,7 +235,7 @@ struct BackupExportScreen: View {
         switch phase {
         case .idle:
             BackupActionSlab(icon: "square.and.arrow.up.on.square", label: "Export Library") {
-                Task { await export() }
+                showingTerms = true
             }
             .transition(.opacity)
 
@@ -281,7 +293,8 @@ struct BackupExportScreen: View {
             tagCount: 58,
             authorCount: 96,
             collectionCount: 6,
-            trackerLinkCount: 37
+            trackerLinkCount: 37,
+            sessionCount: 512
         )
 
         private static let states: [(name: String, phase: BackupExportScreen.Phase)] = [

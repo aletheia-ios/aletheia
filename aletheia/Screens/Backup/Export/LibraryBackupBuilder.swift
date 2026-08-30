@@ -68,13 +68,25 @@ enum LibraryBackupBuilder {
                         """
                 ) ?? 0
 
+            let sessionCount =
+                try Int.fetchOne(
+                    db,
+                    sql: """
+                        SELECT COUNT(*)
+                        FROM \(ReadingSessionRecord.databaseTableName) r
+                        JOIN \(SeriesRecord.databaseTableName) s ON s.id = r.\(ReadingSessionRecord.Columns.seriesId.name)
+                        WHERE s.\(SeriesRecord.Columns.inLibrary.name) = 1
+                        """
+                ) ?? 0
+
             return LibraryBackupSummary(
                 seriesCount: seriesCount,
                 chapterCount: chapterCount,
                 tagCount: tagCount,
                 authorCount: authorCount,
                 collectionCount: collectionCount,
-                trackerLinkCount: trackerLinkCount
+                trackerLinkCount: trackerLinkCount,
+                sessionCount: sessionCount
             )
         }
     }
@@ -170,6 +182,20 @@ enum LibraryBackupBuilder {
 
         let originsBySeriesId = Dictionary(grouping: origins, by: \.seriesId)
 
+        let readingEvents =
+            try ReadingEventRecord
+            .filter(seriesIds.contains(ReadingEventRecord.Columns.seriesId))
+            .order(ReadingEventRecord.Columns.occurredDate.asc)
+            .fetchAll(db)
+        let eventsBySeriesId = Dictionary(grouping: readingEvents, by: \.seriesId)
+
+        let readingSessions =
+            try ReadingSessionRecord
+            .filter(seriesIds.contains(ReadingSessionRecord.Columns.seriesId))
+            .order(ReadingSessionRecord.Columns.startedDate.asc)
+            .fetchAll(db)
+        let sessionsBySeriesId = Dictionary(grouping: readingSessions, by: \.seriesId)
+
         var backup = LibraryBackup()
         backup.exportedByAppVersion = Constants.App.version
         backup.exportedDate = Int64(Date.now.timeIntervalSince1970)
@@ -247,6 +273,22 @@ enum LibraryBackupBuilder {
                     trackerLink.totalChapters = Int32(totalChapters)
                 }
                 return trackerLink
+            }
+
+            entry.readingEvents = (eventsBySeriesId[seriesId] ?? []).map { row in
+                var event = LibraryBackup.SeriesEntry.ReadingEvent()
+                event.chapterNumber = row.chapterNumber
+                event.occurredDate = Int64(row.occurredDate.timeIntervalSince1970)
+                return event
+            }
+
+            entry.readingSessions = (sessionsBySeriesId[seriesId] ?? []).map { row in
+                var session = LibraryBackup.SeriesEntry.ReadingSession()
+                session.pagesRead = Int32(row.pagesRead)
+                session.chaptersRead = Int32(row.chaptersRead)
+                session.startedDate = Int64(row.startedDate.timeIntervalSince1970)
+                session.endedDate = Int64(row.endedDate.timeIntervalSince1970)
+                return session
             }
 
             return entry

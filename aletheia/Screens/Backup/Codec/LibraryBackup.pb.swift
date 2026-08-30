@@ -40,43 +40,119 @@ nonisolated struct LibraryBackup: Sendable {
     init() {}
   }
 
-  nonisolated struct SeriesEntry: Sendable {
-    var preferredTitle: String = String()
+  nonisolated struct SeriesEntry: @unchecked Sendable {
+    var preferredTitle: String {
+      get {_storage._preferredTitle}
+      set {_uniqueStorage()._preferredTitle = newValue}
+    }
 
-    var status: String = String()
+    var status: String {
+      get {_storage._status}
+      set {_uniqueStorage()._status = newValue}
+    }
 
-    var addedDate: Int64 = 0
+    var addedDate: Int64 {
+      get {_storage._addedDate}
+      set {_uniqueStorage()._addedDate = newValue}
+    }
 
-    var lastReadDate: Int64 = 0
+    var lastReadDate: Int64 {
+      get {_storage._lastReadDate}
+      set {_uniqueStorage()._lastReadDate = newValue}
+    }
 
-    var orientation: String = String()
+    var orientation: String {
+      get {_storage._orientation}
+      set {_uniqueStorage()._orientation = newValue}
+    }
 
-    var showAllChapters: Bool = false
+    var showAllChapters: Bool {
+      get {_storage._showAllChapters}
+      set {_uniqueStorage()._showAllChapters = newValue}
+    }
 
-    var showHalfChapters: Bool = false
+    var showHalfChapters: Bool {
+      get {_storage._showHalfChapters}
+      set {_uniqueStorage()._showHalfChapters = newValue}
+    }
 
-    var origins: [LibraryBackup.SeriesEntry.OriginEntry] = []
+    var origins: [LibraryBackup.SeriesEntry.OriginEntry] {
+      get {_storage._origins}
+      set {_uniqueStorage()._origins = newValue}
+    }
 
-    var tags: [String] = []
+    var tags: [String] {
+      get {_storage._tags}
+      set {_uniqueStorage()._tags = newValue}
+    }
 
-    var authors: [String] = []
+    var authors: [String] {
+      get {_storage._authors}
+      set {_uniqueStorage()._authors = newValue}
+    }
 
-    var collections: [String] = []
+    var collections: [String] {
+      get {_storage._collections}
+      set {_uniqueStorage()._collections = newValue}
+    }
 
-    var trackerLinks: [LibraryBackup.SeriesEntry.TrackerLink] = []
+    var trackerLinks: [LibraryBackup.SeriesEntry.TrackerLink] {
+      get {_storage._trackerLinks}
+      set {_uniqueStorage()._trackerLinks = newValue}
+    }
 
     var catalogID: Int64 {
-      get {_catalogID ?? 0}
-      set {_catalogID = newValue}
+      get {_storage._catalogID ?? 0}
+      set {_uniqueStorage()._catalogID = newValue}
     }
-    var hasCatalogID: Bool {self._catalogID != nil}
-    mutating func clearCatalogID() {self._catalogID = nil}
+    var hasCatalogID: Bool {_storage._catalogID != nil}
+    mutating func clearCatalogID() {_uniqueStorage()._catalogID = nil}
 
-    var numbering: String = String()
+    var numbering: String {
+      get {_storage._numbering}
+      set {_uniqueStorage()._numbering = newValue}
+    }
 
-    var chapterSort: String = String()
+    var chapterSort: String {
+      get {_storage._chapterSort}
+      set {_uniqueStorage()._chapterSort = newValue}
+    }
+
+    var readingEvents: [LibraryBackup.SeriesEntry.ReadingEvent] {
+      get {_storage._readingEvents}
+      set {_uniqueStorage()._readingEvents = newValue}
+    }
+
+    var readingSessions: [LibraryBackup.SeriesEntry.ReadingSession] {
+      get {_storage._readingSessions}
+      set {_uniqueStorage()._readingSessions = newValue}
+    }
 
     var unknownFields = SwiftProtobuf.UnknownStorage()
+
+    nonisolated struct ReadingEvent: Sendable {
+      var chapterNumber: Double = 0
+
+      var occurredDate: Int64 = 0
+
+      var unknownFields = SwiftProtobuf.UnknownStorage()
+
+      init() {}
+    }
+
+    nonisolated struct ReadingSession: Sendable {
+      var pagesRead: Int32 = 0
+
+      var chaptersRead: Int32 = 0
+
+      var startedDate: Int64 = 0
+
+      var endedDate: Int64 = 0
+
+      var unknownFields = SwiftProtobuf.UnknownStorage()
+
+      init() {}
+    }
 
     nonisolated struct OriginEntry: Sendable {
       var sourceSlug: String = String()
@@ -174,7 +250,7 @@ nonisolated struct LibraryBackup: Sendable {
 
     init() {}
 
-    fileprivate var _catalogID: Int64? = nil
+    fileprivate var _storage = _StorageClass.defaultInstance
   }
 
   init() {}
@@ -263,96 +339,244 @@ nonisolated extension LibraryBackup.CollectionSettings: SwiftProtobuf.Message, S
 
 nonisolated extension LibraryBackup.SeriesEntry: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   static let protoMessageName: String = LibraryBackup.protoMessageName + ".SeriesEntry"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}preferred_title\0\u{1}status\0\u{3}added_date\0\u{3}last_read_date\0\u{1}orientation\0\u{3}show_all_chapters\0\u{3}show_half_chapters\0\u{1}origins\0\u{1}tags\0\u{1}authors\0\u{1}collections\0\u{3}tracker_links\0\u{3}catalog_id\0\u{1}numbering\0\u{3}chapter_sort\0")
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}preferred_title\0\u{1}status\0\u{3}added_date\0\u{3}last_read_date\0\u{1}orientation\0\u{3}show_all_chapters\0\u{3}show_half_chapters\0\u{1}origins\0\u{1}tags\0\u{1}authors\0\u{1}collections\0\u{3}tracker_links\0\u{3}catalog_id\0\u{1}numbering\0\u{3}chapter_sort\0\u{3}reading_events\0\u{3}reading_sessions\0")
+
+  fileprivate class _StorageClass {
+    var _preferredTitle: String = String()
+    var _status: String = String()
+    var _addedDate: Int64 = 0
+    var _lastReadDate: Int64 = 0
+    var _orientation: String = String()
+    var _showAllChapters: Bool = false
+    var _showHalfChapters: Bool = false
+    var _origins: [LibraryBackup.SeriesEntry.OriginEntry] = []
+    var _tags: [String] = []
+    var _authors: [String] = []
+    var _collections: [String] = []
+    var _trackerLinks: [LibraryBackup.SeriesEntry.TrackerLink] = []
+    var _catalogID: Int64? = nil
+    var _numbering: String = String()
+    var _chapterSort: String = String()
+    var _readingEvents: [LibraryBackup.SeriesEntry.ReadingEvent] = []
+    var _readingSessions: [LibraryBackup.SeriesEntry.ReadingSession] = []
+
+      static nonisolated(unsafe) let defaultInstance = _StorageClass()
+
+    private init() {}
+
+    init(copying source: _StorageClass) {
+      _preferredTitle = source._preferredTitle
+      _status = source._status
+      _addedDate = source._addedDate
+      _lastReadDate = source._lastReadDate
+      _orientation = source._orientation
+      _showAllChapters = source._showAllChapters
+      _showHalfChapters = source._showHalfChapters
+      _origins = source._origins
+      _tags = source._tags
+      _authors = source._authors
+      _collections = source._collections
+      _trackerLinks = source._trackerLinks
+      _catalogID = source._catalogID
+      _numbering = source._numbering
+      _chapterSort = source._chapterSort
+      _readingEvents = source._readingEvents
+      _readingSessions = source._readingSessions
+    }
+  }
+
+  fileprivate mutating func _uniqueStorage() -> _StorageClass {
+    if !isKnownUniquelyReferenced(&_storage) {
+      _storage = _StorageClass(copying: _storage)
+    }
+    return _storage
+  }
+
+  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    _ = _uniqueStorage()
+    try withExtendedLifetime(_storage) { (_storage: _StorageClass) in
+      while let fieldNumber = try decoder.nextFieldNumber() {
+        switch fieldNumber {
+        case 1: try { try decoder.decodeSingularStringField(value: &_storage._preferredTitle) }()
+        case 2: try { try decoder.decodeSingularStringField(value: &_storage._status) }()
+        case 3: try { try decoder.decodeSingularInt64Field(value: &_storage._addedDate) }()
+        case 4: try { try decoder.decodeSingularInt64Field(value: &_storage._lastReadDate) }()
+        case 5: try { try decoder.decodeSingularStringField(value: &_storage._orientation) }()
+        case 6: try { try decoder.decodeSingularBoolField(value: &_storage._showAllChapters) }()
+        case 7: try { try decoder.decodeSingularBoolField(value: &_storage._showHalfChapters) }()
+        case 8: try { try decoder.decodeRepeatedMessageField(value: &_storage._origins) }()
+        case 9: try { try decoder.decodeRepeatedStringField(value: &_storage._tags) }()
+        case 10: try { try decoder.decodeRepeatedStringField(value: &_storage._authors) }()
+        case 11: try { try decoder.decodeRepeatedStringField(value: &_storage._collections) }()
+        case 12: try { try decoder.decodeRepeatedMessageField(value: &_storage._trackerLinks) }()
+        case 13: try { try decoder.decodeSingularInt64Field(value: &_storage._catalogID) }()
+        case 14: try { try decoder.decodeSingularStringField(value: &_storage._numbering) }()
+        case 15: try { try decoder.decodeSingularStringField(value: &_storage._chapterSort) }()
+        case 16: try { try decoder.decodeRepeatedMessageField(value: &_storage._readingEvents) }()
+        case 17: try { try decoder.decodeRepeatedMessageField(value: &_storage._readingSessions) }()
+        default: break
+        }
+      }
+    }
+  }
+
+  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    try withExtendedLifetime(_storage) { (_storage: _StorageClass) in
+      if !_storage._preferredTitle.isEmpty {
+        try visitor.visitSingularStringField(value: _storage._preferredTitle, fieldNumber: 1)
+      }
+      if !_storage._status.isEmpty {
+        try visitor.visitSingularStringField(value: _storage._status, fieldNumber: 2)
+      }
+      if _storage._addedDate != 0 {
+        try visitor.visitSingularInt64Field(value: _storage._addedDate, fieldNumber: 3)
+      }
+      if _storage._lastReadDate != 0 {
+        try visitor.visitSingularInt64Field(value: _storage._lastReadDate, fieldNumber: 4)
+      }
+      if !_storage._orientation.isEmpty {
+        try visitor.visitSingularStringField(value: _storage._orientation, fieldNumber: 5)
+      }
+      if _storage._showAllChapters != false {
+        try visitor.visitSingularBoolField(value: _storage._showAllChapters, fieldNumber: 6)
+      }
+      if _storage._showHalfChapters != false {
+        try visitor.visitSingularBoolField(value: _storage._showHalfChapters, fieldNumber: 7)
+      }
+      if !_storage._origins.isEmpty {
+        try visitor.visitRepeatedMessageField(value: _storage._origins, fieldNumber: 8)
+      }
+      if !_storage._tags.isEmpty {
+        try visitor.visitRepeatedStringField(value: _storage._tags, fieldNumber: 9)
+      }
+      if !_storage._authors.isEmpty {
+        try visitor.visitRepeatedStringField(value: _storage._authors, fieldNumber: 10)
+      }
+      if !_storage._collections.isEmpty {
+        try visitor.visitRepeatedStringField(value: _storage._collections, fieldNumber: 11)
+      }
+      if !_storage._trackerLinks.isEmpty {
+        try visitor.visitRepeatedMessageField(value: _storage._trackerLinks, fieldNumber: 12)
+      }
+      try { if let v = _storage._catalogID {
+        try visitor.visitSingularInt64Field(value: v, fieldNumber: 13)
+      } }()
+      if !_storage._numbering.isEmpty {
+        try visitor.visitSingularStringField(value: _storage._numbering, fieldNumber: 14)
+      }
+      if !_storage._chapterSort.isEmpty {
+        try visitor.visitSingularStringField(value: _storage._chapterSort, fieldNumber: 15)
+      }
+      if !_storage._readingEvents.isEmpty {
+        try visitor.visitRepeatedMessageField(value: _storage._readingEvents, fieldNumber: 16)
+      }
+      if !_storage._readingSessions.isEmpty {
+        try visitor.visitRepeatedMessageField(value: _storage._readingSessions, fieldNumber: 17)
+      }
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  static func ==(lhs: LibraryBackup.SeriesEntry, rhs: LibraryBackup.SeriesEntry) -> Bool {
+    if lhs._storage !== rhs._storage {
+      let storagesAreEqual: Bool = withExtendedLifetime((lhs._storage, rhs._storage)) { (_args: (_StorageClass, _StorageClass)) in
+        let _storage = _args.0
+        let rhs_storage = _args.1
+        if _storage._preferredTitle != rhs_storage._preferredTitle {return false}
+        if _storage._status != rhs_storage._status {return false}
+        if _storage._addedDate != rhs_storage._addedDate {return false}
+        if _storage._lastReadDate != rhs_storage._lastReadDate {return false}
+        if _storage._orientation != rhs_storage._orientation {return false}
+        if _storage._showAllChapters != rhs_storage._showAllChapters {return false}
+        if _storage._showHalfChapters != rhs_storage._showHalfChapters {return false}
+        if _storage._origins != rhs_storage._origins {return false}
+        if _storage._tags != rhs_storage._tags {return false}
+        if _storage._authors != rhs_storage._authors {return false}
+        if _storage._collections != rhs_storage._collections {return false}
+        if _storage._trackerLinks != rhs_storage._trackerLinks {return false}
+        if _storage._catalogID != rhs_storage._catalogID {return false}
+        if _storage._numbering != rhs_storage._numbering {return false}
+        if _storage._chapterSort != rhs_storage._chapterSort {return false}
+        if _storage._readingEvents != rhs_storage._readingEvents {return false}
+        if _storage._readingSessions != rhs_storage._readingSessions {return false}
+        return true
+      }
+      if !storagesAreEqual {return false}
+    }
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension LibraryBackup.SeriesEntry.ReadingEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  static let protoMessageName: String = LibraryBackup.SeriesEntry.protoMessageName + ".ReadingEvent"
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}chapter_number\0\u{3}occurred_date\0")
 
   mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
       switch fieldNumber {
-      case 1: try { try decoder.decodeSingularStringField(value: &self.preferredTitle) }()
-      case 2: try { try decoder.decodeSingularStringField(value: &self.status) }()
-      case 3: try { try decoder.decodeSingularInt64Field(value: &self.addedDate) }()
-      case 4: try { try decoder.decodeSingularInt64Field(value: &self.lastReadDate) }()
-      case 5: try { try decoder.decodeSingularStringField(value: &self.orientation) }()
-      case 6: try { try decoder.decodeSingularBoolField(value: &self.showAllChapters) }()
-      case 7: try { try decoder.decodeSingularBoolField(value: &self.showHalfChapters) }()
-      case 8: try { try decoder.decodeRepeatedMessageField(value: &self.origins) }()
-      case 9: try { try decoder.decodeRepeatedStringField(value: &self.tags) }()
-      case 10: try { try decoder.decodeRepeatedStringField(value: &self.authors) }()
-      case 11: try { try decoder.decodeRepeatedStringField(value: &self.collections) }()
-      case 12: try { try decoder.decodeRepeatedMessageField(value: &self.trackerLinks) }()
-      case 13: try { try decoder.decodeSingularInt64Field(value: &self._catalogID) }()
-      case 14: try { try decoder.decodeSingularStringField(value: &self.numbering) }()
-      case 15: try { try decoder.decodeSingularStringField(value: &self.chapterSort) }()
+      case 1: try { try decoder.decodeSingularDoubleField(value: &self.chapterNumber) }()
+      case 2: try { try decoder.decodeSingularInt64Field(value: &self.occurredDate) }()
       default: break
       }
     }
   }
 
   func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
-    if !self.preferredTitle.isEmpty {
-      try visitor.visitSingularStringField(value: self.preferredTitle, fieldNumber: 1)
+    if self.chapterNumber.bitPattern != 0 {
+      try visitor.visitSingularDoubleField(value: self.chapterNumber, fieldNumber: 1)
     }
-    if !self.status.isEmpty {
-      try visitor.visitSingularStringField(value: self.status, fieldNumber: 2)
-    }
-    if self.addedDate != 0 {
-      try visitor.visitSingularInt64Field(value: self.addedDate, fieldNumber: 3)
-    }
-    if self.lastReadDate != 0 {
-      try visitor.visitSingularInt64Field(value: self.lastReadDate, fieldNumber: 4)
-    }
-    if !self.orientation.isEmpty {
-      try visitor.visitSingularStringField(value: self.orientation, fieldNumber: 5)
-    }
-    if self.showAllChapters != false {
-      try visitor.visitSingularBoolField(value: self.showAllChapters, fieldNumber: 6)
-    }
-    if self.showHalfChapters != false {
-      try visitor.visitSingularBoolField(value: self.showHalfChapters, fieldNumber: 7)
-    }
-    if !self.origins.isEmpty {
-      try visitor.visitRepeatedMessageField(value: self.origins, fieldNumber: 8)
-    }
-    if !self.tags.isEmpty {
-      try visitor.visitRepeatedStringField(value: self.tags, fieldNumber: 9)
-    }
-    if !self.authors.isEmpty {
-      try visitor.visitRepeatedStringField(value: self.authors, fieldNumber: 10)
-    }
-    if !self.collections.isEmpty {
-      try visitor.visitRepeatedStringField(value: self.collections, fieldNumber: 11)
-    }
-    if !self.trackerLinks.isEmpty {
-      try visitor.visitRepeatedMessageField(value: self.trackerLinks, fieldNumber: 12)
-    }
-    try { if let v = self._catalogID {
-      try visitor.visitSingularInt64Field(value: v, fieldNumber: 13)
-    } }()
-    if !self.numbering.isEmpty {
-      try visitor.visitSingularStringField(value: self.numbering, fieldNumber: 14)
-    }
-    if !self.chapterSort.isEmpty {
-      try visitor.visitSingularStringField(value: self.chapterSort, fieldNumber: 15)
+    if self.occurredDate != 0 {
+      try visitor.visitSingularInt64Field(value: self.occurredDate, fieldNumber: 2)
     }
     try unknownFields.traverse(visitor: &visitor)
   }
 
-  static func ==(lhs: LibraryBackup.SeriesEntry, rhs: LibraryBackup.SeriesEntry) -> Bool {
-    if lhs.preferredTitle != rhs.preferredTitle {return false}
-    if lhs.status != rhs.status {return false}
-    if lhs.addedDate != rhs.addedDate {return false}
-    if lhs.lastReadDate != rhs.lastReadDate {return false}
-    if lhs.orientation != rhs.orientation {return false}
-    if lhs.showAllChapters != rhs.showAllChapters {return false}
-    if lhs.showHalfChapters != rhs.showHalfChapters {return false}
-    if lhs.origins != rhs.origins {return false}
-    if lhs.tags != rhs.tags {return false}
-    if lhs.authors != rhs.authors {return false}
-    if lhs.collections != rhs.collections {return false}
-    if lhs.trackerLinks != rhs.trackerLinks {return false}
-    if lhs._catalogID != rhs._catalogID {return false}
-    if lhs.numbering != rhs.numbering {return false}
-    if lhs.chapterSort != rhs.chapterSort {return false}
+  static func ==(lhs: LibraryBackup.SeriesEntry.ReadingEvent, rhs: LibraryBackup.SeriesEntry.ReadingEvent) -> Bool {
+    if lhs.chapterNumber != rhs.chapterNumber {return false}
+    if lhs.occurredDate != rhs.occurredDate {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension LibraryBackup.SeriesEntry.ReadingSession: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  static let protoMessageName: String = LibraryBackup.SeriesEntry.protoMessageName + ".ReadingSession"
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}pages_read\0\u{3}chapters_read\0\u{3}started_date\0\u{3}ended_date\0")
+
+  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularInt32Field(value: &self.pagesRead) }()
+      case 2: try { try decoder.decodeSingularInt32Field(value: &self.chaptersRead) }()
+      case 3: try { try decoder.decodeSingularInt64Field(value: &self.startedDate) }()
+      case 4: try { try decoder.decodeSingularInt64Field(value: &self.endedDate) }()
+      default: break
+      }
+    }
+  }
+
+  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if self.pagesRead != 0 {
+      try visitor.visitSingularInt32Field(value: self.pagesRead, fieldNumber: 1)
+    }
+    if self.chaptersRead != 0 {
+      try visitor.visitSingularInt32Field(value: self.chaptersRead, fieldNumber: 2)
+    }
+    if self.startedDate != 0 {
+      try visitor.visitSingularInt64Field(value: self.startedDate, fieldNumber: 3)
+    }
+    if self.endedDate != 0 {
+      try visitor.visitSingularInt64Field(value: self.endedDate, fieldNumber: 4)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  static func ==(lhs: LibraryBackup.SeriesEntry.ReadingSession, rhs: LibraryBackup.SeriesEntry.ReadingSession) -> Bool {
+    if lhs.pagesRead != rhs.pagesRead {return false}
+    if lhs.chaptersRead != rhs.chaptersRead {return false}
+    if lhs.startedDate != rhs.startedDate {return false}
+    if lhs.endedDate != rhs.endedDate {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

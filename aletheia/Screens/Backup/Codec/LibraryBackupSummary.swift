@@ -14,6 +14,7 @@ struct LibraryBackupSummary: Equatable {
     let authorCount: Int
     let collectionCount: Int
     let trackerLinkCount: Int
+    let sessionCount: Int
 
     init(decoding backup: LibraryBackup) {
         seriesCount = backup.series.count
@@ -24,6 +25,7 @@ struct LibraryBackupSummary: Equatable {
         authorCount = Set(backup.series.flatMap(\.authors)).count
         collectionCount = Set(backup.series.flatMap(\.collections)).count
         trackerLinkCount = backup.series.reduce(0) { $0 + $1.trackerLinks.count }
+        sessionCount = backup.series.reduce(0) { $0 + $1.readingSessions.count }
     }
 
     init(
@@ -32,7 +34,8 @@ struct LibraryBackupSummary: Equatable {
         tagCount: Int,
         authorCount: Int,
         collectionCount: Int,
-        trackerLinkCount: Int
+        trackerLinkCount: Int,
+        sessionCount: Int
     ) {
         self.seriesCount = seriesCount
         self.chapterCount = chapterCount
@@ -40,5 +43,6 @@ struct LibraryBackupSummary: Equatable {
         self.authorCount = authorCount
         self.collectionCount = collectionCount
         self.trackerLinkCount = trackerLinkCount
+        self.sessionCount = sessionCount
     }
 }

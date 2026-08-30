@@ -112,6 +112,7 @@ enum LibraryBackupRestorer {
                 try attachCollections(
                     entry.collections, settings: collectionSettings, to: seriesId, in: db)
                 try writeTrackerLinks(entry.trackerLinks, to: seriesId, in: db)
+                try writeHistory(entry, to: seriesId, in: db)
                 try touchUpdatedDate(for: seriesId, in: db)
             }
 
@@ -188,6 +189,7 @@ enum LibraryBackupRestorer {
                 try attachCollections(
                     entry.collections, settings: collectionSettings, to: seriesId, in: db)
                 try writeTrackerLinks(entry.trackerLinks, to: seriesId, in: db)
+                try writeHistory(entry, to: seriesId, in: db)
                 try touchUpdatedDate(for: seriesId, in: db)
             }
 
@@ -365,6 +367,37 @@ enum LibraryBackupRestorer {
 
             var join = SeriesCollectionRecord(seriesId: seriesId, collectionId: collectionId)
             try join.insert(db, onConflict: .ignore)
+        }
+    }
+
+    private static func writeHistory(
+        _ entry: LibraryBackup.SeriesEntry,
+        to seriesId: SeriesRecord.ID,
+        in db: Database
+    ) throws {
+        let title = entry.preferredTitle
+
+        for event in entry.readingEvents {
+            var record = ReadingEventRecord(
+                kind: .chapterCompleted,
+                seriesId: seriesId,
+                seriesTitle: title,
+                chapterNumber: event.chapterNumber,
+                occurredDate: Date(timeIntervalSince1970: TimeInterval(event.occurredDate))
+            )
+            try record.insert(db)
+        }
+
+        for session in entry.readingSessions {
+            var record = ReadingSessionRecord(
+                seriesId: seriesId,
+                seriesTitle: title,
+                pagesRead: Int(session.pagesRead),
+                chaptersRead: Int(session.chaptersRead),
+                startedDate: Date(timeIntervalSince1970: TimeInterval(session.startedDate)),
+                endedDate: Date(timeIntervalSince1970: TimeInterval(session.endedDate))
+            )
+            try record.insert(db)
         }
     }
 

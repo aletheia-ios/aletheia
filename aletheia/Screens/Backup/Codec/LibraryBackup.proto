@@ -33,6 +33,21 @@ message LibraryBackup {
     string numbering = 14;
     string chapter_sort = 15;
 
+    repeated ReadingEvent reading_events = 16;
+    repeated ReadingSession reading_sessions = 17;
+
+    message ReadingEvent {
+      double chapter_number = 1;
+      int64 occurred_date = 2;
+    }
+
+    message ReadingSession {
+      int32 pages_read = 1;
+      int32 chapters_read = 2;
+      int64 started_date = 3;
+      int64 ended_date = 4;
+    }
+
     message OriginEntry {
       string source_slug = 1;
       string series_slug = 2;
