@@ -5,6 +5,7 @@
 //  Created by Angelo Carasig on 30/8/2026.
 //
 
+import Kingfisher
 import SwiftUI
 import Tagged
 
@@ -37,9 +38,13 @@ struct ReaderCommentsSheet: View {
         static let skeletonRows = 6
         static let avatarSize: CGFloat = 32
         static let iconSize: CGFloat = 16
-        static let indent: CGFloat = 26
+        static let indent: CGFloat = 32
         static let indentCeiling = 2
         static let railWidth: CGFloat = 1
+        static let connectorDrop: CGFloat = 0.9
+        static let connectorReach: CGFloat = 12
+
+        static let connectorInset: CGFloat = 8
         static let fillOpacity: Double = 0.1
         static let imageHeight: CGFloat = 160
         static let spoilerRadius: CGFloat = 6
@@ -60,7 +65,7 @@ struct ReaderCommentsSheet: View {
         var id: OriginRecord.ID { option.originId }
         var slug: String? { option.sourceSlug }
         var name: String { option.sourceName ?? "Unavailable Source" }
-        var icon: ImageResource? { option.sourceIcon }
+        var icon: DeveloperToolsSupport.ImageResource? { option.sourceIcon }
     }
 
     private var origins: [Origin] {
@@ -270,7 +275,7 @@ extension ReaderCommentsSheet {
     }
 
     @ViewBuilder
-    fileprivate func SourceIcon(_ icon: ImageResource?) -> some View {
+    fileprivate func SourceIcon(_ icon: DeveloperToolsSupport.ImageResource?) -> some View {
         if let icon {
             Image(icon)
                 .resizable()
@@ -319,19 +324,25 @@ extension ReaderCommentsSheet {
             }
         }
         .padding(.leading, CGFloat(stepped) * Layout.indent)
-        .overlay(alignment: .leading) {
-            if stepped > 0 {
-                Rectangle()
-                    .fill(.primary.opacity(Layout.fillOpacity))
-                    .frame(width: Layout.railWidth)
-                    .padding(.leading, CGFloat(stepped - 1) * Layout.indent)
+        .overlay(alignment: .topLeading) {
+            if line.hasChildren {
+                ThreadConnector(drop: Layout.connectorDrop, reach: Layout.connectorReach)
+                    .stroke(
+                        .primary.opacity(Layout.fillOpacity),
+                        style: StrokeStyle(lineWidth: Layout.railWidth, lineCap: .round)
+                    )
+                    .padding(.top, Layout.avatarSize + Layout.connectorInset)
+                    .padding(
+                        .leading,
+                        CGFloat(stepped) * Layout.indent + Layout.avatarSize / 2)
+                    .allowsHitTesting(false)
             }
         }
     }
 
     fileprivate func Row(_ comment: Comment, answering: String?) -> some View {
         HStack(alignment: .top, spacing: dimensions.spacing.space12) {
-            Avatar(comment.author.name)
+            Avatar(comment.author)
 
             VStack(alignment: .leading, spacing: dimensions.spacing.space8) {
                 Heading(comment)
@@ -405,20 +416,19 @@ extension ReaderCommentsSheet {
                 .font(.subheadline)
                 .fixedSize(horizontal: false, vertical: true)
 
-        case .image:
-            RoundedRectangle(cornerRadius: dimensions.radius.radius8, style: .continuous)
-                .fill(.primary.opacity(Layout.fillOpacity))
-                .frame(height: Layout.imageHeight)
-                .overlay {
-                    Image(systemName: "photo")
-                        .font(.title2)
-                        .foregroundStyle(.tertiary)
-                }
+        case .image(let url):
+            CommentImage(url: url, height: Layout.imageHeight)
+                .frame(maxWidth: .infinity, alignment: .leading)
+
+        case .video(let url):
+            CommentVideo(url: url, height: Layout.imageHeight)
+                .frame(maxWidth: .infinity, alignment: .leading)
 
         case .spoiler:
             EmptyView()
         }
     }
+
 
     fileprivate func Spoiler(_ inner: [Comment.Segment], key: String) -> some View {
         let open = revealed.contains(key)
@@ -498,7 +508,20 @@ extension ReaderCommentsSheet {
         .padding(.leading, Layout.avatarSize + dimensions.spacing.space12)
     }
 
-    fileprivate func Avatar(_ name: String) -> some View {
+    fileprivate func Avatar(_ author: Comment.Author) -> some View {
+        Initials(author.name)
+            .overlay {
+                if let avatar = author.avatar {
+                    KFAnimatedImage(avatar)
+                        .placeholder { Color.clear }
+                        .fade(duration: 0.25)
+                        .configure { $0.contentMode = .scaleAspectFill }
+                        .clipShape(.circle)
+                }
+            }
+    }
+
+    fileprivate func Initials(_ name: String) -> some View {
         Circle()
             .fill(.primary.opacity(Layout.fillOpacity))
             .frame(width: Layout.avatarSize, height: Layout.avatarSize)
@@ -522,6 +545,7 @@ extension ReaderCommentsSheet {
         let kind: Kind
         let depth: Int
         let parent: String?
+        let hasChildren: Bool
     }
 
     fileprivate static func flatten(
@@ -531,23 +555,30 @@ extension ReaderCommentsSheet {
         parent: String? = nil
     ) -> [Line] {
         comments.flatMap { comment -> [Line] in
-            var lines = [
-                Line(id: comment.id, kind: .comment(comment), depth: depth, parent: parent)
-            ]
-
             let replies = comment.replies.isEmpty ? expanded[comment.id] ?? [] : comment.replies
+            let withheld = comment.replyCount - replies.count
+
+            var lines = [
+                Line(
+                    id: comment.id,
+                    kind: .comment(comment),
+                    depth: depth,
+                    parent: parent,
+                    hasChildren: !replies.isEmpty || withheld > 0
+                )
+            ]
 
             lines += flatten(
                 replies, expanded: expanded, depth: depth + 1, parent: comment.author.name)
 
-            let withheld = comment.replyCount - replies.count
             if withheld > 0 {
                 lines.append(
                     Line(
                         id: "\(comment.id)-more",
                         kind: .more(count: withheld, commentId: comment.id),
                         depth: depth + 1,
-                        parent: comment.author.name
+                        parent: comment.author.name,
+                        hasChildren: false
                     )
                 )
             }

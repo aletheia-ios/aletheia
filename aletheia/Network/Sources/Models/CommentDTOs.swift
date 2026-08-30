@@ -81,6 +81,9 @@ extension Comment {
     enum Segment: Sendable, Hashable {
         case text(String)
         case image(URL)
+
+        case video(URL)
+
         case spoiler([Segment])
     }
 }
