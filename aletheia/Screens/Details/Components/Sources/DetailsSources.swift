@@ -16,6 +16,7 @@ struct DetailsSources: View {
     var onRetry: (Int64) -> Void = { _ in }
 
     @State private var ordering = false
+    @State private var inspecting: Origin?
 
     @Environment(\.dimensions) private var dimensions
     @Environment(\.openURL) private var openURL
@@ -44,12 +45,19 @@ struct DetailsSources: View {
         .sheet(isPresented: $ordering) {
             OriginOrder(origins: origins, onCommit: onReorder)
         }
+        .sheet(item: $inspecting) { origin in
+            OriginDetail(origin: origin)
+        }
     }
 
     private func Row(_ origin: Origin) -> some View {
         HStack(spacing: dimensions.spacing.space12) {
             Rank(origin)
+
             Icon(origin)
+                .contentShape(.rect)
+                .tappable { inspecting = origin }
+
             Details(origin)
 
             Spacer(minLength: 0)
@@ -90,16 +98,20 @@ struct DetailsSources: View {
 
     private func Details(_ origin: Origin) -> some View {
         VStack(alignment: .leading, spacing: dimensions.spacing.space2) {
-            HStack(alignment: .firstTextBaseline, spacing: dimensions.spacing.space8) {
-                Text(origin.name)
-                    .font(.subheadline)
-                    .fontWeight(.semibold)
-                    .lineLimit(1)
+            VStack(alignment: .leading, spacing: dimensions.spacing.space2) {
+                HStack(alignment: .firstTextBaseline, spacing: dimensions.spacing.space8) {
+                    Text(origin.name)
+                        .font(.subheadline)
+                        .fontWeight(.semibold)
+                        .lineLimit(1)
 
-                State(origin)
+                    State(origin)
+                }
+
+                Subtitle(origin)
             }
-
-            Subtitle(origin)
+            .contentShape(.rect)
+            .tappable { inspecting = origin }
 
             if origin.failing {
                 Trouble(origin)
@@ -165,14 +177,17 @@ struct DetailsSources: View {
 
     @ViewBuilder
     private func Subtitle(_ origin: Origin) -> some View {
-        Group {
-            if duplicatedNames.contains(origin.name) {
-                Text(
-                    "\(marker(for: origin.slug)) · ^[\(origin.chapterCount) chapter](inflect: true)"
-                )
-            } else {
-                Text("^[\(origin.chapterCount) chapter](inflect: true)")
+        HStack(spacing: dimensions.spacing.space4) {
+            if origin.quotable {
+                Text(origin.slug)
+                    .monospaced()
+                Text("·")
+            } else if duplicatedNames.contains(origin.name) {
+                Text(marker(for: origin.slug))
+                Text("·")
             }
+
+            Text("^[\(origin.chapterCount) chapter](inflect: true)")
         }
         .font(.caption2)
         .foregroundStyle(.muted)
@@ -214,6 +229,12 @@ struct DetailsSources: View {
                 Label("Copy Link", systemImage: "doc.on.doc")
             }
             .disabled(origin.url == nil)
+
+            Button {
+                UIPasteboard.general.string = origin.slug
+            } label: {
+                Label("Copy Code", systemImage: "number")
+            }
 
             Divider()
 
@@ -317,6 +338,7 @@ private struct SourcesPreview: View {
             host: "mangafire.to",
             url: URL(string: "https://mangafire.to/manga/one-piece.abc123"),
             icon: nil,
+            quotable: false,
             priority: 0,
             chapterCount: 1102,
             fetchedDate: .now.addingTimeInterval(-7200),
@@ -335,6 +357,7 @@ private struct SourcesPreview: View {
             host: "weebcentral.com",
             url: URL(string: "https://weebcentral.com/series/01J76XY"),
             icon: nil,
+            quotable: false,
             priority: 1,
             chapterCount: 1098,
             fetchedDate: .now.addingTimeInterval(-600),
@@ -361,22 +384,25 @@ private struct SourcesPreview: View {
                 .init(
                     id: 1, name: "MangaFire", slug: "one-piece", sourceSlug: "mangafire",
                     host: "mangafire.to", url: nil,
-                    icon: nil, priority: 0, chapterCount: 1102, fetchedDate: .now,
+                    icon: nil, quotable: false, priority: 0, chapterCount: 1102,
+                    fetchedDate: .now,
                     availability: .disabled, failureReason: nil, failedDate: nil),
                 .init(
                     id: 2, name: "WeebCentral", slug: "01J76XY", sourceSlug: "weebcentral",
                     host: "weebcentral.com", url: nil,
-                    icon: nil, priority: 1, chapterCount: 1098, fetchedDate: nil,
+                    icon: nil, quotable: false, priority: 1, chapterCount: 1098,
+                    fetchedDate: nil,
                     availability: .disconnected, failureReason: nil, failedDate: nil),
                 .init(
                     id: 3, name: "Atsumaru", slug: "op", sourceSlug: "atsumaru", host: "atsu.moe",
-                    url: nil, icon: nil,
+                    url: nil, icon: nil, quotable: false,
                     priority: 2, chapterCount: 0, fetchedDate: nil, availability: .missing,
                     failureReason: nil, failedDate: nil),
                 .init(
                     id: 4, name: "MangaDex", slug: "uuid", sourceSlug: "mangadex",
                     host: "mangadex.org", url: nil,
-                    icon: nil, priority: 3, chapterCount: 900, fetchedDate: nil,
+                    icon: nil, quotable: false, priority: 3, chapterCount: 900,
+                    fetchedDate: nil,
                     availability: .disabled, failureReason: "Check your connection and try again.",
                     failedDate: .now),
             ],

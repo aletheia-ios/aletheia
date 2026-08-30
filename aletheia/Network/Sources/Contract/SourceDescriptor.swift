@@ -21,6 +21,8 @@ struct SourceDescriptor: Sendable, Hashable {
     let supportedSort: SourceFilter.Sort
 
     var adultOnly: Bool = false
+
+    var quotableSlug: Bool = false
 }
 
 extension SourceDescriptor {

@@ -50,6 +50,8 @@ extension DetailsComposer {
                     host: row.sourceBaseURL?.host() ?? row.sourceSlug ?? "",
                     url: URL(string: row.url),
                     icon: row.sourceSlug.flatMap { registry.source(slug: $0) }?.descriptor.icon,
+                    quotable: row.sourceSlug.flatMap { registry.source(slug: $0) }?
+                        .descriptor.quotableSlug ?? false,
                     priority: row.priority,
                     chapterCount: row.chapterCount,
                     fetchedDate: row.chaptersFetchedDate > .distantPast
@@ -229,6 +231,7 @@ extension DetailsComposer.Sources {
         let host: String
         let url: URL?
         let icon: ImageResource?
+        let quotable: Bool
         let priority: Int
         let chapterCount: Int
         let fetchedDate: Date?

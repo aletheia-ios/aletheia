@@ -35,7 +35,8 @@ struct NHentaiSource: AuthenticatingSource {
             ],
             defaultSort: "popular"
         ),
-        adultOnly: true
+        adultOnly: true,
+        quotableSlug: true
     )
 
     var presets: [SourcePreset] {
