@@ -544,6 +544,18 @@ extension DetailsChapters {
 
     @ViewBuilder
     private func RowMenu(_ chapter: Chapter) -> some View {
+        Link(destination: chapter.url) {
+            Label("Open in Browser", systemImage: "safari")
+        }
+
+        Button {
+            UIPasteboard.general.string = chapter.url.absoluteString
+        } label: {
+            Label("Copy Link", systemImage: "doc.on.doc")
+        }
+
+        Divider()
+
         ControlGroup {
             Button {
                 onMark(true, [chapter.number])
@@ -552,42 +564,6 @@ extension DetailsChapters {
             }
             .disabled(chapter.finished)
 
-            Button {
-                onMark(false, [chapter.number])
-            } label: {
-                Label("Mark as Unread", systemImage: "book")
-            }
-            .disabled(chapter.progress == 0)
-        }
-
-        if chapter.downloaded {
-            Button(role: .destructive) {
-                onDelete(chapter.id)
-            } label: {
-                Label("Delete Download", systemImage: "trash")
-            }
-        } else if downloads?.index[ChapterRecord.ID(rawValue: chapter.id)] != nil {
-            Button(role: .destructive) {
-                onCancelDownload(chapter.id)
-            } label: {
-                Label("Cancel Download", systemImage: "xmark.circle")
-            }
-        } else {
-            Button {
-                onDownload(chapter.id)
-            } label: {
-                Label("Download", systemImage: "arrow.down.circle")
-            }
-            .disabled(!chapter.canRead)
-        }
-
-        Link(destination: chapter.url) {
-            Label("Open in Browser", systemImage: "safari")
-        }
-
-        Divider()
-
-        ControlGroup {
             Button {
                 onMark(true, numbers(above: chapter))
             } label: {
@@ -599,15 +575,16 @@ extension DetailsChapters {
             } label: {
                 Label("Read Below", systemImage: "arrow.down.square.fill")
             }
-
-            Button {
-                onMark(true, chapters.map(\.number))
-            } label: {
-                Label("Read All", systemImage: "books.vertical.fill")
-            }
         }
 
         ControlGroup {
+            Button {
+                onMark(false, [chapter.number])
+            } label: {
+                Label("Mark as Unread", systemImage: "book")
+            }
+            .disabled(chapter.progress == 0)
+
             Button {
                 onMark(false, numbers(above: chapter))
             } label: {
@@ -619,27 +596,92 @@ extension DetailsChapters {
             } label: {
                 Label("Unread Below", systemImage: "arrow.down.square")
             }
+        }
+
+        ControlGroup {
+            Button {
+                onDownload(chapter.id)
+            } label: {
+                Label("Download", systemImage: "arrow.down.circle.dotted")
+            }
+            .disabled(!chapter.canRead || chapter.downloaded || queued(chapter))
 
             Button {
-                onMark(false, chapters.map(\.number))
+                enqueue(slice(above: chapter))
             } label: {
-                Label("Unread All", systemImage: "books.vertical")
+                Label("Download Above", systemImage: "arrow.up.circle")
             }
+            .disabled(enqueueable(slice(above: chapter)).isEmpty)
+
+            Button {
+                enqueue(slice(below: chapter))
+            } label: {
+                Label("Download Below", systemImage: "arrow.down.circle")
+            }
+            .disabled(enqueueable(slice(below: chapter)).isEmpty)
         }
+
+        ControlGroup {
+            Button(role: .destructive) {
+                onDelete(chapter.id)
+            } label: {
+                Label("Delete Download", systemImage: "trash")
+            }
+            .disabled(!chapter.downloaded)
+
+            Button(role: .destructive) {
+                remove(slice(above: chapter))
+            } label: {
+                Label("Delete Above", systemImage: "arrow.up.to.line")
+            }
+            .disabled(!slice(above: chapter).contains(where: \.downloaded))
+
+            Button(role: .destructive) {
+                remove(slice(below: chapter))
+            } label: {
+                Label("Delete Below", systemImage: "arrow.down.to.line")
+            }
+            .disabled(!slice(below: chapter).contains(where: \.downloaded))
+        }
+
+    }
+
+    private func queued(_ chapter: Chapter) -> Bool {
+        downloads?.index[ChapterRecord.ID(rawValue: chapter.id)] != nil
+    }
+
+    private func enqueueable(_ chapters: [Chapter]) -> [Chapter] {
+        chapters.filter { $0.canRead && !$0.downloaded }
+    }
+
+    private func enqueue(_ chapters: [Chapter]) {
+        for chapter in enqueueable(chapters) { onDownload(chapter.id) }
+    }
+
+    private func remove(_ chapters: [Chapter]) {
+        for chapter in chapters where chapter.downloaded { onDelete(chapter.id) }
+    }
+
+    private func slice(above chapter: Chapter) -> [Chapter] {
+        guard let index = sorted.firstIndex(where: { $0.id == chapter.id }) else {
+            return [chapter]
+        }
+        return Array(sorted[...index])
+    }
+
+    private func slice(below chapter: Chapter) -> [Chapter] {
+        guard let index = sorted.firstIndex(where: { $0.id == chapter.id }) else {
+            return [chapter]
+        }
+        return Array(sorted[index...])
     }
 
     private func numbers(above chapter: Chapter) -> [Double] {
-        guard let index = sorted.firstIndex(where: { $0.id == chapter.id }) else {
-            return [chapter.number]
-        }
-        return sorted[...index].map(\.number)
+        slice(above: chapter).map(\.number)
     }
 
     private func numbers(below chapter: Chapter) -> [Double] {
-        guard let index = sorted.firstIndex(where: { $0.id == chapter.id }) else {
-            return [chapter.number]
-        }
-        return sorted[index...].map(\.number)
+        slice(below: chapter).map(\.number)
     }
 
     @ViewBuilder
