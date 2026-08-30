@@ -45,7 +45,7 @@ struct DetailsCovers: View {
         static let heroScaleFalloff: CGFloat = 0.12
         static let ringWidth: CGFloat = 2.5
         static let selectedLift: CGFloat = 1.06
-        static let controlHeight: CGFloat = 56
+        static let unselectedScale: CGFloat = 0.95
         static let backdropBlur: CGFloat = 70
         static let backdropScale: CGFloat = 1.4
         static let backdropDim: Double = 0.62
@@ -110,7 +110,10 @@ struct DetailsCovers: View {
         .sensoryFeedback(.success, trigger: saved)
         .sensoryFeedback(.error, trigger: saveFailed)
         .fullScreenCover(item: $previewing) { cover in
-            CoverPreview(cover: cover, referer: referer, covers: covers, zoom: zoom)
+            CoverPreview(
+                cover: cover, referer: referer, covers: covers, zoom: zoom,
+                onSave: { save($0) }
+            )
         }
         .onChange(of: covers) { _, latest in
             guard !touched else { return }
@@ -130,7 +133,6 @@ struct DetailsCovers: View {
                 Caption
                 Filmstrip
                 Explanation
-                Bar
             }
             .opacity(isSaving ? Layout.savingOpacity : 1)
         }
@@ -187,6 +189,7 @@ extension DetailsCovers {
             )
             .contentShape(.rect)
             .tappable { previewing = cover }
+            .contextMenu { Actions(cover) }
             .matchedTransitionSource(id: cover.id, in: zoom)
             .scrollTransition(.interactive, axis: .horizontal) { content, phase in
                 content
@@ -286,7 +289,7 @@ extension DetailsCovers {
                         .strokeBorder(Palette.brand, lineWidth: Layout.ringWidth)
                 }
             }
-            .scaleEffect(selected ? Layout.selectedLift : 1)
+            .scaleEffect(selected ? Layout.selectedLift : Layout.unselectedScale)
             .scrollTransition(.interactive, axis: .horizontal) { content, phase in
                 content
                     .scaleEffect(1 - abs(phase.value) * Layout.thumbScaleFalloff)
@@ -300,7 +303,7 @@ extension DetailsCovers {
     }
 }
 
-// MARK: - Bar
+// MARK: - Footer
 
 extension DetailsCovers {
     fileprivate var Explanation: some View {
@@ -313,70 +316,16 @@ extension DetailsCovers {
     }
 
     @ViewBuilder
-    fileprivate var Bar: some View {
-        if let current {
-            GlassEffectContainer(spacing: dimensions.spacing.space8) {
-                HStack(spacing: dimensions.spacing.space8) {
-                    AutomaticToggle
-                    Overflow(current)
-                }
-            }
-            .padding(.horizontal, dimensions.screenMargin)
-            .padding(.bottom, dimensions.spacing.space16)
-            .animation(Layout.settle, value: automatic)
+    fileprivate func Actions(_ cover: Cover) -> some View {
+        ShareLink(item: cover.url) {
+            Label("Share", systemImage: "square.and.arrow.up")
         }
-    }
 
-    fileprivate var AutomaticToggle: some View {
         Button {
-            touched = true
-            automatic.toggle()
+            save(cover)
         } label: {
-            Label(
-                automatic ? "Using Automatic" : "Use Automatic",
-                systemImage: "wand.and.stars"
-            )
-            .font(.subheadline)
-            .fontWeight(.semibold)
-            .foregroundStyle(automatic ? Palette.brandText : .textPrimary)
-            .lineLimit(1)
-            .contentTransition(.opacity)
-            .padding(.horizontal, dimensions.spacing.space16)
-            .frame(maxWidth: .infinity)
-            .frame(height: Layout.controlHeight)
+            Label("Save to Photos", systemImage: "square.and.arrow.down")
         }
-        .buttonStyle(.plain)
-        .glassEffect(
-            automatic
-                ? .regular.tint(Palette.brand.opacity(0.3)).interactive()
-                : .regular.interactive(),
-            in: .capsule
-        )
-        .disabled(isSaving)
-        .accessibilityLabel(automatic ? "Using automatic cover" : "Use automatic cover")
-        .accessibilityHint("Lets source priority decide the cover")
-        .accessibilityAddTraits(automatic ? .isSelected : [])
-    }
-
-    fileprivate func Overflow(_ cover: Cover) -> some View {
-        Menu {
-            ShareLink(item: cover.url) {
-                Label("Share", systemImage: "square.and.arrow.up")
-            }
-
-            Button {
-                save(cover)
-            } label: {
-                Label("Save to Photos", systemImage: "square.and.arrow.down")
-            }
-        } label: {
-            Image(systemName: "ellipsis")
-                .foregroundStyle(.textPrimary)
-                .frame(width: Layout.controlHeight, height: Layout.controlHeight)
-        }
-        .buttonStyle(.plain)
-        .glassEffect(.regular.interactive(), in: .circle)
-        .accessibilityLabel("More actions")
     }
 }
 
@@ -451,6 +400,7 @@ private struct CoverPreview: View {
     let referer: URL?
     let covers: [DetailsCovers.Cover]
     let zoom: Namespace.ID
+    var onSave: (DetailsCovers.Cover) -> Void
 
     @Environment(\.dimensions) private var dimensions
     @Environment(\.dismiss) private var dismiss
@@ -479,7 +429,10 @@ private struct CoverPreview: View {
             }
             .tabViewStyle(.page(indexDisplayMode: covers.count > 1 ? .automatic : .never))
         }
-        .overlay(alignment: .topTrailing) { Close }
+        .safeAreaInset(edge: .top) {
+            Close
+                .frame(maxWidth: .infinity, alignment: .trailing)
+        }
         .navigationTransition(.zoom(sourceID: cover.id, in: zoom))
         .onAppear { showing = cover.id }
         .onChange(of: showing) { _, _ in reset() }
@@ -495,6 +448,17 @@ private struct CoverPreview: View {
             .offset(showing == entry.id ? offset : .zero)
             .gesture(magnify.simultaneously(with: pan))
             .onTapGesture(count: 2) { toggleZoom() }
+            .contextMenu {
+                ShareLink(item: entry.url) {
+                    Label("Share", systemImage: "square.and.arrow.up")
+                }
+
+                Button {
+                    onSave(entry)
+                } label: {
+                    Label("Save to Photos", systemImage: "square.and.arrow.down")
+                }
+            }
     }
 
     private var Close: some View {
