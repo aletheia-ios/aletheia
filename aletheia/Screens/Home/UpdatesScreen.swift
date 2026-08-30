@@ -161,29 +161,44 @@ extension UpdatesScreen {
     fileprivate func StatsSection(_ entries: [HomeViewModel.UpdateEntry], buckets: [UpdateBuckets.Bucket])
         -> some View
     {
-        let todaySeries = entries.filter { Calendar.current.isDateInToday($0.latest) }
-        let yesterdaySeries = entries.filter { Calendar.current.isDateInYesterday($0.latest) }
-        let todayChapters = buckets.last?.count ?? 0
-        let yesterdayChapters = buckets.count >= 2 ? buckets[buckets.count - 2].count : 0
-        let unreadToday = todaySeries.reduce(0) { $0 + $1.count }
-        let unreadYesterday = yesterdaySeries.reduce(0) { $0 + $1.count }
+        let calendar = Calendar.current
+        let series = entries.filter { entry in
+            selectedDay.map { calendar.isDate(entry.latest, inSameDayAs: $0) }
+                ?? calendar.isDateInToday(entry.latest)
+        }
+        let chapters =
+            selectedDay
+            .map { day in buckets.first { calendar.isDate($0.start, inSameDayAs: day) }?.count ?? 0 }
+            ?? (buckets.last?.count ?? 0)
+        let unread = series.reduce(0) { $0 + $1.count }
+
+        let previousSeries = entries.filter { calendar.isDateInYesterday($0.latest) }
+        let previousChapters = buckets.count >= 2 ? buckets[buckets.count - 2].count : 0
+        let previousUnread = previousSeries.reduce(0) { $0 + $1.count }
+        let comparable = selectedDay == nil
 
         return VStack(alignment: .leading, spacing: dimensions.spacing.space16) {
             VStack(alignment: .leading, spacing: dimensions.spacing.space8) {
-                Text("Today")
+                Text(selectedDay.map(dayLabel) ?? "Today")
                     .font(.caption)
                     .foregroundStyle(.secondary)
+                    .contentTransition(.opacity)
 
                 HStack(spacing: dimensions.spacing.space12) {
                     StatTile(
-                        label: "Series Updated", value: "\(todaySeries.count)",
-                        trend: (current: todaySeries.count, previous: yesterdaySeries.count))
+                        label: "Series Updated", value: "\(series.count)",
+                        trend: comparable
+                            ? (current: series.count, previous: previousSeries.count) : nil,
+                        reservesTrend: comparable)
                     StatTile(
-                        label: "New Chapters", value: "\(todayChapters)",
-                        trend: (current: todayChapters, previous: yesterdayChapters))
+                        label: "New Chapters", value: "\(chapters)",
+                        trend: comparable
+                            ? (current: chapters, previous: previousChapters) : nil,
+                        reservesTrend: comparable)
                     StatTile(
-                        label: "Unread", value: "\(unreadToday)",
-                        trend: (current: unreadToday, previous: unreadYesterday))
+                        label: "Unread", value: "\(unread)",
+                        trend: comparable ? (current: unread, previous: previousUnread) : nil,
+                        reservesTrend: comparable)
                 }
             }
 
@@ -202,27 +217,31 @@ extension UpdatesScreen {
     }
 
     fileprivate func StatTile(
-        label: String, value: String, trend: (current: Int, previous: Int)? = nil
+        label: String, value: String, trend: (current: Int, previous: Int)? = nil,
+        reservesTrend: Bool = true
     ) -> some View {
         VStack(spacing: dimensions.spacing.space4) {
             Text(value)
                 .font(.title3)
                 .fontWeight(.bold)
+                .contentTransition(.numericText())
 
             Text(label)
                 .font(.caption2)
                 .foregroundStyle(.secondary)
 
-            Group {
-                if let trend {
-                    TrendBadge(trend)
-                } else {
-                    Color.clear
+            if reservesTrend {
+                Group {
+                    if let trend {
+                        TrendBadge(trend)
+                    } else {
+                        Color.clear
+                    }
                 }
+                .frame(maxWidth: .infinity, alignment: .trailing)
+                .frame(height: Layout.trendRowHeight)
+                .padding(.top, dimensions.spacing.space8)
             }
-            .frame(maxWidth: .infinity, alignment: .trailing)
-            .frame(height: Layout.trendRowHeight)
-            .padding(.top, dimensions.spacing.space8)
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, dimensions.spacing.space12)

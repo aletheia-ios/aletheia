@@ -269,6 +269,15 @@ extension HomeScreen {
                     }
                 }
             }
+
+            Banner(
+                "View All Updates",
+                message: "Everything with new chapters",
+                systemImage: "clock.arrow.trianglehead.counterclockwise.rotate.90",
+                tone: .brand,
+                action: { showingUpdates = true }
+            )
+            .accessibilityHint("Opens the updates screen")
         }
         .padding(.horizontal, dimensions.screenMargin)
     }
