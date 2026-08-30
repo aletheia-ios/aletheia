@@ -27,7 +27,6 @@ struct ReaderChapterList: View {
         static let finishedOpacity: Double = 0.4
         static let fillOpacity: Double = 0.1
         static let currentOpacity: Double = 0.15
-        static let rowSpacing: CGFloat = 2
         static let skeletonRows = 10
         static let skeletonBarHeight: CGFloat = 10
         static let skeletonTitle: CGFloat = 150
@@ -128,14 +127,15 @@ extension ReaderChapterList {
 
     fileprivate func Rows(_ proxy: ScrollViewProxy) -> some View {
         ScrollView {
-            LazyVStack(spacing: Layout.rowSpacing) {
+            LazyVStack(spacing: 0) {
                 ForEach(ordered) { slot in
+                    Divider()
+                        .padding(.horizontal, dimensions.screenMargin)
                     Row(slot)
                         .id(slot.number)
                 }
             }
             .scrollTargetLayout()
-            .padding(.horizontal, dimensions.screenMargin)
             .padding(.bottom, dimensions.spacing.space64)
         }
         .scrollContentBackground(.hidden)
@@ -185,11 +185,14 @@ extension ReaderChapterList {
                     .foregroundStyle(.secondary)
             }
         }
-        .padding(dimensions.spacing.space12)
+        .padding(.horizontal, dimensions.screenMargin)
+        .padding(.vertical, dimensions.spacing.space12)
         .background {
             if isCurrent(slot) {
-                RoundedRectangle(cornerRadius: dimensions.radius.radius16)
+                RoundedRectangle(cornerRadius: dimensions.radius.radius12, style: .continuous)
                     .fill(Palette.brand.opacity(Layout.currentOpacity))
+                    .padding(.horizontal, dimensions.spacing.space8)
+                    .padding(.vertical, dimensions.spacing.space4)
             }
         }
         .opacity(slot.finished && !isCurrent(slot) ? Layout.finishedOpacity : 1)
@@ -250,8 +253,9 @@ extension ReaderChapterList {
 extension ReaderChapterList {
     fileprivate var Skeleton: some View {
         ScrollView {
-            LazyVStack(spacing: Layout.rowSpacing) {
+            LazyVStack(spacing: 0) {
                 ForEach(0..<Layout.skeletonRows, id: \.self) { _ in
+                    Divider()
                     SkeletonRow
                 }
             }
@@ -275,7 +279,7 @@ extension ReaderChapterList {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .padding(dimensions.spacing.space12)
+        .padding(.vertical, dimensions.spacing.space12)
     }
 
     fileprivate func Bar(_ width: CGFloat) -> some View {

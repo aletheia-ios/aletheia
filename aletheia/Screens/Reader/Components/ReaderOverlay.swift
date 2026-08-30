@@ -213,7 +213,7 @@ extension ReaderOverlay {
     fileprivate var TrailingActions: some View {
         HStack(spacing: dimensions.spacing.space4) {
             ModeMenu
-            Action("rectangle.split.3x3", action: onTapZones)
+            Action("square.split.2x2", action: onTapZones)
         }
     }
 
