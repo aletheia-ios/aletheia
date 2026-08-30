@@ -26,11 +26,6 @@ struct SourcesScreen: View {
         var id: String { slug }
     }
 
-    private struct GlobalSearch: Identifiable, Hashable {
-        let text: String
-        var id: String { text }
-    }
-
     var body: some View {
         NavigationStack {
             ScrollView(.vertical, showsIndicators: false) {
@@ -41,7 +36,7 @@ struct SourcesScreen: View {
                         handoff: .init(
                             tint: .brand,
                             label: { "Search every source for \"\($0)\"" },
-                            onSelect: { text in globalSearch = GlobalSearch(text: text) }
+                            onSelect: { text in globalSearch = GlobalSearch(text) }
                         )
                     )
 

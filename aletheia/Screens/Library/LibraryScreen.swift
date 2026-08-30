@@ -30,11 +30,6 @@ struct LibraryScreen: View {
     @State private var confirmingSectionRefresh: LibraryViewModel.Section?
     @State private var globalSearch: GlobalSearch?
 
-    private struct GlobalSearch: Identifiable, Hashable {
-        let text: String
-        var id: String { text }
-    }
-
     private enum Layout {
         static let placeholderCards = 12
     }
@@ -59,7 +54,7 @@ struct LibraryScreen: View {
                                 handoff: .init(
                                     tint: .brand,
                                     label: { "Search every source for \"\($0)\"" },
-                                    onSelect: { text in globalSearch = GlobalSearch(text: text) }
+                                    onSelect: { text in globalSearch = GlobalSearch(text) }
                                 )
                             )
                             .padding(.horizontal, dimensions.screenMargin)

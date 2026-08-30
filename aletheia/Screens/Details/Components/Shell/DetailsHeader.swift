@@ -128,7 +128,7 @@ struct DetailsHeader: View {
         }
 
         Button(action: onSearchAll) {
-            Label("Search All Sources", systemImage: "magnifyingglass")
+            Label("Search Every Source", systemImage: "magnifyingglass")
         }
     }
 

@@ -23,7 +23,7 @@ struct DetailsScreen: View {
     @State private var showingScanlatorOrder = false
     @State private var showingLanguageOrder = false
     @State private var showingTitles = false
-    @State private var searchingAll = false
+    @State private var searchingAll: GlobalSearch?
     @State private var showingEdit = false
     @State private var showingMerge = false
     @State private var showingCollections = false
@@ -83,8 +83,8 @@ struct DetailsScreen: View {
                 chapterId: target.chapterId
             )
         }
-        .navigationDestination(isPresented: $searchingAll) {
-            SearchScreen(query: composer?.series.title ?? "", embedded: true)
+        .navigationDestination(item: $searchingAll) { search in
+            SearchScreen(query: search.text, embedded: true)
         }
         .sheet(isPresented: $showingTracking) {
             NavigationStack {
@@ -104,7 +104,10 @@ struct DetailsScreen: View {
             }
         }
         .sheet(item: $inspecting) { result in
-            DetailsRecommendationSheet(result: result)
+            DetailsRecommendationSheet(
+                result: result,
+                onSearch: { text in searchingAll = GlobalSearch(text) }
+            )
         }
         .sheet(isPresented: $showingDisambiguation) {
             if let composer {
@@ -361,7 +364,8 @@ struct DetailsScreen: View {
                     DetailsTitles(
                         titles: series.titles,
                         isSaving: busy,
-                        onSetPreferred: { id in Task { await series.prefer(title: id) } }
+                        onSetPreferred: { id in Task { await series.prefer(title: id) } },
+                        onSearch: { text in searchingAll = GlobalSearch(text) }
                     )
                 }
             }
@@ -567,7 +571,7 @@ struct DetailsScreen: View {
         DetailsContent.Actions(
             openCovers: { showingCovers = true },
             openTitles: { showingTitles = true },
-            searchAll: { searchingAll = true },
+            searchAll: { searchingAll = GlobalSearch(composer.series.title) },
             openCollections: { showingCollections = true },
             openSetup: { showingSetup = $0 },
             openEdit: { showingEdit = true },

@@ -98,7 +98,7 @@ struct AletheiaApp: App {
             Tab("Home", systemImage: "house", value: .home) { HomeScreen() }
             Tab("Library", systemImage: "books.vertical", value: .library) { LibraryScreen() }
             Tab("Search", systemImage: "magnifyingglass", value: .search) {
-                SearchScreen(reset: retaps[.search, default: 0], seed: router.search)
+                SearchScreen(reset: retaps[.search, default: 0])
             }
             Tab("Sources", systemImage: "plus.square.dashed", value: .sources) { SourcesScreen() }
             Tab("Activity", systemImage: "arrow.triangle.2.circlepath", value: .activity) {

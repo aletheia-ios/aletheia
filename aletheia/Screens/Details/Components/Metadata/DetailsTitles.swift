@@ -6,23 +6,36 @@
 //
 
 import SwiftUI
+import UIKit
 
 struct DetailsTitles: View {
     let titles: [Title]
     let isSaving: Bool
     var onSetPreferred: (Int64?) -> Void
+    var onSearch: (String) -> Void
 
     @Environment(\.dimensions) private var dimensions
     @Environment(\.dismiss) private var dismiss
 
     @State private var staged: Int64?
     @State private var touched = false
+    @State private var copies = 0
+    @State private var lastPicked: Int64?
 
-    init(titles: [Title], isSaving: Bool, onSetPreferred: @escaping (Int64?) -> Void) {
+    init(
+        titles: [Title],
+        isSaving: Bool,
+        onSetPreferred: @escaping (Int64?) -> Void,
+        onSearch: @escaping (String) -> Void
+    ) {
         self.titles = titles
         self.isSaving = isSaving
         self.onSetPreferred = onSetPreferred
-        _staged = State(initialValue: titles.first(where: \.isPreferred)?.id)
+        self.onSearch = onSearch
+
+        let current = titles.first(where: \.isPreferred)?.id
+        _staged = State(initialValue: current)
+        _lastPicked = State(initialValue: current)
     }
 
     private enum Layout {
@@ -30,6 +43,7 @@ struct DetailsTitles: View {
         static let fillOpacity: Double = 0.1
         static let tintOpacity: Double = 0.3
         static let savingOpacity: Double = 0.6
+        static let dimmedOpacity: Double = 0.4
         static let settle: Animation = .smooth(duration: 0.2)
     }
 
@@ -43,6 +57,25 @@ struct DetailsTitles: View {
 
     private var changed: Bool {
         staged != preferred
+    }
+
+    private var isAutomatic: Bool {
+        staged == nil
+    }
+
+    private var automatic: Binding<Bool> {
+        Binding(
+            get: { staged == nil },
+            set: { on in
+                touched = true
+                if on {
+                    lastPicked = staged ?? lastPicked
+                    staged = nil
+                } else {
+                    staged = lastPicked ?? preferred ?? titles.first?.id
+                }
+            }
+        )
     }
 
     var body: some View {
@@ -70,6 +103,7 @@ struct DetailsTitles: View {
                 }
         }
         .presentationDetents([.medium, .large])
+        .sensoryFeedback(.success, trigger: copies)
         .onChange(of: titles) { _, latest in
             guard !touched else { return }
             staged = latest.first(where: \.isPreferred)?.id
@@ -85,19 +119,13 @@ struct DetailsTitles: View {
                 Explanation
 
                 GlassEffectContainer(spacing: dimensions.spacing.space8) {
-                    LazyVStack(spacing: dimensions.spacing.space8) {
-                        AutomaticRow
-                            .tappable {
-                                touched = true
-                                staged = nil
-                            }
+                    VStack(spacing: dimensions.spacing.space20) {
+                        AutomaticCard
 
-                        ForEach(titles) { title in
-                            Row(title)
-                                .tappable {
-                                    touched = true
-                                    staged = title.id
-                                }
+                        LazyVStack(spacing: dimensions.spacing.space8) {
+                            ForEach(titles) { title in
+                                Row(title)
+                            }
                         }
                     }
                 }
@@ -118,71 +146,85 @@ struct DetailsTitles: View {
             .padding(.bottom, dimensions.spacing.space12)
     }
 
-    private var AutomaticRow: some View {
-        HStack(spacing: dimensions.spacing.space12) {
-            Image(systemName: "wand.and.stars")
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-                .frame(width: Layout.iconSize, height: Layout.iconSize)
-
+    private var AutomaticCard: some View {
+        Toggle(isOn: automatic) {
             VStack(alignment: .leading, spacing: dimensions.spacing.space2) {
                 Text("Automatic")
                     .font(.subheadline)
-                    .fontWeight(staged == nil ? .semibold : .regular)
 
-                Text("Decided by source priority")
+                Text("Decided by source priority, and follows it as your sources change")
                     .font(.caption)
                     .foregroundStyle(.muted)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-
-            if staged == nil {
-                Check
+                    .multilineTextAlignment(.leading)
             }
         }
+        .tint(.brand)
         .padding(dimensions.spacing.space12)
         .glassEffect(
-            staged == nil
+            isAutomatic
                 ? .regular.tint(Palette.brand.opacity(Layout.tintOpacity))
-                : .regular.interactive(),
+                : .regular,
             in: .rect(cornerRadius: dimensions.radius.radius16)
         )
-        .contentShape(.rect)
-        .accessibilityAddTraits(staged == nil ? .isSelected : [])
     }
 
     private func Row(_ title: Title) -> some View {
         let selected = staged == title.id
 
         return HStack(spacing: dimensions.spacing.space12) {
-            Icon(title)
+            Button {
+                touched = true
+                staged = title.id
+            } label: {
+                HStack(spacing: dimensions.spacing.space12) {
+                    Icon(title)
 
-            Text(title.value)
-                .font(.subheadline)
-                .fontWeight(selected ? .semibold : .regular)
-                .multilineTextAlignment(.leading)
-                .frame(maxWidth: .infinity, alignment: .leading)
+                    Text(title.value)
+                        .font(.subheadline)
+                        .foregroundStyle(.textPrimary)
+                        .multilineTextAlignment(.leading)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .disabled(isAutomatic)
+            .opacity(isAutomatic ? Layout.dimmedOpacity : 1)
 
-            if selected {
-                Check
+            Action("doc.on.doc", label: "Copy title") {
+                UIPasteboard.general.string = title.value
+                copies += 1
+            }
+
+            Action("magnifyingglass", label: "Search every source for this title") {
+                onSearch(title.value)
+                dismiss()
             }
         }
         .padding(dimensions.spacing.space12)
         .glassEffect(
             selected
                 ? .regular.tint(Palette.brand.opacity(Layout.tintOpacity))
-                : .regular.interactive(),
+                : .regular,
             in: .rect(cornerRadius: dimensions.radius.radius16)
         )
-        .contentShape(.rect)
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
-    private var Check: some View {
-        Image(systemName: "checkmark.circle.fill")
-            .font(.footnote)
-            .foregroundStyle(.brand)
-            .transition(.scale.combined(with: .opacity))
+    private func Action(
+        _ symbol: String,
+        label: String,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            Image(systemName: symbol)
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .frame(width: Layout.iconSize, height: Layout.iconSize)
+                .contentShape(.rect)
+        }
+        .buttonStyle(.borderless)
+        .accessibilityLabel(label)
     }
 
     @ViewBuilder
@@ -245,7 +287,8 @@ private enum Sample {
         DetailsTitles(
             titles: Sample.pool,
             isSaving: false,
-            onSetPreferred: { _ in }
+            onSetPreferred: { _ in },
+            onSearch: { _ in }
         )
     }
 }
@@ -259,7 +302,8 @@ private enum Sample {
                     sourceIcon: $0.sourceIcon, isPreferred: false)
             },
             isSaving: false,
-            onSetPreferred: { _ in }
+            onSetPreferred: { _ in },
+            onSearch: { _ in }
         )
     }
 }
@@ -269,7 +313,8 @@ private enum Sample {
         DetailsTitles(
             titles: [Sample.pool[0]],
             isSaving: false,
-            onSetPreferred: { _ in }
+            onSetPreferred: { _ in },
+            onSearch: { _ in }
         )
     }
 }
@@ -279,7 +324,8 @@ private enum Sample {
         DetailsTitles(
             titles: Sample.pool,
             isSaving: true,
-            onSetPreferred: { _ in }
+            onSetPreferred: { _ in },
+            onSearch: { _ in }
         )
     }
 }
@@ -289,7 +335,8 @@ private enum Sample {
         DetailsTitles(
             titles: [],
             isSaving: false,
-            onSetPreferred: { _ in }
+            onSetPreferred: { _ in },
+            onSearch: { _ in }
         )
     }
 }

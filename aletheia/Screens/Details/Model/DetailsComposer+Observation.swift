@@ -465,7 +465,7 @@ extension DetailsComposer {
             LEFT JOIN \(SourceRecord.databaseTableName) src ON src.id = o.\(OriginRecord.Columns.sourceId.name)
             LEFT JOIN \(SeriesTrackerRecord.databaseTableName) st ON st.id = md.\(MetadataRecord.Columns.trackerId.name)
             WHERE t.\(TitleRecord.Columns.seriesId.name) = ?
-            ORDER BY t.id ASC
+            ORDER BY t.\(TitleRecord.Columns.value.name) ASC, t.id ASC
             """
 
         return try Stored.Title.fetchAll(db, sql: sql, arguments: [id])

@@ -10,10 +10,10 @@ import SwiftUI
 
 struct DetailsRecommendationSheet: View {
     let result: Recommendation
+    var onSearch: (String) -> Void
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dimensions) private var dimensions
-    @Environment(\.router) private var router
 
     private enum Layout {
         static let coverWidth: CGFloat = 120
@@ -51,7 +51,7 @@ struct DetailsRecommendationSheet: View {
     }
 
     private var findIt: some View {
-        Text("Search all sources")
+        Text("Search Every Source")
             .font(.headline)
             .foregroundStyle(.brand)
             .frame(maxWidth: .infinity)
@@ -59,10 +59,10 @@ struct DetailsRecommendationSheet: View {
             .background(.brand.opacity(0.1))
             .clipShape(.rect(cornerRadius: dimensions.radius.radius12))
             .tappable {
-                router.searchAllSources(result.title)
+                onSearch(result.title)
                 dismiss()
             }
-            .accessibilityLabel("Search all sources for \(result.title)")
+            .accessibilityLabel("Search every source for \(result.title)")
     }
 
     private var header: some View {

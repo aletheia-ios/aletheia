@@ -26,6 +26,7 @@ struct DetailsEdit: View {
     @State private var stagedClassification: Int64?
     @State private var stagedPublication: Int64?
     @State private var touched = false
+    @State private var lastPicked: [Field: Int64] = [:]
 
     init(
         titles: [DetailsTitles.Title],
@@ -56,6 +57,7 @@ struct DetailsEdit: View {
         static let fillOpacity: Double = 0.1
         static let tintOpacity: Double = 0.3
         static let savingOpacity: Double = 0.6
+        static let dimmedOpacity: Double = 0.4
         static let synopsisLines = 6
         static let settle: Animation = .smooth(duration: 0.2)
     }
@@ -85,6 +87,59 @@ struct DetailsEdit: View {
         case .rating: stagedClassification
         case .status: stagedPublication
         }
+    }
+
+    private var isAutomatic: Bool {
+        selection == nil
+    }
+
+    private var hasOptions: Bool {
+        switch field {
+        case .title: !titles.isEmpty
+        case .synopsis: !synopses.isEmpty
+        case .rating, .status: !metadata.isEmpty
+        }
+    }
+
+    private var stored: Int64? {
+        switch field {
+        case .title: titles.first(where: \.isPreferred)?.id
+        case .synopsis: synopses.first(where: \.isPreferred)?.id
+        case .rating: metadata.first(where: \.isClassification)?.id
+        case .status: metadata.first(where: \.isPublication)?.id
+        }
+    }
+
+    private var firstAvailable: Int64? {
+        switch field {
+        case .title: titles.first?.id
+        case .synopsis: synopses.first?.id
+        case .rating, .status: metadata.first?.id
+        }
+    }
+
+    private func stage(_ id: Int64?) {
+        switch field {
+        case .title: stagedTitle = id
+        case .synopsis: stagedSynopsis = id
+        case .rating: stagedClassification = id
+        case .status: stagedPublication = id
+        }
+    }
+
+    private var automatic: Binding<Bool> {
+        Binding(
+            get: { selection == nil },
+            set: { on in
+                touched = true
+                if on {
+                    if let selection { lastPicked[field] = selection }
+                    stage(nil)
+                } else {
+                    stage(lastPicked[field] ?? stored ?? firstAvailable)
+                }
+            }
+        )
     }
 
     private var changed: Bool {
@@ -163,22 +218,22 @@ extension DetailsEdit {
                 .padding(.bottom, dimensions.spacing.space12)
 
             GlassEffectContainer(spacing: dimensions.spacing.space8) {
-                LazyVStack(spacing: dimensions.spacing.space8) {
-                    switch field {
-                    case .title:
-                        if !titles.isEmpty { AutomaticRow { stagedTitle = nil } }
-                        Titles
-                    case .synopsis:
-                        if !synopses.isEmpty { AutomaticRow { stagedSynopsis = nil } }
-                        Synopses
-                    case .rating:
-                        if !metadata.isEmpty { AutomaticRow { stagedClassification = nil } }
-                        Suppliers(.rating, staged: stagedClassification) {
-                            stagedClassification = $0
+                VStack(spacing: dimensions.spacing.space20) {
+                    if hasOptions { AutomaticCard }
+
+                    LazyVStack(spacing: dimensions.spacing.space8) {
+                        switch field {
+                        case .title:
+                            Titles
+                        case .synopsis:
+                            Synopses
+                        case .rating:
+                            Suppliers(.rating, staged: stagedClassification) {
+                                stagedClassification = $0
+                            }
+                        case .status:
+                            Suppliers(.status, staged: stagedPublication) { stagedPublication = $0 }
                         }
-                    case .status:
-                        if !metadata.isEmpty { AutomaticRow { stagedPublication = nil } }
-                        Suppliers(.status, staged: stagedPublication) { stagedPublication = $0 }
                     }
                 }
                 .id(field)
@@ -189,6 +244,7 @@ extension DetailsEdit {
         .opacity(isSaving ? Layout.savingOpacity : 1)
         .animation(Layout.settle, value: selection)
         .animation(Layout.settle, value: field)
+        .animation(Layout.settle, value: isAutomatic)
     }
 
     @ViewBuilder
@@ -276,46 +332,26 @@ extension DetailsEdit {
             .fontWeight(preferred ? .semibold : .medium)
     }
 
-    private func AutomaticRow(clear: @escaping () -> Void) -> some View {
-        let automatic = selection == nil
-        return HStack(spacing: dimensions.spacing.space12) {
-            Image(systemName: "wand.and.stars")
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-                .frame(width: Layout.iconSize, height: Layout.iconSize)
-
+    private var AutomaticCard: some View {
+        Toggle(isOn: automatic) {
             VStack(alignment: .leading, spacing: dimensions.spacing.space2) {
                 Text("Automatic")
                     .font(.subheadline)
-                    .fontWeight(automatic ? .semibold : .regular)
 
-                Text("Decided by source priority")
+                Text("Decided by source priority, and follows it as your sources change")
                     .font(.caption)
                     .foregroundStyle(.muted)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-
-            if automatic {
-                Image(systemName: "checkmark.circle.fill")
-                    .font(.footnote)
-                    .foregroundStyle(.brand)
-                    .transition(.scale.combined(with: .opacity))
+                    .multilineTextAlignment(.leading)
             }
         }
+        .tint(.brand)
         .padding(dimensions.spacing.space12)
         .glassEffect(
-            automatic
+            isAutomatic
                 ? .regular.tint(Palette.brand.opacity(Layout.tintOpacity))
-                : .regular.interactive(),
+                : .regular,
             in: .rect(cornerRadius: dimensions.radius.radius16)
         )
-        .contentShape(.rect)
-        .accessibilityAddTraits(automatic ? .isSelected : [])
-        .tappable {
-            guard !automatic else { return }
-            touched = true
-            clear()
-        }
     }
 
     private func Row(
@@ -335,6 +371,7 @@ extension DetailsEdit {
                     .transition(.scale.combined(with: .opacity))
             }
         }
+        .opacity(isAutomatic ? Layout.dimmedOpacity : 1)
         .padding(dimensions.spacing.space12)
         .glassEffect(
             preferred
@@ -349,6 +386,7 @@ extension DetailsEdit {
             touched = true
             action()
         }
+        .disabled(isAutomatic)
     }
 
     @ViewBuilder
