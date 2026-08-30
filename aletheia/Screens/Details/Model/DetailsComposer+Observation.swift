@@ -25,6 +25,68 @@ extension DetailsComposer {
 }
 
 extension DetailsComposer.Stored {
+    static func renders(same lhs: Self?, to rhs: Self?) -> Bool {
+        guard let lhs, let rhs else { return (lhs == nil) == (rhs == nil) }
+
+        let series: Bool =
+            lhs.series.status == rhs.series.status
+            && lhs.series.inLibrary == rhs.series.inLibrary
+            && lhs.series.orientation == rhs.series.orientation
+            && lhs.series.showAllChapters == rhs.series.showAllChapters
+        guard series else { return false }
+
+        let preferences: Bool =
+            lhs.series.numbering == rhs.series.numbering
+            && lhs.series.chapterSort == rhs.series.chapterSort
+            && lhs.series.preferredTitleId == rhs.series.preferredTitleId
+            && lhs.series.preferredCoverId == rhs.series.preferredCoverId
+            && lhs.series.preferredSynopsisId == rhs.series.preferredSynopsisId
+        guard preferences else { return false }
+
+        let identity: Bool =
+            lhs.entry.title == rhs.entry.title
+            && lhs.entry.cover == rhs.entry.cover
+            && lhs.entry.path == rhs.entry.path
+            && lhs.entry.synopsis == rhs.entry.synopsis
+            && lhs.entry.authors == rhs.entry.authors
+            && lhs.entry.tags == rhs.entry.tags
+        guard identity else { return false }
+
+        let progress: Bool =
+            lhs.entry.classification == rhs.entry.classification
+            && lhs.entry.publication == rhs.entry.publication
+            && lhs.entry.lastReadDate == rhs.entry.lastReadDate
+            && lhs.entry.readChapterCount == rhs.entry.readChapterCount
+            && lhs.entry.totalChapterCount == rhs.entry.totalChapterCount
+        guard progress else { return false }
+
+        let pools: Bool =
+            lhs.origins.map(\.id) == rhs.origins.map(\.id)
+            && lhs.covers.map(\.id) == rhs.covers.map(\.id)
+            && lhs.titles.map(\.id) == rhs.titles.map(\.id)
+            && lhs.collections.map(\.id) == rhs.collections.map(\.id)
+            && lhs.collections.map(\.contains) == rhs.collections.map(\.contains)
+        guard pools else { return false }
+
+        let trackers: Bool =
+            lhs.trackers.map(\.tracker) == rhs.trackers.map(\.tracker)
+            && lhs.trackers.map(\.remoteProgress) == rhs.trackers.map(\.remoteProgress)
+            && lhs.trackers.map(\.remoteStatus) == rhs.trackers.map(\.remoteStatus)
+            && lhs.trackers.map(\.remoteTitle) == rhs.trackers.map(\.remoteTitle)
+            && lhs.trackers.map(\.totalChapters) == rhs.trackers.map(\.totalChapters)
+        guard trackers else { return false }
+
+        let sync: Bool =
+            lhs.trackers.map(\.isDirty) == rhs.trackers.map(\.isDirty)
+            && lhs.trackers.map(\.syncError) == rhs.trackers.map(\.syncError)
+            && lhs.trackers.map(\.syncedDate) == rhs.trackers.map(\.syncedDate)
+        guard sync else { return false }
+
+        return lhs.chapters == rhs.chapters && lhs.furthest == rhs.furthest
+    }
+}
+
+extension DetailsComposer.Stored {
     struct Origin: Decodable, FetchableRecord, Sendable {
         let id: Int64
         let slug: String
@@ -120,7 +182,10 @@ extension DetailsComposer {
             }
 
             do {
-                for try await stored in observation.values(in: database.reader) {
+                for try await stored in observation
+                    .removeDuplicates(by: Stored.renders(same: to:))
+                    .values(in: database.reader)
+                {
                     guard let self, !Task.isCancelled else { break }
                     guard let stored else { continue }
 

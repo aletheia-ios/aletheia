@@ -41,18 +41,19 @@ struct DetailsActions: View {
         func body(content: Content) -> some View {
             content
                 .fontWeight(.medium)
-                .foregroundStyle(label ?? .primary)
+                .foregroundStyle(detached ? AnyShapeStyle(.tertiary) : AnyShapeStyle(label ?? .primary))
                 .lineLimit(Layout.contentLines)
                 .frame(width: dimensions.size.controlL, height: dimensions.size.controlL)
                 .glassEffect(
                     glass,
                     in: .rect(cornerRadius: dimensions.radius.radius12, style: .continuous)
                 )
+                .grayscale(detached ? 1 : 0)
                 .opacity(detached ? Layout.detachedOpacity : 1)
         }
 
         private var glass: Glass {
-            guard let tint else { return .regular.interactive() }
+            guard let tint, !detached else { return .regular }
             return .regular.tint(tint).interactive()
         }
     }

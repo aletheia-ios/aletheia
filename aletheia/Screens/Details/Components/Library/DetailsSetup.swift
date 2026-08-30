@@ -65,6 +65,28 @@ struct DetailsSetup<LinkSheet: View>: View {
     @State private var adopted: Status?
     @State private var streaked = false
 
+    @State private var stagedStatus: Status?
+    @State private var stagedCollections: Set<Int64> = []
+
+    private var shownStatus: Status { stagedStatus ?? status }
+
+    private func joined(_ collection: CollectionPicker.Item) -> Bool {
+        stagedCollections.contains(collection.id) != collection.contains
+            ? !collection.contains : collection.contains
+    }
+
+    private func flushStatus() {
+        guard let stagedStatus, stagedStatus != status else { return }
+        onSetStatus(stagedStatus)
+        self.stagedStatus = nil
+    }
+
+    private func flushCollections() {
+        let pending = stagedCollections
+        stagedCollections = []
+        pending.forEach(onToggleCollection)
+    }
+
     var body: some View {
         NavigationStack {
             Trackers
@@ -179,23 +201,24 @@ struct DetailsSetup<LinkSheet: View>: View {
             VStack(spacing: dimensions.spacing.space12) {
                 ForEach(Status.allCases, id: \.self) { value in
                     StatusRow(value)
-                        .tappable { onSetStatus(value) }
+                        .tappable { stagedStatus = value }
                 }
             }
             .padding(.horizontal, dimensions.screenMargin)
             .padding(.bottom, dimensions.screenMargin)
-            .animation(.settle, value: status)
+            .animation(.settle, value: shownStatus)
         }
         .scrollEdgeEffectStyle(.soft, for: .bottom)
+        .onDisappear { flushStatus() }
         .task {
-            guard let adopted, status == .planning else { return }
-            onSetStatus(adopted)
+            guard let adopted, shownStatus == .planning else { return }
+            stagedStatus = adopted
         }
-        .sensoryFeedback(.selection, trigger: status)
+        .sensoryFeedback(.selection, trigger: shownStatus)
         .modifier(
             Chrome(
                 title: "Reading Status",
-                subtitle: Text(status.label),
+                subtitle: Text(shownStatus.label),
                 isSaving: isSaving,
                 onClose: dismiss.callAsFunction
             ) {
@@ -210,7 +233,7 @@ struct DetailsSetup<LinkSheet: View>: View {
     }
 
     private func StatusRow(_ value: Status) -> some View {
-        let chosen = value == status
+        let chosen = value == shownStatus
 
         return HStack(spacing: dimensions.spacing.space12) {
             Image(systemName: value.icon)
@@ -275,8 +298,8 @@ struct DetailsSetup<LinkSheet: View>: View {
             List {
                 Section {
                     ForEach(collections) { collection in
-                        CollectionPickerRow(collection, joined: collection.contains) {
-                            onToggleCollection(collection.id)
+                        CollectionPickerRow(collection, joined: joined(collection)) {
+                            stagedCollections.toggle(collection.id)
                         }
                     }
                 }
@@ -294,11 +317,13 @@ struct DetailsSetup<LinkSheet: View>: View {
             .scrollContentBackground(.hidden)
             .scrollEdgeEffectStyle(.soft, for: .bottom)
             .animation(.settle, value: collections)
+            .animation(.settle, value: stagedCollections)
+            .onDisappear { flushCollections() }
         }
     }
 
     private var joinedCount: Int {
-        collections.filter(\.contains).count
+        collections.filter { joined($0) }.count
     }
 
     // MARK: Chrome
