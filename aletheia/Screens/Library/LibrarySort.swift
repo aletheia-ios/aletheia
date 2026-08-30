@@ -7,7 +7,7 @@
 
 import Foundation
 
-enum LibrarySort: String, CaseIterable, Identifiable {
+enum LibrarySort: String, Codable, Sendable, CaseIterable, Identifiable {
     case added
     case updated
     case lastRead

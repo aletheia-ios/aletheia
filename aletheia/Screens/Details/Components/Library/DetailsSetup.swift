@@ -272,43 +272,33 @@ struct DetailsSetup<LinkSheet: View>: View {
                     .buttonStyle(.glassProminent)
             }
         } else {
-            ScrollView {
-                LazyVStack(spacing: dimensions.spacing.space12) {
+            List {
+                Section {
                     ForEach(collections) { collection in
-                        CollectionRow(collection, joined: collection.contains)
-                            .tappable { onToggleCollection(collection.id) }
+                        CollectionPickerRow(collection, joined: collection.contains) {
+                            onToggleCollection(collection.id)
+                        }
                     }
-
-                    Create
                 }
-                .padding(.horizontal, dimensions.screenMargin)
-                .padding(.bottom, dimensions.screenMargin)
-                .animation(.settle, value: collections)
+
+                Section {
+                    Button {
+                        creating = true
+                    } label: {
+                        Label("New Collection", systemImage: "plus")
+                            .foregroundStyle(.brand)
+                    }
+                    .buttonStyle(.plain)
+                }
             }
+            .scrollContentBackground(.hidden)
             .scrollEdgeEffectStyle(.soft, for: .bottom)
+            .animation(.settle, value: collections)
         }
     }
 
     private var joinedCount: Int {
         collections.filter(\.contains).count
-    }
-
-    private var Create: some View {
-        HStack(spacing: dimensions.spacing.space12) {
-            Image(systemName: "plus.circle.fill")
-                .font(.title3)
-
-            Text("New Collection")
-                .font(.subheadline)
-                .fontWeight(.medium)
-
-            Spacer(minLength: 0)
-        }
-        .foregroundStyle(Palette.brandText)
-        .padding(dimensions.spacing.space12)
-        .background(Palette.brandSubtle, in: .rect(cornerRadius: dimensions.radius.radius12))
-        .contentShape(.rect)
-        .tappable { creating = true }
     }
 
     // MARK: Chrome

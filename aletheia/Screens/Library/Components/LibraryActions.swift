@@ -10,55 +10,31 @@ import SwiftUI
 struct LibraryActions: View {
     @Environment(\.dimensions) private var dimensions
 
-    var onSort: () -> Void
     var onFilter: () -> Void
     var filtered = false
-    @Binding var expanded: Bool
-
-    @Namespace private var namespace
 
     private enum Layout {
-        static let dot: CGFloat = 10
-        static let dotBorder: CGFloat = 2
+        static let dot: CGFloat = 12
+        static let dotBorder: CGFloat = 1.5
     }
 
     var body: some View {
-        GlassEffectContainer(spacing: dimensions.spacing.space12) {
-            VStack(spacing: dimensions.spacing.space12) {
-                if expanded {
-                    Action("Sort", systemImage: "arrow.up.arrow.down", id: "sort", action: onSort)
-                    Action("Filter", image: Image(.filter), id: "filter", action: onFilter)
-                }
-
-                Root
-            }
-        }
-    }
-}
-
-// MARK: - Buttons
-
-extension LibraryActions {
-    fileprivate var Root: some View {
-        Image(systemName: expanded ? "xmark" : "line.3.horizontal.decrease")
-            .contentTransition(.symbolEffect(.replace))
+        Image(.filter)
+            .renderingMode(.template)
             .font(.system(size: dimensions.size.icon20, weight: .medium))
             .frame(width: dimensions.size.controlL, height: dimensions.size.controlL)
             .glassEffect(.regular.interactive(), in: .circle)
-            .glassEffectID("root", in: namespace)
             .overlay(alignment: .topTrailing) {
-                if filtered, !expanded {
+                if filtered {
                     Dot
                 }
             }
             .contentShape(.circle)
-            .tappable {
-                withAnimation(.smooth) { expanded.toggle() }
-            }
-            .accessibilityLabel(expanded ? "Close options" : "Library options")
+            .tappable(action: onFilter)
+            .accessibilityLabel("Library filters")
     }
 
-    fileprivate var Dot: some View {
+    private var Dot: some View {
         Circle()
             .fill(.danger)
             .frame(width: Layout.dot, height: Layout.dot)
@@ -67,31 +43,5 @@ extension LibraryActions {
             }
             .transition(.scale.combined(with: .opacity))
             .accessibilityLabel("Filters applied")
-    }
-
-    fileprivate func Action(
-        _ label: String,
-        systemImage: String? = nil,
-        image: Image? = nil,
-        id: String,
-        action: @escaping () -> Void
-    ) -> some View {
-        Group {
-            if let systemImage {
-                Image(systemName: systemImage)
-            } else if let image {
-                image.renderingMode(.template)
-            }
-        }
-        .font(.system(size: dimensions.size.icon16, weight: .medium))
-        .frame(width: dimensions.size.control, height: dimensions.size.control)
-        .glassEffect(.regular.interactive(), in: .circle)
-        .glassEffectID(id, in: namespace)
-        .contentShape(.circle)
-        .tappable {
-            withAnimation(.smooth) { expanded = false }
-            action()
-        }
-        .accessibilityLabel(label)
     }
 }

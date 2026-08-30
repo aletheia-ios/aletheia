@@ -69,6 +69,16 @@
         }
       }
     },
+    "%@, %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@, %2$@"
+          }
+        }
+      }
+    },
     "%@: %@" : {
       "localizations" : {
         "en" : {
@@ -281,7 +291,6 @@
     "Clear Logs?" : {},
     "Clear search" : {},
     "Close" : {},
-    "Close options" : {},
     "Collections" : {},
     "Collections you create in Library appear here." : {},
     "Combined" : {},
@@ -321,6 +330,7 @@
     "Decided by source priority" : {},
     "Decrease" : {},
     "Delete" : {},
+    "Delete %@?" : {},
     "Delete All" : {},
     "Delete Download" : {},
     "Delete Downloads" : {},
@@ -339,6 +349,7 @@
     "Downloaded" : {},
     "Downloading · ^[%lld chapter](inflect: true)" : {},
     "Downloads" : {},
+    "Edit" : {},
     "Edit Details" : {},
     "Enable" : {},
     "End Migration?" : {},
@@ -368,6 +379,7 @@
     "From Another Reader" : {},
     "Go Back" : {},
     "Group by" : {},
+    "Group your series to find them faster" : {},
     "Hidden" : {},
     "Hide from Home" : {},
     "Hide from Home, or lock behind Face ID" : {},
@@ -391,7 +403,7 @@
     "Lets source priority decide the cover" : {},
     "Library" : {},
     "Library Updates" : {},
-    "Library options" : {},
+    "Library filters" : {},
     "Link %@ on %@" : {
       "localizations" : {
         "en" : {
@@ -491,6 +503,7 @@
     "Not enough separate releases to predict yet" : {},
     "Not linked" : {},
     "Not on your %@ list yet." : {},
+    "Nothing Here" : {},
     "Nothing else in the catalogue matched closely enough." : {},
     "Nothing from %@ matched." : {},
     "Nothing has been recorded since the log was last cleared." : {},
@@ -633,7 +646,7 @@
     "Skip Series You Haven't Started" : {},
     "Skip Series with Unread Chapters" : {},
     "Something went wrong reading the recommendation data." : {},
-    "Sort" : {},
+    "Sort %@" : {},
     "Sort By" : {},
     "Source Priority" : {},
     "Sources" : {},
@@ -648,12 +661,14 @@
     "Tachiyomi/Mihon import isn't done yet." : {},
     "Tap Zones" : {},
     "Tap once to keep only these. Tap again to hide them instead." : {},
+    "Tap one to scroll straight to it" : {},
     "Tap to Search" : {},
     "The one you pick is shown everywhere: your library, search results, and this screen." : {},
     "Their series aren't getting new chapters" : {},
     "This can't be undone." : {},
     "This cannot be undone." : {},
     "This clears your reading progress on %lld of them. This can't be undone." : {},
+    "This collection has series, but none of them match your filters." : {},
     "This collection's section in Library stays hidden until unlocked with Face ID. A series it shares with another collection shows blurred there until unlocked. Unlocking lasts for this app session only." : {},
     "This replaces your whole library with the backup. Anything not in it gets removed. This can't be undone." : {},
     "This series has chapters, but none of them match the filters you've set." : {},
@@ -878,6 +893,7 @@
         }
       }
     },
+    "^[%lld series](inflect: true) in it stay in your library." : {},
     "^[%lld series](inflect: true) isn't syncing" : {},
     "^[%lld series](inflect: true) will be refreshed." : {},
     "^[%lld service](inflect: true) linked" : {},

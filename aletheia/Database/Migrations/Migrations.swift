@@ -23,6 +23,7 @@ enum Migrations {
         registerV1_1_2(with: &migrator)
         registerV1_1_3(with: &migrator)
         registerV1_1_4(with: &migrator)
+        registerV1_1_5(with: &migrator)
     }
 
     // MARK: - v1.0.0: initial schema (all tables + views). CLOSED - do not edit
@@ -348,6 +349,41 @@ enum Migrations {
             try BestChapterView.rebuild(db: db)
             try EntryView.rebuild(db: db)
             try RichfulEntryView.rebuild(db: db)
+        }
+    }
+
+    // MARK: - v1.1.5: per-collection sort and library order. CLOSED - do not edit
+
+    private static func registerV1_1_5(
+        with migrator: inout DatabaseMigrator
+    ) {
+        let name = DatabaseVersion(1, 1, 5).createMigrationName(
+            description: "collection_sort_and_order")
+        migrator.registerMigration(name) { db in
+            try db.execute(
+                sql: """
+                    ALTER TABLE collection ADD COLUMN sort TEXT NOT NULL DEFAULT 'added'
+                    """)
+            try db.execute(
+                sql: """
+                    ALTER TABLE collection
+                    ADD COLUMN sortAscending BOOLEAN NOT NULL DEFAULT 0
+                    """)
+            try db.execute(
+                sql: """
+                    ALTER TABLE collection ADD COLUMN "order" INTEGER NOT NULL DEFAULT 0
+                    """)
+
+            try db.execute(
+                sql: """
+                    UPDATE collection SET "order" = (
+                        SELECT rn - 1 FROM (
+                            SELECT id, ROW_NUMBER() OVER (ORDER BY name) AS rn
+                            FROM collection
+                        ) AS ordered
+                        WHERE ordered.id = collection.id
+                    )
+                    """)
         }
     }
 }

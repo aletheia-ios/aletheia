@@ -108,11 +108,21 @@ extension DetailsComposer {
 
             do {
                 let id = try await database.writer.write { db -> Int64 in
+                    let next =
+                        try Int.fetchOne(
+                            db,
+                            sql: """
+                                SELECT COALESCE(MAX("order"), -1) + 1
+                                FROM \(CollectionRecord.databaseTableName)
+                                """
+                        ) ?? 0
+
                     var collection = CollectionRecord(
                         name: draft.name,
                         description: draft.description,
                         hideFromHome: draft.hideFromHome,
-                        requiresFaceId: draft.requiresFaceId
+                        requiresFaceId: draft.requiresFaceId,
+                        order: next
                     )
                     try collection.insert(db)
 

@@ -111,7 +111,7 @@ final class LibraryViewModel {
             }
         }
 
-        return sort.sort(result, ascending: ascending)
+        return result
     }
 
     var sections: [Section] {
@@ -120,22 +120,35 @@ final class LibraryViewModel {
 
         var result: [Section] = []
 
-        let uncategorized = base.filter { entry in
+        let uncategorized = entries.filter { entry in
             !membership.values.contains { $0.contains(entry.id) }
         }
+
         if !uncategorized.isEmpty {
-            result.append(Section(id: .uncategorized, name: "Uncategorised", entries: uncategorized))
+            let ids = Set(uncategorized.map(\.id))
+            result.append(
+                Section(
+                    id: .uncategorized, name: "Uncategorised",
+                    entries: sort.sort(
+                        base.filter { ids.contains($0.id) }, ascending: ascending),
+                    total: uncategorized.count,
+                    sort: sort,
+                    ascending: ascending))
         }
 
         for collection in collections {
+            guard collection.count > 0 else { continue }
             let members = membership[collection.id] ?? []
             let matched = base.filter { members.contains($0.id) }
-            guard !matched.isEmpty else { continue }
             let locked = collection.requiresFaceId && !privacy.isUnlocked(collection.id)
             result.append(
                 Section(
                     id: .collection(collection.id), name: collection.name,
-                    summary: collection.summary, entries: matched,
+                    summary: collection.summary,
+                    entries: collection.sort.sort(matched, ascending: collection.ascending),
+                    total: collection.count,
+                    sort: collection.sort,
+                    ascending: collection.ascending,
                     isLocked: locked))
         }
 
@@ -271,7 +284,10 @@ final class LibraryViewModel {
             let (records, links) = try await database.reader.read { db in
                 (
                     try CollectionRecord
-                        .order(CollectionRecord.Columns.name.asc)
+                        .order(
+                            CollectionRecord.Columns.order.asc,
+                            CollectionRecord.Columns.name.asc
+                        )
                         .fetchAll(db),
                     try SeriesCollectionRecord.fetchAll(db)
                 )
@@ -288,7 +304,9 @@ final class LibraryViewModel {
                     name: record.name,
                     summary: record.description,
                     count: membership[id]?.intersection(library).count ?? 0,
-                    requiresFaceId: record.requiresFaceId
+                    requiresFaceId: record.requiresFaceId,
+                    sort: record.sort,
+                    ascending: record.sortAscending
                 )
             }
         } catch {
@@ -336,11 +354,21 @@ final class LibraryViewModel {
 
         do {
             try await database.writer.write { db in
+                let next =
+                    try Int.fetchOne(
+                        db,
+                        sql: """
+                            SELECT COALESCE(MAX("order"), -1) + 1
+                            FROM \(CollectionRecord.databaseTableName)
+                            """
+                    ) ?? 0
+
                 var collection = CollectionRecord(
                     name: draft.name,
                     description: draft.description,
                     hideFromHome: draft.hideFromHome,
-                    requiresFaceId: draft.requiresFaceId
+                    requiresFaceId: draft.requiresFaceId,
+                    order: next
                 )
                 try collection.insert(db)
             }
@@ -352,6 +380,62 @@ final class LibraryViewModel {
         }
     }
 
+    func setSort(_ value: LibrarySort, ascending: Bool, for section: Section) async {
+        guard let collectionId = section.collectionId else {
+            sort = value
+            self.ascending = ascending
+            return
+        }
+
+        do {
+            try await database.writer.write { db in
+                _ =
+                    try CollectionRecord
+                    .filter(key: collectionId.rawValue)
+                    .updateAll(
+                        db,
+                        CollectionRecord.Columns.sort.set(to: value.rawValue),
+                        CollectionRecord.Columns.sortAscending.set(to: ascending)
+                    )
+            }
+            await loadCollections()
+        } catch {
+            failure = Failure(error, fallback: "Couldn't Update Sort")
+            AppLog.shared.log(
+                "collection sort failed - \(error)", level: .error, category: "library")
+        }
+    }
+
+    func reorderCollections(_ ids: [CollectionRecord.ID]) async {
+        do {
+            try await database.writer.write { db in
+                for (index, id) in ids.enumerated() {
+                    _ =
+                        try CollectionRecord
+                        .filter(key: id.rawValue)
+                        .updateAll(db, CollectionRecord.Columns.order.set(to: index))
+                }
+            }
+            await loadCollections()
+        } catch {
+            failure = Failure(error, fallback: "Couldn't Reorder Collections")
+            AppLog.shared.log(
+                "collection reorder failed - \(error)", level: .error, category: "library")
+        }
+    }
+
+    func deleteCollection(_ id: CollectionRecord.ID) async {
+        do {
+            try await database.writer.write { db in
+                _ = try CollectionRecord.deleteOne(db, key: id.rawValue)
+            }
+            await loadCollections()
+        } catch {
+            failure = Failure(error, fallback: "Couldn't Delete Collection")
+            AppLog.shared.log(
+                "collection delete failed - \(error)", level: .error, category: "library")
+        }
+    }
 }
 
 extension LibraryViewModel {
@@ -380,6 +464,8 @@ extension LibraryViewModel {
         let summary: String?
         let count: Int
         let requiresFaceId: Bool
+        let sort: LibrarySort
+        let ascending: Bool
     }
 
     enum SectionID: Hashable {
@@ -392,6 +478,14 @@ extension LibraryViewModel {
         let name: String
         var summary: String?
         let entries: [Entry]
+        let total: Int
+        let sort: LibrarySort
+        let ascending: Bool
         var isLocked: Bool = false
+
+        var collectionId: CollectionRecord.ID? {
+            guard case .collection(let id) = id else { return nil }
+            return id
+        }
     }
 }

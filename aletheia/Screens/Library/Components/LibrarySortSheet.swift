@@ -8,11 +8,24 @@
 import SwiftUI
 
 struct LibrarySortSheet: View {
-    @Binding var sort: LibrarySort
-    @Binding var ascending: Bool
+    let section: LibraryViewModel.Section
+    var onCommit: (LibrarySort, Bool) -> Void
 
     @Environment(\.dimensions) private var dimensions
     @Environment(\.dismiss) private var dismiss
+
+    @State private var sort: LibrarySort
+    @State private var ascending: Bool
+
+    init(
+        section: LibraryViewModel.Section,
+        onCommit: @escaping (LibrarySort, Bool) -> Void
+    ) {
+        self.section = section
+        self.onCommit = onCommit
+        _sort = State(initialValue: section.sort)
+        _ascending = State(initialValue: section.ascending)
+    }
 
     var body: some View {
         NavigationStack {
@@ -33,7 +46,7 @@ struct LibrarySortSheet: View {
                 }
             }
             .scrollContentBackground(.hidden)
-            .navigationTitle("Sort")
+            .navigationTitle(section.name)
             .navigationSubtitle(sort.direction(ascending: ascending))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -46,6 +59,10 @@ struct LibrarySortSheet: View {
         .presentationDetents([.medium, .large])
         .animation(.smooth, value: sort)
         .animation(.smooth, value: ascending)
+    }
+
+    private func commit() {
+        onCommit(sort, ascending)
     }
 
     private func Segment(_ value: Bool) -> some View {
@@ -69,6 +86,7 @@ struct LibrarySortSheet: View {
             .tappable {
                 guard !isSelected else { return }
                 withAnimation(.smooth) { ascending = value }
+                commit()
             }
             .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
     }
@@ -98,6 +116,7 @@ struct LibrarySortSheet: View {
                 sort = option
                 ascending = option.defaultsAscending
             }
+            commit()
         }
         .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
     }

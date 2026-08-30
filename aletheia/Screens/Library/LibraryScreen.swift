@@ -23,9 +23,8 @@ struct LibraryScreen: View {
         .bypassAdultSources
     @State private var vm: LibraryViewModel?
     @State private var showingCollectionForm = false
-    @State private var showingSort = false
+    @State private var sortingSection: LibraryViewModel.Section?
     @State private var showingFilters = false
-    @State private var actionsExpanded = false
     @State private var activeSectionID: LibraryViewModel.SectionID?
     @State private var confirmingLibraryRefresh = false
     @State private var confirmingSectionRefresh: LibraryViewModel.Section?
@@ -97,11 +96,6 @@ struct LibraryScreen: View {
                 } message: { section in
                     Text("^[\(section.entries.count) series](inflect: true) in \(section.name) will be refreshed.")
                 }
-                .overlay {
-                    if actionsExpanded {
-                        Dismisser
-                    }
-                }
                 .safeAreaBar(edge: .bottom) {
                     ZStack(alignment: .bottom) {
                         if let vm {
@@ -116,16 +110,21 @@ struct LibraryScreen: View {
                                         proxy.scrollTo(ScrollAnchor.top, anchor: .top)
                                     }
                                 },
-                                onCreate: { showingCollectionForm = true }
+                                onCreate: { showingCollectionForm = true },
+                                onReorder: { ids in
+                                    Task { await vm.reorderCollections(ids) }
+                                },
+                                onDelete: { section in
+                                    guard let id = section.collectionId else { return }
+                                    Task { await vm.deleteCollection(id) }
+                                }
                             )
                             .frame(maxWidth: .infinity, alignment: .leading)
                         }
 
                         LibraryActions(
-                            onSort: { showingSort = true },
                             onFilter: { showingFilters = true },
-                            filtered: vm?.filter.isActive ?? false,
-                            expanded: $actionsExpanded
+                            filtered: vm?.filter.isActive ?? false
                         )
                         .frame(maxWidth: .infinity, alignment: .trailing)
                     }
@@ -139,12 +138,11 @@ struct LibraryScreen: View {
             .navigationDestination(item: $globalSearch) { search in
                 SearchScreen(query: search.text, embedded: true)
             }
-            .sheet(isPresented: $showingSort) {
+            .sheet(item: $sortingSection) { section in
                 if let vm {
-                    LibrarySortSheet(
-                        sort: Binding(get: { vm.sort }, set: { vm.sort = $0 }),
-                        ascending: Binding(get: { vm.ascending }, set: { vm.ascending = $0 })
-                    )
+                    LibrarySortSheet(section: section) { sort, ascending in
+                        Task { await vm.setSort(sort, ascending: ascending, for: section) }
+                    }
                 }
             }
             .sheet(isPresented: $showingFilters) {
@@ -195,18 +193,6 @@ struct LibraryScreen: View {
 // MARK: - Chrome
 
 extension LibraryScreen {
-    fileprivate var Dismisser: some View {
-        Color.clear
-            .contentShape(.rect)
-            .gesture(
-                DragGesture(minimumDistance: 0).onChanged { _ in
-                    guard actionsExpanded else { return }
-                    withAnimation(.smooth) { actionsExpanded = false }
-                }
-            )
-            .accessibilityHidden(true)
-    }
-
     fileprivate func activity(for id: SeriesRecord.ID) -> LibraryCard.Activity? {
         let refresh = compositor.refresh
         let checking = refresh.isChecking(series: id.rawValue)
@@ -300,6 +286,9 @@ extension LibraryScreen {
                         if section.isLocked {
                             LockedSection(section)
                                 .transition(.opacity)
+                        } else if section.entries.isEmpty {
+                            EmptySection
+                                .transition(.opacity)
                         } else {
                             LazyVGrid(columns: columns, spacing: dimensions.spacing.space16) {
                                 ForEach(section.entries) { entry in
@@ -328,6 +317,27 @@ extension LibraryScreen {
         }
     }
 
+    fileprivate func SortControl(_ section: LibraryViewModel.Section) -> some View {
+        HStack(spacing: dimensions.spacing.space4) {
+            Image(systemName: section.ascending ? "arrow.up" : "arrow.down")
+                .font(.caption)
+                .fontWeight(.semibold)
+                .contentTransition(.symbolEffect(.replace))
+
+            Text(section.sort.label)
+                .font(.subheadline)
+                .lineLimit(1)
+                .contentTransition(.opacity)
+        }
+        .foregroundStyle(.secondary)
+        .contentShape(.rect)
+        .tappable { sortingSection = section }
+        .animation(.settle, value: section.sort)
+        .animation(.settle, value: section.ascending)
+        .accessibilityLabel("Sort \(section.name)")
+        .accessibilityValue("\(section.sort.label), \(section.sort.direction(ascending: section.ascending))")
+    }
+
     fileprivate func SectionHeader(_ section: LibraryViewModel.Section) -> some View {
         VStack(alignment: .leading, spacing: dimensions.spacing.space2) {
             HStack(spacing: dimensions.spacing.space12) {
@@ -351,10 +361,14 @@ extension LibraryScreen {
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                 } else {
-                    Image(systemName: "arrow.clockwise")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                        .tappable { confirmingSectionRefresh = section }
+                    SortControl(section)
+
+                    if !section.entries.isEmpty {
+                        Image(systemName: "arrow.clockwise")
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                            .tappable { confirmingSectionRefresh = section }
+                    }
                 }
             }
 
@@ -374,13 +388,21 @@ extension LibraryScreen {
         ContentUnavailableView {
             Label("Locked", systemImage: "faceid")
         } description: {
-            Text("^[\(section.entries.count) series](inflect: true) behind Face ID.")
+            Text("^[\(section.total) series](inflect: true) behind Face ID.")
         } actions: {
             Button("Unlock") {
                 guard case .collection(let id) = section.id else { return }
                 Task { _ = await compositor.privacy.unlock(id) }
             }
             .buttonStyle(.borderedProminent)
+        }
+    }
+
+    fileprivate var EmptySection: some View {
+        ContentUnavailableView {
+            Label("Nothing Here", systemImage: "line.3.horizontal.decrease")
+        } description: {
+            Text("This collection has series, but none of them match your filters.")
         }
     }
 
@@ -420,7 +442,6 @@ extension LibraryScreen {
 private struct LibraryMockPreview: View {
     @Environment(\.dimensions) private var dimensions
     @State private var activeSectionID: LibraryViewModel.SectionID?
-    @State private var actionsExpanded = false
 
     private var columns: [GridItem] {
         Array(repeating: GridItem(.flexible(), spacing: dimensions.spacing.space12), count: 3)
@@ -487,9 +508,7 @@ private struct LibraryMockPreview: View {
                         )
                         .frame(maxWidth: .infinity, alignment: .leading)
 
-                        LibraryActions(
-                            onSort: {}, onFilter: {}, filtered: false, expanded: $actionsExpanded
-                        )
+                        LibraryActions(onFilter: {}, filtered: false)
                         .frame(maxWidth: .infinity, alignment: .trailing)
                     }
                     .padding(.horizontal, dimensions.screenMargin)
@@ -522,20 +541,27 @@ private struct LibraryMockPreview: View {
                 entry("A Villain Consumed by Desire", unread: 3),
                 entry("Serim's Golden Rule"),
                 entry("Mistress Kanan is Devilishly Easy", unread: 12),
-            ]),
+            ],
+            total: 3, sort: .added, ascending: false),
         Section(
             id: .collection(CollectionRecord.ID(rawValue: 1)), name: "Favorites",
             entries: [
                 entry("Solo Leveling", unread: 7),
                 entry("Omniscient Reader"),
-            ]),
+            ],
+            total: 2, sort: .title, ascending: true),
         Section(
             id: .collection(CollectionRecord.ID(rawValue: 2)), name: "Completed",
             entries: [
                 entry("The Beginning After the End"),
                 entry("Return of the Mount Hua Sect", unread: 1),
                 entry("Nano Machine"),
-            ]),
+            ],
+            total: 3, sort: .lastRead, ascending: false),
+        Section(
+            id: .collection(CollectionRecord.ID(rawValue: 3)), name: "On Hold",
+            entries: [],
+            total: 4, sort: .unread, ascending: false),
     ]
 
     private typealias Section = LibraryViewModel.Section

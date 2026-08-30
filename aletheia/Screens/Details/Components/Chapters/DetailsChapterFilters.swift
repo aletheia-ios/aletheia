@@ -226,6 +226,7 @@ extension DetailsChapterFilters {
                     .foregroundStyle(.brand)
                     .opacity(selected ? 1 : 0)
             }
+            .contentShape(.rect)
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(selected ? .isSelected : [])

@@ -19,6 +19,11 @@ struct CollectionRecord: Codable, DatabaseRecord {
     var updatedDate: Date = .now
     var hideFromHome: Bool = false
     var requiresFaceId: Bool = false
+
+    var sort: LibrarySort = .added
+    var sortAscending: Bool = false
+
+    var order: Int = 0
 }
 
 // MARK: - DatabaseRecord
@@ -36,6 +41,9 @@ extension CollectionRecord {
         static let updatedDate = Column(CodingKeys.updatedDate)
         static let hideFromHome = Column(CodingKeys.hideFromHome)
         static let requiresFaceId = Column(CodingKeys.requiresFaceId)
+        static let sort = Column(CodingKeys.sort)
+        static let sortAscending = Column(CodingKeys.sortAscending)
+        static let order = Column(CodingKeys.order)
     }
 
     static let reservedNames: Set<String> = ["all", "library", "uncategorised", "uncategorized"]
@@ -59,6 +67,12 @@ extension CollectionRecord {
             t.column(Columns.updatedDate.name, .datetime).notNull()
             t.column(Columns.hideFromHome.name, .boolean).notNull().defaults(to: false)
             t.column(Columns.requiresFaceId.name, .boolean).notNull().defaults(to: false)
+
+            t.column(Columns.sort.name, .text)
+                .notNull()
+                .defaults(to: LibrarySort.added.rawValue)
+            t.column(Columns.sortAscending.name, .boolean).notNull().defaults(to: false)
+            t.column(Columns.order.name, .integer).notNull().defaults(to: 0)
 
             t.check(sql: "TRIM(LOWER(\(Columns.name.name))) NOT IN (\(reserved))")
         }

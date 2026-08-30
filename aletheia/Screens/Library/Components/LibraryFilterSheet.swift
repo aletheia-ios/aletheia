@@ -321,6 +321,7 @@ extension LibraryFilterSheet {
                     .opacity(state == .off ? 0 : 1)
                     .contentTransition(.symbolEffect(.replace))
             }
+            .contentShape(.rect)
             .animation(Motion.glyph, value: state)
         }
         .buttonStyle(.plain)

@@ -349,6 +349,14 @@ enum LibraryBackupRestorer {
                 var collection = CollectionRecord(id: nil, name: trimmed)
                 collection.hideFromHome = matched?.hideFromHome ?? false
                 collection.requiresFaceId = matched?.requiresFaceID ?? false
+                collection.order =
+                    try Int.fetchOne(
+                        db,
+                        sql: """
+                            SELECT COALESCE(MAX("order"), -1) + 1
+                            FROM \(CollectionRecord.databaseTableName)
+                            """
+                    ) ?? 0
                 try collection.insert(db)
                 guard let id = collection.id else { continue }
                 collectionId = id

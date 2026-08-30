@@ -34,7 +34,6 @@ struct CollectionPicker: View {
     }
 
     private enum Layout {
-        static let fillOpacity: Double = 0.05
         static let savingOpacity: Double = 0.6
         static let settle: Animation = .smooth(duration: 0.2)
     }
@@ -85,46 +84,38 @@ struct CollectionPicker: View {
         if collections.isEmpty {
             EmptyState
         } else {
-            ScrollView {
-                LazyVStack(spacing: dimensions.spacing.space8) {
+            List {
+                Section {
                     ForEach(collections) { collection in
-                        CollectionRow(collection, joined: working.contains(collection.id))
-                            .tappable {
-                                touched = true
-                                if working.contains(collection.id) {
-                                    working.remove(collection.id)
-                                } else {
-                                    working.insert(collection.id)
-                                }
-                            }
+                        Row(collection)
                     }
-
-                    Create
                 }
-                .padding(.horizontal, dimensions.screenMargin)
-                .padding(.bottom, dimensions.spacing.space24)
+
+                Section {
+                    Button {
+                        showingCreate = true
+                    } label: {
+                        Label("New Collection", systemImage: "plus")
+                            .foregroundStyle(.brand)
+                    }
+                    .buttonStyle(.plain)
+                }
             }
+            .scrollContentBackground(.hidden)
             .opacity(isSaving ? Layout.savingOpacity : 1)
             .animation(Layout.settle, value: working)
         }
     }
 
-    private var Create: some View {
-        HStack(spacing: dimensions.spacing.space12) {
-            Image(systemName: "plus.circle.fill")
-                .font(.title3)
-
-            Text("New Collection")
-                .font(.subheadline)
-                .fontWeight(.medium)
-
-            Spacer(minLength: 0)
+    private func Row(_ collection: CollectionPicker.Item) -> some View {
+        CollectionPickerRow(collection, joined: working.contains(collection.id)) {
+            touched = true
+            if working.contains(collection.id) {
+                working.remove(collection.id)
+            } else {
+                working.insert(collection.id)
+            }
         }
-        .foregroundStyle(Palette.brandText)
-        .padding(dimensions.spacing.space12)
-        .background(Palette.brandSubtle, in: .rect(cornerRadius: dimensions.radius.radius12))
-        .contentShape(.rect)
-        .tappable { showingCreate = true }
     }
 
     private var EmptyState: some View {
@@ -143,49 +134,49 @@ extension CollectionPicker {
     typealias Item = DetailsComposer.Library.Collection
 }
 
-struct CollectionRow: View {
+struct CollectionPickerRow: View {
     let collection: CollectionPicker.Item
     let joined: Bool
+    var action: () -> Void
 
     @Environment(\.dimensions) private var dimensions
 
     private enum Layout {
-        static let fillOpacity: Double = 0.05
+        static let settle: Animation = .smooth(duration: 0.2)
     }
 
-    init(_ collection: CollectionPicker.Item, joined: Bool) {
+    init(_ collection: CollectionPicker.Item, joined: Bool, action: @escaping () -> Void) {
         self.collection = collection
         self.joined = joined
+        self.action = action
     }
 
     var body: some View {
-        HStack(spacing: dimensions.spacing.space12) {
-            Image(systemName: joined ? "checkmark.circle.fill" : "circle")
-                .font(.title3)
-                .foregroundStyle(joined ? Palette.brand : Palette.muted)
-                .contentTransition(.symbolEffect(.replace))
+        Button(action: action) {
+            HStack(spacing: dimensions.spacing.space12) {
+                VStack(alignment: .leading, spacing: dimensions.spacing.space2) {
+                    Text(collection.name)
+                        .fontWeight(joined ? .semibold : .regular)
+                        .foregroundStyle(.textPrimary)
+                        .lineLimit(1)
 
-            VStack(alignment: .leading, spacing: dimensions.spacing.space2) {
-                Text(collection.name)
-                    .font(.subheadline)
-                    .fontWeight(joined ? .semibold : .regular)
+                    Text("^[\(collection.count) series](inflect: true)")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .contentTransition(.numericText())
+                }
 
-                Text("^[\(collection.count) series](inflect: true)")
-                    .font(.caption2)
-                    .foregroundStyle(.muted)
-                    .contentTransition(.numericText())
+                Spacer(minLength: dimensions.spacing.space8)
+
+                Image(systemName: "checkmark")
+                    .fontWeight(.semibold)
+                    .foregroundStyle(.brand)
+                    .opacity(joined ? 1 : 0)
             }
-
-            Spacer(minLength: 0)
+            .contentShape(.rect)
         }
-        .padding(dimensions.spacing.space12)
-        .background(
-            joined
-                ? AnyShapeStyle(Palette.brandSubtle)
-                : AnyShapeStyle(.primary.opacity(Layout.fillOpacity)),
-            in: .rect(cornerRadius: dimensions.radius.radius12)
-        )
-        .contentShape(.rect)
+        .buttonStyle(.plain)
+        .animation(Layout.settle, value: joined)
         .accessibilityAddTraits(joined ? .isSelected : [])
     }
 }

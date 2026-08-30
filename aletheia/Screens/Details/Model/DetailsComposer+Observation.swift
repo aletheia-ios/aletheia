@@ -374,7 +374,8 @@ extension DetailsComposer {
                         WHERE sc.\(SeriesCollectionRecord.Columns.collectionId.name) = c.id
                           AND sc.\(SeriesCollectionRecord.Columns.seriesId.name) = ?) AS contains
             FROM \(CollectionRecord.databaseTableName) c
-            ORDER BY c.\(CollectionRecord.Columns.name.name) ASC
+            ORDER BY c."\(CollectionRecord.Columns.order.name)" ASC,
+                     c.\(CollectionRecord.Columns.name.name) ASC
             """
 
         return try Stored.Collection.fetchAll(db, sql: sql, arguments: [id])
