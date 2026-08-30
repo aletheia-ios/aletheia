@@ -51,7 +51,7 @@ extension WeebCentralSource {
         return Double(String(digits.reversed())) ?? 0
     }
 
-    private static func date(from value: String?) -> Date {
+    static func date(from value: String?) -> Date {
         guard let value else { return .distantPast }
 
         let formatter = ISO8601DateFormatter()

@@ -41,6 +41,10 @@ struct ChapterSlot: Identifiable, Hashable, Sendable {
 
         let downloaded: Bool
 
+        let chapterSlug: String
+        let seriesSlug: String
+
+        let sourceSlug: String?
         let sourceName: String?
         let sourceIcon: ImageResource?
     }
@@ -59,6 +63,8 @@ extension ChapterSlot {
         let publishedDate: Date
         let progress: Double
         let path: String?
+        let slug: String
+        let originSlug: String
         let sourceSlug: String?
         let sourceName: String?
     }
@@ -77,6 +83,9 @@ extension ChapterSlot {
                 publishedDate: row.publishedDate,
                 progress: row.progress,
                 downloaded: row.path != nil,
+                chapterSlug: row.slug,
+                seriesSlug: row.originSlug,
+                sourceSlug: row.sourceSlug,
                 sourceName: row.sourceName,
                 sourceIcon: row.sourceSlug.flatMap(icon)
             )

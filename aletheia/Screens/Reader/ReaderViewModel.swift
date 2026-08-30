@@ -275,6 +275,42 @@ final class ReaderViewModel {
         fills[chapter] ?? ChapterRecord.ID(rawValue: chapter)
     }
 
+    func supportsComments(slug: String) -> Bool {
+        registry.source(slug: slug) is any CommentingSource
+    }
+
+    func comments(
+        for option: ChapterSlot.Option,
+        next: CommentPage.Token?
+    ) async throws -> CommentPage {
+        guard
+            let slug = option.sourceSlug,
+            let source = registry.source(slug: slug) as? any CommentingSource
+        else {
+            throw ReaderError.unavailable(option.id.rawValue)
+        }
+
+        return try await source.comments(
+            seriesSlug: option.seriesSlug,
+            chapterSlug: option.chapterSlug,
+            next: next
+        )
+    }
+
+    func replies(
+        for option: ChapterSlot.Option,
+        commentId: String
+    ) async throws -> [Comment] {
+        guard
+            let slug = option.sourceSlug,
+            let source = registry.source(slug: slug) as? any CommentingSource
+        else {
+            throw ReaderError.unavailable(option.id.rawValue)
+        }
+
+        return try await source.replies(for: commentId)
+    }
+
     func swap(to option: ChapterSlot.Option, for chapter: ReaderChapter.ID) async {
         guard let engine, option.id != activeRow(for: chapter) else { return }
 
@@ -939,6 +975,8 @@ final class ReaderViewModel {
                 c.\(ChapterRecord.Columns.progress.name) AS progress,
                 c.\(ChapterRecord.Columns.language.name) AS language,
                 c.\(ChapterRecord.Columns.path.name) AS path,
+                c.\(ChapterRecord.Columns.slug.name) AS slug,
+                o.\(OriginRecord.Columns.slug.name) AS originSlug,
                 sc.\(ScanlatorRecord.Columns.name.name) AS scanlator,
                 src.\(SourceRecord.Columns.slug.name) AS sourceSlug,
                 src.\(SourceRecord.Columns.name.name) AS sourceName

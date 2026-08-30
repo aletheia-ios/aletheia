@@ -13,4 +13,10 @@ protocol CommentingSource: SourceService {
         chapterSlug: String,
         next: CommentPage.Token?
     ) async throws -> CommentPage
+
+    func replies(for commentId: String) async throws -> [Comment]
+}
+
+extension CommentingSource {
+    func replies(for commentId: String) async throws -> [Comment] { [] }
 }

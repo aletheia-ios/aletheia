@@ -120,6 +120,22 @@ struct ReaderScreen: View {
                 .task { await vm.loadSlots() }
             }
         }
+        .sheet(isPresented: $showingComments) {
+            if let vm {
+                ReaderCommentsSheet(
+                    slot: vm.slot(for: vm.engine?.current?.number),
+                    isLoading: vm.isLoadingSlots,
+                    supportsComments: { vm.supportsComments(slug: $0) },
+                    fetch: { option, next in
+                        try await vm.comments(for: option, next: next)
+                    },
+                    fetchReplies: { option, commentId in
+                        try await vm.replies(for: option, commentId: commentId)
+                    }
+                )
+                .task { await vm.loadSlots() }
+            }
+        }
         .sheet(item: Binding(get: { vm?.explainingGap }, set: { vm?.explainingGap = $0 })) { gap in
             ReaderGapSheet(gap: gap)
         }
