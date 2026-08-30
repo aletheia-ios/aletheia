@@ -380,12 +380,14 @@ extension DetailsCovers {
         let options: KingfisherOptionsInfo = [.requestModifier(AnyModifier.referer(cover.referer))]
 
         KingfisherManager.shared.retrieveImage(with: cover.artwork, options: options) { result in
-            guard case .success(let value) = result else {
-                saveFailed.toggle()
-                return
+            Task { @MainActor in
+                guard case .success(let value) = result else {
+                    saveFailed.toggle()
+                    return
+                }
+                UIImageWriteToSavedPhotosAlbum(value.image, nil, nil, nil)
+                saved.toggle()
             }
-            UIImageWriteToSavedPhotosAlbum(value.image, nil, nil, nil)
-            saved.toggle()
         }
     }
 }

@@ -119,7 +119,7 @@ struct OrihimeBundle: Sendable {
                 throw RecommenderError.malformed(file: file, reason: "not in the bundle")
             }
             return url
-        case .assetPack(let id, let root):
+        case .assetPack(_, let root):
             do {
                 return try AssetPackManager.shared.url(for: FilePath("\(root)/\(file)"))
             } catch {
