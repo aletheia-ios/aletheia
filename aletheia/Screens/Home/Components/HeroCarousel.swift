@@ -21,7 +21,6 @@ struct HeroCarousel: View {
     @State private var settles = 0
 
     private enum Layout {
-        static let parallax: CGFloat = 0.5
         static let dot: CGFloat = 4
         static let activeDot: CGFloat = 12
         static let idleDot: Double = 0.5
@@ -84,9 +83,7 @@ struct HeroCarousel: View {
 
 extension HeroCarousel {
     fileprivate func Rail(width: CGFloat) -> some View {
-        let travel = -width * Layout.parallax
-
-        return ScrollView(.horizontal, showsIndicators: false) {
+        ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 0) {
                 ForEach(ring, id: \.slot) { item in
                     ZStack {
@@ -97,9 +94,6 @@ extension HeroCarousel {
                             onDetails: { onDetails(item.entry) }
                         )
                         .frame(width: width, height: HeroCard.panelHeight)
-                        .scrollTransition(.interactive, axis: .horizontal) { content, phase in
-                            content.offset(x: phase.value * travel)
-                        }
                     }
                     .containerRelativeFrame(.horizontal)
                     .clipped()

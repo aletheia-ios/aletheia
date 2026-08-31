@@ -32,6 +32,10 @@ struct HeroCard: View {
         static let authorLines = 1
         static let transitOpacity: Double = 0.3
         static let transitOffset: CGFloat = 40
+        static let overscan: CGFloat = 0.25
+        static let tallestCover: CGFloat = 3
+        static let backdropBlur: CGFloat = 32
+        static let backdropDim: Double = 0.35
     }
 
     private var displayNumber: Double { entry.target.number }
@@ -56,10 +60,9 @@ struct HeroCard: View {
     }
 
     var body: some View {
-        CoverImage(url: entry.cover)
+        Cover
             .frame(maxWidth: .infinity)
             .frame(height: Self.panelHeight)
-            .clipped()
             .obscured(obscured)
             .overlay(alignment: .bottom) {
                 ZStack(alignment: .bottom) {
@@ -78,6 +81,31 @@ struct HeroCard: View {
 }
 
 extension HeroCard {
+    fileprivate var Cover: some View {
+        GeometryReader { geometry in
+            let width = geometry.size.width * (1 + Layout.overscan)
+            let travel = -geometry.size.width * Layout.overscan / 2
+
+            CoverImage(url: entry.cover)
+                .frame(width: width, height: geometry.size.height)
+                .blur(radius: Layout.backdropBlur, opaque: true)
+                .overlay(Palette.canvas.opacity(Layout.backdropDim))
+                .overlay(alignment: .top) {
+                    CoverImage(url: entry.cover, contentMode: .fit)
+                        .frame(
+                            width: width,
+                            height: width * Layout.tallestCover,
+                            alignment: .top
+                        )
+                }
+                .scrollTransition(.interactive, axis: .horizontal) { content, phase in
+                    content.offset(x: phase.value * travel)
+                }
+                .frame(width: geometry.size.width, height: geometry.size.height)
+                .clipped()
+        }
+    }
+
     fileprivate var Scrim: some View {
         LinearGradient(
             stops: Layout.scrimStops.map {
