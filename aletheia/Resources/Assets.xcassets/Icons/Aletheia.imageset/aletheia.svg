@@ -1,0 +1,10 @@
+<svg width="1024" height="1024" viewBox="0 0 110 110" xmlns="http://www.w3.org/2000/svg">
+  <rect x="0" y="0" width="110" height="110" fill="#0a0a0a"/>
+
+  <line x1="20" y1="74" x2="90" y2="74" stroke="#ffffff" stroke-width="2" opacity="0.6"/>
+
+  <path d="M43 74 C48 70 51 56 53 44 C54 36 55 32 55 32 L55 74 Z" fill="#ffffff"/>
+  <path d="M67 74 C62 70 59 56 57 44 C56 36 55 32 55 32 L55 74 Z" fill="#ffffff" opacity="0.55"/>
+
+  <path d="M40 74 C46 82 50 86 55 87 C60 86 64 82 70 74 Z" fill="#ffffff" opacity="0.18"/>
+</svg>
