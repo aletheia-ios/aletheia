@@ -25,6 +25,7 @@ struct TermsSheet: View {
     let terms: [Term]
     let confirm: String
     var confirmIcon: String?
+    var footnote: String?
     var onConfirm: () -> Void
 
     @Environment(\.dimensions) private var dimensions
@@ -59,9 +60,18 @@ struct TermsSheet: View {
                     .padding(.bottom, dimensions.spacing.space24)
                 }
 
-                Confirm
-                    .padding(.horizontal, dimensions.screenMargin)
-                    .padding(.bottom, dimensions.spacing.space8)
+                VStack(spacing: dimensions.spacing.space8) {
+                    if let footnote {
+                        Text(footnote)
+                            .font(.caption)
+                            .foregroundStyle(.muted)
+                            .multilineTextAlignment(.center)
+                    }
+
+                    Confirm
+                }
+                .padding(.horizontal, dimensions.screenMargin)
+                .padding(.bottom, dimensions.spacing.space8)
             }
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)

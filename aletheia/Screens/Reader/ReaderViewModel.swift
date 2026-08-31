@@ -475,7 +475,13 @@ final class ReaderViewModel {
 
     // MARK: Tap handling
 
+    var chrome: ReaderChrome {
+        if translation.painting { return .translating }
+        return isOverlayVisible ? .standard : .hidden
+    }
+
     func handleTap(at point: CGPoint) {
+        guard !translation.painting else { return }
         guard let engine, surfaceFrame.width > 0, surfaceFrame.height > 0 else { return }
 
         let local = CGPoint(

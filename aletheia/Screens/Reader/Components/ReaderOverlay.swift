@@ -17,6 +17,7 @@ struct ReaderOverlay: View {
     var onSeek: (Int) -> Void
     var onModeChange: (Orientation) -> Void
     var onFilters: () -> Void
+    var onTranslate: () -> Void
     var onSpeedChange: (CGFloat) -> Void
     var onIntervalChange: (TimeInterval) -> Void
     var onChapters: () -> Void
@@ -42,7 +43,7 @@ struct ReaderOverlay: View {
     }
 
     private var surface: Glass {
-        .clear.tint(.black.opacity(engine.configuration.chromeTint)).interactive()
+        .chrome(tint: engine.configuration.chromeTint)
     }
 
     var body: some View {
@@ -207,8 +208,8 @@ extension ReaderOverlay {
     fileprivate var LeadingActions: some View {
         HStack(spacing: dimensions.spacing.space4) {
             AutoScrollToggle
-            FiltersButton
             TranslateToggle
+            FiltersButton
         }
     }
 
@@ -277,7 +278,7 @@ extension ReaderOverlay {
     fileprivate var TranslateToggle: some View {
         Action(
             translation.painting ? "translate" : "character.bubble",
-            action: { translation.painting.toggle() }
+            action: onTranslate
         )
     }
 
@@ -378,8 +379,7 @@ extension ReaderOverlay {
 
 extension ReaderOverlay {
     fileprivate func Icon(_ name: String) -> some View {
-        Image(systemName: name)
-            .font(.system(size: dimensions.size.icon16, weight: .semibold))
+        ChromeIcon(name)
     }
 
     fileprivate func Circular(
@@ -400,10 +400,7 @@ extension ReaderOverlay {
         _ name: String,
         action: @escaping () -> Void
     ) -> some View {
-        Icon(name)
-            .frame(width: dimensions.size.icon40, height: dimensions.size.icon40)
-            .contentShape(.circle)
-            .tappable(action: action)
+        ChromeAction(name, action: action)
     }
 
     fileprivate func Step(_ name: String, enabled: Bool, action: @escaping () -> Void) -> some View

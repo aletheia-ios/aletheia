@@ -13,7 +13,8 @@ enum PanelReader {
     static func read(
         _ panel: UIImage,
         strokes: [[CGPoint]],
-        brush: CGFloat
+        brush: CGFloat,
+        expecting language: Locale.Language?
     ) async throws -> String {
         let crop = try crop(panel, strokes: strokes, brush: brush)
 
@@ -21,7 +22,12 @@ enum PanelReader {
 
         var request = RecognizeTextRequest()
         request.recognitionLevel = .accurate
-        request.automaticallyDetectsLanguage = true
+
+        if let language {
+            request.recognitionLanguages = [language]
+        } else {
+            request.automaticallyDetectsLanguage = true
+        }
 
         let observations = try await request.perform(on: image)
 

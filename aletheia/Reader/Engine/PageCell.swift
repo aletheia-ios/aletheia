@@ -34,6 +34,8 @@ final class PageCell: UICollectionViewCell {
     var onBookmark: ((ReaderPage, UIImage?) -> Void)?
 
     var translation: TranslationStore?
+    weak var container: UIViewController?
+
     private var translationHost: UIHostingController<TranslationLayer>?
 
     private enum Layout {
@@ -70,7 +72,7 @@ final class PageCell: UICollectionViewCell {
         super.layoutSubviews()
         scrollView.frame = contentView.bounds
 
-        translationHost?.view.frame = fittedImageRect()
+        defer { translationHost?.view.frame = fittedImageRect() }
 
         guard !scrollView.isZooming, !scrollView.isZoomBouncing else { return }
         guard scrollView.zoomScale <= Layout.minimumZoom else { return }
@@ -174,7 +176,12 @@ final class PageCell: UICollectionViewCell {
         } else {
             let host = UIHostingController(rootView: layer)
             host.view.backgroundColor = .clear
+            host.safeAreaRegions = []
+
+            container?.addChild(host)
             imageView.addSubview(host.view)
+            host.didMove(toParent: container)
+
             translationHost = host
         }
 
@@ -265,6 +272,8 @@ extension PageCell: UIContextMenuInteractionDelegate {
         _ interaction: UIContextMenuInteraction,
         configurationForMenuAtLocation location: CGPoint
     ) -> UIContextMenuConfiguration? {
+        guard translation?.painting != true else { return nil }
+
         guard !imageView.isHidden, let image = imageView.image, let page else { return nil }
 
         let snapshot = onCaptureSnapshot?()

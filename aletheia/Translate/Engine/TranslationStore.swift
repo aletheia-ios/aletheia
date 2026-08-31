@@ -11,9 +11,50 @@ import SwiftUI
 @MainActor
 @Observable
 final class TranslationStore {
-    var painting = false
+    var painting = false {
+        didSet {
+            guard painting != oldValue else { return }
+            AppLog.shared.log(
+                "translating \(painting ? "on" : "off") - \(TranslationConfiguration.engine.label)",
+                category: "translate"
+            )
+        }
+    }
+
+    var drawing = false
+
+    var termsSeen = false
 
     private(set) var droplets: [ReaderPage: [Droplet]] = [:]
+
+    private var history: [[ReaderPage: [Droplet]]] = []
+
+    var canUndo: Bool {
+        !history.isEmpty
+    }
+
+    var isEmpty: Bool {
+        droplets.values.allSatisfy(\.isEmpty)
+    }
+
+    private let network: NetworkConfiguration = NetworkService()
+
+    func translator(for engine: TranslationEngine) -> (any Translator)? {
+        switch engine {
+        case .apple: nil
+        case .google: GoogleTranslator(network: network)
+        case .deepl:
+            DeepLTranslator(network: network, instance: TranslationConfiguration.instance)
+        }
+    }
+
+    nonisolated static func isMeaningful(_ text: String) -> Bool {
+        let letters = text.unicodeScalars.filter {
+            CharacterSet.letters.contains($0) || CharacterSet.decimalDigits.contains($0)
+        }
+
+        return letters.count >= TranslationConfiguration.Defaults.minimumCharacters
+    }
 
     nonisolated static func language(of text: String) -> Locale.Language? {
         guard let code = NLLanguageRecognizer.dominantLanguage(for: text) else { return nil }
@@ -25,11 +66,29 @@ final class TranslationStore {
     }
 
     func remove(_ id: Droplet.ID, from page: ReaderPage) {
+        history.append(droplets)
         droplets[page]?.removeAll { $0.id == id }
     }
 
-    func clear() {
+    func undo() {
+        guard let previous = history.popLast() else { return }
+        droplets = previous
+    }
+
+    func erase() {
+        guard !isEmpty else { return }
+        history.append(droplets)
         droplets = [:]
+    }
+
+    func clear() {
+        let count = droplets.values.reduce(0) { $0 + $1.count }
+
+        droplets = [:]
+        history = []
+
+        guard count > 0 else { return }
+        AppLog.shared.log("cleared \(count) mark(s) on chapter change", category: "translate")
     }
 
     @discardableResult
@@ -44,6 +103,7 @@ final class TranslationStore {
         let absorbed = Set(touching.map(\.id))
         let droplet = Droplet(strokes: touching.flatMap(\.strokes) + [stroke])
 
+        history.append(droplets)
         droplets[page] = existing.filter { !absorbed.contains($0.id) } + [droplet]
 
         return droplet
@@ -58,19 +118,32 @@ final class TranslationStore {
     func read(_ droplet: Droplet, on page: ReaderPage, from panel: UIImage) async -> String? {
         do {
             let text = try await PanelReader.read(
-                panel, strokes: droplet.strokes, brush: TranslationConfiguration.brush)
+                panel,
+                strokes: droplet.strokes,
+                brush: TranslationConfiguration.brush,
+                expecting: TranslationConfiguration.expected
+            )
 
-            guard !text.isEmpty else {
+            guard Self.isMeaningful(text) else {
+                AppLog.shared.log(
+                    "read nothing usable on ch\(page.chapter)p\(page.index)", category: "translate")
                 update(droplet.id, on: page, to: .blank)
                 return nil
             }
 
+            AppLog.shared.log(
+                "read \(text.count) char(s) on ch\(page.chapter)p\(page.index)",
+                category: "translate"
+            )
+
             update(droplet.id, on: page, to: .translating(text))
             return text
         } catch let error as TranslationError {
+            AppLog.shared.log("read failed - \(error)", level: .error, category: "translate")
             update(droplet.id, on: page, to: .failed(error))
             return nil
         } catch {
+            AppLog.shared.log("read failed - \(error)", level: .error, category: "translate")
             update(droplet.id, on: page, to: .failed(.unreadable))
             return nil
         }

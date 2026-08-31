@@ -23,6 +23,8 @@ struct TranslationLayer: View {
         static let merge: CGFloat = 24
         static let shrink: CGFloat = 0.5
         static let inset: CGFloat = 0.25
+        static let dim: Double = 0.4
+        static let noticeSpacing: CGFloat = 2
     }
 
     var body: some View {
@@ -33,28 +35,35 @@ struct TranslationLayer: View {
                     .gesture(paint(in: geo.size))
             }
 
-            GlassEffectContainer(spacing: Layout.merge) {
-                ForEach(store.droplets(for: page)) { droplet in
-                    Blob(droplet, in: geo.size)
-                        .glassEffectID(droplet.id, in: glass)
-                        .glassEffectTransition(.materialize)
-                        .contextMenu {
-                            Button("Delete", systemImage: "trash", role: .destructive) {
-                                store.remove(droplet.id, from: page)
-                            }
-                        }
-                }
+            Color.black
+                .opacity(store.drawing ? Layout.dim : 0)
+                .allowsHitTesting(false)
+                .animation(.settle, value: store.drawing)
 
-                if !stroke.isEmpty {
-                    Color.clear
-                        .glassEffect(
-                            .regular,
-                            in: DropletShape(
-                                strokes: [stroke],
-                                brush: TranslationConfiguration.brush,
-                                closed: false
+            GlassEffectContainer(spacing: Layout.merge) {
+                ZStack {
+                    ForEach(store.droplets(for: page)) { droplet in
+                        Blob(droplet, in: geo.size)
+                            .glassEffectID(droplet.id, in: glass)
+                            .glassEffectTransition(.materialize)
+                            .contextMenu {
+                                Button("Delete", systemImage: "trash", role: .destructive) {
+                                    store.remove(droplet.id, from: page)
+                                }
+                            }
+                    }
+
+                    if !stroke.isEmpty {
+                        Color.clear
+                            .glassEffect(
+                                .regular,
+                                in: DropletShape(
+                                    strokes: [stroke],
+                                    brush: TranslationConfiguration.brush,
+                                    closed: false
+                                )
                             )
-                        )
+                    }
                 }
             }
             .allowsHitTesting(!store.painting)
@@ -97,23 +106,38 @@ struct TranslationLayer: View {
                 .minimumScaleFactor(Layout.shrink)
 
         case .blank:
-            Image(systemName: "text.badge.xmark")
-                .foregroundStyle(.secondary)
+            Notice("text.badge.xmark", "No text found")
 
-        case .unavailable:
-            Image(systemName: "arrow.down.circle.dotted")
-                .foregroundStyle(.secondary)
+        case .unavailable(let language):
+            Notice(
+                "questionmark.bubble",
+                language.map { "\($0) isn't downloaded" } ?? "Language not recognised"
+            )
 
-        case .failed:
-            Image(systemName: "exclamationmark.triangle")
-                .foregroundStyle(.secondary)
+        case .failed(let error):
+            Notice(error.glyph, error.sentence)
         }
+    }
+
+    private func Notice(_ symbol: String, _ sentence: String) -> some View {
+        VStack(spacing: Layout.noticeSpacing) {
+            Image(systemName: symbol)
+                .font(.caption)
+
+            Text(sentence)
+                .font(.caption2)
+                .multilineTextAlignment(.center)
+                .minimumScaleFactor(Layout.shrink)
+        }
+        .foregroundStyle(.secondary)
     }
 
     private func paint(in size: CGSize) -> some Gesture {
         DragGesture(minimumDistance: 0)
             .onChanged { value in
                 guard size.width > 0, size.height > 0 else { return }
+
+                store.drawing = true
                 stroke.append(
                     CGPoint(
                         x: value.location.x / size.width,
@@ -122,6 +146,7 @@ struct TranslationLayer: View {
                 )
             }
             .onEnded { _ in
+                store.drawing = false
                 guard !stroke.isEmpty else { return }
                 commit(stroke, in: size)
                 stroke = []
@@ -139,22 +164,73 @@ struct TranslationLayer: View {
         Task {
             guard let text = await store.read(droplet, on: page, from: panel) else { return }
 
-            guard let language = TranslationStore.language(of: text) else {
-                store.update(droplet.id, on: page, to: .unavailable)
+            guard
+                let language = TranslationConfiguration.expected
+                    ?? TranslationStore.language(of: text)
+            else {
+                AppLog.shared.log("no language recognised in the text", category: "translate")
+                store.update(droplet.id, on: page, to: .unavailable(nil))
                 return
             }
 
-            let status = await LanguageAvailability().status(
-                from: language,
-                to: TranslationConfiguration.target
+            guard let translator = store.translator(for: TranslationConfiguration.engine) else {
+                await apple(droplet, language: language)
+                return
+            }
+
+            await send(droplet, text: text, language: language, using: translator)
+        }
+    }
+
+    private func apple(_ droplet: Droplet, language: Locale.Language) async {
+        let status = await LanguageAvailability().status(
+            from: language,
+            to: TranslationConfiguration.target
+        )
+
+        let name = TranslationConfiguration.name(of: language)
+
+        guard status == .installed else {
+            AppLog.shared.log("no \(name) pack downloaded", category: "translate")
+            store.update(droplet.id, on: page, to: .unavailable(name))
+            return
+        }
+
+        request(language)
+    }
+
+    private func send(
+        _ droplet: Droplet,
+        text: String,
+        language: Locale.Language,
+        using translator: any Translator
+    ) async {
+        let engine = TranslationConfiguration.engine
+
+        do {
+            let translated = try await translator.translate([text], from: language)
+
+            guard let first = translated.first else {
+                AppLog.shared.log(
+                    "\(engine.label) returned nothing", level: .error, category: "translate")
+                store.update(droplet.id, on: page, to: .failed(.untranslatable))
+                return
+            }
+
+            AppLog.shared.log(
+                "\(engine.label) translated \(text.count) char(s) from \(language.minimalIdentifier)",
+                category: "translate"
             )
 
-            guard status == .installed else {
-                store.update(droplet.id, on: page, to: .unavailable)
-                return
-            }
-
-            request(language)
+            store.update(droplet.id, on: page, to: .done(first))
+        } catch let error as TranslationError {
+            AppLog.shared.log(
+                "\(engine.label) failed - \(error)", level: .error, category: "translate")
+            store.update(droplet.id, on: page, to: .failed(error))
+        } catch {
+            AppLog.shared.log(
+                "\(engine.label) failed - \(error)", level: .error, category: "translate")
+            store.update(droplet.id, on: page, to: .failed(.untranslatable))
         }
     }
 

@@ -27,7 +27,7 @@ final class ReaderController: UIViewController {
     var translation: TranslationStore?
 
     var isPainting = false {
-        didSet { collectionView?.isScrollEnabled = !isPainting }
+        didSet { applyScrolling() }
     }
 
     private var collectionView: UICollectionView!
@@ -101,6 +101,8 @@ final class ReaderController: UIViewController {
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
         collectionView.frame = view.bounds
+
+        applyScrolling()
     }
 
     // MARK: Content
@@ -474,6 +476,7 @@ final class ReaderController: UIViewController {
                     self?.onBookmark?(page, snapshot)
                 }
                 cell.translation = self.translation
+                cell.container = self
                 cell.configure(with: page, width: self.pageWidth)
                 return cell
 
@@ -539,9 +542,13 @@ final class ReaderController: UIViewController {
     private func setZoomed(_ zoomed: Bool) {
         guard zoomed != isZoomed else { return }
         isZoomed = zoomed
-        collectionView.isScrollEnabled = !zoomed
+        applyScrolling()
         if zoomed { stopAutoScroll() }
         onZoomChanged?(zoomed)
+    }
+
+    private func applyScrolling() {
+        collectionView?.isScrollEnabled = !(isPainting || isZoomed)
     }
 
     private func record(size: CGSize, for page: ReaderPage) {

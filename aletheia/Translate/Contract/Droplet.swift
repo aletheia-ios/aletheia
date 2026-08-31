@@ -17,8 +17,19 @@ struct Droplet: Identifiable, Equatable {
         case translating(String)
         case done(String)
         case blank
-        case unavailable
+        case unavailable(String?)
         case failed(TranslationError)
+
+        var name: String {
+            switch self {
+            case .reading: "reading"
+            case .translating: "translating"
+            case .done: "done"
+            case .blank: "blank"
+            case .unavailable: "unavailable"
+            case .failed(let error): "failed(\(error))"
+            }
+        }
     }
 
     func overlaps(_ stroke: [CGPoint], within reach: CGFloat, brush: CGFloat, in size: CGSize)

@@ -23,9 +23,26 @@ struct ReaderScreen: View {
     @State private var showingFilters = false
     @State private var showingInfo = false
     @State private var showingComments = false
+    @State private var showingTranslationTerms = false
+    @State private var showingTranslationOptions = false
+    @State private var showingTranslationEngines = false
+    @State private var translationEngine = TranslationConfiguration.engine
 
     private var phase: LoadPhase {
         if vm?.engine != nil { .content } else if vm?.failure != nil { .failed } else { .pending }
+    }
+
+    private func translate(_ vm: ReaderViewModel) {
+        guard !vm.translation.painting else {
+            vm.translation.painting = false
+            return
+        }
+
+        if vm.translation.termsSeen {
+            vm.translation.painting = true
+        } else {
+            showingTranslationTerms = true
+        }
     }
 
     private func bookmarkHaptic(
@@ -175,6 +192,26 @@ struct ReaderScreen: View {
                 )
             }
         }
+        .sheet(isPresented: $showingTranslationEngines) {
+            TranslationEngineSwitcher(engine: $translationEngine) { choice in
+                translationEngine = choice
+                TranslationConfiguration.engine = choice
+                TranslationConfiguration.expected = nil
+            }
+        }
+        .sheet(isPresented: $showingTranslationOptions) {
+            if let vm {
+                TranslationOptionsSheet(translation: vm.translation)
+            }
+        }
+        .sheet(isPresented: $showingTranslationTerms) {
+            if let vm {
+                TranslationTermsSheet {
+                    vm.translation.termsSeen = true
+                    vm.translation.painting = true
+                }
+            }
+        }
         .task(id: vm?.engine?.configuration.keepScreenOn) {
             UIApplication.shared.isIdleTimerDisabled =
                 vm?.engine?.configuration.keepScreenOn ?? false
@@ -248,7 +285,21 @@ extension ReaderScreen {
                 Failed(error, engine: engine)
             }
 
-            if vm.isOverlayVisible {
+            if vm.chrome == .translating {
+                TranslationOverlay(
+                    engine: engine,
+                    translation: vm.translation,
+                    engineChoice: translationEngine,
+                    onUndo: { vm.translation.undo() },
+                    onErase: { vm.translation.erase() },
+                    onEngine: { showingTranslationEngines = true },
+                    onSettings: { showingTranslationOptions = true },
+                    onDone: { vm.translation.painting = false }
+                )
+                .transition(.opacity)
+            }
+
+            if vm.chrome == .standard {
                 ReaderOverlay(
                     engine: engine,
                     translation: vm.translation,
@@ -261,6 +312,7 @@ extension ReaderScreen {
                         vm.flashTapZones()
                     },
                     onFilters: { showingFilters = true },
+                    onTranslate: { translate(vm) },
                     onSpeedChange: { vm.setAutoScrollSpeed($0) },
                     onIntervalChange: { vm.setAutoAdvanceInterval($0) },
                     onChapters: { showingChapters = true },
@@ -275,6 +327,7 @@ extension ReaderScreen {
             }
 
         }
+        .animation(.settle, value: vm.chrome)
         .onGeometryChange(for: CGRect.self) { proxy in
             proxy.frame(in: .global)
         } action: { frame in

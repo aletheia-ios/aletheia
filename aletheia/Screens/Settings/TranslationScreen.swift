@@ -13,12 +13,12 @@ struct TranslationScreen: View {
     @Environment(\.scenePhase) private var scenePhase
 
     @State private var languages: [Locale.Language] = []
-    @State private var statuses: [String: LanguageAvailability.Status] = [:]
+    @State private var statuses: [String: Bool] = [:]
     @State private var loading = true
     @Namespace private var glass
 
     private var installed: Int {
-        statuses.values.count { $0 == .installed }
+        statuses.values.count { $0 }
     }
 
     private var isReady: Bool {
@@ -158,7 +158,7 @@ struct TranslationScreen: View {
 
             Spacer(minLength: 0)
 
-            State(statuses[language.minimalIdentifier] == .installed)
+            State(statuses[language.minimalIdentifier] == true)
         }
     }
 
@@ -209,31 +209,10 @@ struct TranslationScreen: View {
     }
 
     private func load() async {
-        let availability = LanguageAvailability()
-        let supported = await availability.supportedLanguages
-            .filter { language in
-                guard let code = language.languageCode else { return false }
-                return TranslationConfiguration.sources.contains(code)
-            }
+        let sources = await TranslationAvailability.sources()
 
-        let pairs = await withTaskGroup(of: (String, LanguageAvailability.Status).self) { group in
-            for language in supported {
-                group.addTask {
-                    let status = await availability.status(
-                        from: language, to: TranslationConfiguration.target)
-                    return (language.minimalIdentifier, status)
-                }
-            }
-
-            var collected: [String: LanguageAvailability.Status] = [:]
-            for await pair in group {
-                collected[pair.0] = pair.1
-            }
-            return collected
-        }
-
-        statuses = pairs
-        languages = supported.sorted { name(of: $0) < name(of: $1) }
+        statuses = Dictionary(uniqueKeysWithValues: sources.map { ($0.id, $0.installed) })
+        languages = sources.map(\.language)
         loading = false
     }
 }
