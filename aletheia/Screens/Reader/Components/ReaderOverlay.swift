@@ -9,6 +9,7 @@ import SwiftUI
 
 struct ReaderOverlay: View {
     let engine: ReaderEngine
+    let translation: TranslationStore
     let sourceIcon: ImageResource?
 
     var onPreviousChapter: () -> Void
@@ -207,6 +208,7 @@ extension ReaderOverlay {
         HStack(spacing: dimensions.spacing.space4) {
             AutoScrollToggle
             FiltersButton
+            TranslateToggle
         }
     }
 
@@ -270,6 +272,13 @@ extension ReaderOverlay {
         )
         .disabled(engine.error != nil)
         .opacity(engine.error != nil ? Layout.disabledOpacity : 1)
+    }
+
+    fileprivate var TranslateToggle: some View {
+        Action(
+            translation.painting ? "translate" : "character.bubble",
+            action: { translation.painting.toggle() }
+        )
     }
 
     fileprivate var FiltersButton: some View {

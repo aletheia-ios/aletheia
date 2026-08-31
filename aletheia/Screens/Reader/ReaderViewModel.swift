@@ -23,6 +23,8 @@ final class ReaderViewModel {
 
     private let fill = ChapterFill()
 
+    let translation = TranslationStore()
+
     private(set) var engine: ReaderEngine?
     private(set) var failure: Failure?
     private(set) var isReady = false
@@ -317,6 +319,7 @@ final class ReaderViewModel {
         await fill.set(option.id, for: chapter)
         fills[chapter] = option.id.rawValue == chapter ? nil : option.id
         icons[chapter] = option.sourceIcon
+        translation.clear()
         await engine.reload(chapter)
     }
 
@@ -550,6 +553,8 @@ final class ReaderViewModel {
         engine.onChapterChanged = { [weak self] chapter, explicit in
             guard let self else { return }
             Task { await self.flush() }
+
+            self.translation.clear()
 
             AppLog.shared.log(
                 "chapter changed to \(chapter.number.formatted()) (explicit: \(explicit))",

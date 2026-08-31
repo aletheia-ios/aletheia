@@ -14,6 +14,7 @@ struct SettingsScreen: View {
     @State private var showingTracking = false
     @State private var showingRefresh = false
     @State private var showingMetadataRefresh = false
+    @State private var showingTranslation = false
     @State private var showingMigrations = false
     @State private var showingLogs = false
     @State private var showingRecommendations = false
@@ -44,6 +45,12 @@ struct SettingsScreen: View {
                         systemImage: "text.append",
                         detail: "How often series details are refreshed"
                     ) { showingMetadataRefresh = true }
+
+                    SettingsCard(
+                        title: "Translation",
+                        systemImage: "translate",
+                        detail: "Which languages can be translated while reading"
+                    ) { showingTranslation = true }
                 }
 
                 VStack(alignment: .leading, spacing: dimensions.spacing.space12) {
@@ -111,6 +118,7 @@ struct SettingsScreen: View {
         .navigationDestination(isPresented: $showingMetadataRefresh) {
             MetadataRefreshSettingsScreen()
         }
+        .navigationDestination(isPresented: $showingTranslation) { TranslationScreen() }
         .navigationDestination(isPresented: $showingMigrations) { MigrationsScreen() }
         .navigationDestination(isPresented: $showingLogs) { LogScreen() }
         .navigationDestination(isPresented: $showingRecommendations) { RecommendationsScreen() }

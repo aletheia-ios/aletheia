@@ -239,27 +239,27 @@ struct BackupImportScreen: View {
     private var Action: some View {
         switch phase {
         case .idle:
-            BackupActionSlab(icon: "doc.badge.plus", label: "Choose File") {
+            ActionSlab(icon: "doc.badge.plus", label: "Choose File") {
                 showingPicker = true
             }
             .transition(.opacity)
 
         case .reading:
-            BackupActionSlab(icon: nil, label: "Reading", tinted: false, isLoading: true) {}
+            ActionSlab(icon: nil, label: "Reading", tinted: false, isLoading: true) {}
                 .transition(.opacity)
 
         case .ready(let backup, _):
-            BackupActionSlab(icon: "arrow.triangle.2.circlepath", label: "Restore Library") {
+            ActionSlab(icon: "arrow.triangle.2.circlepath", label: "Restore Library") {
                 confirmingWipe = backup
             }
             .transition(.opacity)
 
         case .restoring:
-            BackupActionSlab(icon: nil, label: "Restoring", tinted: false, isLoading: true) {}
+            ActionSlab(icon: nil, label: "Restoring", tinted: false, isLoading: true) {}
                 .transition(.opacity)
 
         case .restored:
-            BackupActionSlab(icon: "checkmark", label: "Done", action: onFinish)
+            ActionSlab(icon: "xmark", label: "Close", action: onFinish)
                 .transition(.opacity)
 
         case .failed:

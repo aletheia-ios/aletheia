@@ -202,7 +202,7 @@ extension ReaderScreen {
     @ViewBuilder
     fileprivate func Reading(_ vm: ReaderViewModel, _ engine: ReaderEngine) -> some View {
         ZStack {
-            ReaderSurface(engine: engine)
+            ReaderSurface(engine: engine, translation: vm.translation)
                 .ignoresSafeArea()
                 .grayscale(engine.configuration.grayscale ? 1 : 0)
                 .overlay {
@@ -251,6 +251,7 @@ extension ReaderScreen {
             if vm.isOverlayVisible {
                 ReaderOverlay(
                     engine: engine,
+                    translation: vm.translation,
                     sourceIcon: vm.sourceIcon(for: engine.current?.id),
                     onPreviousChapter: { Task { await engine.previousChapter() } },
                     onNextChapter: { Task { await engine.nextChapter() } },

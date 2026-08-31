@@ -234,17 +234,17 @@ struct BackupExportScreen: View {
     private var Action: some View {
         switch phase {
         case .idle:
-            BackupActionSlab(icon: "square.and.arrow.up.on.square", label: "Export Library") {
+            ActionSlab(icon: "square.and.arrow.up.on.square", label: "Export Library") {
                 showingTerms = true
             }
             .transition(.opacity)
 
         case .exporting:
-            BackupActionSlab(icon: nil, label: "Exporting", tinted: false, isLoading: true) {}
+            ActionSlab(icon: nil, label: "Exporting", tinted: false, isLoading: true) {}
                 .transition(.opacity)
 
         case .ready:
-            BackupActionSlab(icon: "square.and.arrow.down", label: "Save Backup") {
+            ActionSlab(icon: "square.and.arrow.down", label: "Save Backup") {
                 showingExporter = true
             }
             .transition(.opacity)

@@ -24,6 +24,12 @@ final class ReaderController: UIViewController {
 
     private(set) var configuration: ReaderConfiguration
 
+    var translation: TranslationStore?
+
+    var isPainting = false {
+        didSet { collectionView?.isScrollEnabled = !isPainting }
+    }
+
     private var collectionView: UICollectionView!
     private var dataSource: DataSource!
     private var autoScroller: AutoScroller?
@@ -467,6 +473,7 @@ final class ReaderController: UIViewController {
                 cell.onBookmark = { [weak self] page, snapshot in
                     self?.onBookmark?(page, snapshot)
                 }
+                cell.translation = self.translation
                 cell.configure(with: page, width: self.pageWidth)
                 return cell
 

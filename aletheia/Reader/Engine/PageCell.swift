@@ -5,7 +5,9 @@
 //  Created by Angelo Carasig on 7/8/2026.
 //
 
+import AVFoundation
 import Kingfisher
+import SwiftUI
 import UIKit
 
 final class PageCell: UICollectionViewCell {
@@ -30,6 +32,9 @@ final class PageCell: UICollectionViewCell {
     var onSave: ((UIImage) -> Void)?
     var onCaptureSnapshot: (() -> UIImage?)?
     var onBookmark: ((ReaderPage, UIImage?) -> Void)?
+
+    var translation: TranslationStore?
+    private var translationHost: UIHostingController<TranslationLayer>?
 
     private enum Layout {
         static let minimumZoom: CGFloat = 1
@@ -65,6 +70,8 @@ final class PageCell: UICollectionViewCell {
         super.layoutSubviews()
         scrollView.frame = contentView.bounds
 
+        translationHost?.view.frame = fittedImageRect()
+
         guard !scrollView.isZooming, !scrollView.isZoomBouncing else { return }
         guard scrollView.zoomScale <= Layout.minimumZoom else { return }
         resetZoom()
@@ -74,6 +81,8 @@ final class PageCell: UICollectionViewCell {
         self.page = page
         self.width = width
         self.token = page.url
+
+        attachTranslation(for: page)
 
         setFailure(nil)
         progress.begin()
@@ -98,6 +107,7 @@ final class PageCell: UICollectionViewCell {
             case .success(let value):
                 self.setFailure(nil)
                 self.onSized?(page, value.image.size)
+                self.setNeedsLayout()
             case .failure(let error):
                 guard !error.isTaskCancelled else { return }
                 self.setFailure(ReaderPageError(error))
@@ -150,6 +160,33 @@ final class PageCell: UICollectionViewCell {
             failure.topAnchor.constraint(equalTo: contentView.topAnchor),
             failure.bottomAnchor.constraint(equalTo: contentView.bottomAnchor),
         ])
+    }
+
+    private func attachTranslation(for page: ReaderPage) {
+        guard let translation else { return }
+
+        let layer = TranslationLayer(page: page, store: translation) { [weak self] in
+            self?.imageView.image
+        }
+
+        if let translationHost {
+            translationHost.rootView = layer
+        } else {
+            let host = UIHostingController(rootView: layer)
+            host.view.backgroundColor = .clear
+            imageView.addSubview(host.view)
+            translationHost = host
+        }
+
+        setNeedsLayout()
+    }
+
+    private func fittedImageRect() -> CGRect {
+        guard let size = imageView.image?.size, size.width > 0, size.height > 0 else {
+            return imageView.bounds
+        }
+
+        return AVMakeRect(aspectRatio: size, insideRect: imageView.bounds)
     }
 
     private func setFailure(_ error: ReaderPageError?) {
