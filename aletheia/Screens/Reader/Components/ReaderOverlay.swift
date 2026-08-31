@@ -277,7 +277,7 @@ extension ReaderOverlay {
 
     fileprivate var TranslateToggle: some View {
         Action(
-            translation.painting ? "translate" : "character.bubble",
+            translation.mode.isActive ? "translate" : "character.bubble",
             action: onTranslate
         )
     }

@@ -33,13 +33,13 @@ struct ReaderScreen: View {
     }
 
     private func translate(_ vm: ReaderViewModel) {
-        guard !vm.translation.painting else {
-            vm.translation.painting = false
+        guard !vm.translation.mode.isActive else {
+            vm.translation.mode = .off
             return
         }
 
         if vm.translation.termsSeen {
-            vm.translation.painting = true
+            vm.translation.mode = .painting
         } else {
             showingTranslationTerms = true
         }
@@ -208,7 +208,7 @@ struct ReaderScreen: View {
             if let vm {
                 TranslationTermsSheet {
                     vm.translation.termsSeen = true
-                    vm.translation.painting = true
+                    vm.translation.mode = .painting
                 }
             }
         }
@@ -286,6 +286,11 @@ extension ReaderScreen {
             }
 
             if vm.chrome == .translating {
+                TranslationBorder(mode: vm.translation.mode)
+                    .transition(.opacity)
+            }
+
+            if vm.chrome == .translating {
                 TranslationOverlay(
                     engine: engine,
                     translation: vm.translation,
@@ -294,7 +299,7 @@ extension ReaderScreen {
                     onErase: { vm.translation.erase() },
                     onEngine: { showingTranslationEngines = true },
                     onSettings: { showingTranslationOptions = true },
-                    onDone: { vm.translation.painting = false }
+                    onDone: { vm.translation.mode = .off }
                 )
                 .transition(.opacity)
             }

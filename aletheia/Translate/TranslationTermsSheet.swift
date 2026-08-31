@@ -15,25 +15,25 @@ struct TranslationTermsSheet: View {
             title: "Before You Translate",
             systemImage: "translate",
             summary:
-                "Draw over a speech bubble and it comes back in English. Three things worth knowing.",
+                "Draw around a speech bubble to see it in English. Three things to know before you begin.",
             terms: [
                 .init(
-                    "The page stops scrolling",
-                    "While translating is on, dragging draws instead of turning the page. Turn it off to read on."
+                    "Double tap to turn pages",
+                    "Dragging draws instead of turning the page. Double tap to switch between drawing and reading without leaving translation."
                 ),
                 .init(
-                    "It won't always be right",
-                    "Nothing checks the translation afterwards, and a bubble read wrongly still comes back reading fluently."
+                    "Translations can be wrong",
+                    "Nothing checks the translation. A misread bubble can still come out sounding fine."
                 ),
                 .init(
-                    "Marks don't stick around",
-                    "What you draw lasts until you change chapter or close the reader. Nothing is saved."
+                    "Nothing is saved",
+                    "Translations disappear when you change chapter or close the reader."
                 ),
             ],
             confirm: "Start Translating",
             confirmIcon: "translate",
             footnote:
-                "Languages are downloaded in the Settings app, under Apps › Translate › Languages.",
+                "If a language isn't available, add it in the Settings app, under Apps > Translate > Languages.",
             onConfirm: onContinue
         )
     }

@@ -36,6 +36,18 @@ final class PageCell: UICollectionViewCell {
     var translation: TranslationStore?
     weak var container: UIViewController?
 
+    var isTranslating = false {
+        didSet {
+            guard isTranslating != oldValue, isTranslating else { return }
+
+            resetZoom()
+            reportedZoom = false
+            onZoomChanged?(false)
+        }
+    }
+
+    var onToggleMode: (() -> Void)?
+
     private var translationHost: UIHostingController<TranslationLayer>?
 
     private enum Layout {
@@ -219,6 +231,11 @@ final class PageCell: UICollectionViewCell {
     @objc private func handleDoubleTap(_ gesture: UITapGestureRecognizer) {
         guard !imageView.isHidden else { return }
 
+        guard !isTranslating else {
+            onToggleMode?()
+            return
+        }
+
         if scrollView.zoomScale > Layout.minimumZoom {
             scrollView.setZoomScale(Layout.minimumZoom, animated: true)
             return
@@ -250,7 +267,7 @@ extension PageCell: UIScrollViewDelegate {
 
     func scrollViewDidZoom(_ scrollView: UIScrollView) {
         let zoomed = scrollView.zoomScale > Layout.minimumZoom
-        scrollView.isScrollEnabled = zoomed
+        scrollView.isScrollEnabled = zoomed && !isTranslating
 
         guard zoomed != reportedZoom else { return }
         reportedZoom = zoomed
@@ -272,7 +289,7 @@ extension PageCell: UIContextMenuInteractionDelegate {
         _ interaction: UIContextMenuInteraction,
         configurationForMenuAtLocation location: CGPoint
     ) -> UIContextMenuConfiguration? {
-        guard translation?.painting != true else { return nil }
+        guard !isTranslating else { return nil }
 
         guard !imageView.isHidden, let image = imageView.image, let page else { return nil }
 

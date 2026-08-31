@@ -11,11 +11,11 @@ import SwiftUI
 @MainActor
 @Observable
 final class TranslationStore {
-    var painting = false {
+    var mode: TranslationMode = .off {
         didSet {
-            guard painting != oldValue else { return }
+            guard mode != oldValue else { return }
             AppLog.shared.log(
-                "translating \(painting ? "on" : "off") - \(TranslationConfiguration.engine.label)",
+                "translating \(mode) - \(TranslationConfiguration.engine.label)",
                 category: "translate"
             )
         }

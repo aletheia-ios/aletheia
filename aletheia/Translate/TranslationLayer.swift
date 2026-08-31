@@ -25,11 +25,12 @@ struct TranslationLayer: View {
         static let inset: CGFloat = 0.25
         static let dim: Double = 0.4
         static let noticeSpacing: CGFloat = 2
+        static let threshold: CGFloat = 8
     }
 
     var body: some View {
         GeometryReader { geo in
-            if store.painting {
+            if store.mode == .painting {
                 Color.clear
                     .contentShape(.rect)
                     .gesture(paint(in: geo.size))
@@ -66,10 +67,14 @@ struct TranslationLayer: View {
                     }
                 }
             }
-            .allowsHitTesting(!store.painting)
+            .allowsHitTesting(store.mode != .painting)
             .environment(\.colorScheme, .light)
             .animation(.settle, value: store.droplets(for: page))
         }
+        .simultaneousGesture(
+            TapGesture(count: 2).onEnded { store.mode = store.mode.toggled },
+            isEnabled: store.mode.isActive
+        )
         .translationTask(configuration) { session in
             await translate(with: session)
         }
@@ -133,7 +138,7 @@ struct TranslationLayer: View {
     }
 
     private func paint(in size: CGSize) -> some Gesture {
-        DragGesture(minimumDistance: 0)
+        DragGesture(minimumDistance: Layout.threshold)
             .onChanged { value in
                 guard size.width > 0, size.height > 0 else { return }
 

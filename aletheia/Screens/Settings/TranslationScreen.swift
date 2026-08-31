@@ -102,7 +102,7 @@ struct TranslationScreen: View {
 
     private var summary: Text {
         guard installed > 0 else {
-            return Text("Nothing downloaded yet - bubbles you draw over won't translate.")
+            return Text("Nothing downloaded yet, so Apple can't translate bubbles you draw over.")
         }
 
         guard !isReady else {
@@ -163,7 +163,7 @@ struct TranslationScreen: View {
     }
 
     private func State(_ ready: Bool) -> some View {
-        Text(ready ? "Ready" : "Not Downloaded")
+        Text(ready ? "Ready" : "Unavailable")
             .font(.subheadline.weight(.semibold))
             .fontDesign(.rounded)
             .foregroundStyle(ready ? Palette.successText : Palette.muted)
@@ -180,7 +180,7 @@ struct TranslationScreen: View {
                     tone: installed > 0 ? .neutral : .warning
                 )
 
-                Text("Reopen the app if a download doesn't show up here.")
+                Text("Reopen the app if a language doesn't show up here.")
                     .font(.caption)
                     .foregroundStyle(.muted)
                     .multilineTextAlignment(.center)

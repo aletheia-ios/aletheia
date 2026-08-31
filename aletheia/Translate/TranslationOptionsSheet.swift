@@ -154,14 +154,14 @@ struct TranslationOptionsSheet: View {
     private var Readiness: some View {
         if !languages.isEmpty {
             VStack(alignment: .leading, spacing: dimensions.spacing.space12) {
-                SectionHeader("Downloaded")
+                SectionHeader("Available")
 
                 VStack(spacing: dimensions.spacing.space12) {
                     ForEach(Array(languages.enumerated()), id: \.element.id) { index, entry in
                         if index > 0 { Divider() }
 
                         Row(entry.name) {
-                            Text(entry.installed ? "Ready" : "Not Downloaded")
+                            Text(entry.installed ? "Ready" : "Unavailable")
                                 .font(.subheadline.weight(.semibold))
                                 .fontDesign(.rounded)
                                 .foregroundStyle(

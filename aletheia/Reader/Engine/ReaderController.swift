@@ -26,9 +26,17 @@ final class ReaderController: UIViewController {
 
     var translation: TranslationStore?
 
-    var isPainting = false {
-        didSet { applyScrolling() }
+    var translationMode: TranslationMode = .off {
+        didSet {
+            applyScrolling()
+
+            for case let cell as PageCell in collectionView?.visibleCells ?? [] {
+                cell.isTranslating = translationMode.isActive
+            }
+        }
     }
+
+    var onToggleTranslationMode: (() -> Void)?
 
     private var collectionView: UICollectionView!
     private var dataSource: DataSource!
@@ -477,6 +485,8 @@ final class ReaderController: UIViewController {
                 }
                 cell.translation = self.translation
                 cell.container = self
+                cell.isTranslating = self.translationMode.isActive
+                cell.onToggleMode = { [weak self] in self?.onToggleTranslationMode?() }
                 cell.configure(with: page, width: self.pageWidth)
                 return cell
 
@@ -548,7 +558,7 @@ final class ReaderController: UIViewController {
     }
 
     private func applyScrolling() {
-        collectionView?.isScrollEnabled = !(isPainting || isZoomed)
+        collectionView?.isScrollEnabled = !(translationMode == .painting || isZoomed)
     }
 
     private func record(size: CGSize, for page: ReaderPage) {
