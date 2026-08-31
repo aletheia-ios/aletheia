@@ -28,6 +28,10 @@ struct LoopingVideo: UIViewRepresentable {
     final class PlayerView: UIView {
         override class var layerClass: AnyClass { AVPlayerLayer.self }
 
+        private static let session: Void = {
+            try? AVAudioSession.sharedInstance().setCategory(.ambient)
+        }()
+
         private var looper: AVPlayerLooper?
         private var loaded: URL?
 
@@ -36,6 +40,8 @@ struct LoopingVideo: UIViewRepresentable {
         func load(_ url: URL) {
             guard loaded != url else { return }
             loaded = url
+
+            _ = Self.session
 
             let queue = AVQueuePlayer()
             queue.isMuted = true
