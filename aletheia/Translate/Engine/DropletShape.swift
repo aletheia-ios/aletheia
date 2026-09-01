@@ -11,12 +11,14 @@ struct DropletShape: Shape {
     let strokes: [[CGPoint]]
     let brush: CGFloat
     var closed = true
+    var canvas: CGRect?
 
     private enum Layout {
         static let dot: CGFloat = 0.001
     }
 
     func path(in rect: CGRect) -> Path {
+        let rect = canvas ?? rect
         var line = Path()
 
         for stroke in strokes {

@@ -44,14 +44,25 @@ struct TranslationLayer: View {
             GlassEffectContainer(spacing: Layout.merge) {
                 ZStack {
                     ForEach(store.droplets(for: page)) { droplet in
-                        Blob(droplet, in: geo.size)
-                            .glassEffectID(droplet.id, in: glass)
-                            .glassEffectTransition(.materialize)
-                            .contextMenu {
-                                Button("Delete", systemImage: "trash", role: .destructive) {
-                                    store.remove(droplet.id, from: page)
-                                }
+                        Menu {
+                            Button("Try Again", systemImage: "arrow.clockwise") {
+                                retry(droplet)
                             }
+
+                            Button("Delete", systemImage: "trash", role: .destructive) {
+                                store.remove(droplet.id, from: page)
+                            }
+                        } label: {
+                            Blob(droplet, in: geo.size)
+                        }
+                        .menuStyle(.button)
+                        .buttonStyle(.plain)
+                        .glassEffectID(droplet.id, in: glass)
+                        .glassEffectTransition(.materialize)
+                        .position(
+                            x: bounds(of: droplet, in: geo.size).midX,
+                            y: bounds(of: droplet, in: geo.size).midY
+                        )
                     }
 
                     if !stroke.isEmpty {
@@ -67,7 +78,7 @@ struct TranslationLayer: View {
                     }
                 }
             }
-            .allowsHitTesting(store.mode != .painting)
+            .allowsHitTesting(true)
             .environment(\.colorScheme, .light)
             .animation(.settle, value: store.droplets(for: page))
         }
@@ -80,20 +91,30 @@ struct TranslationLayer: View {
         }
     }
 
+    private func bounds(of droplet: Droplet, in size: CGSize) -> CGRect {
+        DropletShape(strokes: droplet.strokes, brush: TranslationConfiguration.brush)
+            .path(in: CGRect(origin: .zero, size: size))
+            .boundingRect
+    }
+
     private func Blob(_ droplet: Droplet, in size: CGSize) -> some View {
-        let shape = DropletShape(strokes: droplet.strokes, brush: TranslationConfiguration.brush)
-        let bounds = shape.path(in: CGRect(origin: .zero, size: size)).boundingRect
+        let bounds = bounds(of: droplet, in: size)
         let inset = min(
             TranslationConfiguration.brush * size.width,
             min(bounds.width, bounds.height) * Layout.inset
         )
-        let region = bounds.insetBy(dx: inset, dy: inset)
+
+        let shape = DropletShape(
+            strokes: droplet.strokes,
+            brush: TranslationConfiguration.brush,
+            canvas: CGRect(origin: CGPoint(x: -bounds.minX, y: -bounds.minY), size: size)
+        )
 
         return Phase(droplet.phase)
             .transition(.replace(reduceMotion: reduceMotion))
-            .frame(width: region.width, height: region.height)
-            .position(x: region.midX, y: region.midY)
-            .glassEffect(.regular.interactive(), in: shape)
+            .padding(inset)
+            .frame(width: bounds.width, height: bounds.height)
+            .glassEffect(.regular, in: shape)
             .contentShape(shape)
     }
 
@@ -159,8 +180,15 @@ struct TranslationLayer: View {
     }
 
     private func commit(_ stroke: [CGPoint], in size: CGSize) {
-        let droplet = store.commit(stroke, on: page, in: size)
+        resolve(store.commit(stroke, on: page, in: size))
+    }
 
+    private func retry(_ droplet: Droplet) {
+        store.update(droplet.id, on: page, to: .reading)
+        resolve(droplet)
+    }
+
+    private func resolve(_ droplet: Droplet) {
         guard let panel = panel() else {
             store.update(droplet.id, on: page, to: .failed(.notDrawable))
             return
