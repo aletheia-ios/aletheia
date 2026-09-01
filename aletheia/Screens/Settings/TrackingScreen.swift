@@ -44,7 +44,6 @@ struct TrackingScreen: View {
         .scrollEdgeEffectStyle(.soft, for: .bottom)
         .navigationTitle("Tracking")
         .navigationSubtitle(connected ?? "Not connected")
-        .navigationBarTitleDisplayMode(.inline)
         .alert(
             failure?.title ?? "",
             isPresented: Binding(get: { failure != nil }, set: { if !$0 { failure = nil } })
@@ -347,7 +346,6 @@ extension TrackerCredential {
             .padding(.vertical, 16)
         }
         .navigationTitle("Tracking")
-        .navigationBarTitleDisplayMode(.inline)
     }
 }
 
@@ -399,6 +397,5 @@ extension TrackerCredential {
             .padding(16)
         }
         .navigationTitle("Tracking")
-        .navigationBarTitleDisplayMode(.inline)
     }
 }

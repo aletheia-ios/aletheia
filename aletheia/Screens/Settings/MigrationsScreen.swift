@@ -94,7 +94,6 @@ struct MigrationsScreen: View {
         .scrollEdgeEffectStyle(.soft, for: .bottom)
         .navigationTitle("Backup & Transfer")
         .navigationSubtitle("Back up, bring in, or move between sources")
-        .navigationBarTitleDisplayMode(.inline)
         .task { await refreshDisconnectedCheck() }
         .onChange(of: showingDisconnectedMigration) { _, showing in
             guard !showing else { return }

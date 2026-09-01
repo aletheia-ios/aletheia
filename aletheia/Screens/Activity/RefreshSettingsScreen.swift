@@ -121,7 +121,6 @@ struct RefreshSettingsScreen: View {
         #endif
         .navigationTitle("Chapter Updates")
         .navigationSubtitle("How often sources are checked for new chapters")
-        .navigationBarTitleDisplayMode(.inline)
         .navigationDestination(isPresented: $showingCollections) {
             CollectionSettingsListScreen()
         }

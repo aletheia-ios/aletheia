@@ -75,7 +75,6 @@ struct CollectionSettingsScreen: View {
             await vm.loadMembers(for: id)
         }
         .navigationTitle(collection.name)
-        .navigationBarTitleDisplayMode(.inline)
         .navigationDestination(item: $route) { DetailsScreen(entry: $0) }
         .onChange(of: hideFromHome) { _, value in
             guard let id = collection.id else { return }

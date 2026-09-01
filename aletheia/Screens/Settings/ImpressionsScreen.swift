@@ -36,7 +36,6 @@ struct ImpressionsScreen: View {
         }
         .scrollEdgeEffectStyle(.soft, for: .bottom)
         .navigationTitle("Analytics")
-        .navigationBarTitleDisplayMode(.inline)
         .task { await model.load(database) }
         .refreshable { await model.load(database) }
     }

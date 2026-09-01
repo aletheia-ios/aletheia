@@ -31,7 +31,6 @@ struct ChangelogScreen: View {
         }
         .scrollEdgeEffectStyle(.soft, for: .bottom)
         .navigationTitle("Changelog")
-        .navigationBarTitleDisplayMode(.inline)
         .task { applied = try? database.appliedSchema() }
     }
 

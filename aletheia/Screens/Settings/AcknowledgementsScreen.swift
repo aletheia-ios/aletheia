@@ -45,7 +45,6 @@ struct AcknowledgementsScreen: View {
         .scrollEdgeEffectStyle(.soft, for: .bottom)
         .navigationTitle("Acknowledgements")
         .navigationSubtitle("Who supplies the series data you see")
-        .navigationBarTitleDisplayMode(.inline)
     }
 }
 

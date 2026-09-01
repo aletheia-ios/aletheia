@@ -15,7 +15,6 @@ struct AutoBackupScreen: View {
             Text("Backing up your library on a schedule isn't built yet.")
         }
         .navigationTitle("Auto Backup")
-        .navigationBarTitleDisplayMode(.inline)
     }
 }
 

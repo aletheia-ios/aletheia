@@ -39,7 +39,6 @@ struct SourceSettingsListScreen: View {
         .scrollEdgeEffectStyle(.soft, for: .bottom)
         .navigationTitle("Manage Sources")
         .navigationSubtitle("Where your series are read from")
-        .navigationBarTitleDisplayMode(.inline)
         .sheet(
             isPresented: Binding(
                 get: { editing != nil }, set: { if !$0 { editing = nil } })

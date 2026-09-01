@@ -17,7 +17,6 @@ struct OtherReaderImportScreen: View {
             )
         }
         .navigationTitle("From Another Reader")
-        .navigationBarTitleDisplayMode(.inline)
     }
 }
 

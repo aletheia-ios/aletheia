@@ -17,7 +17,6 @@ struct RecentBackupsScreen: View {
             )
         }
         .navigationTitle("Recent Backups")
-        .navigationBarTitleDisplayMode(.inline)
     }
 }
 

@@ -88,7 +88,6 @@ struct LogScreen: View {
         }
         .animation(.settle, value: visible.count)
         .navigationTitle("Logs")
-        .navigationBarTitleDisplayMode(.inline)
         .navigationSubtitle(subtitle)
         .searchable(text: $query, prompt: "Search logs")
         .toolbar { Toolbar }

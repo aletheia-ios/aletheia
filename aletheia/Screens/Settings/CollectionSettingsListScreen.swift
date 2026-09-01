@@ -22,7 +22,6 @@ struct CollectionSettingsListScreen: View {
         Content
             .navigationTitle("Collections")
             .navigationSubtitle("Groups of series in your library")
-            .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     if let vm, !vm.collections.isEmpty {

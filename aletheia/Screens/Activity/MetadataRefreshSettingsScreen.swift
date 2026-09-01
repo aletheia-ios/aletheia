@@ -83,7 +83,6 @@ struct MetadataRefreshSettingsScreen: View {
         #endif
         .navigationTitle("Detail Updates")
         .navigationSubtitle("When covers, descriptions and status refresh")
-        .navigationBarTitleDisplayMode(.inline)
         .onChange(of: interval) { _, _ in
             compositor.metadata.schedule()
 

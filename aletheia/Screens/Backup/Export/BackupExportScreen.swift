@@ -47,7 +47,6 @@ struct BackupExportScreen: View {
         }
         .animation(.settle, value: phase)
         .navigationTitle("Backup Your Library")
-        .navigationBarTitleDisplayMode(.inline)
         .sensoryFeedback(.success, trigger: isReady) { _, ready in ready }
         .task {
             guard summary == nil else { return }
