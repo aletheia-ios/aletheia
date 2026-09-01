@@ -316,7 +316,7 @@ extension PageCell: UIContextMenuInteractionDelegate {
                     self?.onShare?(payload, page)
                 },
                 UIAction(title: "Save Panel", image: UIImage(systemName: "bookmark")) { _ in
-                    self?.onBookmark?(page, snapshot)
+                    self?.onBookmark?(page, payload)
                 },
             ])
         }

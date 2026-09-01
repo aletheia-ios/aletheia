@@ -478,7 +478,8 @@ final class ReaderController: UIViewController {
                     self?.save(image)
                 }
                 cell.onCaptureSnapshot = { [weak self] in
-                    self?.captureViewportSnapshot()
+                    guard let self, self.configuration.mode.isContinuous else { return nil }
+                    return self.captureViewportSnapshot()
                 }
                 cell.onBookmark = { [weak self] page, snapshot in
                     self?.onBookmark?(page, snapshot)
