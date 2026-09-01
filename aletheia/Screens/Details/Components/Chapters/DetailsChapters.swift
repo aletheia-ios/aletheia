@@ -84,9 +84,11 @@ struct DetailsChapters: View {
     }
 
     var body: some View {
+        let listing = listing
+
         VStack(alignment: .leading, spacing: dimensions.spacing.space12) {
-            Header
-            Chapters
+            Header(listing)
+            Chapters(listing)
         }
         .sheet(isPresented: $showingFilters) {
             DetailsChapterFilters(
@@ -101,27 +103,30 @@ struct DetailsChapters: View {
         .animation(.settle, value: phase)
     }
 
-    private var visible: [Chapter] {
-        guard filter.isActive else { return chapters }
-        return chapters.filter { filter.matches($0) }
+    fileprivate struct Listing {
+        let visible: [Chapter]
+        let sorted: [Chapter]
+        let displayed: [Chapter]
+        let hasMore: Bool
     }
 
-    private var sorted: [Chapter] {
-        switch sort {
-        case .numberDescending: visible.sorted { $0.number > $1.number }
-        case .numberAscending: visible.sorted { $0.number < $1.number }
-        case .dateNewest: visible.sorted { $0.publishedDate > $1.publishedDate }
-        case .dateOldest: visible.sorted { $0.publishedDate < $1.publishedDate }
-        }
-    }
+    private var listing: Listing {
+        let visible = filter.isActive ? chapters.filter { filter.matches($0) } : chapters
 
-    private var displayed: [Chapter] {
-        guard !isExpanded else { return sorted }
-        return Array(sorted.prefix(Layout.collapsedLimit))
-    }
+        let sorted =
+            switch sort {
+            case .numberDescending: visible.sorted { $0.number > $1.number }
+            case .numberAscending: visible.sorted { $0.number < $1.number }
+            case .dateNewest: visible.sorted { $0.publishedDate > $1.publishedDate }
+            case .dateOldest: visible.sorted { $0.publishedDate < $1.publishedDate }
+            }
 
-    private var hasMore: Bool {
-        visible.count > Layout.collapsedLimit
+        return Listing(
+            visible: visible,
+            sorted: sorted,
+            displayed: isExpanded ? sorted : Array(sorted.prefix(Layout.collapsedLimit)),
+            hasMore: visible.count > Layout.collapsedLimit
+        )
     }
 
     private var isPending: Bool {
@@ -134,7 +139,7 @@ struct DetailsChapters: View {
 }
 
 extension DetailsChapters {
-    private var Header: some View {
+    private func Header(_ listing: Listing) -> some View {
         VStack(alignment: .leading, spacing: dimensions.spacing.space8) {
             SectionHeader("Chapters")
 
@@ -149,7 +154,7 @@ extension DetailsChapters {
             }
 
             HStack(spacing: dimensions.spacing.space8) {
-                Count
+                Count(listing)
 
                 SortChip
 
@@ -253,12 +258,12 @@ extension DetailsChapters {
     }
 
     @ViewBuilder
-    private var Count: some View {
+    private func Count(_ listing: Listing) -> some View {
         Group {
             if isPending {
                 Text("Loading chapters")
             } else {
-                Text("^[\(visible.count) chapter](inflect: true)")
+                Text("^[\(listing.visible.count) chapter](inflect: true)")
             }
         }
         .font(.subheadline)
@@ -328,7 +333,7 @@ extension View {
 }
 
 extension DetailsChapters {
-    private var Chapters: some View {
+    private func Chapters(_ listing: Listing) -> some View {
         Group {
             switch phase {
             case .pending:
@@ -339,7 +344,7 @@ extension DetailsChapters {
                 EmptyState
                     .transition(.opacity)
 
-            case .content where visible.isEmpty:
+            case .content where listing.visible.isEmpty:
                 Group {
                     if chapters.allSatisfy(\.finished) {
                         AllRead
@@ -351,14 +356,14 @@ extension DetailsChapters {
 
             case .content:
                 LazyVStack(spacing: 0) {
-                    ForEach(displayed) { chapter in
+                    ForEach(listing.displayed) { chapter in
                         Divider()
                         Row(chapter)
-                            .contextMenu { RowMenu(chapter) }
+                            .contextMenu { RowMenu(chapter, in: listing.sorted) }
                     }
 
-                    if hasMore {
-                        ExpandToggle
+                    if listing.hasMore {
+                        ExpandToggle(listing)
                     }
                 }
                 .transition(.opacity)
@@ -443,11 +448,11 @@ extension DetailsChapters {
         .frame(height: Layout.emptyStateHeight)
     }
 
-    private var ExpandToggle: some View {
+    private func ExpandToggle(_ listing: Listing) -> some View {
         HStack(spacing: dimensions.spacing.space8) {
             Image(systemName: isExpanded ? "chevron.up" : "chevron.down")
                 .contentTransition(.symbolEffect(.replace))
-            Text(isExpanded ? "Show Less" : "Show All \(visible.count) Chapters")
+            Text(isExpanded ? "Show Less" : "Show All \(listing.visible.count) Chapters")
         }
         .font(.subheadline)
         .foregroundStyle(.brand)
@@ -557,7 +562,7 @@ extension DetailsChapters {
     }
 
     @ViewBuilder
-    private func RowMenu(_ chapter: Chapter) -> some View {
+    private func RowMenu(_ chapter: Chapter, in sorted: [Chapter]) -> some View {
         Link(destination: chapter.url) {
             Label("Open in Browser", systemImage: "safari")
         }
@@ -579,13 +584,13 @@ extension DetailsChapters {
             .disabled(chapter.finished)
 
             Button {
-                onMark(true, numbers(above: chapter))
+                onMark(true, numbers(above: chapter, in: sorted))
             } label: {
                 Label("Read Above", systemImage: "arrow.up.square.fill")
             }
 
             Button {
-                onMark(true, numbers(below: chapter))
+                onMark(true, numbers(below: chapter, in: sorted))
             } label: {
                 Label("Read Below", systemImage: "arrow.down.square.fill")
             }
@@ -600,13 +605,13 @@ extension DetailsChapters {
             .disabled(chapter.progress == 0)
 
             Button {
-                onMark(false, numbers(above: chapter))
+                onMark(false, numbers(above: chapter, in: sorted))
             } label: {
                 Label("Unread Above", systemImage: "arrow.up.square")
             }
 
             Button {
-                onMark(false, numbers(below: chapter))
+                onMark(false, numbers(below: chapter, in: sorted))
             } label: {
                 Label("Unread Below", systemImage: "arrow.down.square")
             }
@@ -621,18 +626,18 @@ extension DetailsChapters {
             .disabled(!chapter.canRead || chapter.downloaded || queued(chapter))
 
             Button {
-                enqueue(slice(above: chapter))
+                enqueue(slice(above: chapter, in: sorted))
             } label: {
                 Label("Download Above", systemImage: "arrow.up.circle")
             }
-            .disabled(enqueueable(slice(above: chapter)).isEmpty)
+            .disabled(enqueueable(slice(above: chapter, in: sorted)).isEmpty)
 
             Button {
-                enqueue(slice(below: chapter))
+                enqueue(slice(below: chapter, in: sorted))
             } label: {
                 Label("Download Below", systemImage: "arrow.down.circle")
             }
-            .disabled(enqueueable(slice(below: chapter)).isEmpty)
+            .disabled(enqueueable(slice(below: chapter, in: sorted)).isEmpty)
         }
 
         ControlGroup {
@@ -644,18 +649,18 @@ extension DetailsChapters {
             .disabled(!chapter.downloaded)
 
             Button(role: .destructive) {
-                remove(slice(above: chapter))
+                remove(slice(above: chapter, in: sorted))
             } label: {
                 Label("Delete Above", systemImage: "arrow.up.to.line")
             }
-            .disabled(!slice(above: chapter).contains(where: \.downloaded))
+            .disabled(!slice(above: chapter, in: sorted).contains(where: \.downloaded))
 
             Button(role: .destructive) {
-                remove(slice(below: chapter))
+                remove(slice(below: chapter, in: sorted))
             } label: {
                 Label("Delete Below", systemImage: "arrow.down.to.line")
             }
-            .disabled(!slice(below: chapter).contains(where: \.downloaded))
+            .disabled(!slice(below: chapter, in: sorted).contains(where: \.downloaded))
         }
 
     }
@@ -676,26 +681,26 @@ extension DetailsChapters {
         for chapter in chapters where chapter.downloaded { onDelete(chapter.id) }
     }
 
-    private func slice(above chapter: Chapter) -> [Chapter] {
+    private func slice(above chapter: Chapter, in sorted: [Chapter]) -> [Chapter] {
         guard let index = sorted.firstIndex(where: { $0.id == chapter.id }) else {
             return [chapter]
         }
         return Array(sorted[...index])
     }
 
-    private func slice(below chapter: Chapter) -> [Chapter] {
+    private func slice(below chapter: Chapter, in sorted: [Chapter]) -> [Chapter] {
         guard let index = sorted.firstIndex(where: { $0.id == chapter.id }) else {
             return [chapter]
         }
         return Array(sorted[index...])
     }
 
-    private func numbers(above chapter: Chapter) -> [Double] {
-        slice(above: chapter).map(\.number)
+    private func numbers(above chapter: Chapter, in sorted: [Chapter]) -> [Double] {
+        slice(above: chapter, in: sorted).map(\.number)
     }
 
-    private func numbers(below chapter: Chapter) -> [Double] {
-        slice(below: chapter).map(\.number)
+    private func numbers(below chapter: Chapter, in sorted: [Chapter]) -> [Double] {
+        slice(below: chapter, in: sorted).map(\.number)
     }
 
     @ViewBuilder
