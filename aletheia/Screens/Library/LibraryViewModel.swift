@@ -19,16 +19,22 @@ final class LibraryViewModel {
     private let registry: Compositor.Registry
     private let privacy: Compositor.Privacy
 
-    private(set) var entries: [Entry] = []
+    private(set) var entries: [Entry] = [] { didSet { invalidate() } }
     private(set) var collections: [Collection] = []
 
     private(set) var tags: [Option<TagRecord.ID>] = []
     private(set) var sources: [Option<SourceRecord.ID>] = []
     private(set) var trackers: [TrackerFilter] = []
 
-    private var tagMembership: [SeriesRecord.ID: Set<TagRecord.ID>] = [:]
-    private var sourceMembership: [SeriesRecord.ID: Set<SourceRecord.ID>] = [:]
-    private var trackerMembership: [SeriesRecord.ID: Set<Tracker>] = [:]
+    private var tagMembership: [SeriesRecord.ID: Set<TagRecord.ID>] = [:] {
+        didSet { invalidate() }
+    }
+    private var sourceMembership: [SeriesRecord.ID: Set<SourceRecord.ID>] = [:] {
+        didSet { invalidate() }
+    }
+    private var trackerMembership: [SeriesRecord.ID: Set<Tracker>] = [:] {
+        didSet { invalidate() }
+    }
     private(set) var isLoading = false
     private(set) var isSaving = false
     private(set) var failure: Failure?
@@ -49,7 +55,13 @@ final class LibraryViewModel {
 
     private var membership: [CollectionRecord.ID: Set<SeriesRecord.ID>] = [:]
 
-    private var matches: Set<SeriesRecord.ID>?
+    private var matches: Set<SeriesRecord.ID>? { didSet { invalidate() } }
+
+    @ObservationIgnored private var cachedFiltered: [Entry]?
+
+    private func invalidate() {
+        cachedFiltered = nil
+    }
 
     init(
         database: DatabaseClient, assets: Compositor.Assets, registry: Compositor.Registry,
@@ -83,6 +95,7 @@ final class LibraryViewModel {
 
     var filter = LibraryFilter() {
         didSet {
+            invalidate()
             guard let data = try? JSONEncoder().encode(filter) else { return }
             UserDefaults.standard.set(data, forKey: Preferences.Key.libraryFilter)
         }
@@ -93,6 +106,14 @@ final class LibraryViewModel {
     }
 
     var filtered: [Entry] {
+        if let cachedFiltered { return cachedFiltered }
+
+        let result = computeFiltered()
+        cachedFiltered = result
+        return result
+    }
+
+    private func computeFiltered() -> [Entry] {
         var result = entries
 
         if let matches {
