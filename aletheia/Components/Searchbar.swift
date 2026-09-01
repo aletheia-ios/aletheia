@@ -38,8 +38,14 @@ struct Searchbar: View {
             .combined(with: .opacity)
     }
 
+    enum Style {
+        case glass
+        case inline
+    }
+
     @Binding var searchText: String
     var placeholder: String
+    var style: Style
     var backgroundColor: Color?
     var tint: Color?
     var handoff: Handoff?
@@ -47,12 +53,14 @@ struct Searchbar: View {
     init(
         searchText: Binding<String>,
         placeholder: String = "Search",
+        style: Style = .glass,
         backgroundColor: Color? = nil,
         tint: Color? = nil,
         handoff: Handoff? = nil
     ) {
         self._searchText = searchText
         self.placeholder = placeholder
+        self.style = style
         self.backgroundColor = backgroundColor
         self.tint = tint
         self.handoff = handoff
@@ -60,15 +68,11 @@ struct Searchbar: View {
 
     var body: some View {
         VStack(spacing: dimensions.spacing.space8) {
-            GlassEffectContainer(spacing: dimensions.spacing.space4) {
-                HStack(spacing: dimensions.spacing.space8) {
-                    Field
-
-                    if !searchText.isEmpty {
-                        Clear
-                            .transition(Motion.reveal)
-                    }
-                }
+            switch style {
+            case .glass:
+                GlassEffectContainer(spacing: dimensions.spacing.space4) { Bar }
+            case .inline:
+                Bar
             }
 
             if let handoff, !searchText.isEmpty {
@@ -78,6 +82,17 @@ struct Searchbar: View {
         }
         .animation(Motion.settle, value: searchText.isEmpty)
     }
+
+    private var Bar: some View {
+        HStack(spacing: dimensions.spacing.space8) {
+            Field
+
+            if !searchText.isEmpty {
+                Clear
+                    .transition(Motion.reveal)
+            }
+        }
+    }
 }
 
 // MARK: - Field
@@ -85,12 +100,17 @@ struct Searchbar: View {
 extension Searchbar {
     @ViewBuilder
     fileprivate var Field: some View {
-        if let backgroundColor {
-            Input.background(backgroundColor, in: .capsule)
-        } else if let tint {
-            Input.glassEffect(.regular.tint(tint).interactive(), in: .capsule)
-        } else {
-            Input.glassEffect(.regular.interactive(), in: .capsule)
+        switch style {
+        case .inline:
+            Input
+        case .glass:
+            if let backgroundColor {
+                Input.background(backgroundColor, in: .capsule)
+            } else if let tint {
+                Input.glassEffect(.regular.tint(tint).interactive(), in: .capsule)
+            } else {
+                Input.glassEffect(.regular.interactive(), in: .capsule)
+            }
         }
     }
 
@@ -105,21 +125,44 @@ extension Searchbar {
                 .textInputAutocapitalization(.never)
                 .submitLabel(.search)
         }
-        .padding(.horizontal, dimensions.spacing.space16)
-        .frame(height: dimensions.touchTarget)
-        .contentShape(.capsule)
+        .padding(.horizontal, style == .inline ? 0 : dimensions.spacing.space16)
+        .frame(minHeight: dimensions.touchTarget)
+        .contentShape(style == .inline ? AnyShape(.rect) : AnyShape(.capsule))
         .onTapGesture { focused = true }
         .scrollDismissesKeyboard(.immediately)
     }
 
+    @ViewBuilder
     fileprivate var Clear: some View {
+        switch style {
+        case .inline:
+            Image(systemName: "xmark.circle.fill")
+                .font(.system(size: dimensions.size.icon16))
+                .foregroundStyle(.tertiary)
+                .contentShape(.circle)
+                .tappable { searchText = "" }
+                .accessibilityLabel("Clear search")
+        case .glass:
+            if let backgroundColor {
+                ClearGlyph
+                    .background(backgroundColor, in: .circle)
+                    .contentShape(.circle)
+                    .tappable { searchText = "" }
+                    .accessibilityLabel("Clear search")
+            } else {
+                ClearGlyph
+                    .glassEffect(.regular.interactive(), in: .circle)
+                    .contentShape(.circle)
+                    .tappable { searchText = "" }
+                    .accessibilityLabel("Clear search")
+            }
+        }
+    }
+
+    fileprivate var ClearGlyph: some View {
         Image(systemName: "xmark")
             .font(.system(size: dimensions.size.icon16, weight: .semibold))
             .frame(width: dimensions.touchTarget, height: dimensions.touchTarget)
-            .glassEffect(.regular.interactive(), in: .circle)
-            .contentShape(.circle)
-            .tappable { searchText = "" }
-            .accessibilityLabel("Clear search")
     }
 }
 

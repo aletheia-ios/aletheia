@@ -192,10 +192,9 @@ extension LibraryFilterSheet {
                             get: { searches[title] ?? "" },
                             set: { searches[title] = $0 }
                         ),
-                        placeholder: "Search \(options.count) \(title.lowercased())"
+                        placeholder: "Search \(options.count) \(title.lowercased())",
+                        style: .inline
                     )
-                    .listRowInsets(EdgeInsets())
-                    .listRowBackground(Color.clear)
                 }
 
                 if shown.isEmpty {
