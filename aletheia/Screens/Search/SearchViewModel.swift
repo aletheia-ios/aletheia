@@ -48,10 +48,20 @@ final class SearchViewModel {
 
     private var searchable: [Source] {
         let base = bypassAdult ? sources : sources.filter { !$0.descriptor.adultOnly }
-        return base.filter { !hiddenSlugs.contains($0.descriptor.slug) }
+        return base.filter {
+            !hiddenSlugs.contains($0.descriptor.slug)
+                && !disabledSlugs.contains($0.descriptor.slug)
+        }
     }
 
     @ObservationIgnored private var hiddenSlugs: Set<String> = []
+
+    @ObservationIgnored private var disabledSlugs: Set<String> = []
+
+    private struct Visibility: Equatable {
+        var hidden: Set<String> = []
+        var disabled: Set<String> = []
+    }
 
     var hiddenAdultCount: Int {
         guard bypassAdult else { return 0 }
@@ -92,10 +102,14 @@ final class SearchViewModel {
 
         visibilityTask = Task { [weak self] in
             guard let self else { return }
-            for await hidden in self.observeHiddenSlugs(sources: sources, database: database) {
+            for await visibility in self.observeHiddenSlugs(sources: sources, database: database) {
                 guard !Task.isCancelled else { return }
-                guard hidden != self.hiddenSlugs else { continue }
-                self.hiddenSlugs = hidden
+                guard
+                    visibility.hidden != self.hiddenSlugs
+                        || visibility.disabled != self.disabledSlugs
+                else { continue }
+                self.hiddenSlugs = visibility.hidden
+                self.disabledSlugs = visibility.disabled
                 guard self.active else { continue }
                 self.run(self.submitted)
             }
@@ -103,24 +117,29 @@ final class SearchViewModel {
     }
 
     private func observeHiddenSlugs(sources: [Source], database: DatabaseClient)
-        -> AsyncStream<Set<String>>
+        -> AsyncStream<Visibility>
     {
         let bySlug = Dictionary(uniqueKeysWithValues: sources.map { ($0.descriptor.slug, $0) })
         let reader = database.reader
 
         return AsyncStream { continuation in
             let observation = ValueObservation.tracking { db in
-                try SourceRecord.fetchAll(db).compactMap { record -> String? in
-                    guard let source = bySlug[record.slug] else { return nil }
+                try SourceRecord.fetchAll(db).reduce(into: Visibility()) { result, record in
+                    guard let source = bySlug[record.slug] else { return }
+
+                    if record.disabled { result.disabled.insert(record.slug) }
+
                     let adult = source.descriptor.adultOnly
-                    return record.hideFromSearch.hides(adultSource: adult) ? record.slug : nil
+                    if record.hideFromSearch.hides(adultSource: adult) {
+                        result.hidden.insert(record.slug)
+                    }
                 }
             }
 
             let cancellable = observation.start(
                 in: reader,
                 onError: { _ in continuation.finish() },
-                onChange: { continuation.yield(Set($0)) }
+                onChange: { continuation.yield($0) }
             )
 
             continuation.onTermination = { _ in cancellable.cancel() }
