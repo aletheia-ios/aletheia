@@ -91,13 +91,11 @@ struct DetailsChapters: View {
         .sheet(isPresented: $showingFilters) {
             DetailsChapterFilters(
                 filter: $filter,
-                numbering: numbering,
-                showAll: showAllChapters,
+                total: chapters.count,
+                matching: { candidate in chapters.count(where: candidate.matches) },
                 sources: ChapterFilter.sources(in: chapters),
                 scanlators: ChapterFilter.scanlators(in: chapters),
-                languages: ChapterFilter.languages(in: chapters),
-                onNumbering: onNumbering,
-                onShowAll: onShowAllChapters
+                languages: ChapterFilter.languages(in: chapters)
             )
         }
         .animation(.settle, value: phase)
@@ -245,14 +243,6 @@ extension DetailsChapters {
         .accessibilityLabel("Chapter settings")
     }
 
-    private func Option(_ option: ChapterSort) -> some View {
-        Button {
-            onSort(option)
-        } label: {
-            Label(option.label, systemImage: option == sort ? "checkmark" : option.icon)
-        }
-    }
-
     private func Icon(_ name: String) -> some View {
         Image(systemName: name)
             .font(.subheadline)
@@ -279,18 +269,35 @@ extension DetailsChapters {
 
     private var SortChip: some View {
         Menu {
-            Section("Chapter number") {
-                Option(.numberDescending)
-                Option(.numberAscending)
+            Section("Sort") {
+                Picker("Sort", selection: Binding(get: { sort }, set: onSort)) {
+                    ForEach(ChapterSort.allCases, id: \.self) { option in
+                        Text(option.label)
+                            .tag(option)
+                    }
+                }
             }
 
-            Section("Release date") {
-                Option(.dateNewest)
-                Option(.dateOldest)
+            Section("Display") {
+                Toggle("Every Source", isOn: Binding(get: { showAllChapters }, set: onShowAllChapters))
+
+                Menu {
+                    Picker(
+                        "Numbering", selection: Binding(get: { numbering }, set: onNumbering)
+                    ) {
+                        ForEach(ChapterNumbering.allCases, id: \.self) { option in
+                            Text(option.label)
+                                .tag(option)
+                        }
+                    }
+                } label: {
+                    Text(showAllChapters ? "Numbering" : "Numbering · \(numbering.short)")
+                }
+                .disabled(showAllChapters)
             }
         } label: {
             HStack(spacing: dimensions.spacing.space4) {
-                Text(sort.label)
+                Text(chipLabel)
                 Image(systemName: "chevron.down")
                     .font(.caption2)
                     .fontWeight(.bold)
@@ -298,12 +305,19 @@ extension DetailsChapters {
             .font(.subheadline)
             .fontWeight(.medium)
             .foregroundStyle(.muted)
+            .lineLimit(1)
             .padding(.horizontal, dimensions.spacing.space12)
             .frame(height: dimensions.touchTarget)
             .chipBackground(Layout.fillOpacity)
         }
         .menuStyle(.button)
         .buttonStyle(.plain)
+        .accessibilityLabel("Chapter sort and display")
+    }
+
+    private var chipLabel: String {
+        if showAllChapters { return "\(sort.short) · Every source" }
+        return "\(sort.short) · \(numbering.short)"
     }
 }
 

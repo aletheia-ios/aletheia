@@ -13,19 +13,19 @@ enum ChapterSort: String, Codable, Sendable, CaseIterable {
 
     var label: String {
         switch self {
-        case .numberDescending: "Latest"
-        case .numberAscending: "First"
-        case .dateNewest: "Recent"
-        case .dateOldest: "Oldest"
+        case .numberDescending: "Latest Chapter"
+        case .numberAscending: "First Chapter"
+        case .dateNewest: "Newest Release"
+        case .dateOldest: "Oldest Release"
         }
     }
 
-    var icon: String {
+    var short: String {
         switch self {
-        case .numberDescending: "sparkles"
-        case .numberAscending: "1.circle"
-        case .dateNewest: "clock"
-        case .dateOldest: "clock.arrow.circlepath"
+        case .numberDescending: "Latest"
+        case .numberAscending: "First"
+        case .dateNewest: "Newest"
+        case .dateOldest: "Oldest"
         }
     }
 }

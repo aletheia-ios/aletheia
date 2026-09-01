@@ -18,19 +18,19 @@ enum ChapterNumbering: String, Codable, Sendable, CaseIterable {
         }
     }
 
+    var short: String {
+        switch self {
+        case .all: "All"
+        case .whole: "Whole"
+        case .split: "Split"
+        }
+    }
+
     var detail: String {
         switch self {
         case .all: "Every chapter, whole and split"
         case .whole: "Hides 3.1, 3.2 and the like"
         case .split: "Hides 3, 4 and the like"
-        }
-    }
-
-    var icon: String {
-        switch self {
-        case .all: "square.on.square"
-        case .whole: "1.circle"
-        case .split: "circle.lefthalf.filled"
         }
     }
 }
