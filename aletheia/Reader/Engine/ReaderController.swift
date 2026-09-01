@@ -317,12 +317,15 @@ final class ReaderController: UIViewController {
     func update(_ value: ReaderConfiguration) {
         let modeChanged = value.mode.resolved != configuration.mode.resolved
         let paddingChanged = value.horizontalPadding != configuration.horizontalPadding
+        let prefetchChanged = value.prefetchCount != configuration.prefetchCount
 
         configuration = value
         autoScroller?.setSpeed(value.autoScrollSpeed)
         autoScroller?.setMode(value.mode)
         autoAdvancer?.setInterval(value.autoAdvanceInterval)
-        prefetcher = PagePrefetcher(count: value.prefetchCount, width: pageWidth, scale: pageScale)
+        prefetcher.configure(count: value.prefetchCount, width: pageWidth, scale: pageScale)
+
+        if prefetchChanged { updatePrefetch() }
 
         if modeChanged, isAutoScrolling {
             stopAutoScroll()

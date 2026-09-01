@@ -17,6 +17,7 @@ enum ReaderSettings {
         static let horizontalPadding = "reader.horizontalPadding"
         static let autoScrollSpeed = "reader.autoScrollSpeed"
         static let autoAdvanceInterval = "reader.autoAdvanceInterval"
+        static let prefetchCount = "reader.prefetchCount"
         static let tapZone = "reader.tapZone"
         static let tapZonesReversed = "reader.tapZonesReversed"
     }
@@ -82,6 +83,20 @@ enum ReaderSettings {
             )
         }
         set { defaults.set(newValue, forKey: Key.autoAdvanceInterval) }
+    }
+
+    static var prefetchCount: Int {
+        get {
+            let stored =
+                defaults.object(forKey: Key.prefetchCount) as? Int
+                ?? ReaderConfiguration.Defaults.prefetchCount
+
+            return min(
+                max(ReaderConfiguration.Defaults.minPrefetchCount, stored),
+                ReaderConfiguration.Defaults.maxPrefetchCount
+            )
+        }
+        set { defaults.set(newValue, forKey: Key.prefetchCount) }
     }
 
     static var tapZone: ReaderTapZones.Layout {

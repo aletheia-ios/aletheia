@@ -40,6 +40,8 @@ struct ReaderConfiguration: Equatable, Sendable {
         static let minAutoAdvanceInterval: TimeInterval = 1
         static let maxAutoAdvanceInterval: TimeInterval = 10
         static let prefetchCount = 3
+        static let minPrefetchCount = 1
+        static let maxPrefetchCount = 10
         static let windowSize = 3
         static let preloadThreshold: CGFloat = 500
         static let maxDim: Double = 0.6

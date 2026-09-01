@@ -221,6 +221,7 @@ final class ReaderViewModel {
             configuration.warmth = ReaderSettings.warmth
             configuration.keepScreenOn = ReaderSettings.keepScreenOn
             configuration.chromeTint = ReaderSettings.chromeTint
+            configuration.prefetchCount = ReaderSettings.prefetchCount
             configuration.horizontalPadding = ReaderSettings.horizontalPadding
             configuration.autoScrollSpeed = ReaderSettings.autoScrollSpeed
             configuration.autoAdvanceInterval = ReaderSettings.autoAdvanceInterval
@@ -439,6 +440,13 @@ final class ReaderViewModel {
         guard var configuration = engine?.configuration else { return }
         configuration.chromeTint = value
         ReaderSettings.chromeTint = value
+        engine?.update(configuration)
+    }
+
+    func setPrefetchCount(_ value: Int) {
+        guard var configuration = engine?.configuration else { return }
+        configuration.prefetchCount = value
+        ReaderSettings.prefetchCount = value
         engine?.update(configuration)
     }
 

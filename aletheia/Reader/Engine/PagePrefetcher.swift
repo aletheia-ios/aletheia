@@ -13,14 +13,24 @@ final class PagePrefetcher {
     private var prefetcher: ImagePrefetcher?
     private var warmed: [URL] = []
 
-    private let count: Int
-    private let width: CGFloat
-    private let scale: CGFloat
+    private var count: Int
+    private var width: CGFloat
+    private var scale: CGFloat
 
     init(count: Int, width: CGFloat, scale: CGFloat) {
         self.count = max(0, count)
         self.width = width
         self.scale = scale
+    }
+
+    func configure(count: Int, width: CGFloat, scale: CGFloat) {
+        let count = max(0, count)
+        guard count != self.count || width != self.width || scale != self.scale else { return }
+
+        self.count = count
+        self.width = width
+        self.scale = scale
+        stop()
     }
 
     func update(visible: Range<Int>, in pages: [ReaderPage]) {

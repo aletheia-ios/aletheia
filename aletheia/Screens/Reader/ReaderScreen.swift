@@ -173,7 +173,8 @@ struct ReaderScreen: View {
                     engine: engine,
                     onPadding: { vm.setHorizontalPadding($0) },
                     onTint: { vm.setChromeTint($0) },
-                    onKeepScreenOn: { vm.setKeepScreenOn($0) }
+                    onKeepScreenOn: { vm.setKeepScreenOn($0) },
+                    onPreload: { vm.setPrefetchCount($0) }
                 )
             }
         }

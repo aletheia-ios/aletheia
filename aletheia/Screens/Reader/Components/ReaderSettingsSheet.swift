@@ -13,6 +13,7 @@ struct ReaderSettingsSheet: View {
     var onPadding: (CGFloat) -> Void
     var onTint: (Double) -> Void
     var onKeepScreenOn: (Bool) -> Void
+    var onPreload: (Int) -> Void
 
     @Environment(\.dimensions) private var dimensions
     @Environment(\.dismiss) private var dismiss
@@ -53,6 +54,7 @@ extension ReaderSettingsSheet {
             VStack(spacing: dimensions.spacing.space8) {
                 PaddingRow(configuration)
                 TintRow(configuration.chromeTint)
+                PreloadRow(configuration.prefetchCount)
                 AwakeRow(configuration.keepScreenOn)
             }
             .padding(.horizontal, dimensions.screenMargin)
@@ -107,6 +109,33 @@ extension ReaderSettingsSheet {
                 Bound("sun.max")
             } maximumValueLabel: {
                 Bound("moon")
+            }
+            .tint(Palette.brand)
+        }
+    }
+
+    fileprivate func PreloadRow(_ count: Int) -> some View {
+        Card {
+            SliderHeader(
+                "Preload",
+                "Pages loaded either side of the current one. More is smoother but uses more data.",
+                value: "\(count)"
+            )
+
+            Slider(
+                value: Binding(
+                    get: { Double(count) },
+                    set: { onPreload(Int($0.rounded())) }
+                ),
+                in: Double(ReaderConfiguration.Defaults.minPrefetchCount)...Double(
+                    ReaderConfiguration.Defaults.maxPrefetchCount),
+                step: 1
+            ) {
+                Text("Preload")
+            } minimumValueLabel: {
+                Bound("rectangle.portrait")
+            } maximumValueLabel: {
+                Bound("rectangle.portrait.on.rectangle.portrait")
             }
             .tint(Palette.brand)
         }
