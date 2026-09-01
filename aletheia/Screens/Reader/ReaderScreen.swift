@@ -27,6 +27,7 @@ struct ReaderScreen: View {
     @State private var showingTranslationOptions = false
     @State private var showingTranslationEngines = false
     @State private var showingTranslationMarkers = false
+    @State private var confirmingReload = false
     @State private var translationEngine = TranslationConfiguration.engine
 
     private var phase: LoadPhase {
@@ -165,6 +166,14 @@ struct ReaderScreen: View {
             Button("OK", role: .cancel) {}
         } message: { save in
             Text(save.message)
+        }
+        .alert("Reload Chapter?", isPresented: $confirmingReload) {
+            Button("Reload", role: .destructive) {
+                Task { await vm?.reloadCurrentChapter() }
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("This loads the chapter again. Your place is kept.")
         }
         .sensoryFeedback(trigger: vm?.bookmarkOutcome, bookmarkHaptic)
         .sheet(isPresented: $showingSettings) {
@@ -324,6 +333,7 @@ extension ReaderScreen {
                     onSources: { showingSources = true },
                     onSettings: { showingSettings = true },
                     onTapZones: { vm.isShowingTapZones = true },
+                    onReload: { confirmingReload = true },
                     onInfo: { showingInfo = true },
                     onComments: { showingComments = true },
                     onDismiss: { dismiss() }

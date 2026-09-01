@@ -225,7 +225,7 @@ final class ReaderEngine {
         preload(.start)
     }
 
-    func reload(_ chapter: ReaderChapter.ID) async {
+    func reload(_ chapter: ReaderChapter.ID, discardingNeighbours: Bool = false) async {
         guard chapters.contains(where: { $0.id == chapter }) else { return }
 
         let isCurrent = chapter == current?.id
@@ -235,9 +235,15 @@ final class ReaderEngine {
         navigating += 1
         defer { isLoading = false }
 
-        await window.evict(chapter)
-        await controller?.remove(chapter)
-        resident.remove(chapter)
+        if discardingNeighbours {
+            await window.clear()
+            await controller?.clear()
+            resident = []
+        } else {
+            await window.evict(chapter)
+            await controller?.remove(chapter)
+            resident.remove(chapter)
+        }
 
         do {
             let load = try await window.load(chapter)

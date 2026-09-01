@@ -24,6 +24,7 @@ struct ReaderOverlay: View {
     var onSources: () -> Void
     var onSettings: () -> Void
     var onTapZones: () -> Void
+    var onReload: () -> Void
     var onInfo: () -> Void
     var onComments: () -> Void
     var onDismiss: () -> Void
@@ -217,6 +218,9 @@ extension ReaderOverlay {
         HStack(spacing: dimensions.spacing.space4) {
             ModeMenu
             Action("square.split.2x2", action: onTapZones)
+            Action("arrow.clockwise", action: onReload)
+                .disabled(engine.isLoading)
+                .opacity(engine.isLoading ? Layout.disabledOpacity : 1)
         }
     }
 

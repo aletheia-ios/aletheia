@@ -364,6 +364,13 @@ final class ReaderViewModel {
         await engine.reload(chapter)
     }
 
+    func reloadCurrentChapter() async {
+        guard let engine, let chapter = engine.current?.id else { return }
+
+        translation.clear()
+        await engine.reload(chapter, discardingNeighbours: true)
+    }
+
     // MARK: Chapter list
 
     func loadSlots() async {
