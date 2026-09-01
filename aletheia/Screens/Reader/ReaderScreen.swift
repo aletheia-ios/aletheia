@@ -26,6 +26,7 @@ struct ReaderScreen: View {
     @State private var showingTranslationTerms = false
     @State private var showingTranslationOptions = false
     @State private var showingTranslationEngines = false
+    @State private var showingTranslationMarkers = false
     @State private var translationEngine = TranslationConfiguration.engine
 
     private var phase: LoadPhase {
@@ -203,6 +204,11 @@ struct ReaderScreen: View {
                 TranslationOptionsSheet(translation: vm.translation)
             }
         }
+        .sheet(isPresented: $showingTranslationMarkers) {
+            if let vm {
+                TranslationMarkerList(markers: vm.translation.placed()) { vm.show($0) }
+            }
+        }
         .sheet(isPresented: $showingTranslationTerms) {
             if let vm {
                 TranslationTermsSheet {
@@ -289,6 +295,7 @@ extension ReaderScreen {
                     engineChoice: translationEngine,
                     onUndo: { vm.translation.undo() },
                     onErase: { vm.translation.erase() },
+                    onList: { showingTranslationMarkers = true },
                     onEngine: { showingTranslationEngines = true },
                     onSettings: { showingTranslationOptions = true },
                     onDone: { vm.translation.mode = .off }

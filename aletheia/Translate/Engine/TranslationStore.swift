@@ -23,6 +23,8 @@ final class TranslationStore {
 
     var drawing = false
 
+    var focused: Droplet.ID?
+
     var termsSeen = false
 
     private(set) var droplets: [ReaderPage: [Droplet]] = [:]
@@ -63,6 +65,21 @@ final class TranslationStore {
 
     func droplets(for page: ReaderPage) -> [Droplet] {
         droplets[page] ?? []
+    }
+
+    func placed() -> [Placed] {
+        droplets
+            .sorted { $0.key.index < $1.key.index }
+            .flatMap { page, droplets in
+                droplets.map { Placed(page: page, droplet: $0) }
+            }
+    }
+
+    struct Placed: Identifiable {
+        let page: ReaderPage
+        let droplet: Droplet
+
+        var id: Droplet.ID { droplet.id }
     }
 
     func remove(_ id: Droplet.ID, from page: ReaderPage) {

@@ -513,6 +513,11 @@ final class ReaderViewModel {
         return isOverlayVisible ? .standard : .hidden
     }
 
+    func show(_ placed: TranslationStore.Placed) {
+        engine?.goToPage(placed.page.index)
+        translation.focused = placed.droplet.id
+    }
+
     func handleTap(at point: CGPoint) {
         guard !translation.mode.isActive else { return }
         guard let engine, surfaceFrame.width > 0, surfaceFrame.height > 0 else { return }

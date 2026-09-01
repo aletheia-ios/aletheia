@@ -15,6 +15,7 @@ struct TranslationOverlay: View {
 
     var onUndo: () -> Void
     var onErase: () -> Void
+    var onList: () -> Void
     var onEngine: () -> Void
     var onSettings: () -> Void
     var onDone: () -> Void
@@ -103,6 +104,12 @@ struct TranslationOverlay: View {
             }
 
             Spacer(minLength: 0)
+
+            GlassEffectContainer(spacing: dimensions.spacing.space8) {
+                List
+                    .padding(.horizontal, dimensions.spacing.space4)
+                    .glassEffect(surface, in: .capsule)
+            }
         }
     }
 
@@ -114,6 +121,12 @@ struct TranslationOverlay: View {
 
     private var Erase: some View {
         ChromeAction("trash", action: onErase)
+            .disabled(translation.isEmpty)
+            .opacity(translation.isEmpty ? Layout.disabledOpacity : 1)
+    }
+
+    private var List: some View {
+        ChromeAction("list.bullet", action: onList)
             .disabled(translation.isEmpty)
             .opacity(translation.isEmpty ? Layout.disabledOpacity : 1)
     }

@@ -17,6 +17,7 @@ struct TranslationLayer: View {
 
     @State private var stroke: [CGPoint] = []
     @State private var configuration: TranslationSession.Configuration?
+    @State private var flashing = false
     @Namespace private var glass
 
     private enum Layout {
@@ -26,6 +27,10 @@ struct TranslationLayer: View {
         static let dim: Double = 0.4
         static let noticeSpacing: CGFloat = 2
         static let threshold: CGFloat = 8
+        static let flashWidth: CGFloat = 6
+        static let flashGlow: CGFloat = 8
+        static let flashDuration: Double = 0.28
+        static let flashCount = 6
     }
 
     var body: some View {
@@ -86,8 +91,29 @@ struct TranslationLayer: View {
             TapGesture(count: 2).onEnded { store.mode = store.mode.toggled },
             isEnabled: store.mode.isActive
         )
+        .onChange(of: store.focused) { _, id in
+            guard let id, store.droplets(for: page).contains(where: { $0.id == id }) else { return }
+            flash()
+        }
         .translationTask(configuration) { session in
             await translate(with: session)
+        }
+    }
+
+    private func flash() {
+        guard !reduceMotion else {
+            store.focused = nil
+            return
+        }
+
+        withAnimation(
+            .easeInOut(duration: Layout.flashDuration)
+                .repeatCount(Layout.flashCount, autoreverses: true)
+        ) {
+            flashing = true
+        } completion: {
+            flashing = false
+            store.focused = nil
         }
     }
 
@@ -115,6 +141,12 @@ struct TranslationLayer: View {
             .padding(inset)
             .frame(width: bounds.width, height: bounds.height)
             .glassEffect(.regular, in: shape)
+            .overlay {
+                shape
+                    .stroke(Palette.brandText, lineWidth: Layout.flashWidth)
+                    .shadow(color: Palette.brand, radius: Layout.flashGlow)
+                    .opacity(flashing && store.focused == droplet.id ? 1 : 0)
+            }
             .contentShape(shape)
     }
 
