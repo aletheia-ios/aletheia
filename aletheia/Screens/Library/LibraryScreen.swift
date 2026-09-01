@@ -16,6 +16,7 @@ struct LibraryScreen: View {
     @Environment(\.database) private var database
     @Environment(\.dimensions) private var dimensions
     @Environment(\.compositor) private var compositor
+    @Environment(\.router) private var router
 
     @AppStorage(Preferences.Key.gridColumns) private var gridColumns = Preferences.Default
         .gridColumns
@@ -197,10 +198,6 @@ extension LibraryScreen {
         if checking { return .checking }
         return queued ? .queued : nil
     }
-
-    fileprivate func log(_ message: String) {
-        AppLog.shared.log("TODO \(message)", level: .warning, category: "library")
-    }
 }
 
 // MARK: - Content
@@ -263,7 +260,7 @@ extension LibraryScreen {
             } description: {
                 Text("Series you add from a source appear here.")
             } actions: {
-                Button("Browse Sources") { log("browse sources") }
+                Button("Browse Sources") { router.tab = .sources }
             }
         }
     }
