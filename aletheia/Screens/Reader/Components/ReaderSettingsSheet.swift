@@ -12,6 +12,7 @@ struct ReaderSettingsSheet: View {
 
     var onPadding: (CGFloat) -> Void
     var onTint: (Double) -> Void
+    var onKeepScreenOn: (Bool) -> Void
 
     @Environment(\.dimensions) private var dimensions
     @Environment(\.dismiss) private var dismiss
@@ -52,6 +53,7 @@ extension ReaderSettingsSheet {
             VStack(spacing: dimensions.spacing.space8) {
                 PaddingRow(configuration)
                 TintRow(configuration.chromeTint)
+                AwakeRow(configuration.keepScreenOn)
             }
             .padding(.horizontal, dimensions.screenMargin)
             .padding(.top, dimensions.spacing.space8)
@@ -108,6 +110,25 @@ extension ReaderSettingsSheet {
             }
             .tint(Palette.brand)
         }
+    }
+
+    fileprivate func AwakeRow(_ keepScreenOn: Bool) -> some View {
+        Card {
+            Toggle(isOn: Binding(get: { keepScreenOn }, set: onKeepScreenOn)) {
+                VStack(alignment: .leading, spacing: dimensions.spacing.space2) {
+                    Text("Keep Screen On")
+                        .font(.subheadline)
+                        .fontWeight(.semibold)
+
+                    Text("The display will not sleep while you are reading.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
+        .tint(Palette.brand)
     }
 
     fileprivate func Card(@ViewBuilder content: () -> some View) -> some View {

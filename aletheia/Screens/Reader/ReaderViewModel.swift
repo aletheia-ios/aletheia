@@ -218,7 +218,6 @@ final class ReaderViewModel {
             configuration.mode = orientation.resolved(tags: tags)
             configuration.dim = ReaderSettings.dim
             configuration.grayscale = ReaderSettings.grayscale
-            configuration.inverted = ReaderSettings.inverted
             configuration.warmth = ReaderSettings.warmth
             configuration.keepScreenOn = ReaderSettings.keepScreenOn
             configuration.chromeTint = ReaderSettings.chromeTint
@@ -419,13 +418,6 @@ final class ReaderViewModel {
         guard var configuration = engine?.configuration else { return }
         configuration.grayscale = value
         ReaderSettings.grayscale = value
-        engine?.update(configuration)
-    }
-
-    func setInverted(_ value: Bool) {
-        guard var configuration = engine?.configuration else { return }
-        configuration.inverted = value
-        ReaderSettings.inverted = value
         engine?.update(configuration)
     }
 

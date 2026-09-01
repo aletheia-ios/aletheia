@@ -352,7 +352,6 @@ extension ReaderOverlay {
         return configuration.dim > 0
             || configuration.warmth != 0
             || configuration.grayscale
-            || configuration.inverted
     }
 
     fileprivate var modeBinding: Binding<Orientation> {

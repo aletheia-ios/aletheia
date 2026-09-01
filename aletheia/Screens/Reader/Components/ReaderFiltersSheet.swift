@@ -12,9 +12,7 @@ struct ReaderFiltersSheet: View {
 
     var onDim: (Double) -> Void
     var onGrayscale: (Bool) -> Void
-    var onInverted: (Bool) -> Void
     var onWarmth: (Double) -> Void
-    var onKeepScreenOn: (Bool) -> Void
 
     @Environment(\.dimensions) private var dimensions
     @Environment(\.dismiss) private var dismiss
@@ -55,7 +53,6 @@ extension ReaderFiltersSheet {
                 BrightnessRow(configuration.dim)
                 WarmthRow(configuration.warmth)
                 ToneRow(configuration)
-                AwakeRow(configuration.keepScreenOn)
             }
             .padding(.horizontal, dimensions.screenMargin)
             .padding(.top, dimensions.spacing.space8)
@@ -120,24 +117,10 @@ extension ReaderFiltersSheet {
             Toggle(isOn: Binding(get: { configuration.grayscale }, set: onGrayscale)) {
                 Row("Greyscale", "Removes colour. Easier on the eyes at night.")
             }
-
-            Divider()
-
-            Toggle(isOn: Binding(get: { configuration.inverted }, set: onInverted)) {
-                Row("Invert", "Flips black and white, for scans that are the wrong way round.")
-            }
         }
         .tint(Palette.brand)
     }
 
-    fileprivate func AwakeRow(_ keepScreenOn: Bool) -> some View {
-        Card {
-            Toggle(isOn: Binding(get: { keepScreenOn }, set: onKeepScreenOn)) {
-                Row("Keep Screen On", "The display will not sleep while you are reading.")
-            }
-        }
-        .tint(Palette.brand)
-    }
 }
 
 // MARK: - Primitives

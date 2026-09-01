@@ -171,7 +171,8 @@ struct ReaderScreen: View {
                 ReaderSettingsSheet(
                     engine: engine,
                     onPadding: { vm.setHorizontalPadding($0) },
-                    onTint: { vm.setChromeTint($0) }
+                    onTint: { vm.setChromeTint($0) },
+                    onKeepScreenOn: { vm.setKeepScreenOn($0) }
                 )
             }
         }
@@ -186,9 +187,7 @@ struct ReaderScreen: View {
                     engine: engine,
                     onDim: { vm.setDim($0) },
                     onGrayscale: { vm.setGrayscale($0) },
-                    onInverted: { vm.setInverted($0) },
-                    onWarmth: { vm.setWarmth($0) },
-                    onKeepScreenOn: { vm.setKeepScreenOn($0) }
+                    onWarmth: { vm.setWarmth($0) }
                 )
             }
         }
@@ -242,13 +241,6 @@ extension ReaderScreen {
             ReaderSurface(engine: engine, translation: vm.translation)
                 .ignoresSafeArea()
                 .grayscale(engine.configuration.grayscale ? 1 : 0)
-                .overlay {
-                    Color.white
-                        .blendMode(.difference)
-                        .opacity(engine.configuration.inverted ? 1 : 0)
-                        .ignoresSafeArea()
-                        .allowsHitTesting(false)
-                }
                 .overlay {
                     let warmth = engine.configuration.warmth
                     let tone =

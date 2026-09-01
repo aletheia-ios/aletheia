@@ -13,7 +13,6 @@ struct ReaderConfiguration: Equatable, Sendable {
     var chromeTint: Double = Defaults.chromeTint
     var horizontalPadding: CGFloat = 0
     var grayscale: Bool = false
-    var inverted: Bool = false
     var warmth: Double = 0
     var keepScreenOn: Bool = false
     var autoScrollSpeed: CGFloat = Defaults.autoScrollSpeed
