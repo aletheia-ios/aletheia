@@ -24,6 +24,7 @@ enum Migrations {
         registerV1_1_3(with: &migrator)
         registerV1_1_4(with: &migrator)
         registerV1_1_5(with: &migrator)
+        registerV1_2_0(with: &migrator)
     }
 
     // MARK: - v1.0.0: initial schema (all tables + views). CLOSED - do not edit
@@ -383,6 +384,25 @@ enum Migrations {
                         ) AS ordered
                         WHERE ordered.id = collection.id
                     )
+                    """)
+        }
+    }
+
+    // MARK: - v1.2.0: collection rule, per-collection update skipping
+
+    private static func registerV1_2_0(
+        with migrator: inout DatabaseMigrator
+    ) {
+        let name = DatabaseVersion(1, 2, 0).createMigrationName(description: "collection_rule")
+        migrator.registerMigration(name) { db in
+            try db.execute(
+                sql: """
+                    ALTER TABLE collection ADD COLUMN rule BLOB
+                    """)
+            try db.execute(
+                sql: """
+                    ALTER TABLE collection
+                    ADD COLUMN skipChapterUpdates BOOLEAN NOT NULL DEFAULT 0
                     """)
         }
     }

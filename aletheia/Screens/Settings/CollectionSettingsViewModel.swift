@@ -170,6 +170,16 @@ final class CollectionSettingsViewModel {
         await load()
     }
 
+    func setSkipChapterUpdates(_ value: Bool, for id: CollectionRecord.ID) async {
+        try? await database.writer.write { db in
+            _ =
+                try CollectionRecord
+                .filter(key: id.rawValue)
+                .updateAll(db, CollectionRecord.Columns.skipChapterUpdates.set(to: value))
+        }
+        await load()
+    }
+
     func setRequiresFaceId(_ value: Bool, for id: CollectionRecord.ID) async {
         try? await database.writer.write { db in
             _ =

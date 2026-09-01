@@ -15,10 +15,14 @@ struct CollectionRecord: Codable, DatabaseRecord {
 
     var name: String
     var description: String?
+
+    var rule: Data?
+
     var createdDate: Date = .now
     var updatedDate: Date = .now
     var hideFromHome: Bool = false
     var requiresFaceId: Bool = false
+    var skipChapterUpdates: Bool = false
 
     var sort: LibrarySort = .added
     var sortAscending: Bool = false
@@ -37,10 +41,12 @@ extension CollectionRecord {
         static let id = Column(CodingKeys.id)
         static let name = Column(CodingKeys.name)
         static let description = Column(CodingKeys.description)
+        static let rule = Column(CodingKeys.rule)
         static let createdDate = Column(CodingKeys.createdDate)
         static let updatedDate = Column(CodingKeys.updatedDate)
         static let hideFromHome = Column(CodingKeys.hideFromHome)
         static let requiresFaceId = Column(CodingKeys.requiresFaceId)
+        static let skipChapterUpdates = Column(CodingKeys.skipChapterUpdates)
         static let sort = Column(CodingKeys.sort)
         static let sortAscending = Column(CodingKeys.sortAscending)
         static let order = Column(CodingKeys.order)
@@ -73,6 +79,9 @@ extension CollectionRecord {
                 .defaults(to: LibrarySort.added.rawValue)
             t.column(Columns.sortAscending.name, .boolean).notNull().defaults(to: false)
             t.column(Columns.order.name, .integer).notNull().defaults(to: 0)
+
+            t.column(Columns.rule.name, .blob)
+            t.column(Columns.skipChapterUpdates.name, .boolean).notNull().defaults(to: false)
 
             t.check(sql: "TRIM(LOWER(\(Columns.name.name))) NOT IN (\(reserved))")
         }

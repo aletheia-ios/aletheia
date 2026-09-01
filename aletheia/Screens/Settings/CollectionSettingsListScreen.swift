@@ -144,6 +144,7 @@ struct CollectionSettingsListScreen: View {
         var parts: [String] = []
         if collection.hideFromHome { parts.append("Hidden from Home") }
         if collection.requiresFaceId { parts.append("Face ID required") }
+        if collection.skipChapterUpdates { parts.append("Chapter updates skipped") }
         return parts.isEmpty ? "No restrictions" : parts.joined(separator: " · ")
     }
 }

@@ -15,16 +15,12 @@ struct CollectionSettingsScreen: View {
 
     @State private var hideFromHome: Bool
     @State private var requiresFaceId: Bool
+    @State private var skipChapterUpdates: Bool
     @State private var editing = false
-    @State private var route: SeriesEntry?
-    @State private var removing: CollectionSettingsViewModel.Member?
+    @State private var showingMembers = false
 
     private enum Layout {
-        static let coverWidth: CGFloat = 58
-        static let coverHeight: CGFloat = 70
-        static let skeletonRows = 4
-        static let skeletonTitleWidths: [CGFloat] = [140, 96, 172, 118]
-        static let skeletonBarHeight: CGFloat = 12
+        static let glyphWidth: CGFloat = 28
     }
 
     init(vm: CollectionSettingsViewModel, collection: CollectionRecord) {
@@ -32,6 +28,7 @@ struct CollectionSettingsScreen: View {
         self.collection = collection
         _hideFromHome = State(initialValue: collection.hideFromHome)
         _requiresFaceId = State(initialValue: collection.requiresFaceId)
+        _skipChapterUpdates = State(initialValue: collection.skipChapterUpdates)
     }
 
     var body: some View {
@@ -43,31 +40,29 @@ struct CollectionSettingsScreen: View {
             }
 
             Section {
+                Members
+            }
+
+            Section {
                 Toggle("Hide from Home", isOn: $hideFromHome)
             } footer: {
                 Text("Series in this collection won't appear anywhere on Home.")
             }
 
             Section {
-                Toggle("Require Face ID", isOn: $requiresFaceId)
+                Toggle("Skip Chapter Updates", isOn: $skipChapterUpdates)
             } footer: {
                 Text(
-                    "This collection's section in Library stays hidden until unlocked with Face ID. A series it shares with another collection shows blurred there until unlocked. Unlocking lasts for this app session only."
+                    "Leaves these out of the library-wide check for new chapters. Refreshing this collection on its own still checks them."
                 )
             }
 
             Section {
-                Members
-            } header: {
-                if phase == .content {
-                    Text("^[\(vm.members.count) series](inflect: true)")
-                } else {
-                    Text("Series")
-                }
+                Toggle("Require Face ID", isOn: $requiresFaceId)
             } footer: {
-                if phase == .content {
-                    Text("Removing a series here leaves it in your library.")
-                }
+                Text(
+                    "Hidden in Library until you unlock it, for this app session only. A series it shares with another collection shows blurred until then."
+                )
             }
         }
         .task {
@@ -75,7 +70,9 @@ struct CollectionSettingsScreen: View {
             await vm.loadMembers(for: id)
         }
         .navigationTitle(collection.name)
-        .navigationDestination(item: $route) { DetailsScreen(entry: $0) }
+        .navigationDestination(isPresented: $showingMembers) {
+            CollectionMembersScreen(vm: vm, collection: collection)
+        }
         .onChange(of: hideFromHome) { _, value in
             guard let id = collection.id else { return }
             Task { await vm.setHideFromHome(value, for: id) }
@@ -84,24 +81,9 @@ struct CollectionSettingsScreen: View {
             guard let id = collection.id else { return }
             Task { await vm.setRequiresFaceId(value, for: id) }
         }
-        .alert(
-            "Remove \(removing?.title ?? "")?",
-            isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }),
-            presenting: removing
-        ) { member in
-            Button("Remove", role: .destructive) {
-                if let id = collection.id {
-                    Task { await vm.remove(member.id, from: id) }
-                }
-                removing = nil
-            }
-            Button("Cancel", role: .cancel) { removing = nil }
-        } message: { member in
-            if member.inLibrary {
-                Text("It stays in your library.")
-            } else {
-                Text("This series is no longer in your library.")
-            }
+        .onChange(of: skipChapterUpdates) { _, value in
+            guard let id = collection.id else { return }
+            Task { await vm.setSkipChapterUpdates(value, for: id) }
         }
         .sheet(isPresented: $editing) {
             CollectionForm(
@@ -154,85 +136,41 @@ struct CollectionSettingsScreen: View {
         .accessibilityHint("Edits the name and description")
     }
 
-    private var phase: LoadPhase {
-        if vm.isLoadingMembers && vm.members.isEmpty { return .pending }
-        return vm.members.isEmpty ? .empty : .content
-    }
-
-    @ViewBuilder
     private var Members: some View {
-        switch phase {
-        case .pending:
-            MembersSkeleton
+        Button {
+            showingMembers = true
+        } label: {
+            HStack(spacing: dimensions.spacing.space12) {
+                Image(systemName: "books.vertical")
+                    .font(.body)
+                    .foregroundStyle(.secondary)
+                    .frame(width: Layout.glyphWidth)
 
-        case .empty:
-            ContentUnavailableView {
-                Label("No Series", systemImage: "books.vertical")
-            } description: {
-                Text("Add a series to this collection from its own screen.")
-            }
+                VStack(alignment: .leading, spacing: dimensions.spacing.space2) {
+                    Text("Series")
+                        .foregroundStyle(.textPrimary)
 
-        default:
-            ForEach(vm.members) { member in
-                MemberRow(member)
-                    .swipeActions(edge: .trailing) {
-                        Button("Remove", systemImage: "minus.circle", role: .destructive) {
-                            removing = member
-                        }
-                    }
-            }
-        }
-    }
-
-    private func MemberRow(_ member: CollectionSettingsViewModel.Member) -> some View {
-        HStack(spacing: dimensions.spacing.space12) {
-            CoverImage(url: member.cover)
-                .frame(width: Layout.coverWidth, height: Layout.coverHeight)
-                .clipped()
-                .clipShape(.rect(cornerRadius: dimensions.radius.radius8, style: .continuous))
-
-            VStack(alignment: .leading, spacing: dimensions.spacing.space2) {
-                Text(member.title)
-                    .font(.subheadline)
-                    .fontWeight(.semibold)
-                    .lineLimit(2)
-
-                if !member.inLibrary {
-                    Text("Not in your library")
+                    Text("See what's in here, and take things out")
                         .font(.caption)
                         .foregroundStyle(.secondary)
+                        .lineLimit(1)
                 }
-            }
 
-            Spacer(minLength: 0)
-        }
-        .contentShape(.rect)
-        .tappable { route = .library(member.id) }
-    }
+                Spacer(minLength: dimensions.spacing.space8)
 
-    private var MembersSkeleton: some View {
-        VStack(spacing: dimensions.spacing.space16) {
-            ForEach(0..<Layout.skeletonRows, id: \.self) { index in
-                HStack(spacing: dimensions.spacing.space12) {
-                    RoundedRectangle(
-                        cornerRadius: dimensions.radius.radius8, style: .continuous
-                    )
-                    .fill(.quaternary)
-                    .frame(width: Layout.coverWidth, height: Layout.coverHeight)
-
-                    Capsule()
-                        .fill(.quaternary)
-                        .frame(
-                            width: Layout.skeletonTitleWidths[
-                                index % Layout.skeletonTitleWidths.count],
-                            height: Layout.skeletonBarHeight)
-
-                    Spacer(minLength: 0)
+                if !vm.isLoadingMembers {
+                    Text("\(vm.members.count)")
+                        .foregroundStyle(.secondary)
+                        .monospacedDigit()
                 }
+
+                Image(systemName: "chevron.right")
+                    .font(.footnote)
+                    .fontWeight(.semibold)
+                    .foregroundStyle(.tertiary)
             }
+            .contentShape(.rect)
         }
-        .shimmer()
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
+        .buttonStyle(.plain)
     }
 }

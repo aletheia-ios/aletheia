@@ -574,6 +574,21 @@ extension Compositor.Refresh {
             scopeArguments = StatementArguments()
         }
 
+        let collectionSkip =
+            series == nil
+            ? """
+            AND NOT EXISTS (
+                  SELECT 1
+                  FROM \(SeriesCollectionRecord.databaseTableName) sc
+                  JOIN \(CollectionRecord.databaseTableName) c
+                    ON c.id = sc.\(SeriesCollectionRecord.Columns.collectionId.name)
+                  WHERE sc.\(SeriesCollectionRecord.Columns.seriesId.name)
+                        = e.\(EntryView.Columns.seriesId.name)
+                    AND c.\(CollectionRecord.Columns.skipChapterUpdates.name) = 1
+              )
+            """
+            : ""
+
         let sql = """
             SELECT
                 e.\(EntryView.Columns.seriesId.name) AS seriesId,
@@ -590,6 +605,7 @@ extension Compositor.Refresh {
               AND src.\(SourceRecord.Columns.installed.name) = 1
               AND src.\(SourceRecord.Columns.disabled.name) = 0
               \(scope)
+              \(collectionSkip)
               \(skips.clauses)
             ORDER BY \(ordering), e.\(EntryView.Columns.seriesId.name) ASC,
                      o.\(OriginRecord.Columns.priority.name) ASC, o.id ASC
