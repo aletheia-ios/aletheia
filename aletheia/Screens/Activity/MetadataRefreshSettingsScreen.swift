@@ -81,8 +81,8 @@ struct MetadataRefreshSettingsScreen: View {
                 Task { armed = await pendingRun() }
             }
         #endif
-        .navigationTitle("Metadata Updates")
-        .navigationSubtitle("How often series details are refreshed")
+        .navigationTitle("Detail Updates")
+        .navigationSubtitle("When covers, descriptions and status refresh")
         .navigationBarTitleDisplayMode(.inline)
         .onChange(of: interval) { _, _ in
             compositor.metadata.schedule()

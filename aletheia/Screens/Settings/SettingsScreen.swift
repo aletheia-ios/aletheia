@@ -15,7 +15,7 @@ struct SettingsScreen: View {
     @State private var showingRefresh = false
     @State private var showingMetadataRefresh = false
     @State private var showingTranslation = false
-    @State private var showingMigrations = false
+    @State private var showingBackup = false
     @State private var showingLogs = false
     @State private var showingRecommendations = false
     @State private var showingCollectionSettings = false
@@ -26,35 +26,13 @@ struct SettingsScreen: View {
         ScrollView {
             VStack(alignment: .leading, spacing: dimensions.spacing.space24) {
                 VStack(alignment: .leading, spacing: dimensions.spacing.space12) {
-                    SectionHeader("Reading")
+                    SectionHeader("Library")
 
                     SettingsCard(
-                        title: "Tracking",
-                        systemImage: "arrow.trianglehead.2.clockwise.rotate.90",
-                        detail: connected ?? "Not connected"
-                    ) { showingTracking = true }
-
-                    SettingsCard(
-                        title: "Library Updates",
-                        systemImage: "arrow.clockwise",
-                        detail: "When new chapters are checked for"
-                    ) { showingRefresh = true }
-
-                    SettingsCard(
-                        title: "Metadata Updates",
-                        systemImage: "text.append",
-                        detail: "How often series details are refreshed"
-                    ) { showingMetadataRefresh = true }
-
-                    SettingsCard(
-                        title: "Translation",
-                        systemImage: "translate",
-                        detail: "Which languages can be translated while reading"
-                    ) { showingTranslation = true }
-                }
-
-                VStack(alignment: .leading, spacing: dimensions.spacing.space12) {
-                    SectionHeader("Privacy")
+                        title: "Manage Sources",
+                        systemImage: "puzzlepiece.extension",
+                        detail: "Pin, disable, and per-source privacy"
+                    ) { showingSourceSettings = true }
 
                     SettingsCard(
                         title: "Collections",
@@ -63,40 +41,54 @@ struct SettingsScreen: View {
                     ) { showingCollectionSettings = true }
 
                     SettingsCard(
-                        title: "Sources",
-                        systemImage: "puzzlepiece.extension",
-                        detail: "Where series come from, and what stays private"
-                    ) { showingSourceSettings = true }
+                        title: "Chapter Updates",
+                        systemImage: "arrow.clockwise",
+                        detail: "How often sources are checked for new chapters"
+                    ) { showingRefresh = true }
+
+                    SettingsCard(
+                        title: "Detail Updates",
+                        systemImage: "text.append",
+                        detail: "When covers, descriptions and status refresh"
+                    ) { showingMetadataRefresh = true }
+
+                    SettingsCard(
+                        title: "Backup & Transfer",
+                        systemImage: "externaldrive.badge.timemachine",
+                        detail: "Back up, bring in, or move between sources"
+                    ) { showingBackup = true }
                 }
 
                 VStack(alignment: .leading, spacing: dimensions.spacing.space12) {
-                    SectionHeader("Data & Storage")
+                    SectionHeader("Reading")
+
+                    SettingsCard(
+                        title: "Tracking",
+                        systemImage: "arrow.trianglehead.2.clockwise.rotate.90",
+                        detail: connected ?? "Sign in to sync your progress"
+                    ) { showingTracking = true }
+
+                    SettingsCard(
+                        title: "Translation",
+                        systemImage: "translate",
+                        detail: "Which languages can be translated while reading"
+                    ) { showingTranslation = true }
 
                     SettingsCard(
                         title: "Recommendations",
                         systemImage: "sparkle.magnifyingglass",
-                        detail: "Which model to use, and what came of it"
+                        detail: "How series get suggested, and what came of it"
                     ) { showingRecommendations = true }
-
-                    SettingsCard(
-                        title: "Migrations",
-                        systemImage: "externaldrive.badge.timemachine",
-                        detail: "Move series in, out, or between sources"
-                    ) { showingMigrations = true }
                 }
 
                 VStack(alignment: .leading, spacing: dimensions.spacing.space12) {
-                    SectionHeader("Diagnostics")
+                    SectionHeader("About")
 
                     SettingsCard(
                         title: "Logs",
                         systemImage: "text.alignleft",
                         detail: "What the app recorded, including last launch"
                     ) { showingLogs = true }
-                }
-
-                VStack(alignment: .leading, spacing: dimensions.spacing.space12) {
-                    SectionHeader("Changelog")
 
                     SettingsCard(
                         title: "What's New",
@@ -119,7 +111,7 @@ struct SettingsScreen: View {
             MetadataRefreshSettingsScreen()
         }
         .navigationDestination(isPresented: $showingTranslation) { TranslationScreen() }
-        .navigationDestination(isPresented: $showingMigrations) { MigrationsScreen() }
+        .navigationDestination(isPresented: $showingBackup) { MigrationsScreen() }
         .navigationDestination(isPresented: $showingLogs) { LogScreen() }
         .navigationDestination(isPresented: $showingRecommendations) { RecommendationsScreen() }
         .navigationDestination(isPresented: $showingCollectionSettings) {

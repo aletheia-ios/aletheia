@@ -26,54 +26,19 @@ struct MigrationsScreen: View {
         ScrollView {
             VStack(alignment: .leading, spacing: dimensions.spacing.space24) {
                 VStack(alignment: .leading, spacing: dimensions.spacing.space12) {
-                    SectionHeader("Migrate")
-
-                    Card(
-                        "Move Between Sources",
-                        systemImage: "arrow.left.arrow.right",
-                        detail: "Move series from one installed source to another"
-                    ) { showingSourceMigration = true }
-
-                    Card(
-                        "Manage Disconnected Sources",
-                        systemImage: "cable.connector.slash",
-                        detail: hasDisconnectedSources
-                            ? "Move series off a source that's no longer installed"
-                            : "No disconnected sources right now",
-                        enabled: hasDisconnectedSources
-                    ) { showingDisconnectedMigration = true }
-                }
-
-                VStack(alignment: .leading, spacing: dimensions.spacing.space12) {
-                    SectionHeader("Import")
-
-                    Card(
-                        "From a Tracker",
-                        systemImage: "tray.and.arrow.down",
-                        detail: "Rebuild your library from a tracker's list"
-                    ) { showingTrackerRestore = true }
-
-                    Card(
-                        "From Another Reader",
-                        systemImage: "square.and.arrow.down",
-                        detail: "Bring your library over from Tachiyomi, Mihon, or another reader"
-                    ) { showingOtherReaderImport = true }
-
-                    Card(
-                        "From Backup",
-                        systemImage: "shippingbox",
-                        detail: "Restore your library from your own exported backup"
-                    ) { showingBackupImport = true }
-                }
-
-                VStack(alignment: .leading, spacing: dimensions.spacing.space12) {
-                    SectionHeader("Export")
+                    SectionHeader("Back Up")
 
                     Card(
                         "Create Backup",
                         systemImage: "square.and.arrow.up",
                         detail: "Save your library to a file you can restore later"
                     ) { showingBackupExport = true }
+
+                    Card(
+                        "Restore from Backup",
+                        systemImage: "shippingbox",
+                        detail: "Rebuild your library from a file you saved"
+                    ) { showingBackupImport = true }
 
                     Card(
                         "Recent Backups",
@@ -87,13 +52,48 @@ struct MigrationsScreen: View {
                         detail: "Back up your library on a schedule"
                     ) { showingAutoBackup = true }
                 }
+
+                VStack(alignment: .leading, spacing: dimensions.spacing.space12) {
+                    SectionHeader("Bring In")
+
+                    Card(
+                        "From a Tracker",
+                        systemImage: "tray.and.arrow.down",
+                        detail: "Rebuild your library from a tracker's list"
+                    ) { showingTrackerRestore = true }
+
+                    Card(
+                        "From Another Reader",
+                        systemImage: "square.and.arrow.down",
+                        detail: "Bring your library over from Tachiyomi, Mihon, or another reader"
+                    ) { showingOtherReaderImport = true }
+                }
+
+                VStack(alignment: .leading, spacing: dimensions.spacing.space12) {
+                    SectionHeader("Between Sources")
+
+                    Card(
+                        "Move Series",
+                        systemImage: "arrow.left.arrow.right",
+                        detail: "Move series from one installed source to another"
+                    ) { showingSourceMigration = true }
+
+                    Card(
+                        "Manage Disconnected Sources",
+                        systemImage: "cable.connector.slash",
+                        detail: hasDisconnectedSources
+                            ? "Move series off a source that's no longer installed"
+                            : "No disconnected sources right now",
+                        enabled: hasDisconnectedSources
+                    ) { showingDisconnectedMigration = true }
+                }
             }
             .padding(.horizontal, dimensions.screenMargin)
             .padding(.vertical, dimensions.spacing.space16)
         }
         .scrollEdgeEffectStyle(.soft, for: .bottom)
-        .navigationTitle("Migrations")
-        .navigationSubtitle("Move series in, out, or between sources")
+        .navigationTitle("Backup & Transfer")
+        .navigationSubtitle("Back up, bring in, or move between sources")
         .navigationBarTitleDisplayMode(.inline)
         .task { await refreshDisconnectedCheck() }
         .onChange(of: showingDisconnectedMigration) { _, showing in

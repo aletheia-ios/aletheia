@@ -105,8 +105,8 @@ struct RefreshSettingsScreen: View {
                 Task { armed = await pendingRun() }
             }
         #endif
-        .navigationTitle("Library Updates")
-        .navigationSubtitle("When new chapters are checked for")
+        .navigationTitle("Chapter Updates")
+        .navigationSubtitle("How often sources are checked for new chapters")
         .navigationBarTitleDisplayMode(.inline)
         .onChange(of: automatic) { _, on in
             compositor.refresh.schedule()
