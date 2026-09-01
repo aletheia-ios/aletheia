@@ -66,7 +66,7 @@ struct CollectionPicker: View {
         }
         .presentationDetents([.medium, .large])
         .sheet(isPresented: $showingCreate) {
-            CollectionForm(isSaving: isSaving, onCreate: onCreate)
+            CollectionForm(isSaving: isSaving, onSubmit: onCreate)
         }
         .sensoryFeedback(.selection, trigger: working)
         .onChange(of: collections) { previous, latest in

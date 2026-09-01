@@ -14,13 +14,26 @@ import Tagged
 @Observable
 final class CollectionSettingsViewModel {
     private let database: DatabaseClient
+    private let assets: Compositor.Assets
 
     private(set) var collections: [CollectionRecord] = []
+    private(set) var members: [Member] = []
     private(set) var isLoading = false
+    private(set) var isLoadingMembers = false
     private(set) var isSaving = false
 
-    init(database: DatabaseClient) {
+    private var loadedMembers: CollectionRecord.ID?
+
+    struct Member: Identifiable, Equatable {
+        let id: SeriesRecord.ID
+        let title: String
+        let cover: URL?
+        let inLibrary: Bool
+    }
+
+    init(database: DatabaseClient, assets: Compositor.Assets) {
         self.database = database
+        self.assets = assets
     }
 
     func load() async {
@@ -55,6 +68,75 @@ final class CollectionSettingsViewModel {
                 order: next
             )
             try collection.insert(db)
+        }
+        await load()
+    }
+
+    func loadMembers(for id: CollectionRecord.ID) async {
+        if loadedMembers != id {
+            members = []
+            loadedMembers = id
+        }
+
+        isLoadingMembers = true
+        defer { isLoadingMembers = false }
+
+        let rows: [EntryView] =
+            (try? await database.reader.read { db in
+                let ids =
+                    try SeriesCollectionRecord
+                    .filter(SeriesCollectionRecord.Columns.collectionId == id)
+                    .order(SeriesCollectionRecord.Columns.order.asc)
+                    .fetchAll(db)
+                    .map(\.seriesId)
+
+                let entries =
+                    try EntryView
+                    .filter(ids.map(\.rawValue).contains(EntryView.Columns.seriesId))
+                    .fetchAll(db)
+
+                let byId = Dictionary(
+                    entries.map { ($0.seriesId, $0) },
+                    uniquingKeysWith: { first, _ in first }
+                )
+                return ids.compactMap { byId[$0.rawValue] }
+            }) ?? []
+
+        members = rows.map {
+            Member(
+                id: SeriesRecord.ID(rawValue: $0.seriesId),
+                title: $0.title,
+                cover: assets.local(for: $0.path) ?? $0.cover,
+                inLibrary: $0.inLibrary
+            )
+        }
+    }
+
+    func remove(_ series: SeriesRecord.ID, from collection: CollectionRecord.ID) async {
+        try? await database.writer.write { db in
+            _ =
+                try SeriesCollectionRecord
+                .filter(SeriesCollectionRecord.Columns.seriesId == series)
+                .filter(SeriesCollectionRecord.Columns.collectionId == collection)
+                .deleteAll(db)
+        }
+        await loadMembers(for: collection)
+    }
+
+    func update(_ id: CollectionRecord.ID, name: String, description: String?) async {
+        isSaving = true
+        defer { isSaving = false }
+
+        try? await database.writer.write { db in
+            _ =
+                try CollectionRecord
+                .filter(key: id.rawValue)
+                .updateAll(
+                    db,
+                    CollectionRecord.Columns.name.set(to: name),
+                    CollectionRecord.Columns.description.set(to: description),
+                    CollectionRecord.Columns.updatedDate.set(to: Date.now)
+                )
         }
         await load()
     }

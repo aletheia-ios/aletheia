@@ -271,7 +271,7 @@ struct DetailsSetup<LinkSheet: View>: View {
         CollectionsContent
             .sensoryFeedback(.selection, trigger: joinedCount)
             .sheet(isPresented: $creating) {
-                CollectionForm(isSaving: isSaving, onCreate: onCreateCollection)
+                CollectionForm(isSaving: isSaving, onSubmit: onCreateCollection)
             }
             .modifier(
                 Chrome(

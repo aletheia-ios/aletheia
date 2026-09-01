@@ -8,6 +8,7 @@
 import SwiftUI
 
 struct CollectionSettingsListScreen: View {
+    @Environment(\.compositor) private var compositor
     @Environment(\.database) private var database
     @Environment(\.dimensions) private var dimensions
 
@@ -70,7 +71,8 @@ struct CollectionSettingsListScreen: View {
                 Text("The series in it stay in your library.")
             }
             .task {
-                let model = vm ?? CollectionSettingsViewModel(database: database)
+                let model =
+                    vm ?? CollectionSettingsViewModel(database: database, assets: compositor.assets)
                 vm = model
                 await model.load()
             }

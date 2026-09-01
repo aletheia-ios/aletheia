@@ -28,6 +28,7 @@ struct RefreshSettingsScreen: View {
     @Environment(\.scenePhase) private var scenePhase
 
     @State private var refreshStatus: UIBackgroundRefreshStatus = .available
+    @State private var showingCollections = false
 
     #if DEBUG
         @State private var armed: Armed = .none
@@ -53,6 +54,19 @@ struct RefreshSettingsScreen: View {
                     .listRowInsets(EdgeInsets())
                     .listRowBackground(Color.clear)
                 }
+            }
+
+            Section {
+                Banner(
+                    "Collections",
+                    message:
+                        "A collection can additionally scope the update conditions for a series.",
+                    systemImage: "rectangle.stack.badge.person.crop",
+                    tone: .brand,
+                    action: { showingCollections = true }
+                )
+                .listRowInsets(EdgeInsets())
+                .listRowBackground(Color.clear)
             }
 
             Section {
@@ -108,6 +122,9 @@ struct RefreshSettingsScreen: View {
         .navigationTitle("Chapter Updates")
         .navigationSubtitle("How often sources are checked for new chapters")
         .navigationBarTitleDisplayMode(.inline)
+        .navigationDestination(isPresented: $showingCollections) {
+            CollectionSettingsListScreen()
+        }
         .onChange(of: automatic) { _, on in
             compositor.refresh.schedule()
 

@@ -9,16 +9,27 @@ import SwiftUI
 
 struct CollectionForm: View {
     let isSaving: Bool
-    var onCreate: (Draft) -> Void
+    let editing: Draft?
+    var onSubmit: (Draft) -> Void
 
     @Environment(\.dimensions) private var dimensions
     @Environment(\.dismiss) private var dismiss
     @FocusState private var focused: Field?
 
-    @State private var name = ""
-    @State private var summary = ""
-    @State private var hideFromHome = false
-    @State private var requiresFaceId = false
+    @State private var name: String
+    @State private var summary: String
+    @State private var hideFromHome: Bool
+    @State private var requiresFaceId: Bool
+
+    init(isSaving: Bool, editing: Draft? = nil, onSubmit: @escaping (Draft) -> Void) {
+        self.isSaving = isSaving
+        self.editing = editing
+        self.onSubmit = onSubmit
+        _name = State(initialValue: editing?.name ?? "")
+        _summary = State(initialValue: editing?.description ?? "")
+        _hideFromHome = State(initialValue: editing?.hideFromHome ?? false)
+        _requiresFaceId = State(initialValue: editing?.requiresFaceId ?? false)
+    }
 
     struct Draft {
         var name: String
@@ -54,8 +65,13 @@ struct CollectionForm: View {
         CollectionRecord.isReserved(trimmed)
     }
 
-    private var canCreate: Bool {
-        !trimmed.isEmpty && !isReserved && !isSaving
+    private var hasChanges: Bool {
+        guard let editing else { return true }
+        return trimmed != editing.name || trimmedSummary != (editing.description ?? "")
+    }
+
+    private var canSubmit: Bool {
+        !trimmed.isEmpty && !isReserved && !isSaving && hasChanges
     }
 
     var body: some View {
@@ -99,21 +115,23 @@ struct CollectionForm: View {
                     Remaining(summary.count, of: Layout.summaryLimit)
                 }
 
-                Section {
-                    Toggle("Hide from Home", isOn: $hideFromHome)
-                } footer: {
-                    Text("Series in this collection won't appear anywhere on Home.")
-                }
+                if editing == nil {
+                    Section {
+                        Toggle("Hide from Home", isOn: $hideFromHome)
+                    } footer: {
+                        Text("Series in this collection won't appear anywhere on Home.")
+                    }
 
-                Section {
-                    Toggle("Require Face ID", isOn: $requiresFaceId)
-                } footer: {
-                    Text(
-                        "This collection's section in Library stays hidden until unlocked with Face ID. A series it shares with another collection shows blurred there until unlocked. Unlocking lasts for this app session only."
-                    )
+                    Section {
+                        Toggle("Require Face ID", isOn: $requiresFaceId)
+                    } footer: {
+                        Text(
+                            "This collection's section in Library stays hidden until unlocked with Face ID. A series it shares with another collection shows blurred there until unlocked. Unlocking lasts for this app session only."
+                        )
+                    }
                 }
             }
-            .navigationTitle("New Collection")
+            .navigationTitle(editing == nil ? "New Collection" : "Edit Collection")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
@@ -122,8 +140,8 @@ struct CollectionForm: View {
                 }
 
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button("Create") {
-                        onCreate(
+                    Button(editing == nil ? "Create" : "Save") {
+                        onSubmit(
                             Draft(
                                 name: trimmed,
                                 description: trimmedSummary.isEmpty ? nil : trimmedSummary,
@@ -134,7 +152,7 @@ struct CollectionForm: View {
                         dismiss()
                     }
                     .fontWeight(.semibold)
-                    .disabled(!canCreate)
+                    .disabled(!canSubmit)
                 }
             }
             .task { focused = .name }
@@ -232,12 +250,27 @@ extension CollectionForm {
 
 #Preview("New collection") {
     Color.clear.sheet(isPresented: .constant(true)) {
-        CollectionForm(isSaving: false, onCreate: { _ in })
+        CollectionForm(isSaving: false, onSubmit: { _ in })
     }
 }
 
 #Preview("Saving") {
     Color.clear.sheet(isPresented: .constant(true)) {
-        CollectionForm(isSaving: true, onCreate: { _ in })
+        CollectionForm(isSaving: true, onSubmit: { _ in })
+    }
+}
+
+#Preview("Editing") {
+    Color.clear.sheet(isPresented: .constant(true)) {
+        CollectionForm(
+            isSaving: false,
+            editing: CollectionForm.Draft(
+                name: "Currently Reading",
+                description: "Everything I'm partway through",
+                hideFromHome: false,
+                requiresFaceId: true
+            ),
+            onSubmit: { _ in }
+        )
     }
 }

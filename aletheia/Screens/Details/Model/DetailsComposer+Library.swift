@@ -205,6 +205,13 @@ extension DetailsComposer.Library {
                 SeriesRecord.Columns.inLibrary.set(to: value),
                 SeriesRecord.Columns.addedDate.set(to: value ? Date.now : Date.distantPast)
             )
+
+        guard !value else { return }
+
+        _ =
+            try SeriesCollectionRecord
+            .filter(SeriesCollectionRecord.Columns.seriesId == id)
+            .deleteAll(db)
     }
 
     nonisolated static func adopt(
