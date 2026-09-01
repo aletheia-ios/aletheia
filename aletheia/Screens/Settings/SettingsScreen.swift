@@ -21,6 +21,7 @@ struct SettingsScreen: View {
     @State private var showingCollectionSettings = false
     @State private var showingSourceSettings = false
     @State private var showingChangelog = false
+    @State private var showingAcknowledgements = false
 
     var body: some View {
         ScrollView {
@@ -69,7 +70,7 @@ struct SettingsScreen: View {
                     ) { showingTracking = true }
 
                     SettingsCard(
-                        title: "Translation",
+                        title: "Translations",
                         systemImage: "translate",
                         detail: "Which languages can be translated while reading"
                     ) { showingTranslation = true }
@@ -91,10 +92,16 @@ struct SettingsScreen: View {
                     ) { showingLogs = true }
 
                     SettingsCard(
-                        title: "What's New",
+                        title: "Changelog",
                         systemImage: "sparkles",
                         detail: "Release notes"
                     ) { showingChangelog = true }
+
+                    SettingsCard(
+                        title: "Acknowledgements",
+                        systemImage: "hands.clap",
+                        detail: "Who supplies the series data you see"
+                    ) { showingAcknowledgements = true }
                 }
 
                 Footer
@@ -119,6 +126,7 @@ struct SettingsScreen: View {
         }
         .navigationDestination(isPresented: $showingSourceSettings) { SourceSettingsListScreen() }
         .navigationDestination(isPresented: $showingChangelog) { ChangelogScreen() }
+        .navigationDestination(isPresented: $showingAcknowledgements) { AcknowledgementsScreen() }
         .task { compositor.trackers.hydrate() }
     }
 

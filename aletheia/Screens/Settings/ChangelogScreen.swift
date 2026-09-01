@@ -30,7 +30,7 @@ struct ChangelogScreen: View {
             .padding(.vertical, dimensions.spacing.space16)
         }
         .scrollEdgeEffectStyle(.soft, for: .bottom)
-        .navigationTitle("What's New")
+        .navigationTitle("Changelog")
         .navigationBarTitleDisplayMode(.inline)
         .task { applied = try? database.appliedSchema() }
     }

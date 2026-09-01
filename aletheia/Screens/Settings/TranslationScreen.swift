@@ -45,7 +45,7 @@ struct TranslationScreen: View {
             }
         }
         .animation(.settle, value: statuses)
-        .navigationTitle("Translation")
+        .navigationTitle("Translations")
         .navigationSubtitle("Languages you can translate from while reading")
         .navigationBarTitleDisplayMode(.inline)
         .task { await load() }
