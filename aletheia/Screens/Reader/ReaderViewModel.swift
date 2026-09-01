@@ -101,8 +101,15 @@ final class ReaderViewModel {
 
     @ObservationIgnored private var flash: Task<Void, Never>?
 
+    @ObservationIgnored private var work: Task<Void, Never>?
+    @ObservationIgnored private var assertion: UIBackgroundTaskIdentifier = .invalid
+
     private enum Save {
         static let throttle: TimeInterval = 3
+    }
+
+    private enum Commit {
+        static let assertion = "reader.commit"
     }
 
     private enum Flash {
@@ -248,15 +255,49 @@ final class ReaderViewModel {
     func close() async {
         trackerWatch?.cancel()
         trackerWatch = nil
+        await commit()
+    }
+
+    private func commit() async {
+        beginAssertion()
+        defer { endAssertion() }
+
+        await work?.value
+        work = nil
+
         await flush()
         await endSession()
+    }
+
+    private func beginAssertion() {
+        guard assertion == .invalid else { return }
+
+        assertion = UIApplication.shared.beginBackgroundTask(withName: Commit.assertion) {
+            [weak self] in
+            Task { @MainActor in self?.endAssertion() }
+        }
+    }
+
+    private func endAssertion() {
+        guard assertion != .invalid else { return }
+
+        UIApplication.shared.endBackgroundTask(assertion)
+        assertion = .invalid
+    }
+
+    private func enqueue(_ operation: @escaping () async -> Void) {
+        let previous = work
+
+        work = Task { @MainActor in
+            await previous?.value
+            await operation()
+        }
     }
 
     // MARK: Scene lifecycle
 
     func background() async {
-        await flush()
-        await endSession()
+        await commit()
     }
 
     func foreground() {
@@ -558,7 +599,7 @@ final class ReaderViewModel {
 
         engine.onChapterChanged = { [weak self] chapter, explicit in
             guard let self else { return }
-            Task { await self.flush() }
+            enqueue { [weak self] in await self?.flush() }
 
             self.translation.clear()
 
@@ -569,7 +610,7 @@ final class ReaderViewModel {
         }
 
         engine.onChapterFinished = { [weak self] chapter, pages in
-            Task { await self?.complete(chapter, pages: pages) }
+            self?.enqueue { [weak self] in await self?.complete(chapter, pages: pages) }
         }
 
         engine.onSingleTap = { [weak self] point in
@@ -577,7 +618,7 @@ final class ReaderViewModel {
         }
 
         engine.onMarkCompleted = { [weak self] in
-            Task { await self?.markCompleted() }
+            self?.enqueue { [weak self] in await self?.markCompleted() }
         }
 
         engine.onRetryTracker = { [weak self] chapter, service in
@@ -594,7 +635,7 @@ final class ReaderViewModel {
             }
         }
         engine.onBookmarkPanel = { [weak self] page, snapshot in
-            Task { await self?.bookmarkPanel(page, snapshot: snapshot) }
+            self?.enqueue { [weak self] in await self?.bookmarkPanel(page, snapshot: snapshot) }
         }
         engine.onExplainGap = { [weak self] gap in
             guard let self else { return }
@@ -615,7 +656,7 @@ final class ReaderViewModel {
         let best = max(reached[id]?.page ?? 0, page)
         reached[id] = (best, total)
 
-        Task { await save(id, throttled: true) }
+        enqueue { [weak self] in await self?.save(id, throttled: true) }
     }
 
     private func complete(_ chapter: ReaderChapter, pages: Int) async {
