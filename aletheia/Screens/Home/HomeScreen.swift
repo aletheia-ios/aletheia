@@ -142,6 +142,8 @@ struct HomeScreen: View {
                 panels = model
                 model.observe()
             }
+            .onAppear { vm?.observe() }
+            .onDisappear { vm?.pause() }
             .onChange(of: bypassAdult) { vm?.retry() }
         }
     }

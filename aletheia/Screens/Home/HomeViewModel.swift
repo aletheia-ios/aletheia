@@ -110,6 +110,11 @@ final class HomeViewModel {
         }
     }
 
+    func pause() {
+        stream?.cancel()
+        stream = nil
+    }
+
     func retry() {
         stream?.cancel()
         stream = nil
