@@ -16,6 +16,7 @@ enum TrackerError: DescribableError, Equatable {
     case rejected(String)
     case notFound
     case unavailable
+    case offline
 
     var isTerminal: Bool {
         switch self {
@@ -38,6 +39,7 @@ enum TrackerError: DescribableError, Equatable {
         case .rejected(let reason): reason
         case .notFound: "Entry not found"
         case .unavailable: "The tracker isn't responding"
+        case .offline: "No internet connection"
         }
     }
 
@@ -53,6 +55,7 @@ enum TrackerError: DescribableError, Equatable {
         case .notFound:
             "The tracker no longer lists this entry. It may have been merged or removed."
         case .unavailable: "Might be down. Will retry."
+        case .offline: "Your progress is still saved here. This will retry on its own."
         }
     }
 }

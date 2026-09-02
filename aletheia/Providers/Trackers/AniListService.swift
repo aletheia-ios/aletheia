@@ -266,6 +266,9 @@ struct AniListService: TrackerService, BulkListingTracker {
             throw TrackerError.cancelled
         } catch NetworkError.cancelled {
             throw TrackerError.cancelled
+        } catch NetworkError.offline {
+            TrackerLog.unreachable(tracker, "POST", operation, NetworkError.offline)
+            throw TrackerError.offline
         } catch {
             TrackerLog.unreachable(tracker, "POST", operation, error)
             throw TrackerError.unavailable

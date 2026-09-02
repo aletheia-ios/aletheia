@@ -240,6 +240,9 @@ struct MyAnimeListService: TrackerService, BulkListingTracker {
             throw TrackerError.cancelled
         } catch NetworkError.cancelled {
             throw TrackerError.cancelled
+        } catch NetworkError.offline {
+            TrackerLog.unreachable(tracker, method, path, NetworkError.offline)
+            throw TrackerError.offline
         } catch {
             TrackerLog.unreachable(tracker, method, path, error)
             throw TrackerError.unavailable
