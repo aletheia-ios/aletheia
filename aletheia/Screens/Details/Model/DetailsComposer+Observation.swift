@@ -154,30 +154,40 @@ extension DetailsComposer {
         stream?.cancel()
 
         stream = Task { [weak self, database, registry] in
-            let observation = ValueObservation.tracking { db -> Stored? in
-                guard
-                    let series = try SeriesRecord.fetchOne(db, key: id.rawValue),
-                    let entry =
-                        try RichfulEntryView
-                        .filter(RichfulEntryView.Columns.seriesId == id.rawValue)
-                        .fetchOne(db)
-                else { return nil }
+            let observation = ValueObservation.trackingConstantRegion { db -> Stored? in
+                let series = try SeriesRecord.fetchOne(db, key: id.rawValue)
+                let entry =
+                    try RichfulEntryView
+                    .filter(RichfulEntryView.Columns.seriesId == id.rawValue)
+                    .fetchOne(db)
+
+                let chapters = Chapters.display(
+                    try Chapters.rows(for: id, in: db), registry: registry)
+
+                let collections = try Self.collections(for: id, in: db)
+                let origins = try Self.origins(for: id, in: db)
+                let suppliers = try Self.suppliers(for: id, in: db)
+                let covers = try Self.covers(for: id, in: db)
+                let titles = try Self.titles(for: id, in: db)
+                let trackers =
+                    try SeriesTrackerRecord
+                    .filter(SeriesTrackerRecord.Columns.seriesId == id.rawValue)
+                    .fetchAll(db)
+                let furthest = try SeriesTrackerRecord.furthest(for: id, in: db)
+
+                guard let series, let entry else { return nil }
 
                 return Stored(
                     series: series,
                     entry: entry,
-                    chapters: Chapters.display(
-                        try Chapters.rows(for: id, in: db), registry: registry),
-                    origins: try Self.origins(for: id, in: db),
-                    suppliers: try Self.suppliers(for: id, in: db),
-                    covers: try Self.covers(for: id, in: db),
-                    titles: try Self.titles(for: id, in: db),
-                    collections: try Self.collections(for: id, in: db),
-                    trackers:
-                        try SeriesTrackerRecord
-                        .filter(SeriesTrackerRecord.Columns.seriesId == id.rawValue)
-                        .fetchAll(db),
-                    furthest: try SeriesTrackerRecord.furthest(for: id, in: db)
+                    chapters: chapters,
+                    origins: origins,
+                    suppliers: suppliers,
+                    covers: covers,
+                    titles: titles,
+                    collections: collections,
+                    trackers: trackers,
+                    furthest: furthest
                 )
             }
 

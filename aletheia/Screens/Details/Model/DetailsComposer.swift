@@ -7,6 +7,7 @@
 
 import Foundation
 import Observation
+import Tagged
 
 @MainActor
 protocol DetailsApplying {
@@ -45,7 +46,7 @@ final class DetailsComposer {
 
     var failure: Failure?
 
-    var stream: Task<Void, Never>?
+    nonisolated(unsafe) var stream: Task<Void, Never>?
 
     var held: SeriesRecord.ID?
 
@@ -133,5 +134,9 @@ final class DetailsComposer {
         identity.dismiss()
         stream?.cancel()
         stream = nil
+    }
+
+    deinit {
+        stream?.cancel()
     }
 }
