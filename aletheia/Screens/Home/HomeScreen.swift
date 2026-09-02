@@ -22,6 +22,7 @@ struct HomeScreen: View {
     @State private var browsing = false
     @State private var showingUpdates = false
     @State private var showingFailures = false
+    @State private var showingFrozenCollections = false
     @State private var showingSettings = false
     @State private var panels: PanelBookmarksViewModel?
     @State private var panelRoute: PanelBookmarkRecord.ID?
@@ -116,6 +117,9 @@ struct HomeScreen: View {
             .navigationDestination(isPresented: $showingFailures) {
                 FailuresScreen()
             }
+            .navigationDestination(isPresented: $showingFrozenCollections) {
+                CollectionFailuresScreen()
+            }
             .navigationDestination(isPresented: $showingSettings) {
                 SettingsScreen()
             }
@@ -175,6 +179,11 @@ extension HomeScreen {
                     let unsynced = vm.failingTrackers
                     if unsynced > 0 {
                         StalledBanner(unsynced)
+                    }
+
+                    let frozen = compositor.rules.count
+                    if frozen > 0 {
+                        FrozenBanner(frozen)
                     }
 
                     let added = vm.recentlyAdded
@@ -302,6 +311,17 @@ extension HomeScreen {
         )
         .padding(.horizontal, dimensions.screenMargin)
         .accessibilityHint("Opens the list of failures")
+    }
+
+    fileprivate func FrozenBanner(_ count: Int) -> some View {
+        Banner(
+            "^[\(count) collection](inflect: true) stopped updating",
+            message: "Their filters point at something you no longer have",
+            systemImage: "line.3.horizontal.decrease",
+            action: { showingFrozenCollections = true }
+        )
+        .padding(.horizontal, dimensions.screenMargin)
+        .accessibilityHint("Opens the list of collections needing attention")
     }
 
     fileprivate func PanelsSection(_ panels: PanelBookmarksViewModel) -> some View {

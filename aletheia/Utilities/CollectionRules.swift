@@ -10,20 +10,49 @@ import GRDB
 import Tagged
 
 enum CollectionRules {
-    static func reconcile(in db: Database) throws {
+    @discardableResult
+    static func reconcile(in db: Database) throws -> Set<CollectionRecord.ID> {
+        try reconcile(series: nil, in: db)
+    }
+
+    @discardableResult
+    static func reconcile(series: SeriesRecord.ID?, in db: Database) throws
+        -> Set<CollectionRecord.ID>
+    {
+        var frozen: Set<CollectionRecord.ID> = []
+
         for collection in try smart(in: db) {
-            try apply(collection, series: nil, in: db)
+            let resolution = try RuleResolver.resolve(collection.rule, in: db)
+
+            guard resolution.isComplete else {
+                frozen.insert(collection.id)
+                continue
+            }
+
+            try apply(collection, resolution: resolution, series: series, in: db)
+        }
+
+        return frozen
+    }
+
+    static func failing(in db: Database) throws -> [Failure] {
+        try smart(in: db).compactMap { collection in
+            let missing = try RuleResolver.resolve(collection.rule, in: db).missing
+            guard !missing.isEmpty else { return nil }
+
+            return Failure(id: collection.id, name: collection.name, missing: missing)
         }
     }
 
-    static func reconcile(series: SeriesRecord.ID, in db: Database) throws {
-        for collection in try smart(in: db) {
-            try apply(collection, series: series, in: db)
-        }
+    struct Failure: Identifiable {
+        let id: CollectionRecord.ID
+        let name: String
+        let missing: Set<RuleResolver.Key>
     }
 
     private struct Smart {
         let id: CollectionRecord.ID
+        let name: String
         let rule: Rule
     }
 
@@ -34,7 +63,7 @@ enum CollectionRules {
             .fetchAll(db)
             .compactMap { record in
                 guard let id = record.id, let rule = Rule.decode(record.rule) else { return nil }
-                return Smart(id: id, rule: rule)
+                return Smart(id: id, name: record.name, rule: rule)
             }
     }
 
@@ -72,7 +101,16 @@ extension CollectionRules {
     static func matches(_ rule: Rule, series: SeriesRecord.ID?, in db: Database) throws
         -> Set<SeriesRecord.ID>
     {
-        let resolution = try RuleResolver.resolve(rule, in: db)
+        try matches(
+            rule, resolution: try RuleResolver.resolve(rule, in: db), series: series, in: db)
+    }
+
+    static func matches(
+        _ rule: Rule,
+        resolution: RuleResolver.Resolution,
+        series: SeriesRecord.ID?,
+        in db: Database
+    ) throws -> Set<SeriesRecord.ID> {
         let fragment = RulePredicate.build(rule, resolution: resolution)
 
         var sql = """
@@ -115,9 +153,14 @@ extension CollectionRules {
 }
 
 extension CollectionRules {
-    private static func apply(_ collection: Smart, series: SeriesRecord.ID?, in db: Database) throws
-    {
-        let matched = try matches(collection.rule, series: series, in: db)
+    private static func apply(
+        _ collection: Smart,
+        resolution: RuleResolver.Resolution,
+        series: SeriesRecord.ID?,
+        in db: Database
+    ) throws {
+        let matched = try matches(
+            collection.rule, resolution: resolution, series: series, in: db)
 
         let present =
             try SeriesCollectionRecord

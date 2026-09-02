@@ -15,6 +15,7 @@ import Tagged
 final class CollectionSettingsViewModel {
     private let database: DatabaseClient
     private let assets: Compositor.Assets
+    private let rules: Compositor.Rules
 
     private(set) var collections: [CollectionRecord] = []
     private(set) var members: [Member] = []
@@ -39,9 +40,10 @@ final class CollectionSettingsViewModel {
         let inLibrary: Bool
     }
 
-    init(database: DatabaseClient, assets: Compositor.Assets) {
+    init(database: DatabaseClient, assets: Compositor.Assets, rules: Compositor.Rules) {
         self.database = database
         self.assets = assets
+        self.rules = rules
     }
 
     func load() async {
@@ -185,7 +187,7 @@ final class CollectionSettingsViewModel {
         do {
             let encoded = try rule?.encoded()
 
-            try await database.writer.write { db in
+            let frozen = try await database.writer.write { db in
                 _ =
                     try CollectionRecord
                     .filter(key: id.rawValue)
@@ -195,8 +197,10 @@ final class CollectionSettingsViewModel {
                         CollectionRecord.Columns.updatedDate.set(to: Date.now)
                     )
 
-                try CollectionRules.reconcile(in: db)
+                return try CollectionRules.reconcile(in: db)
             }
+
+            rules.replace(frozen)
         } catch {
             AppLog.shared.log("rule save FAILED - \(error)", level: .error, category: "rules")
         }
@@ -291,16 +295,16 @@ final class CollectionSettingsViewModel {
     }
 
     func setRuleEnabled(_ value: Bool, for id: CollectionRecord.ID) async {
-        try? await database.writer.write { db in
+        let frozen = try? await database.writer.write { db -> Set<CollectionRecord.ID> in
             _ =
                 try CollectionRecord
                 .filter(key: id.rawValue)
                 .updateAll(db, CollectionRecord.Columns.ruleEnabled.set(to: value))
 
-            if value {
-                try CollectionRules.reconcile(in: db)
-            }
+            return try CollectionRules.reconcile(in: db)
         }
+
+        if let frozen { rules.replace(frozen) }
         await load()
         await loadMembers(for: id)
     }

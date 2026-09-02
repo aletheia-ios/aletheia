@@ -66,7 +66,7 @@ final class Bootstrap {
             await compositor.db.clean()
 
             phase = .applying
-            await compositor.db.applySmartCollections()
+            compositor.rules.replace(await compositor.db.applySmartCollections())
 
             compositor.assets.sweep()
             compositor.downloads.sweep()
