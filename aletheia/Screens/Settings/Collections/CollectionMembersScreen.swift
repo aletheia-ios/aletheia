@@ -21,6 +21,10 @@ struct CollectionMembersScreen: View {
     @State private var headerHeight: CGFloat = 0
     @State private var safeTop: CGFloat = 0
 
+    private var isSmart: Bool {
+        collection.rule != nil
+    }
+
     private enum Layout {
         static let coverWidth: CGFloat = 58
         static let coverHeight: CGFloat = 70
@@ -171,7 +175,11 @@ extension CollectionMembersScreen {
                 ContentUnavailableView {
                     Label("No Series", systemImage: "books.vertical")
                 } description: {
-                    Text("Add a series to this collection from its own screen.")
+                    Text(
+                        isSmart
+                            ? "Nothing matches these filters yet."
+                            : "Open a series and add it to this collection from its page."
+                    )
                 }
                 .listRowSeparator(.hidden)
             }
@@ -184,16 +192,34 @@ extension CollectionMembersScreen {
 
         case .content:
             List {
+                if isSmart {
+                    Section {
+                        Banner(
+                            "Filled by Smart Filters",
+                            message:
+                                "To take one out, change the filters so it no longer matches, then rebuild the collection",
+                            systemImage: "line.3.horizontal.decrease",
+                            tone: .brand
+                        )
+                        .listRowInsets(EdgeInsets())
+                        .listRowBackground(Color.clear)
+                        .listRowSeparator(.hidden)
+                    }
+                }
+
                 ForEach(groups) { group in
                     Section {
                         ForEach(group.members) { member in
                             MemberRow(member)
                                 .id(member.id)
                                 .swipeActions(edge: .trailing) {
-                                    Button(
-                                        "Remove", systemImage: "minus.circle", role: .destructive
-                                    ) {
-                                        removing = member
+                                    if !isSmart {
+                                        Button(
+                                            "Remove", systemImage: "minus.circle",
+                                            role: .destructive
+                                        ) {
+                                            removing = member
+                                        }
                                     }
                                 }
                         }

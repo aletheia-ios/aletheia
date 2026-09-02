@@ -88,8 +88,12 @@ extension DetailsComposer {
             let primary =
                 stored.origins.first { $0.installed && !$0.disconnected && !$0.disabled }
                 ?? stored.origins.first
-            metadataFetchedDate = primary?.metadataFetchedDate
-            chaptersFetchedDate = primary?.chaptersFetchedDate
+            metadataFetchedDate = primary?.metadataFetchedDate.flatMap {
+                $0 > .distantPast ? $0 : nil
+            }
+            chaptersFetchedDate = primary?.chaptersFetchedDate.flatMap {
+                $0 > .distantPast ? $0 : nil
+            }
 
             let mappedTitles = stored.titles.map { row in
                 Title(

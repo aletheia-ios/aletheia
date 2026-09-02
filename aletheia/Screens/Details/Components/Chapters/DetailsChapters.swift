@@ -753,10 +753,12 @@ extension DetailsChapters {
         HStack(spacing: dimensions.spacing.space4) {
             Text("Chapter \(number(chapter.number))")
 
-            Separator
-            Text(chapter.publishedDate.formatted(.relative(presentation: .numeric)))
-                .lineLimit(1)
-                .foregroundStyle(.muted)
+            if let published = chapter.publishedDate.relative() {
+                Separator
+                Text(published)
+                    .lineLimit(1)
+                    .foregroundStyle(.muted)
+            }
 
             Separator
             Text(chapter.language.flag)

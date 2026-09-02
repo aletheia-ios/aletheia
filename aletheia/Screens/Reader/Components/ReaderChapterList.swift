@@ -237,7 +237,7 @@ extension ReaderChapterList {
         [
             slot.best.scanlator,
             slot.best.language.flag,
-            slot.best.publishedDate.formatted(.relative(presentation: .numeric)),
+            slot.best.publishedDate.relative() ?? "",
         ]
         .filter { !$0.isEmpty }
         .joined(separator: " • ")

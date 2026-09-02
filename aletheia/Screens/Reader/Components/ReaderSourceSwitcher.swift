@@ -273,8 +273,9 @@ extension ReaderSourceSwitcher {
     }
 
     fileprivate func detail(_ option: ChapterSlot.Option, current: Bool) -> String {
-        let published = option.publishedDate.formatted(
-            .relative(presentation: .numeric, unitsStyle: .abbreviated))
+        let published = option.publishedDate.relative(
+            .init(presentation: .numeric, unitsStyle: .abbreviated))
+        guard let published else { return current ? "Reading now" : "" }
         return current ? "Reading now · \(published)" : published
     }
 
