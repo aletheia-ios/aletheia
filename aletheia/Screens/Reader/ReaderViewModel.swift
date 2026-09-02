@@ -1053,7 +1053,12 @@ final class ReaderViewModel {
             LEFT JOIN \(SourceRecord.databaseTableName) src ON src.id = o.\(OriginRecord.Columns.sourceId.name)
             WHERE bc.seriesId = ?
               AND bc.isVisible = 1
-            ORDER BY bc.number ASC, bc.rank ASC
+            ORDER BY bc.number ASC,
+                     bc.languagePriority ASC,
+                     bc.originPriority ASC,
+                     bc.scanlatorPriority ASC,
+                     bc.originId ASC,
+                     bc.chapterId ASC
             """
 
         return try ChapterSlot.Row.fetchAll(db, sql: sql, arguments: [seriesId.rawValue])

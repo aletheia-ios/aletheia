@@ -26,6 +26,7 @@ enum Migrations {
         registerV1_1_5(with: &migrator)
         registerV1_2_0(with: &migrator)
         registerV1_2_1(with: &migrator)
+        registerV1_2_1_bestChapterFlattenable(with: &migrator)
     }
 
     private static func addColumn(
@@ -442,6 +443,22 @@ enum Migrations {
                     ALTER TABLE collection
                     ADD COLUMN ruleEnabled BOOLEAN NOT NULL DEFAULT 1
                     """)
+        }
+    }
+
+    // MARK: - v1.2.1: best_chapter stops using a window function
+
+    private static func registerV1_2_1_bestChapterFlattenable(
+        with migrator: inout DatabaseMigrator
+    ) {
+        let name = DatabaseVersion(1, 2, 1).createMigrationName(
+            description: "best_chapter_flattenable")
+        migrator.registerMigration(name) { db in
+            try BestChapterView.rebuild(db: db)
+            try EntryView.rebuild(db: db)
+            try RichfulEntryView.rebuild(db: db)
+
+            try BestChapterView.createIndexes(db: db)
         }
     }
 }
