@@ -39,7 +39,7 @@ extension SeriesCollectionRecord {
             t.autoIncrementedPrimaryKey(Columns.id.name)
 
             t.belongsTo(SeriesRecord.databaseTableName, onDelete: .cascade)
-            t.belongsTo(CollectionRecord.databaseTableName, onDelete: .cascade)
+            t.belongsTo(CollectionRecord.databaseTableName, onDelete: .cascade, indexed: false)
 
             t.column(Columns.order.name, .integer).notNull()
             t.column(Columns.addedDate.name, .datetime).notNull()

@@ -34,7 +34,7 @@ extension SeriesTagRecord {
             t.autoIncrementedPrimaryKey(Columns.id.name)
 
             t.belongsTo(SeriesRecord.databaseTableName, onDelete: .cascade)
-            t.belongsTo(TagRecord.databaseTableName, onDelete: .cascade)
+            t.belongsTo(TagRecord.databaseTableName, onDelete: .cascade, indexed: false)
 
             t.uniqueKey([Columns.seriesId.name, Columns.tagId.name])
         }

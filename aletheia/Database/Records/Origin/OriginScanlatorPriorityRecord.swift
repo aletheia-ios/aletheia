@@ -43,8 +43,8 @@ extension OriginScanlatorPriorityRecord {
         try db.create(table: databaseTableName, options: [.ifNotExists]) { t in
             t.autoIncrementedPrimaryKey(Columns.id.name)
 
-            t.belongsTo(OriginRecord.databaseTableName, onDelete: .cascade)
-            t.belongsTo(ScanlatorRecord.databaseTableName, onDelete: .cascade)
+            t.belongsTo(OriginRecord.databaseTableName, onDelete: .cascade, indexed: false)
+            t.belongsTo(ScanlatorRecord.databaseTableName, onDelete: .cascade, indexed: false)
 
             t.column(Columns.priority.name, .integer).notNull()
 

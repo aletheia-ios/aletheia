@@ -34,7 +34,7 @@ extension SeriesAuthorRecord {
             t.autoIncrementedPrimaryKey(Columns.id.name)
 
             t.belongsTo(SeriesRecord.databaseTableName, onDelete: .cascade)
-            t.belongsTo(AuthorRecord.databaseTableName, onDelete: .cascade)
+            t.belongsTo(AuthorRecord.databaseTableName, onDelete: .cascade, indexed: false)
 
             t.uniqueKey([Columns.seriesId.name, Columns.authorId.name])
         }

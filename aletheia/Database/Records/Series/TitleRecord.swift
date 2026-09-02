@@ -37,7 +37,7 @@ extension TitleRecord {
         try db.create(table: databaseTableName, options: [.ifNotExists]) { t in
             t.autoIncrementedPrimaryKey(Columns.id.name)
 
-            t.belongsTo(SeriesRecord.databaseTableName, onDelete: .cascade)
+            t.belongsTo(SeriesRecord.databaseTableName, onDelete: .cascade, indexed: false)
             t.column(Columns.metadataId.name, .integer)
                 .references(MetadataRecord.databaseTableName, onDelete: .setNull)
 

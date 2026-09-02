@@ -58,7 +58,7 @@ extension OriginRecord {
         try db.create(table: databaseTableName, options: [.ifNotExists]) { t in
             t.autoIncrementedPrimaryKey(Columns.id.name)
 
-            t.belongsTo(SeriesRecord.databaseTableName, onDelete: .cascade)
+            t.belongsTo(SeriesRecord.databaseTableName, onDelete: .cascade, indexed: false)
             t.column(Columns.sourceId.name, .integer)
                 .references(SourceRecord.databaseTableName, onDelete: .setNull)
 

@@ -69,8 +69,8 @@ extension ChapterRecord {
         try db.create(table: databaseTableName, options: [.ifNotExists]) { t in
             t.autoIncrementedPrimaryKey(Columns.id.name)
 
-            t.belongsTo(OriginRecord.databaseTableName, onDelete: .cascade)
-            t.belongsTo(ScanlatorRecord.databaseTableName, onDelete: .restrict)
+            t.belongsTo(OriginRecord.databaseTableName, onDelete: .cascade, indexed: false)
+            t.belongsTo(ScanlatorRecord.databaseTableName, onDelete: .restrict, indexed: false)
 
             t.column(Columns.slug.name, .text).notNull()
             t.column(Columns.title.name, .text).notNull()

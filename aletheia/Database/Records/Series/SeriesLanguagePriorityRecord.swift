@@ -44,7 +44,7 @@ extension SeriesLanguagePriorityRecord {
         try db.create(table: databaseTableName, options: [.ifNotExists]) { t in
             t.autoIncrementedPrimaryKey(Columns.id.name)
 
-            t.belongsTo(SeriesRecord.databaseTableName, onDelete: .cascade)
+            t.belongsTo(SeriesRecord.databaseTableName, onDelete: .cascade, indexed: false)
 
             t.column(Columns.language.name, .text).notNull()
             t.column(Columns.priority.name, .integer).notNull()
