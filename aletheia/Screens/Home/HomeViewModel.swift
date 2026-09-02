@@ -169,16 +169,13 @@ final class HomeViewModel {
         var rich: RichDetail?
     }
 
-    fileprivate struct RichDetail: Equatable, Sendable {
-        let authors: String?
+    fileprivate struct RichDetail: Equatable, Sendable, Decodable, FetchableRecord {
+        let seriesId: Int64
+        let authorList: String?
         let totalChapters: Int
         let lastReadNumber: Double?
 
-        init(_ view: RichfulEntryView) {
-            authors = view.authors.flatMap { $0.isEmpty ? nil : $0 }
-            totalChapters = view.totalChapterCount
-            lastReadNumber = view.lastReadChapterNumber
-        }
+        var authors: String? { authorList?.isEmpty == true ? nil : authorList }
     }
 
     nonisolated private static func stored(
@@ -333,9 +330,16 @@ final class HomeViewModel {
         let ids = rail.map(\.entry.seriesId)
         let rich =
             try RichfulEntryView
+            .select(
+                RichfulEntryView.Columns.seriesId,
+                RichfulEntryView.Columns.authors.forKey("authorList"),
+                RichfulEntryView.Columns.totalChapterCount.forKey("totalChapters"),
+                RichfulEntryView.Columns.lastReadChapterNumber.forKey("lastReadNumber")
+            )
             .filter(ids.contains(RichfulEntryView.Columns.seriesId))
+            .asRequest(of: RichDetail.self)
             .fetchAll(db)
-            .reduce(into: [Int64: RichDetail]()) { $0[$1.seriesId] = RichDetail($1) }
+            .reduce(into: [Int64: RichDetail]()) { $0[$1.seriesId] = $1 }
 
         return rail.map { row in
             var row = row
