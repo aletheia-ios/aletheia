@@ -388,7 +388,7 @@ extension LibraryScreen {
                 guard case .collection(let id) = section.id else { return }
                 Task { _ = await compositor.privacy.unlock(id) }
             }
-            .buttonStyle(.borderedProminent)
+            .buttonStyle(.glassProminent)
         }
     }
 

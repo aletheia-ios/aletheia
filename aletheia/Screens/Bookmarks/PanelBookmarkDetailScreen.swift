@@ -107,7 +107,7 @@ struct PanelBookmarkDetailScreen: View {
             }
             .padding(.vertical, dimensions.spacing.space12)
         }
-        .buttonStyle(.borderedProminent)
+        .buttonStyle(.glassProminent)
         .disabled(isResolving || chapterId == nil)
     }
 

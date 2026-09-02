@@ -88,7 +88,7 @@ struct DownloadStorageSection: View {
                     } actions: {
                         if failure.isRetryable {
                             Button("Try Again") { vm.retry() }
-                                .buttonStyle(.borderedProminent)
+                                .buttonStyle(.glassProminent)
                         }
                     }
                 }

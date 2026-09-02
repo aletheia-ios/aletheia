@@ -362,7 +362,7 @@ extension ReaderScreen {
                 Button("Try Again") {
                     Task { await engine.retry() }
                 }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(.glassProminent)
             }
             Button("Go Back") { dismiss() }
         }
