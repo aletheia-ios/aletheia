@@ -394,8 +394,7 @@ actor TrackerSyncer {
             )
         }
 
-        let progress = Self.clamp(
-            update?.progress ?? max(remote.progress, local), to: remote.totalChapters)
+        let progress = max(0, update?.progress ?? max(remote.progress, local))
         let seeded = try await write(
             TrackerUpdate(
                 remoteId: candidate.id,
@@ -586,10 +585,7 @@ actor TrackerSyncer {
                 return
             }
 
-            let target = Self.clamp(
-                max(remote.progress, link.pendingProgress ?? 0),
-                to: remote.totalChapters ?? link.totalChapters
-            )
+            let target = max(remote.progress, link.pendingProgress ?? 0)
 
             var result = remote
 
@@ -724,11 +720,6 @@ actor TrackerSyncer {
             let fresh = try await authority.recover(tracker)
             return try await work(fresh)
         }
-    }
-
-    private static func clamp(_ progress: Int, to total: Int?) -> Int {
-        guard let total, total > 0 else { return max(0, progress) }
-        return min(max(0, progress), total)
     }
 
     private static func startDate(for series: SeriesRecord.ID, in db: Database) throws -> Date? {
