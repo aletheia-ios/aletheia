@@ -21,7 +21,7 @@ struct BackupExportScreen: View {
     enum Phase: Equatable {
         case idle
         case exporting
-        case ready(LibraryBackupDocument, filename: String)
+        case ready(URL)
         case failed(String)
     }
 
@@ -61,29 +61,15 @@ struct BackupExportScreen: View {
         .sheet(isPresented: $showingTerms) {
             BackupTermsSheet { Task { await export() } }
         }
-        .fileExporter(
-            isPresented: $showingExporter,
-            document: exportedDocument,
-            contentType: .aletheiaBackup,
-            defaultFilename: exportedFilename
-        ) { result in
-            switch result {
-            case .success:
-                let now = Date.now
-                UserDefaults.standard.set(now, forKey: Preferences.Key.libraryBackupExportedDate)
-                lastBackupDate = now
-            case .failure(let error):
-                phase = .failed(Failure(error, fallback: "Couldn't save the backup").sentence)
+        .sheet(isPresented: $showingExporter) {
+            if let exportedFile {
+                BackupShareSheet(url: exportedFile)
             }
         }
     }
 
-    private var exportedDocument: LibraryBackupDocument? {
-        if case .ready(let document, _) = phase { document } else { nil }
-    }
-
-    private var exportedFilename: String? {
-        if case .ready(_, let filename) = phase { filename } else { nil }
+    private var exportedFile: URL? {
+        if case .ready(let url) = phase { url } else { nil }
     }
 
     private var Content: some View {
@@ -195,15 +181,17 @@ struct BackupExportScreen: View {
             "All of this goes into one file."
         case .exporting:
             "Reading your library."
-        case .ready(let document, _):
-            "\(byteCount(document.data.count)). Save it to Files or iCloud Drive."
+        case .ready(let url):
+            "\(byteCount(url)). Save it to Files or iCloud Drive."
         case .failed:
             ""
         }
     }
 
-    private func byteCount(_ count: Int) -> String {
-        ByteCountFormatter.string(fromByteCount: Int64(count), countStyle: .file)
+    private func byteCount(_ url: URL) -> String {
+        let size =
+            (try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
+        return ByteCountFormatter.string(fromByteCount: Int64(size), countStyle: .file)
     }
 
     private var LastBackupRow: some View {
@@ -272,8 +260,17 @@ struct BackupExportScreen: View {
             let backup = try await LibraryBackupBuilder.build(database: compositor.database)
             let data = try LibraryBackupCodec.encode(backup)
             let stamp = Date.now.formatted(.iso8601.year().month().day())
-            phase = .ready(LibraryBackupDocument(data: data), filename: "aletheia-backup-\(stamp)")
+
+            let url = FileManager.default.temporaryDirectory
+                .appending(path: "aletheia-backup-\(stamp).althbackup")
+            try data.write(to: url, options: .atomic)
+
+            phase = .ready(url)
             showingExporter = true
+
+            let now = Date.now
+            UserDefaults.standard.set(now, forKey: Preferences.Key.libraryBackupExportedDate)
+            lastBackupDate = now
         } catch {
             phase = .failed(Failure(error, fallback: "Something went wrong while building the backup.").sentence)
         }
@@ -302,8 +299,7 @@ struct BackupExportScreen: View {
             (
                 "Ready",
                 .ready(
-                    LibraryBackupDocument(data: Data("preview".utf8)),
-                    filename: "aletheia-backup-2026-08-18")
+                    URL(fileURLWithPath: "/tmp/aletheia-backup-2026-08-18.althbackup"))
             ),
             ("Failed", .failed("The database could not be read.")),
         ]

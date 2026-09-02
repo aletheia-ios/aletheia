@@ -26,7 +26,8 @@ enum LibraryBackupRestorer {
         database: DatabaseClient,
         registry: Compositor.Registry,
         persistence: Compositor.Persistence,
-        log: AppLog = .shared
+        log: AppLog = .shared,
+        onProgress: @MainActor (Int, Int) -> Void = { _, _ in }
     ) async -> Summary {
         var summary = Summary()
 
@@ -44,14 +45,16 @@ enum LibraryBackupRestorer {
             }
         )
 
-        for entry in backup.series {
+        for (index, entry) in backup.series.enumerated() {
+            await onProgress(index, backup.series.count)
+
             guard let primary = entry.origins.min(by: { $0.priority < $1.priority }) else {
                 continue
             }
 
-            if let source = registry.source(slug: primary.sourceSlug) {
+            if registry.source(slug: primary.sourceSlug) != nil {
                 await attach(
-                    entry, primary, source: source, collectionSettings: collectionSettingsByName,
+                    entry, primary, collectionSettings: collectionSettingsByName,
                     database: database, summary: &summary, log: log)
             } else {
                 await attachDisconnected(
@@ -68,14 +71,13 @@ enum LibraryBackupRestorer {
     private static func attach(
         _ entry: LibraryBackup.SeriesEntry,
         _ primary: LibraryBackup.SeriesEntry.OriginEntry,
-        source: Source,
         collectionSettings: [String: LibraryBackup.CollectionSettings],
         database: DatabaseClient,
         summary: inout Summary,
         log: AppLog
     ) async {
         do {
-            let detail = try await source.details(seriesSlug: primary.seriesSlug)
+            let detail = seriesDetail(entry, primary)
 
             let (seriesId, originId) = try await database.writer.write {
                 db -> (SeriesRecord.ID, OriginRecord.ID) in
@@ -107,6 +109,8 @@ enum LibraryBackupRestorer {
 
             try await database.writer.write { db in
                 try seedChapters(primary.chapters, for: originId, in: db)
+                try seedScanlatorPriorities(primary.scanlatorPriorities, for: originId, in: db)
+                try seedSecondaryOrigins(entry, primary: primary, to: seriesId, in: db)
                 try attachTags(entry.tags, to: seriesId, in: db)
                 try attachAuthors(entry.authors, to: seriesId, in: db)
                 try attachCollections(
@@ -184,6 +188,8 @@ enum LibraryBackupRestorer {
 
                 try writeSeriesState(entry, for: seriesId, in: db)
                 try seedChapters(primary.chapters, for: originId, in: db)
+                try seedScanlatorPriorities(primary.scanlatorPriorities, for: originId, in: db)
+                try seedSecondaryOrigins(entry, primary: primary, to: seriesId, in: db)
                 try attachTags(entry.tags, to: seriesId, in: db)
                 try attachAuthors(entry.authors, to: seriesId, in: db)
                 try attachCollections(
@@ -254,6 +260,125 @@ enum LibraryBackupRestorer {
             try SeriesRecord
             .filter(key: seriesId.rawValue)
             .updateAll(db, SeriesRecord.Columns.updatedDate.set(to: latest))
+    }
+
+    private static func seriesDetail(
+        _ entry: LibraryBackup.SeriesEntry,
+        _ origin: LibraryBackup.SeriesEntry.OriginEntry
+    ) -> SeriesDetail {
+        SeriesDetail(
+            slug: origin.seriesSlug,
+            title: origin.title.isEmpty ? entry.preferredTitle : origin.title,
+            altTitles: origin.altTitles,
+            synopsis: origin.synopsis,
+            url: URL(string: origin.url) ?? URL(fileURLWithPath: "/"),
+            classification: Classification(rawValue: origin.classification) ?? .Unknown,
+            publication: Publication(rawValue: origin.publication) ?? .Unknown,
+            covers: origin.covers.compactMap(URL.init(string:)),
+            tags: entry.tags,
+            authors: entry.authors
+        )
+    }
+
+    private static func seedSecondaryOrigins(
+        _ entry: LibraryBackup.SeriesEntry,
+        primary: LibraryBackup.SeriesEntry.OriginEntry,
+        to seriesId: SeriesRecord.ID,
+        in db: Database
+    ) throws {
+        let isPrimary = { (o: LibraryBackup.SeriesEntry.OriginEntry) in
+            o.sourceSlug == primary.sourceSlug && o.seriesSlug == primary.seriesSlug
+        }
+
+        for origin in entry.origins where !isPrimary(origin) {
+            let sourceId =
+                try SourceRecord
+                .select(SourceRecord.Columns.id, as: SourceRecord.ID.self)
+                .filter(SourceRecord.Columns.slug == origin.sourceSlug)
+                .fetchOne(db)
+
+            let known =
+                try OriginRecord
+                .filter(OriginRecord.Columns.sourceId == sourceId)
+                .filter(OriginRecord.Columns.slug == origin.seriesSlug)
+                .fetchOne(db)
+            if let known, let knownId = known.id {
+                try seedChapters(origin.chapters, for: knownId, in: db)
+                try seedScanlatorPriorities(origin.scanlatorPriorities, for: knownId, in: db)
+                try seedMetadata(origin, seriesId: seriesId, originId: knownId, in: db)
+                continue
+            }
+
+            var record = OriginRecord(
+                seriesId: seriesId,
+                sourceId: sourceId,
+                slug: origin.seriesSlug,
+                url: origin.url,
+                priority: Int(origin.priority)
+            )
+            try record.insert(db)
+            guard let newId = record.id else { throw RecordError.missingIdentifier }
+
+            try seedChapters(origin.chapters, for: newId, in: db)
+            try seedScanlatorPriorities(origin.scanlatorPriorities, for: newId, in: db)
+            try seedMetadata(origin, seriesId: seriesId, originId: newId, in: db)
+        }
+    }
+
+    private static func seedMetadata(
+        _ origin: LibraryBackup.SeriesEntry.OriginEntry,
+        seriesId: SeriesRecord.ID,
+        originId: OriginRecord.ID,
+        in db: Database
+    ) throws {
+        var metadata = try MetadataRecord.adopt(
+            seriesId: seriesId,
+            supplier: MetadataRecord.supplier(source: origin.sourceSlug, origin: origin.seriesSlug),
+            originId: originId,
+            in: db
+        )
+
+        _ = try metadata.updateChanges(db) {
+            $0.synopsis = origin.synopsis
+            $0.classification = Classification(rawValue: origin.classification) ?? .Unknown
+            $0.publication = Publication(rawValue: origin.publication) ?? .Unknown
+        }
+
+        guard let metadataId = metadata.id else { return }
+
+        for value in ([origin.title] + origin.altTitles) where !value.isEmpty {
+            _ = try TitleRecord.findOrCreate(
+                TitleRecord(id: nil, seriesId: seriesId, metadataId: metadataId, value: value),
+                in: db
+            )
+        }
+
+        for url in origin.covers.compactMap(URL.init(string:)) {
+            _ = try CoverRecord.findOrCreate(
+                CoverRecord(
+                    id: nil, seriesId: seriesId, metadataId: metadataId, url: url, path: nil),
+                in: db
+            )
+        }
+    }
+
+    private static func seedScanlatorPriorities(
+        _ priorities: [LibraryBackup.SeriesEntry.ScanlatorPriority],
+        for originId: OriginRecord.ID,
+        in db: Database
+    ) throws {
+        for entry in priorities where !entry.scanlator.isEmpty {
+            let scanlator = try ScanlatorRecord.findOrCreate(
+                ScanlatorRecord(id: nil, name: entry.scanlator), in: db)
+            guard let scanlatorId = scanlator.id else { continue }
+
+            var record = OriginScanlatorPriorityRecord(
+                originId: originId,
+                scanlatorId: scanlatorId,
+                priority: Int(entry.priority)
+            )
+            try record.insert(db, onConflict: .replace)
+        }
     }
 
     private static func seedChapters(
@@ -353,18 +478,30 @@ enum LibraryBackupRestorer {
                 collection.requiresFaceId = matched?.requiresFaceID ?? false
                 collection.skipChapterUpdates = matched?.skipChapterUpdates ?? false
 
+                if let description = matched?.description_p, !description.isEmpty {
+                    collection.description = description
+                }
+                if let sort = matched?.sort, let parsed = LibrarySort(rawValue: sort) {
+                    collection.sort = parsed
+                    collection.sortAscending = matched?.sortAscending ?? false
+                }
+
                 if let rule = matched?.rule, !rule.isEmpty {
                     collection.rule = rule
                     collection.ruleEnabled = matched?.ruleEnabled ?? true
                 }
-                collection.order =
-                    try Int.fetchOne(
-                        db,
-                        sql: """
-                            SELECT COALESCE(MAX("order"), -1) + 1
-                            FROM \(CollectionRecord.databaseTableName)
-                            """
-                    ) ?? 0
+                if let order = matched?.order, order > 0 {
+                    collection.order = Int(order)
+                } else {
+                    collection.order =
+                        try Int.fetchOne(
+                            db,
+                            sql: """
+                                SELECT COALESCE(MAX("order"), -1) + 1
+                                FROM \(CollectionRecord.databaseTableName)
+                                """
+                        ) ?? 0
+                }
                 try collection.insert(db)
                 guard let id = collection.id else { continue }
                 collectionId = id

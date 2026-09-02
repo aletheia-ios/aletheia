@@ -16,6 +16,12 @@ message LibraryBackup {
     bytes rule = 5;
 
     bool rule_enabled = 6;
+
+    string description = 7;
+
+    int32 order = 8;
+    string sort = 9;
+    bool sort_ascending = 10;
   }
 
   message SeriesEntry {
@@ -58,6 +64,22 @@ message LibraryBackup {
       string series_slug = 2;
       int32 priority = 3;
       repeated ChapterEntry chapters = 4;
+
+      string url = 5;
+
+      repeated ScanlatorPriority scanlator_priorities = 6;
+
+      string title = 7;
+      repeated string alt_titles = 8;
+      string synopsis = 9;
+      string classification = 10;
+      string publication = 11;
+      repeated string covers = 12;
+    }
+
+    message ScanlatorPriority {
+      string scanlator = 1;
+      int32 priority = 2;
     }
 
     message ChapterEntry {

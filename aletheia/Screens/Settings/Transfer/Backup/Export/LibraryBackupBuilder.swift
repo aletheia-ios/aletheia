@@ -130,6 +130,36 @@ enum LibraryBackupBuilder {
             }
         )
 
+        let scanlatorPrioritiesByOriginId = Dictionary(
+            grouping: try OriginScanlatorPriorityRecord
+                .filter(originIds.contains(OriginScanlatorPriorityRecord.Columns.originId))
+                .fetchAll(db),
+            by: \.originId
+        )
+
+        let metadata =
+            try MetadataRecord
+            .filter(originIds.contains(MetadataRecord.Columns.originId))
+            .fetchAll(db)
+        let metadataByOriginId = Dictionary(
+            metadata.compactMap { row in row.originId.map { ($0, row) } },
+            uniquingKeysWith: { first, _ in first }
+        )
+        let metadataIds = metadata.compactMap(\.id)
+
+        let titlesByMetadataId = Dictionary(
+            grouping: try TitleRecord
+                .filter(metadataIds.contains(TitleRecord.Columns.metadataId))
+                .fetchAll(db),
+            by: { $0.metadataId }
+        )
+        let coversByMetadataId = Dictionary(
+            grouping: try CoverRecord
+                .filter(metadataIds.contains(CoverRecord.Columns.metadataId))
+                .fetchAll(db),
+            by: { $0.metadataId }
+        )
+
         let seriesTags =
             try SeriesTagRecord
             .filter(seriesIds.contains(SeriesTagRecord.Columns.seriesId))
@@ -206,6 +236,10 @@ enum LibraryBackupBuilder {
             settings.hideFromHome = collection.hideFromHome
             settings.requiresFaceID = collection.requiresFaceId
             settings.skipChapterUpdates = collection.skipChapterUpdates
+            settings.description_p = collection.description ?? ""
+            settings.order = Int32(collection.order)
+            settings.sort = collection.sort.rawValue
+            settings.sortAscending = collection.sortAscending
 
             if let rule = collection.rule {
                 settings.rule = rule
@@ -238,6 +272,27 @@ enum LibraryBackupBuilder {
                 originEntry.sourceSlug = sourceSlug
                 originEntry.seriesSlug = origin.slug
                 originEntry.priority = Int32(origin.priority)
+                originEntry.url = origin.url
+
+                if let row = metadataByOriginId[originId] {
+                    originEntry.synopsis = row.synopsis
+                    originEntry.classification = row.classification.rawValue
+                    originEntry.publication = row.publication.rawValue
+
+                    let titles = (titlesByMetadataId[row.id] ?? []).map(\.value)
+                    originEntry.title = titles.first ?? ""
+                    originEntry.altTitles = Array(titles.dropFirst())
+                    originEntry.covers = (coversByMetadataId[row.id] ?? []).map(\.url.absoluteString)
+                }
+
+                originEntry.scanlatorPriorities = (scanlatorPrioritiesByOriginId[originId] ?? [])
+                    .compactMap { row in
+                        guard let name = scanlatorNamesById[row.scanlatorId] else { return nil }
+                        var priority = LibraryBackup.SeriesEntry.ScanlatorPriority()
+                        priority.scanlator = name
+                        priority.priority = Int32(row.priority)
+                        return priority
+                    }
                 originEntry.chapters = (chaptersByOriginId[originId] ?? []).map { chapter in
                     var chapterEntry = LibraryBackup.SeriesEntry.ChapterEntry()
                     chapterEntry.number = chapter.number

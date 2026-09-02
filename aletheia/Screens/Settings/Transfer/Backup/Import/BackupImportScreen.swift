@@ -23,7 +23,7 @@ struct BackupImportScreen: View {
         case idle
         case reading
         case ready(LibraryBackup, summary: LibraryBackupSummary)
-        case restoring
+        case restoring(done: Int, total: Int)
         case restored(LibraryBackupRestorer.Summary)
         case failed(String)
     }
@@ -36,6 +36,10 @@ struct BackupImportScreen: View {
 
     private var isReady: Bool {
         if case .ready = phase { true } else { false }
+    }
+
+    private var isRestoring: Bool {
+        if case .restoring = phase { true } else { false }
     }
 
     var body: some View {
@@ -55,10 +59,10 @@ struct BackupImportScreen: View {
             ToolbarItem(placement: .topBarTrailing) {
                 Button("Close", systemImage: "xmark", action: onFinish)
                     .labelStyle(.iconOnly)
-                    .disabled(phase == .restoring)
+                    .disabled(isRestoring)
             }
         }
-        .interactiveDismissDisabled(phase == .restoring)
+        .interactiveDismissDisabled(isRestoring)
         .sensoryFeedback(.success, trigger: isReady) { _, ready in ready }
         .fileImporter(isPresented: $showingPicker, allowedContentTypes: [.aletheiaBackup, .data]) {
             result in
@@ -208,8 +212,10 @@ struct BackupImportScreen: View {
             "Opening the file."
         case .ready:
             "Review what's inside, then replace your library with it."
-        case .restoring:
-            "Writing everything back."
+        case .restoring(let done, let total):
+            total > 0
+                ? "Series \(min(done + 1, total)) of \(total)."
+                : "Writing everything back."
         case .restored:
             "Your library now matches this backup."
         case .failed:
@@ -254,8 +260,12 @@ struct BackupImportScreen: View {
             }
             .transition(.opacity)
 
-        case .restoring:
-            ActionSlab(icon: nil, label: "Restoring", tinted: false, isLoading: true) {}
+        case .restoring(let done, let total):
+            ActionSlab(
+                icon: nil,
+                label: total > 0 ? "Restoring \(done * 100 / max(total, 1))%" : "Restoring",
+                tinted: false, isLoading: true
+            ) {}
                 .transition(.opacity)
 
         case .restored:
@@ -329,12 +339,15 @@ struct BackupImportScreen: View {
     }
 
     private func restore(_ backup: LibraryBackup) async {
-        phase = .restoring
+        phase = .restoring(done: 0, total: backup.series.count)
         let summary = await LibraryBackupRestorer.restore(
             backup,
             database: compositor.database,
             registry: compositor.registry,
-            persistence: compositor.db
+            persistence: compositor.db,
+            onProgress: { done, total in
+                phase = .restoring(done: done, total: total)
+            }
         )
         phase = .restored(summary)
     }
@@ -375,7 +388,7 @@ struct BackupImportScreen: View {
             ("Idle", .idle),
             ("Reading", .reading),
             ("Ready", .ready(backup, summary: summary)),
-            ("Restoring", .restoring),
+            ("Restoring", .restoring(done: 84, total: 187)),
             ("Restored", .restored(restoredSummary)),
             ("Failed", .failed("That doesn't look like an aletheia backup file.")),
         ]

@@ -46,6 +46,14 @@ nonisolated struct LibraryBackup: Sendable {
 
     var ruleEnabled: Bool = false
 
+    var description_p: String = String()
+
+    var order: Int32 = 0
+
+    var sort: String = String()
+
+    var sortAscending: Bool = false
+
     var unknownFields = SwiftProtobuf.UnknownStorage()
 
     init() {}
@@ -173,6 +181,32 @@ nonisolated struct LibraryBackup: Sendable {
       var priority: Int32 = 0
 
       var chapters: [LibraryBackup.SeriesEntry.ChapterEntry] = []
+
+      var url: String = String()
+
+      var scanlatorPriorities: [LibraryBackup.SeriesEntry.ScanlatorPriority] = []
+
+      var title: String = String()
+
+      var altTitles: [String] = []
+
+      var synopsis: String = String()
+
+      var classification: String = String()
+
+      var publication: String = String()
+
+      var covers: [String] = []
+
+      var unknownFields = SwiftProtobuf.UnknownStorage()
+
+      init() {}
+    }
+
+    nonisolated struct ScanlatorPriority: Sendable {
+      var scanlator: String = String()
+
+      var priority: Int32 = 0
 
       var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -313,7 +347,7 @@ nonisolated extension LibraryBackup: SwiftProtobuf.Message, SwiftProtobuf._Messa
 
 nonisolated extension LibraryBackup.CollectionSettings: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   static let protoMessageName: String = LibraryBackup.protoMessageName + ".CollectionSettings"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}name\0\u{3}hide_from_home\0\u{3}requires_face_id\0\u{3}skip_chapter_updates\0\u{1}rule\0\u{3}rule_enabled\0")
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}name\0\u{3}hide_from_home\0\u{3}requires_face_id\0\u{3}skip_chapter_updates\0\u{1}rule\0\u{3}rule_enabled\0\u{1}description\0\u{1}order\0\u{1}sort\0\u{3}sort_ascending\0")
 
   mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -324,6 +358,10 @@ nonisolated extension LibraryBackup.CollectionSettings: SwiftProtobuf.Message, S
       case 4: try { try decoder.decodeSingularBoolField(value: &self.skipChapterUpdates) }()
       case 5: try { try decoder.decodeSingularBytesField(value: &self.rule) }()
       case 6: try { try decoder.decodeSingularBoolField(value: &self.ruleEnabled) }()
+      case 7: try { try decoder.decodeSingularStringField(value: &self.description_p) }()
+      case 8: try { try decoder.decodeSingularInt32Field(value: &self.order) }()
+      case 9: try { try decoder.decodeSingularStringField(value: &self.sort) }()
+      case 10: try { try decoder.decodeSingularBoolField(value: &self.sortAscending) }()
       default: break
       }
     }
@@ -348,6 +386,18 @@ nonisolated extension LibraryBackup.CollectionSettings: SwiftProtobuf.Message, S
     if self.ruleEnabled != false {
       try visitor.visitSingularBoolField(value: self.ruleEnabled, fieldNumber: 6)
     }
+    if !self.description_p.isEmpty {
+      try visitor.visitSingularStringField(value: self.description_p, fieldNumber: 7)
+    }
+    if self.order != 0 {
+      try visitor.visitSingularInt32Field(value: self.order, fieldNumber: 8)
+    }
+    if !self.sort.isEmpty {
+      try visitor.visitSingularStringField(value: self.sort, fieldNumber: 9)
+    }
+    if self.sortAscending != false {
+      try visitor.visitSingularBoolField(value: self.sortAscending, fieldNumber: 10)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -358,6 +408,10 @@ nonisolated extension LibraryBackup.CollectionSettings: SwiftProtobuf.Message, S
     if lhs.skipChapterUpdates != rhs.skipChapterUpdates {return false}
     if lhs.rule != rhs.rule {return false}
     if lhs.ruleEnabled != rhs.ruleEnabled {return false}
+    if lhs.description_p != rhs.description_p {return false}
+    if lhs.order != rhs.order {return false}
+    if lhs.sort != rhs.sort {return false}
+    if lhs.sortAscending != rhs.sortAscending {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -610,7 +664,7 @@ nonisolated extension LibraryBackup.SeriesEntry.ReadingSession: SwiftProtobuf.Me
 
 nonisolated extension LibraryBackup.SeriesEntry.OriginEntry: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   static let protoMessageName: String = LibraryBackup.SeriesEntry.protoMessageName + ".OriginEntry"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}source_slug\0\u{3}series_slug\0\u{1}priority\0\u{1}chapters\0")
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}source_slug\0\u{3}series_slug\0\u{1}priority\0\u{1}chapters\0\u{1}url\0\u{3}scanlator_priorities\0\u{1}title\0\u{3}alt_titles\0\u{1}synopsis\0\u{1}classification\0\u{1}publication\0\u{1}covers\0")
 
   mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -619,6 +673,14 @@ nonisolated extension LibraryBackup.SeriesEntry.OriginEntry: SwiftProtobuf.Messa
       case 2: try { try decoder.decodeSingularStringField(value: &self.seriesSlug) }()
       case 3: try { try decoder.decodeSingularInt32Field(value: &self.priority) }()
       case 4: try { try decoder.decodeRepeatedMessageField(value: &self.chapters) }()
+      case 5: try { try decoder.decodeSingularStringField(value: &self.url) }()
+      case 6: try { try decoder.decodeRepeatedMessageField(value: &self.scanlatorPriorities) }()
+      case 7: try { try decoder.decodeSingularStringField(value: &self.title) }()
+      case 8: try { try decoder.decodeRepeatedStringField(value: &self.altTitles) }()
+      case 9: try { try decoder.decodeSingularStringField(value: &self.synopsis) }()
+      case 10: try { try decoder.decodeSingularStringField(value: &self.classification) }()
+      case 11: try { try decoder.decodeSingularStringField(value: &self.publication) }()
+      case 12: try { try decoder.decodeRepeatedStringField(value: &self.covers) }()
       default: break
       }
     }
@@ -637,6 +699,30 @@ nonisolated extension LibraryBackup.SeriesEntry.OriginEntry: SwiftProtobuf.Messa
     if !self.chapters.isEmpty {
       try visitor.visitRepeatedMessageField(value: self.chapters, fieldNumber: 4)
     }
+    if !self.url.isEmpty {
+      try visitor.visitSingularStringField(value: self.url, fieldNumber: 5)
+    }
+    if !self.scanlatorPriorities.isEmpty {
+      try visitor.visitRepeatedMessageField(value: self.scanlatorPriorities, fieldNumber: 6)
+    }
+    if !self.title.isEmpty {
+      try visitor.visitSingularStringField(value: self.title, fieldNumber: 7)
+    }
+    if !self.altTitles.isEmpty {
+      try visitor.visitRepeatedStringField(value: self.altTitles, fieldNumber: 8)
+    }
+    if !self.synopsis.isEmpty {
+      try visitor.visitSingularStringField(value: self.synopsis, fieldNumber: 9)
+    }
+    if !self.classification.isEmpty {
+      try visitor.visitSingularStringField(value: self.classification, fieldNumber: 10)
+    }
+    if !self.publication.isEmpty {
+      try visitor.visitSingularStringField(value: self.publication, fieldNumber: 11)
+    }
+    if !self.covers.isEmpty {
+      try visitor.visitRepeatedStringField(value: self.covers, fieldNumber: 12)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -645,6 +731,46 @@ nonisolated extension LibraryBackup.SeriesEntry.OriginEntry: SwiftProtobuf.Messa
     if lhs.seriesSlug != rhs.seriesSlug {return false}
     if lhs.priority != rhs.priority {return false}
     if lhs.chapters != rhs.chapters {return false}
+    if lhs.url != rhs.url {return false}
+    if lhs.scanlatorPriorities != rhs.scanlatorPriorities {return false}
+    if lhs.title != rhs.title {return false}
+    if lhs.altTitles != rhs.altTitles {return false}
+    if lhs.synopsis != rhs.synopsis {return false}
+    if lhs.classification != rhs.classification {return false}
+    if lhs.publication != rhs.publication {return false}
+    if lhs.covers != rhs.covers {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension LibraryBackup.SeriesEntry.ScanlatorPriority: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  static let protoMessageName: String = LibraryBackup.SeriesEntry.protoMessageName + ".ScanlatorPriority"
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}scanlator\0\u{1}priority\0")
+
+  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularStringField(value: &self.scanlator) }()
+      case 2: try { try decoder.decodeSingularInt32Field(value: &self.priority) }()
+      default: break
+      }
+    }
+  }
+
+  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.scanlator.isEmpty {
+      try visitor.visitSingularStringField(value: self.scanlator, fieldNumber: 1)
+    }
+    if self.priority != 0 {
+      try visitor.visitSingularInt32Field(value: self.priority, fieldNumber: 2)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  static func ==(lhs: LibraryBackup.SeriesEntry.ScanlatorPriority, rhs: LibraryBackup.SeriesEntry.ScanlatorPriority) -> Bool {
+    if lhs.scanlator != rhs.scanlator {return false}
+    if lhs.priority != rhs.priority {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
