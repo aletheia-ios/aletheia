@@ -53,12 +53,12 @@ struct ReaderOverlay: View {
 
             Spacer(minLength: 0)
 
+            Satellites
+
             if engine.isAutoScrolling {
                 SpeedPanel
                     .transition(.move(edge: .bottom).combined(with: .opacity))
             }
-
-            Satellites
 
             Controls
         }
