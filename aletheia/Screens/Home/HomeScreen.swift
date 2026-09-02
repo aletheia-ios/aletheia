@@ -12,6 +12,7 @@ import Tagged
 struct HomeScreen: View {
     @Environment(\.compositor) private var compositor
     @Environment(\.dimensions) private var dimensions
+    @Environment(\.router) private var router
 
     @AppStorage(Preferences.Key.bypassAdultSources) private var bypassAdult = Preferences.Default
         .bypassAdultSources
@@ -19,7 +20,6 @@ struct HomeScreen: View {
     @State private var vm: HomeViewModel?
     @State private var path = NavigationPath()
     @State private var reading: ReadingTarget?
-    @State private var browsing = false
     @State private var showingUpdates = false
     @State private var showingFailures = false
     @State private var showingFrozenCollections = false
@@ -107,9 +107,6 @@ struct HomeScreen: View {
             .navigationDestination(for: SeriesEntry.self) { DetailsScreen(entry: $0) }
             .navigationDestination(item: $reading) { target in
                 ReaderScreen(seriesId: target.seriesId, chapterId: target.chapterId)
-            }
-            .navigationDestination(isPresented: $browsing) {
-                SearchScreen(query: "", embedded: true)
             }
             .navigationDestination(isPresented: $showingUpdates) {
                 UpdatesScreen()
@@ -452,8 +449,8 @@ extension HomeScreen {
         } description: {
             Text("Series you read and add to your library will appear here.")
         } actions: {
-            Button("Find Series") { browsing = true }
-                .buttonStyle(.borderedProminent)
+            Button("Browse Sources") { router.tab = .sources }
+                .buttonStyle(.glassProminent)
         }
     }
 

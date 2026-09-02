@@ -261,6 +261,7 @@ extension LibraryScreen {
                 Text("Series you add from a source appear here.")
             } actions: {
                 Button("Browse Sources") { router.tab = .sources }
+                    .buttonStyle(.glassProminent)
             }
         }
     }
