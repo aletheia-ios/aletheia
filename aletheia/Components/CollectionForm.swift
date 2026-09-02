@@ -117,6 +117,20 @@ struct CollectionForm: View {
 
                 if editing == nil {
                     Section {
+                        Banner(
+                            "Smart Filters",
+                            message: "Turn this on in the collection's settings.",
+                            systemImage: "line.3.horizontal.decrease",
+                            tone: .neutral
+                        )
+                        .listRowInsets(EdgeInsets())
+                        .listRowBackground(Color.clear)
+                    }
+                }
+
+
+                if editing == nil {
+                    Section {
                         Toggle("Hide from Home", isOn: $hideFromHome)
                     } footer: {
                         Text("Series in this collection won't appear anywhere on Home.")
@@ -125,14 +139,13 @@ struct CollectionForm: View {
                     Section {
                         Toggle("Require Face ID", isOn: $requiresFaceId)
                     } footer: {
-                        Text(
-                            "This collection's section in Library stays hidden until unlocked with Face ID. A series it shares with another collection shows blurred there until unlocked. Unlocking lasts for this app session only."
-                        )
+                        Text("Locked in Library until you unlock it. Unlocking lasts until you quit the app.")
                     }
                 }
             }
             .navigationTitle(editing == nil ? "New Collection" : "Edit Collection")
             .navigationBarTitleDisplayMode(.inline)
+            .scrollDismissesKeyboard(.interactively)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     Button("Cancel") { dismiss() }
@@ -192,14 +205,8 @@ extension CollectionForm {
                 Spacer(minLength: 0)
             }
             .shimmer()
-
-            if hideFromHome {
-                Chip("Hidden from Home", systemImage: "house.slash")
-                    .transition(.opacity.combined(with: .scale(scale: 0.9, anchor: .leading)))
-            }
         }
         .padding(dimensions.spacing.space16)
-        .animation(.smooth, value: hideFromHome)
         .animation(.smooth, value: requiresFaceId)
     }
 
@@ -223,29 +230,37 @@ extension CollectionForm {
 
                 Spacer(minLength: 0)
 
-                Image(systemName: requiresFaceId ? "lock.fill" : "arrow.clockwise")
-                    .font(.subheadline)
+                if requiresFaceId {
+                    Image(systemName: "lock.fill")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                } else {
+                    HStack(spacing: dimensions.spacing.space4) {
+                        Image(systemName: "arrow.down")
+                            .font(.caption)
+                            .fontWeight(.semibold)
+
+                        Text(LibrarySort.added.label)
+                            .font(.subheadline)
+                    }
                     .foregroundStyle(.secondary)
+
+                    Image(systemName: "arrow.clockwise")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
             }
             .lineLimit(1)
 
             if !trimmedSummary.isEmpty {
                 Text(trimmedSummary)
-                    .font(.caption)
+                    .font(.caption2)
                     .foregroundStyle(.secondary)
-                    .lineLimit(2)
+                    .lineLimit(1)
             }
         }
     }
 
-    fileprivate func Chip(_ title: String, systemImage: String) -> some View {
-        Label(title, systemImage: systemImage)
-            .font(.caption2)
-            .foregroundStyle(Palette.Tone.neutral.text)
-            .padding(.horizontal, dimensions.spacing.space8)
-            .padding(.vertical, dimensions.spacing.space4)
-            .background(Palette.Tone.neutral.subtle, in: .capsule)
-    }
 }
 
 #Preview("New collection") {

@@ -10,6 +10,11 @@
 //
 //
 
+#if canImport(FoundationEssentials)
+import FoundationEssentials
+#else
+import Foundation
+#endif
 import SwiftProtobuf
 
 fileprivate nonisolated struct _GeneratedWithProtocGenSwiftVersion: SwiftProtobuf.ProtobufAPIVersionCheck {
@@ -34,6 +39,12 @@ nonisolated struct LibraryBackup: Sendable {
     var hideFromHome: Bool = false
 
     var requiresFaceID: Bool = false
+
+    var skipChapterUpdates: Bool = false
+
+    var rule: Data = Data()
+
+    var ruleEnabled: Bool = false
 
     var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -302,7 +313,7 @@ nonisolated extension LibraryBackup: SwiftProtobuf.Message, SwiftProtobuf._Messa
 
 nonisolated extension LibraryBackup.CollectionSettings: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   static let protoMessageName: String = LibraryBackup.protoMessageName + ".CollectionSettings"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}name\0\u{3}hide_from_home\0\u{3}requires_face_id\0")
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}name\0\u{3}hide_from_home\0\u{3}requires_face_id\0\u{3}skip_chapter_updates\0\u{1}rule\0\u{3}rule_enabled\0")
 
   mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -310,6 +321,9 @@ nonisolated extension LibraryBackup.CollectionSettings: SwiftProtobuf.Message, S
       case 1: try { try decoder.decodeSingularStringField(value: &self.name) }()
       case 2: try { try decoder.decodeSingularBoolField(value: &self.hideFromHome) }()
       case 3: try { try decoder.decodeSingularBoolField(value: &self.requiresFaceID) }()
+      case 4: try { try decoder.decodeSingularBoolField(value: &self.skipChapterUpdates) }()
+      case 5: try { try decoder.decodeSingularBytesField(value: &self.rule) }()
+      case 6: try { try decoder.decodeSingularBoolField(value: &self.ruleEnabled) }()
       default: break
       }
     }
@@ -325,6 +339,15 @@ nonisolated extension LibraryBackup.CollectionSettings: SwiftProtobuf.Message, S
     if self.requiresFaceID != false {
       try visitor.visitSingularBoolField(value: self.requiresFaceID, fieldNumber: 3)
     }
+    if self.skipChapterUpdates != false {
+      try visitor.visitSingularBoolField(value: self.skipChapterUpdates, fieldNumber: 4)
+    }
+    if !self.rule.isEmpty {
+      try visitor.visitSingularBytesField(value: self.rule, fieldNumber: 5)
+    }
+    if self.ruleEnabled != false {
+      try visitor.visitSingularBoolField(value: self.ruleEnabled, fieldNumber: 6)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -332,6 +355,9 @@ nonisolated extension LibraryBackup.CollectionSettings: SwiftProtobuf.Message, S
     if lhs.name != rhs.name {return false}
     if lhs.hideFromHome != rhs.hideFromHome {return false}
     if lhs.requiresFaceID != rhs.requiresFaceID {return false}
+    if lhs.skipChapterUpdates != rhs.skipChapterUpdates {return false}
+    if lhs.rule != rhs.rule {return false}
+    if lhs.ruleEnabled != rhs.ruleEnabled {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

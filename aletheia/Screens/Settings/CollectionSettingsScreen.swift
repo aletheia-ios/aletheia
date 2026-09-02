@@ -16,11 +16,15 @@ struct CollectionSettingsScreen: View {
     @State private var hideFromHome: Bool
     @State private var requiresFaceId: Bool
     @State private var skipChapterUpdates: Bool
+    @State private var ruleEnabled: Bool
     @State private var editing = false
     @State private var showingMembers = false
+    @State private var showingFilters = false
+    @State private var showingRebuild = false
 
     private enum Layout {
         static let glyphWidth: CGFloat = 28
+        static let paused = 0.4
     }
 
     init(vm: CollectionSettingsViewModel, collection: CollectionRecord) {
@@ -29,40 +33,63 @@ struct CollectionSettingsScreen: View {
         _hideFromHome = State(initialValue: collection.hideFromHome)
         _requiresFaceId = State(initialValue: collection.requiresFaceId)
         _skipChapterUpdates = State(initialValue: collection.skipChapterUpdates)
+        _ruleEnabled = State(initialValue: collection.ruleEnabled)
     }
 
     var body: some View {
         Form {
             Section {
                 Identity
+            } header: {
+                Text("Details")
             } footer: {
                 Text("Both appear on this collection's section header in Library.")
             }
 
             Section {
                 Members
+            } header: {
+                Text("Contents")
+            }
+
+            Section {
+                Toggle("Enable Smart Filters", isOn: $ruleEnabled)
+
+                Filters
+
+                Rebuild
+            } header: {
+                Text("Smart Filters")
+            } footer: {
+                if !ruleEnabled {
+                    Text("Paused. Nothing new gets added.")
+                } else if collection.rule == nil {
+                    Text("Add filters to fill this collection automatically.")
+                } else {
+                    Text(
+                        "Matching series get added automatically. Only a rebuild removes anything."
+                    )
+                }
             }
 
             Section {
                 Toggle("Hide from Home", isOn: $hideFromHome)
+
+                Toggle("Require Face ID", isOn: $requiresFaceId)
+            } header: {
+                Text("Privacy")
             } footer: {
-                Text("Series in this collection won't appear anywhere on Home.")
+                Text(
+                    "Hidden from Home. Locked in Library until you unlock it each session."
+                )
             }
 
             Section {
                 Toggle("Skip Chapter Updates", isOn: $skipChapterUpdates)
+            } header: {
+                Text("Updates")
             } footer: {
-                Text(
-                    "Leaves these out of the library-wide check for new chapters. Refreshing this collection on its own still checks them."
-                )
-            }
-
-            Section {
-                Toggle("Require Face ID", isOn: $requiresFaceId)
-            } footer: {
-                Text(
-                    "Hidden in Library until you unlock it, for this app session only. A series it shares with another collection shows blurred until then."
-                )
+                Text("Skipped when checking for updates. You can still refresh it here.")
             }
         }
         .task {
@@ -72,6 +99,12 @@ struct CollectionSettingsScreen: View {
         .navigationTitle(collection.name)
         .navigationDestination(isPresented: $showingMembers) {
             CollectionMembersScreen(vm: vm, collection: collection)
+        }
+        .navigationDestination(isPresented: $showingFilters) {
+            CollectionRuleScreen(vm: vm, collection: collection)
+        }
+        .navigationDestination(isPresented: $showingRebuild) {
+            CollectionRebuildScreen(vm: vm, collection: collection)
         }
         .onChange(of: hideFromHome) { _, value in
             guard let id = collection.id else { return }
@@ -84,6 +117,10 @@ struct CollectionSettingsScreen: View {
         .onChange(of: skipChapterUpdates) { _, value in
             guard let id = collection.id else { return }
             Task { await vm.setSkipChapterUpdates(value, for: id) }
+        }
+        .onChange(of: ruleEnabled) { _, value in
+            guard let id = collection.id else { return }
+            Task { await vm.setRuleEnabled(value, for: id) }
         }
         .sheet(isPresented: $editing) {
             CollectionForm(
@@ -136,6 +173,59 @@ struct CollectionSettingsScreen: View {
         .accessibilityHint("Edits the name and description")
     }
 
+    private var canEditFilters: Bool {
+        ruleEnabled
+    }
+
+    private var Rebuild: some View {
+        Button {
+            showingRebuild = true
+        } label: {
+            HStack(spacing: dimensions.spacing.space12) {
+                Image(systemName: "arrow.trianglehead.2.clockwise.rotate.90")
+                    .font(.body)
+                    .frame(width: Layout.glyphWidth)
+
+                Text("Rebuild Collection")
+
+                Spacer(minLength: 0)
+            }
+            .foregroundStyle(.brandText)
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .disabled(collection.rule == nil)
+        .opacity(collection.rule == nil ? Layout.paused : 1)
+    }
+
+    private var Filters: some View {
+        Button {
+            showingFilters = true
+        } label: {
+            HStack(spacing: dimensions.spacing.space12) {
+                Image(systemName: "line.3.horizontal.decrease")
+                    .font(.body)
+                    .foregroundStyle(.secondary)
+                    .frame(width: Layout.glyphWidth)
+
+                Text("Edit Filters")
+                    .foregroundStyle(.textPrimary)
+
+                Spacer(minLength: dimensions.spacing.space8)
+
+                Image(systemName: "chevron.right")
+                    .font(.footnote)
+                    .fontWeight(.semibold)
+                    .foregroundStyle(.tertiary)
+            }
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .disabled(!canEditFilters)
+        .opacity(canEditFilters ? 1 : Layout.paused)
+        .animation(.smooth, value: canEditFilters)
+    }
+
     private var Members: some View {
         Button {
             showingMembers = true
@@ -146,15 +236,8 @@ struct CollectionSettingsScreen: View {
                     .foregroundStyle(.secondary)
                     .frame(width: Layout.glyphWidth)
 
-                VStack(alignment: .leading, spacing: dimensions.spacing.space2) {
-                    Text("Series")
-                        .foregroundStyle(.textPrimary)
-
-                    Text("See what's in here, and take things out")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                }
+                Text("Series")
+                    .foregroundStyle(.textPrimary)
 
                 Spacer(minLength: dimensions.spacing.space8)
 

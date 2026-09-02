@@ -351,6 +351,12 @@ enum LibraryBackupRestorer {
                 var collection = CollectionRecord(id: nil, name: trimmed)
                 collection.hideFromHome = matched?.hideFromHome ?? false
                 collection.requiresFaceId = matched?.requiresFaceID ?? false
+                collection.skipChapterUpdates = matched?.skipChapterUpdates ?? false
+
+                if let rule = matched?.rule, !rule.isEmpty {
+                    collection.rule = rule
+                    collection.ruleEnabled = matched?.ruleEnabled ?? true
+                }
                 collection.order =
                     try Int.fetchOne(
                         db,

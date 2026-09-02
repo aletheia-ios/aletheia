@@ -31,6 +31,35 @@ enum Changelog {
 
     static let releases: [Release] = [
         Release(
+            version: DatabaseVersion(1, 2, 1),
+            date: day(2026, 9, 2),
+            notes: [
+                .init(
+                    kind: .added,
+                    text:
+                        "Smart filters for collections. Set some conditions and matching series get added."
+                ),
+                .init(
+                    kind: .added,
+                    text:
+                        "Collections can skip the chapter update check."
+                ),
+                .init(
+                    kind: .added,
+                    text: "Rename collections and edit descriptions in settings."),
+                .init(
+                    kind: .added,
+                    text:
+                        "New collection screen with search and A-Z index."
+                ),
+                .init(
+                    kind: .fixed,
+                    text:
+                        "Fixed collection counts after removing a series."
+                ),
+            ]
+        ),
+        Release(
             version: DatabaseVersion(1, 2, 0),
             date: day(2026, 8, 30),
             notes: [

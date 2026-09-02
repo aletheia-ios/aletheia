@@ -11,6 +11,11 @@ message LibraryBackup {
     string name = 1;
     bool hide_from_home = 2;
     bool requires_face_id = 3;
+    bool skip_chapter_updates = 4;
+
+    bytes rule = 5;
+
+    bool rule_enabled = 6;
   }
 
   message SeriesEntry {

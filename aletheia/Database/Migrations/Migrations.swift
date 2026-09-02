@@ -25,6 +25,7 @@ enum Migrations {
         registerV1_1_4(with: &migrator)
         registerV1_1_5(with: &migrator)
         registerV1_2_0(with: &migrator)
+        registerV1_2_1(with: &migrator)
     }
 
     // MARK: - v1.0.0: initial schema (all tables + views). CLOSED - do not edit
@@ -403,6 +404,21 @@ enum Migrations {
                 sql: """
                     ALTER TABLE collection
                     ADD COLUMN skipChapterUpdates BOOLEAN NOT NULL DEFAULT 0
+                    """)
+        }
+    }
+
+    // MARK: - v1.2.1: smart filters can be switched off
+
+    private static func registerV1_2_1(
+        with migrator: inout DatabaseMigrator
+    ) {
+        let name = DatabaseVersion(1, 2, 1).createMigrationName(description: "collection_rule_enabled")
+        migrator.registerMigration(name) { db in
+            try db.execute(
+                sql: """
+                    ALTER TABLE collection
+                    ADD COLUMN ruleEnabled BOOLEAN NOT NULL DEFAULT 1
                     """)
         }
     }

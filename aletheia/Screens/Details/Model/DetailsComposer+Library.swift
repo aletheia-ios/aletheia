@@ -66,6 +66,10 @@ extension DetailsComposer {
             do {
                 try await database.writer.write { db in
                     try Self.set(inLibrary: value, for: seriesId, in: db)
+
+                    if value {
+                        try CollectionRules.reconcile(series: seriesId, in: db)
+                    }
                 }
                 return true
             } catch {
@@ -93,6 +97,8 @@ extension DetailsComposer {
                         try SeriesRecord
                         .filter(key: seriesId.rawValue)
                         .updateAll(db, SeriesRecord.Columns.status.set(to: value.rawValue))
+
+                    try CollectionRules.reconcile(series: seriesId, in: db)
                 }
             } catch {
                 failure = Failure(error, fallback: "Couldn't Update Status")

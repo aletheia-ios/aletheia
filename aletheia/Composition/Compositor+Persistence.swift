@@ -44,6 +44,22 @@ extension Compositor {
                 category: "wipe")
         }
 
+        func applySmartCollections() async {
+            let started = Date.now
+
+            do {
+                try await database.writer.write { db in
+                    try CollectionRules.reconcile(in: db)
+                }
+
+                let elapsed = Int(Date.now.timeIntervalSince(started) * 1000)
+                AppLog.shared.log("smart collections applied in \(elapsed)ms", category: "rules")
+            } catch {
+                AppLog.shared.log(
+                    "smart collections FAILED - \(error)", level: .error, category: "rules")
+            }
+        }
+
         func clean() async {
             do {
                 let deleted = try await database.writer.write { db in

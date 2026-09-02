@@ -16,6 +16,7 @@ final class Bootstrap {
         case opening
         case seeding
         case cleaning
+        case applying
         case ready
         case failed(Failure)
 
@@ -25,6 +26,7 @@ final class Bootstrap {
             case .opening: "Preparing database"
             case .seeding: "Installing sources"
             case .cleaning: "Tidying up"
+            case .applying: "Applying smart filters"
             case .ready: "Ready"
             case .failed: "Couldn't start"
             }
@@ -34,8 +36,9 @@ final class Bootstrap {
             switch self {
             case .idle: 0
             case .opening: 0.3
-            case .seeding: 0.65
-            case .cleaning: 0.9
+            case .seeding: 0.6
+            case .cleaning: 0.8
+            case .applying: 0.92
             case .ready, .failed: 1
             }
         }
@@ -61,6 +64,9 @@ final class Bootstrap {
 
             phase = .cleaning
             await compositor.db.clean()
+
+            phase = .applying
+            await compositor.db.applySmartCollections()
 
             compositor.assets.sweep()
             compositor.downloads.sweep()

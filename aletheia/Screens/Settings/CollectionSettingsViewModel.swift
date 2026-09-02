@@ -24,6 +24,14 @@ final class CollectionSettingsViewModel {
 
     private var loadedMembers: CollectionRecord.ID?
 
+    struct Option: Identifiable, Hashable {
+        let label: String
+        let value: String
+        var id: String { value }
+    }
+
+    private(set) var vocabulary: [RuleField.Reference: [Option]] = [:]
+
     struct Member: Identifiable, Equatable {
         let id: SeriesRecord.ID
         let title: String
@@ -168,6 +176,181 @@ final class CollectionSettingsViewModel {
                 .updateAll(db, CollectionRecord.Columns.hideFromHome.set(to: value))
         }
         await load()
+    }
+
+    func setRule(_ rule: Rule?, for id: CollectionRecord.ID) async {
+        isSaving = true
+        defer { isSaving = false }
+
+        do {
+            let encoded = try rule?.encoded()
+
+            try await database.writer.write { db in
+                _ =
+                    try CollectionRecord
+                    .filter(key: id.rawValue)
+                    .updateAll(
+                        db,
+                        CollectionRecord.Columns.rule.set(to: encoded),
+                        CollectionRecord.Columns.updatedDate.set(to: Date.now)
+                    )
+
+                try CollectionRules.reconcile(in: db)
+            }
+        } catch {
+            AppLog.shared.log("rule save FAILED - \(error)", level: .error, category: "rules")
+        }
+
+        await load()
+        await loadMembers(for: id)
+    }
+
+    enum Change {
+        case added
+        case removed
+        case kept
+    }
+
+    struct Preview: Identifiable, Equatable {
+        let member: Member
+        let change: Change
+        var id: SeriesRecord.ID { member.id }
+    }
+
+    private(set) var preview: [Preview] = []
+    private(set) var isLoadingPreview = false
+
+    func loadPreview(for id: CollectionRecord.ID) async {
+        isLoadingPreview = true
+        defer { isLoadingPreview = false }
+
+        let rows: [Preview] =
+            (try? await database.reader.read { db -> [Preview] in
+                guard let record = try CollectionRecord.fetchOne(db, key: id.rawValue),
+                    let rule = Rule.decode(record.rule)
+                else { return [] }
+
+                let matched = try CollectionRules.matches(rule, series: nil, in: db)
+
+                let present = Set(
+                    try SeriesCollectionRecord
+                        .filter(SeriesCollectionRecord.Columns.collectionId == id)
+                        .fetchAll(db)
+                        .map(\.seriesId))
+
+                let union = matched.union(present)
+                guard !union.isEmpty else { return [] }
+
+                let entries =
+                    try EntryView
+                    .filter(union.map(\.rawValue).contains(EntryView.Columns.seriesId))
+                    .fetchAll(db)
+
+                return entries.map { entry in
+                    let seriesId = SeriesRecord.ID(rawValue: entry.seriesId)
+                    let change: Change =
+                        switch (matched.contains(seriesId), present.contains(seriesId)) {
+                        case (true, false): .added
+                        case (false, true): .removed
+                        default: .kept
+                        }
+
+                    return Preview(
+                        member: Member(
+                            id: seriesId,
+                            title: entry.title,
+                            cover: assets.local(for: entry.path) ?? entry.cover,
+                            inLibrary: entry.inLibrary
+                        ),
+                        change: change)
+                }
+            }) ?? []
+
+        preview = rows
+    }
+
+    func matchCount(for rule: Rule) async -> Int {
+        let matched =
+            (try? await database.reader.read { db in
+                try CollectionRules.matches(rule, series: nil, in: db)
+            }) ?? []
+
+        return matched.count
+    }
+
+    func rebuild(_ id: CollectionRecord.ID) async {
+        isSaving = true
+        defer { isSaving = false }
+
+        try? await database.writer.write { db in
+            try CollectionRules.rebuild(id, in: db)
+        }
+
+        await load()
+        await loadMembers(for: id)
+    }
+
+    func setRuleEnabled(_ value: Bool, for id: CollectionRecord.ID) async {
+        try? await database.writer.write { db in
+            _ =
+                try CollectionRecord
+                .filter(key: id.rawValue)
+                .updateAll(db, CollectionRecord.Columns.ruleEnabled.set(to: value))
+
+            if value {
+                try CollectionRules.reconcile(in: db)
+            }
+        }
+        await load()
+        await loadMembers(for: id)
+    }
+
+    func loadVocabulary() async {
+        let loaded =
+            (try? await database.reader.read { db -> [RuleField.Reference: [Option]] in
+                let tags =
+                    try TagRecord
+                    .filter(TagRecord.Columns.canonicalId == nil)
+                    .order(TagRecord.Columns.displayName.asc)
+                    .fetchAll(db)
+                    .map { Option(label: $0.displayName, value: $0.displayName) }
+
+                let authors =
+                    try AuthorRecord
+                    .order(AuthorRecord.Columns.name.asc)
+                    .fetchAll(db)
+                    .map { Option(label: $0.name, value: $0.name) }
+
+                let scanlators =
+                    try ScanlatorRecord
+                    .order(ScanlatorRecord.Columns.name.asc)
+                    .fetchAll(db)
+                    .map { Option(label: $0.name, value: $0.name) }
+
+                let sources =
+                    try SourceRecord
+                    .filter(SourceRecord.Columns.installed == true)
+                    .order(SourceRecord.Columns.name.asc)
+                    .fetchAll(db)
+                    .map { Option(label: $0.name, value: $0.slug) }
+
+                let collections =
+                    try CollectionRecord
+                    .filter(CollectionRecord.Columns.rule == nil)
+                    .order(CollectionRecord.Columns.name.asc)
+                    .fetchAll(db)
+                    .map { Option(label: $0.name, value: $0.name) }
+
+                return [
+                    .tag: tags,
+                    .author: authors,
+                    .scanlator: scanlators,
+                    .source: sources,
+                    .collection: collections,
+                ]
+            }) ?? [:]
+
+        vocabulary = loaded
     }
 
     func setSkipChapterUpdates(_ value: Bool, for id: CollectionRecord.ID) async {

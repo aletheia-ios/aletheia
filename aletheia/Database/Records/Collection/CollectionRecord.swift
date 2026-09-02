@@ -17,6 +17,7 @@ struct CollectionRecord: Codable, DatabaseRecord {
     var description: String?
 
     var rule: Data?
+    var ruleEnabled: Bool = true
 
     var createdDate: Date = .now
     var updatedDate: Date = .now
@@ -42,6 +43,7 @@ extension CollectionRecord {
         static let name = Column(CodingKeys.name)
         static let description = Column(CodingKeys.description)
         static let rule = Column(CodingKeys.rule)
+        static let ruleEnabled = Column(CodingKeys.ruleEnabled)
         static let createdDate = Column(CodingKeys.createdDate)
         static let updatedDate = Column(CodingKeys.updatedDate)
         static let hideFromHome = Column(CodingKeys.hideFromHome)
@@ -82,6 +84,7 @@ extension CollectionRecord {
 
             t.column(Columns.rule.name, .blob)
             t.column(Columns.skipChapterUpdates.name, .boolean).notNull().defaults(to: false)
+            t.column(Columns.ruleEnabled.name, .boolean).notNull().defaults(to: true)
 
             t.check(sql: "TRIM(LOWER(\(Columns.name.name))) NOT IN (\(reserved))")
         }

@@ -205,6 +205,13 @@ enum LibraryBackupBuilder {
             settings.name = collection.name
             settings.hideFromHome = collection.hideFromHome
             settings.requiresFaceID = collection.requiresFaceId
+            settings.skipChapterUpdates = collection.skipChapterUpdates
+
+            if let rule = collection.rule {
+                settings.rule = rule
+                settings.ruleEnabled = collection.ruleEnabled
+            }
+
             return settings
         }
         backup.series = series.compactMap { row in
