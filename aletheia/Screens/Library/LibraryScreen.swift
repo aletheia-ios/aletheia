@@ -395,7 +395,7 @@ extension LibraryScreen {
         ContentUnavailableView {
             Label("Nothing Here", systemImage: "line.3.horizontal.decrease")
         } description: {
-            Text("This collection has series, but none of them match your filters.")
+            Text("Series in this collection will show up here.")
         }
     }
 

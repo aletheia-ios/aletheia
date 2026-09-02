@@ -158,7 +158,6 @@ final class LibraryViewModel {
         }
 
         for collection in collections {
-            guard collection.count > 0 else { continue }
             let members = membership[collection.id] ?? []
             let matched = base.filter { members.contains($0.id) }
             let locked = collection.requiresFaceId && !privacy.isUnlocked(collection.id)
@@ -167,7 +166,7 @@ final class LibraryViewModel {
                     id: .collection(collection.id), name: collection.name,
                     summary: collection.summary,
                     entries: collection.sort.sort(matched, ascending: collection.ascending),
-                    total: collection.count,
+                    total: collection.total,
                     sort: collection.sort,
                     ascending: collection.ascending,
                     isLocked: locked))
@@ -302,7 +301,7 @@ final class LibraryViewModel {
 
     func loadCollections() async {
         do {
-            let (records, links) = try await database.reader.read { db in
+            let (records, links, inLibrary) = try await database.reader.read { db in
                 (
                     try CollectionRecord
                         .order(
@@ -310,7 +309,12 @@ final class LibraryViewModel {
                             CollectionRecord.Columns.name.asc
                         )
                         .fetchAll(db),
-                    try SeriesCollectionRecord.fetchAll(db)
+                    try SeriesCollectionRecord.fetchAll(db),
+                    try Set(
+                        SeriesRecord
+                            .filter(SeriesRecord.Columns.inLibrary == true)
+                            .select(SeriesRecord.Columns.id, as: SeriesRecord.ID.self)
+                            .fetchAll(db))
                 )
             }
 
@@ -325,6 +329,7 @@ final class LibraryViewModel {
                     name: record.name,
                     summary: record.description,
                     count: membership[id]?.intersection(library).count ?? 0,
+                    total: membership[id]?.intersection(inLibrary).count ?? 0,
                     requiresFaceId: record.requiresFaceId,
                     sort: record.sort,
                     ascending: record.sortAscending
@@ -484,6 +489,7 @@ extension LibraryViewModel {
         let name: String
         let summary: String?
         let count: Int
+        let total: Int
         let requiresFaceId: Bool
         let sort: LibrarySort
         let ascending: Bool

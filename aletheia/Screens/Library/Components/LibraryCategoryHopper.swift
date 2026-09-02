@@ -183,15 +183,9 @@ extension LibraryCategoryHopper {
 
                 Spacer()
 
-                if section.entries.isEmpty {
-                    Text("No matches")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                } else {
-                    Text("\(section.entries.count)")
-                        .foregroundStyle(.secondary)
-                        .monospacedDigit()
-                }
+                Text("\(section.entries.count)")
+                    .foregroundStyle(.secondary)
+                    .monospacedDigit()
             }
             .contentShape(.rect)
         }
