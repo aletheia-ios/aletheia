@@ -16,6 +16,7 @@ struct CollectionSettingsListScreen: View {
     @State private var route: CollectionRecord.ID?
     @State private var editing = false
     @State private var creating = false
+    @State private var showingFrozen = false
     @State private var deleting: CollectionRecord?
 
     var body: some View {
@@ -46,6 +47,9 @@ struct CollectionSettingsListScreen: View {
                 if let vm, let collection = vm.collections.first(where: { $0.id == id }) {
                     CollectionSettingsScreen(vm: vm, collection: collection)
                 }
+            }
+            .navigationDestination(isPresented: $showingFrozen) {
+                CollectionFailuresScreen()
             }
             .sheet(isPresented: $creating) {
                 if let vm {
@@ -93,6 +97,21 @@ struct CollectionSettingsListScreen: View {
                 }
             } else {
                 List {
+                    let frozen = compositor.rules.count
+                    if frozen > 0 {
+                        Section {
+                            Banner(
+                                "^[\(frozen) collection](inflect: true) stopped updating",
+                                message: "Their filters point at something you no longer have",
+                                systemImage: "line.3.horizontal.decrease",
+                                action: { showingFrozen = true }
+                            )
+                            .listRowInsets(EdgeInsets())
+                            .listRowBackground(Color.clear)
+                            .accessibilityHint("Opens the list of collections needing attention")
+                        }
+                    }
+
                     ForEach(vm.collections, id: \.id) { collection in
                         Row(collection)
                     }
