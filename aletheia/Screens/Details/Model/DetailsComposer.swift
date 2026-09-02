@@ -46,7 +46,7 @@ final class DetailsComposer {
 
     var failure: Failure?
 
-    nonisolated(unsafe) var stream: Task<Void, Never>?
+    @ObservationIgnored nonisolated(unsafe) var stream: Task<Void, Never>?
 
     var held: SeriesRecord.ID?
 

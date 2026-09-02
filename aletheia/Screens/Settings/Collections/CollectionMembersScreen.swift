@@ -148,7 +148,9 @@ extension CollectionMembersScreen {
         groups.map(\.letter)
     }
 
-    fileprivate static func letter(for member: CollectionSettingsViewModel.Member) -> String {
+    fileprivate nonisolated static func letter(
+        for member: CollectionSettingsViewModel.Member
+    ) -> String {
         guard let first = member.title.trimmingCharacters(in: .whitespaces).first,
             let folded = String(first).folding(
                 options: [.diacriticInsensitive, .caseInsensitive], locale: .current
