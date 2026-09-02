@@ -54,11 +54,10 @@ extension DetailsComposer {
                         .descriptor.quotableSlug ?? false,
                     priority: row.priority,
                     chapterCount: row.chapterCount,
-                    fetchedDate: row.chaptersFetchedDate > .distantPast
-                        ? row.chaptersFetchedDate : nil,
+                    fetchedDate: row.chaptersFetchedDate.known,
                     availability: Self.availability(of: row),
                     failureReason: row.fetchError,
-                    failedDate: row.fetchAttemptedDate > .distantPast ? row.fetchAttemptedDate : nil
+                    failedDate: row.fetchAttemptedDate.known
                 )
             }
 

@@ -796,8 +796,8 @@ struct DetailsTrackerCandidate: View {
     }
 
     private var synced: String {
-        guard let syncedDate, syncedDate > .distantPast else { return "Never" }
-        return syncedDate.formatted(.relative(presentation: .named))
+        guard let syncedDate else { return "Never" }
+        return syncedDate.relative(.init(presentation: .named)) ?? "Never"
     }
 
     private func Fact(_ name: String, _ value: String) -> some View {

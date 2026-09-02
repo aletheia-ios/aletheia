@@ -133,7 +133,7 @@ extension DetailsComposer {
                 referer: referer(row.sourceSlug),
                 read: row.read,
                 total: row.total,
-                lastReadDate: row.lastReadDate > .distantPast ? row.lastReadDate : nil,
+                lastReadDate: row.lastReadDate.known,
                 addedDate: row.addedDate
             )
         }

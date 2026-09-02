@@ -744,6 +744,6 @@ actor TrackerSyncer {
         }
 
         let added = try SeriesRecord.fetchOne(db, key: series.rawValue)?.addedDate
-        return added == .distantPast ? nil : added
+        return added.flatMap { $0.known }
     }
 }

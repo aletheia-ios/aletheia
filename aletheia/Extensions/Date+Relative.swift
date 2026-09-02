@@ -8,10 +8,13 @@
 import Foundation
 
 extension Date {
+    var known: Date? {
+        self > Constants.Cadence.epoch ? self : nil
+    }
+
     func relative(
         _ style: Date.RelativeFormatStyle = .init(presentation: .numeric)
     ) -> String? {
-        guard self > Constants.Cadence.epoch else { return nil }
-        return formatted(style)
+        known?.formatted(style)
     }
 }

@@ -77,7 +77,7 @@ extension DetailsComposer {
             publication = entry.publication
             readCount = entry.readChapterCount
             totalCount = entry.totalChapterCount
-            lastReadDate = entry.lastReadDate > .distantPast ? entry.lastReadDate : nil
+            lastReadDate = entry.lastReadDate.known
 
             let sorted = Self.split(entry.tags)
                 .sorted { $0.localizedStandardCompare($1) == .orderedAscending }
@@ -88,12 +88,8 @@ extension DetailsComposer {
             let primary =
                 stored.origins.first { $0.installed && !$0.disconnected && !$0.disabled }
                 ?? stored.origins.first
-            metadataFetchedDate = primary?.metadataFetchedDate.flatMap {
-                $0 > .distantPast ? $0 : nil
-            }
-            chaptersFetchedDate = primary?.chaptersFetchedDate.flatMap {
-                $0 > .distantPast ? $0 : nil
-            }
+            metadataFetchedDate = primary.flatMap { $0.metadataFetchedDate }.flatMap { $0.known }
+            chaptersFetchedDate = primary.map(\.chaptersFetchedDate).flatMap { $0.known }
 
             let mappedTitles = stored.titles.map { row in
                 Title(
