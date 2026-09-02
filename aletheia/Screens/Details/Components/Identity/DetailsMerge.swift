@@ -25,6 +25,10 @@ struct DetailsMerge: View {
         static let chevronOpacity: Double = 0.3
     }
 
+    private enum Timing {
+        static let debounce: Duration = .milliseconds(250)
+    }
+
     var body: some View {
         NavigationStack {
             Content
@@ -51,6 +55,10 @@ struct DetailsMerge: View {
                 .containerBackground(.clear, for: .navigation)
         }
         .task(id: searchText) {
+            if !searchText.isEmpty {
+                try? await Task.sleep(for: Timing.debounce)
+                guard !Task.isCancelled else { return }
+            }
             await onSearch(searchText)
         }
     }
@@ -83,9 +91,9 @@ extension DetailsMerge {
                 ContentUnavailableView.search(text: searchText)
             } else if candidates.isEmpty {
                 ContentUnavailableView {
-                    Label("Nothing to Merge Into", systemImage: "books.vertical")
+                    Label("Search Your Library", systemImage: "magnifyingglass")
                 } description: {
-                    Text("Your library has no other series to receive this one.")
+                    Text("Find the series this one should merge into.")
                 } actions: {
                     Button("Close") { dismiss() }
                 }
@@ -124,9 +132,9 @@ extension DetailsMerge {
                     .multilineTextAlignment(.leading)
 
                 HStack(spacing: dimensions.spacing.space4) {
-                    Text("\(candidate.match)% match")
+                    Text(candidate.definite ? "Same series" : "\(candidate.match)% match")
                         .fontWeight(.semibold)
-                        .foregroundStyle(Palette.brandText)
+                        .foregroundStyle(candidate.definite ? Palette.success : Palette.brandText)
 
                     Spacer(minLength: 0)
 
@@ -632,6 +640,7 @@ extension DetailsMerge {
             ),
             candidates: [
                 .init(
+                    definite: true,
                     id: 1,
                     title: "Solo Leveling: Ragnarok",
                     authors: "Chugong, Daul",
@@ -646,6 +655,7 @@ extension DetailsMerge {
                     score: 0.95
                 ),
                 .init(
+                    definite: false,
                     id: 2,
                     title: "Solo Max-Level Newbie",
                     authors: "Swing Bat",

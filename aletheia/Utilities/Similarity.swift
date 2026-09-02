@@ -9,11 +9,17 @@ import Foundation
 
 enum Similarity {
     static func score(_ a: String, _ b: String) -> Double {
-        let left = normalize(a)
-        let right = normalize(b)
+        score(normalized: normalized(a), normalized: normalized(b))
+    }
+
+    static func score(normalized left: String, normalized right: String) -> Double {
         guard !left.isEmpty, !right.isEmpty else { return 0 }
         guard left != right else { return 1 }
         return max(levenshtein(left, right), min(tokenSet(left, right), tokenSetCeiling))
+    }
+
+    static func normalized(_ value: String) -> String {
+        normalize(value)
     }
 
     private static let tokenSetCeiling = 0.95

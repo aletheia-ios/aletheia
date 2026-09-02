@@ -23,6 +23,10 @@ extension DetailsComposer {
 
         nonisolated static let limit = 10
 
+        nonisolated static let pool = 40
+        nonisolated static let titleSample = 12
+        nonisolated static let ownSample = 6
+
         private let registry: Compositor.Registry
         private let assets: Compositor.Assets
         private let database: DatabaseClient
@@ -65,18 +69,40 @@ extension DetailsComposer {
             defer { isSearching = false }
 
             do {
-                let (scored, rows) = try await database.reader.read { db in
-                    let scored = try Self.scored(for: id, matching: text, in: db)
-                    return (scored, try Self.candidates(for: scored.map(\.id), in: db))
+                let (definite, own, pools) = try await database.reader.read { db in
+                    let definite = text.isEmpty ? try Self.definite(for: id, in: db) : []
+                    let pool = text.isEmpty ? [] : try Self.ranked(for: id, matching: text, in: db)
+                    return (
+                        definite,
+                        try Self.titles(for: [id], in: db)[id.rawValue] ?? [],
+                        try Self.titles(for: pool, in: db)
+                    )
+                }
+
+                guard !Task.isCancelled else { return }
+
+                let ordered =
+                    text.isEmpty
+                    ? definite.map { (id: $0, score: 1.0) }
+                    : Array(Self.rank(own: own, pools: pools).prefix(Self.limit))
+
+                guard !Task.isCancelled else { return }
+                guard !ordered.isEmpty else {
+                    matches = []
+                    return
+                }
+
+                let rows = try await database.reader.read { db in
+                    try Self.candidates(for: ordered.map(\.id), in: db)
                 }
 
                 guard !Task.isCancelled else { return }
 
                 let byId = Dictionary(uniqueKeysWithValues: rows.map { ($0.id, $0) })
 
-                matches = scored.compactMap { match in
-                    guard let row = byId[match.id.rawValue] else { return nil }
-                    return self.match(from: row, score: match.score)
+                matches = ordered.compactMap { entry in
+                    guard let row = byId[entry.id.rawValue] else { return nil }
+                    return self.match(from: row, score: entry.score, definite: text.isEmpty)
                 }
             } catch {
                 AppLog.shared.log(
@@ -138,8 +164,9 @@ extension DetailsComposer {
             )
         }
 
-        private func match(from row: Row, score: Double) -> Match {
+        private func match(from row: Row, score: Double, definite: Bool) -> Match {
             Match(
+                definite: definite,
                 id: row.id,
                 title: row.title,
                 authors: row.authors,
@@ -229,6 +256,7 @@ extension DetailsComposer.Identity {
     }
 
     struct Match: Identifiable, Hashable {
+        let definite: Bool
         let id: Int64
         let title: String
         let authors: String?
@@ -302,58 +330,118 @@ extension DetailsComposer.Identity {
         return try Row.fetchAll(db, sql: sql, arguments: StatementArguments(ids.map(\.rawValue)))
     }
 
-    nonisolated static func scored(
+    nonisolated static func definite(
+        for id: SeriesRecord.ID,
+        in db: Database
+    ) throws -> [SeriesRecord.ID] {
+        let sql = """
+            SELECT DISTINCT t.\(TitleRecord.Columns.seriesId.name) AS id
+            FROM \(TitleRecord.databaseTableName) t
+            JOIN \(SeriesRecord.databaseTableName) s ON s.id = t.\(TitleRecord.Columns.seriesId.name)
+            WHERE s.\(SeriesRecord.Columns.inLibrary.name) = 1
+              AND t.\(TitleRecord.Columns.seriesId.name) != ?
+              AND t.\(TitleRecord.Columns.value.name) IN (
+                  SELECT \(TitleRecord.Columns.value.name)
+                  FROM \(TitleRecord.databaseTableName)
+                  WHERE \(TitleRecord.Columns.seriesId.name) = ?
+              )
+
+            UNION
+
+            SELECT DISTINCT k.\(SeriesTrackerRecord.Columns.seriesId.name) AS id
+            FROM \(SeriesTrackerRecord.databaseTableName) k
+            JOIN \(SeriesRecord.databaseTableName) s2
+              ON s2.id = k.\(SeriesTrackerRecord.Columns.seriesId.name)
+            WHERE s2.\(SeriesRecord.Columns.inLibrary.name) = 1
+              AND k.\(SeriesTrackerRecord.Columns.seriesId.name) != ?
+              AND (k.\(SeriesTrackerRecord.Columns.tracker.name),
+                   k.\(SeriesTrackerRecord.Columns.remoteId.name)) IN (
+                  SELECT \(SeriesTrackerRecord.Columns.tracker.name),
+                         \(SeriesTrackerRecord.Columns.remoteId.name)
+                  FROM \(SeriesTrackerRecord.databaseTableName)
+                  WHERE \(SeriesTrackerRecord.Columns.seriesId.name) = ?
+              )
+            """
+
+        return try Int64.fetchAll(db, sql: sql, arguments: [id, id, id, id])
+            .map(SeriesRecord.ID.init(rawValue:))
+    }
+
+    nonisolated static func ranked(
         for id: SeriesRecord.ID,
         matching query: String,
         in db: Database
-    ) throws -> [(id: SeriesRecord.ID, score: Double)] {
-        let own =
-            try TitleRecord
-            .select(TitleRecord.Columns.value, as: String.self)
-            .filter(TitleRecord.Columns.seriesId == id)
-            .fetchAll(db)
-        guard !own.isEmpty else { return [] }
+    ) throws -> [SeriesRecord.ID] {
+        guard let pattern = FTS5Pattern(matchingAllPrefixesIn: query) else { return [] }
 
-        var sql = """
-            SELECT t.\(TitleRecord.Columns.seriesId.name) AS seriesId,
-                   t.\(TitleRecord.Columns.value.name) AS value
-            FROM \(TitleRecord.databaseTableName) t
-            JOIN \(SeriesRecord.databaseTableName) s ON s.id = t.\(TitleRecord.Columns.seriesId.name)
-            WHERE s.\(SeriesRecord.Columns.inLibrary.name) = 1 AND s.id != ?
+        let table = SeriesFTS5View.databaseTableName
+        let sql = """
+            SELECT f.rowid AS id
+            FROM \(table) f
+            JOIN \(SeriesRecord.databaseTableName) s ON s.id = f.rowid
+            WHERE \(table) MATCH ?
+              AND s.\(SeriesRecord.Columns.inLibrary.name) = 1
+              AND s.id != ?
+            ORDER BY bm25(\(table))
+            LIMIT ?
             """
-        var arguments: StatementArguments = [id]
 
-        if !query.isEmpty {
-            guard let pattern = FTS5Pattern(matchingAllPrefixesIn: query) else { return [] }
-            sql += """
+        return try Int64.fetchAll(db, sql: sql, arguments: [pattern, id, pool])
+            .map(SeriesRecord.ID.init(rawValue:))
+    }
 
-                AND s.id IN (
-                    SELECT rowid FROM \(SeriesFTS5View.databaseTableName)
-                    WHERE \(SeriesFTS5View.databaseTableName) MATCH ?
-                )
-                """
-            arguments += [pattern]
-        }
+    nonisolated static func titles(
+        for ids: [SeriesRecord.ID],
+        in db: Database
+    ) throws -> [Int64: [String]] {
+        guard !ids.isEmpty else { return [:] }
 
-        let rows = try GRDB.Row.fetchAll(db, sql: sql, arguments: arguments)
+        let rows =
+            try GRDB.Row.fetchAll(
+                db,
+                sql: """
+                    SELECT \(TitleRecord.Columns.seriesId.name) AS seriesId,
+                           \(TitleRecord.Columns.value.name) AS value
+                    FROM \(TitleRecord.databaseTableName)
+                    WHERE \(TitleRecord.Columns.seriesId.name) IN (\(ids.map { _ in "?" }.joined(separator: ", ")))
+                    ORDER BY \(TitleRecord.Columns.seriesId.name), \(TitleRecord.Columns.id.name)
+                    """,
+                arguments: StatementArguments(ids.map(\.rawValue))
+            )
 
         var pools: [Int64: [String]] = [:]
         for row in rows {
             pools[row["seriesId"], default: []].append(row["value"])
         }
+        return pools
+    }
 
-        let scored =
-            pools
-            .map { id, titles in
-                let best =
-                    titles
-                    .flatMap { title in own.map { Similarity.score($0, title) } }
-                    .max() ?? 0
-                return (id: SeriesRecord.ID(rawValue: id), score: best)
+    nonisolated static func rank(
+        own: [String],
+        pools: [Int64: [String]]
+    ) -> [(id: SeriesRecord.ID, score: Double)] {
+        let sources = own.prefix(ownSample).map(Similarity.normalized)
+        guard !sources.isEmpty else { return [] }
+
+        var scored: [(id: SeriesRecord.ID, score: Double)] = []
+        scored.reserveCapacity(pools.count)
+
+        for (id, titles) in pools {
+            if Task.isCancelled { return [] }
+
+            var best = 0.0
+            for title in titles.prefix(titleSample) {
+                let candidate = Similarity.normalized(title)
+                for source in sources {
+                    best = max(best, Similarity.score(normalized: source, normalized: candidate))
+                    if best == 1 { break }
+                }
+                if best == 1 { break }
             }
-            .sorted { $0.score > $1.score }
+            scored.append((id: SeriesRecord.ID(rawValue: id), score: best))
+        }
 
-        return query.isEmpty ? Array(scored.prefix(limit)) : scored
+        return scored.sorted { $0.score > $1.score }
     }
 
     nonisolated static func merge(
