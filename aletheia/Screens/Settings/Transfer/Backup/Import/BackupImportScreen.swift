@@ -81,7 +81,7 @@ struct BackupImportScreen: View {
             }
         } message: { _ in
             Text(
-                "This replaces your entire library with what's in this backup. Series and chapters not in the backup will be deleted. This can't be undone."
+                "This replaces your whole library with the backup. Anything not in it gets removed. This can't be undone."
             )
         }
     }
@@ -138,7 +138,7 @@ struct BackupImportScreen: View {
                     )
 
                     Text(
-                        "Your library gets replaced with this backup. Series on installed sources reconnect, the rest stay disconnected until their source is installed."
+                        "Your library gets replaced with this backup. Series from installed sources reconnect, the rest come back disconnected."
                     )
                     .font(.caption)
                     .foregroundStyle(.muted)

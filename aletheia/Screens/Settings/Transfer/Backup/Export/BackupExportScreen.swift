@@ -145,7 +145,7 @@ struct BackupExportScreen: View {
                 )
 
                 Text(
-                    "Covers and downloads aren't included. They get fetched again from your sources on restore."
+                    "Covers and downloads aren't included, they get fetched again after a restore."
                 )
                 .font(.caption)
                 .foregroundStyle(.muted)
@@ -192,7 +192,7 @@ struct BackupExportScreen: View {
     private var description: String {
         switch phase {
         case .idle:
-            "All of this goes into one file you can restore later."
+            "All of this goes into one file."
         case .exporting:
             "Reading your library."
         case .ready(let document, _):

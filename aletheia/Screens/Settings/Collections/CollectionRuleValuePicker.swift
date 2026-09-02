@@ -35,7 +35,7 @@ struct RuleValuePicker: View {
                         }
                     } footer: {
                         if hidden > 0 {
-                            Text("\(hidden) more not shown. Keep typing to narrow it down.")
+                            Text("^[\(hidden) more](inflect: true). Keep typing to narrow it down.")
                         }
                     }
                 }

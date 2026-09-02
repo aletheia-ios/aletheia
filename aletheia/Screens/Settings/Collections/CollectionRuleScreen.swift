@@ -91,7 +91,7 @@ struct CollectionRuleScreen: View {
             Button("Cancel", role: .cancel) {}
         } message: {
             Text(
-                "This collection is hidden from Home, so ^[\(hiddenCount) series](inflect: true) matching these filters will stop appearing there, including in Continue Reading."
+                "This collection is hidden from Home. ^[\(hiddenCount) series](inflect: true) matching these filters won't show there anymore, including Continue Reading."
             )
         }
     }
@@ -129,7 +129,7 @@ struct CollectionRuleScreen: View {
     @ViewBuilder
     private var Sentence: some View {
         if root.sentence.isEmpty {
-            Text("Add a condition to see the rule written as a sentence.")
+            Text("Add a condition to get started.")
                 .font(.subheadline)
                 .foregroundStyle(.tertiary)
                 .fixedSize(horizontal: false, vertical: true)
