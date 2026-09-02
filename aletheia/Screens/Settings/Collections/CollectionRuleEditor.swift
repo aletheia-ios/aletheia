@@ -256,10 +256,36 @@ struct RuleIssue {
 }
 
 enum RuleValidation {
-    static func issues(in root: EditableGroup) -> [UUID: RuleIssue] {
+    static func issues(in root: EditableGroup, missing: Set<RuleResolver.Key> = [])
+        -> [UUID: RuleIssue]
+    {
         var found: [UUID: RuleIssue] = [:]
         walk(root, depth: 0, into: &found)
+
+        guard !missing.isEmpty else { return found }
+
+        mark(root, missing: missing, into: &found)
         return found
+    }
+
+    private static func mark(
+        _ group: EditableGroup, missing: Set<RuleResolver.Key>, into found: inout [UUID: RuleIssue]
+    ) {
+        for child in group.children {
+            switch child {
+            case .group(let nested):
+                mark(nested, missing: missing, into: &found)
+
+            case .condition(let condition):
+                guard let reference = condition.field.reference,
+                    !condition.comparator.isNameMatch,
+                    missing.contains(RuleResolver.Key(reference: reference, name: condition.text))
+                else { continue }
+
+                found[condition.id] = RuleIssue(
+                    message: "\(condition.text) is no longer in your library.", blocks: true)
+            }
+        }
     }
 
     private static func walk(_ group: EditableGroup, depth: Int, into found: inout [UUID: RuleIssue])

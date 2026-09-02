@@ -57,6 +57,7 @@
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				Info.plist,
+				"Screens/Settings/Transfer/Backup/Codec/LibraryBackup.proto",
 			);
 			target = 84F9DBF2300B56F500679291 /* aletheia */;
 		};

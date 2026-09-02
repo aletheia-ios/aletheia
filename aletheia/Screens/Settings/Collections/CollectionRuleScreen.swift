@@ -17,6 +17,7 @@ struct CollectionRuleScreen: View {
     @State private var root: EditableGroup
     @State private var confirmingHidden = false
     @State private var hiddenCount = 0
+    @State private var missing: Set<RuleResolver.Key> = []
 
     init(vm: CollectionSettingsViewModel, collection: CollectionRecord) {
         self.vm = vm
@@ -85,7 +86,10 @@ struct CollectionRuleScreen: View {
                     .disabled(!canSave)
             }
         }
-        .task { await vm.loadVocabulary() }
+        .task {
+            await vm.loadVocabulary()
+            missing = await vm.missing(in: root.rule())
+        }
         .alert("Hidden from Home", isPresented: $confirmingHidden) {
             Button("Save") { commit() }
             Button("Cancel", role: .cancel) {}
@@ -173,6 +177,6 @@ struct CollectionRuleScreen: View {
     }
 
     private var issues: [UUID: RuleIssue] {
-        RuleValidation.issues(in: root)
+        RuleValidation.issues(in: root, missing: missing)
     }
 }

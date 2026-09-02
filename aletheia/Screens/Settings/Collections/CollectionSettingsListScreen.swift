@@ -71,7 +71,9 @@ struct CollectionSettingsListScreen: View {
             }
             .task {
                 let model =
-                    vm ?? CollectionSettingsViewModel(database: database, assets: compositor.assets)
+                    vm
+                    ?? CollectionSettingsViewModel(
+                        database: database, assets: compositor.assets, rules: compositor.rules)
                 vm = model
                 await model.load()
             }
@@ -142,6 +144,9 @@ struct CollectionSettingsListScreen: View {
 
     private func detail(for collection: CollectionRecord) -> String {
         var parts: [String] = []
+        if collection.rule != nil {
+            parts.append(collection.ruleEnabled ? "Smart Filters" : "Smart Filters paused")
+        }
         if collection.hideFromHome { parts.append("Hidden from Home") }
         if collection.requiresFaceId { parts.append("Face ID required") }
         if collection.skipChapterUpdates { parts.append("Chapter updates skipped") }

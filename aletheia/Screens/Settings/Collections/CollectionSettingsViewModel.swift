@@ -273,6 +273,12 @@ final class CollectionSettingsViewModel {
         preview = rows
     }
 
+    func missing(in rule: Rule) async -> Set<RuleResolver.Key> {
+        (try? await database.reader.read { db in
+            try RuleResolver.resolve(rule, in: db).missing
+        }) ?? []
+    }
+
     func matchCount(for rule: Rule) async -> Int {
         let matched =
             (try? await database.reader.read { db in

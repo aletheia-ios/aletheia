@@ -5,6 +5,7 @@
 //  Created by Angelo Carasig on 2/9/2026.
 //
 
+import GRDB
 import SwiftUI
 
 struct CollectionFailuresScreen: View {
