@@ -141,6 +141,16 @@ struct BackupImportScreen: View {
                         ]
                     )
 
+                    LibraryBackupManifestGroup(
+                        title: "History",
+                        rows: [
+                            (
+                                "clock.arrow.trianglehead.counterclockwise.rotate.90",
+                                "Reading Sessions", summary.sessionCount
+                            )
+                        ]
+                    )
+
                     Text(
                         "Your library gets replaced with this backup. Series from installed sources reconnect, the rest come back disconnected."
                     )
