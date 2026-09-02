@@ -147,6 +147,7 @@ struct LibraryScreen: View {
                     LibraryFilterSheet(
                         filter: Binding(get: { vm.filter }, set: { vm.filter = $0 }),
                         tags: vm.tags,
+                        authors: vm.authors,
                         sources: vm.sources,
                         trackers: vm.trackers
                     )

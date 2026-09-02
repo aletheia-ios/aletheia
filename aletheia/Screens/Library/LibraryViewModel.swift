@@ -23,10 +23,14 @@ final class LibraryViewModel {
     private(set) var collections: [Collection] = []
 
     private(set) var tags: [Option<TagRecord.ID>] = []
+    private(set) var authors: [Option<AuthorRecord.ID>] = []
     private(set) var sources: [Option<SourceRecord.ID>] = []
     private(set) var trackers: [TrackerFilter] = []
 
     private var tagMembership: [SeriesRecord.ID: Set<TagRecord.ID>] = [:] {
+        didSet { invalidate() }
+    }
+    private var authorMembership: [SeriesRecord.ID: Set<AuthorRecord.ID>] = [:] {
         didSet { invalidate() }
     }
     private var sourceMembership: [SeriesRecord.ID: Set<SourceRecord.ID>] = [:] {
@@ -126,6 +130,7 @@ final class LibraryViewModel {
                 filter.matches($0, asOf: asOf)
                     && filter.matches(
                         tagIDs: tagMembership[$0.id] ?? [],
+                        authorIDs: authorMembership[$0.id] ?? [],
                         sourceIDs: sourceMembership[$0.id] ?? [],
                         linked: trackerMembership[$0.id] ?? []
                     )
@@ -231,25 +236,30 @@ final class LibraryViewModel {
         let library = Set(entries.map(\.id))
         guard !library.isEmpty else {
             tags = []
+            authors = []
             sources = []
             trackers = []
             tagMembership = [:]
+            authorMembership = [:]
             sourceMembership = [:]
             trackerMembership = [:]
             return
         }
 
         do {
-            let (tagRows, tagLinks, sourceRows, origins, links) = try await database.reader.read {
-                db in
-                (
-                    try TagRecord.fetchAll(db),
-                    try SeriesTagRecord.fetchAll(db),
-                    try SourceRecord.fetchAll(db),
-                    try OriginRecord.fetchAll(db),
-                    try SeriesTrackerRecord.fetchAll(db)
-                )
-            }
+            let (tagRows, tagLinks, authorRows, authorLinks, sourceRows, origins, links) =
+                try await database.reader.read {
+                    db in
+                    (
+                        try TagRecord.fetchAll(db),
+                        try SeriesTagRecord.fetchAll(db),
+                        try AuthorRecord.fetchAll(db),
+                        try SeriesAuthorRecord.fetchAll(db),
+                        try SourceRecord.fetchAll(db),
+                        try OriginRecord.fetchAll(db),
+                        try SeriesTrackerRecord.fetchAll(db)
+                    )
+                }
 
             let owned = tagLinks.filter { library.contains($0.seriesId) }
             tagMembership = Dictionary(grouping: owned, by: \.seriesId)
@@ -261,6 +271,19 @@ final class LibraryViewModel {
                 .compactMap { tag in
                     guard let id = tag.id, usedTags.contains(id) else { return nil }
                     return Option(id: id, name: tag.displayName)
+                }
+                .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+
+            let ownedAuthors = authorLinks.filter { library.contains($0.seriesId) }
+            authorMembership = Dictionary(grouping: ownedAuthors, by: \.seriesId)
+                .mapValues { Set($0.map(\.authorId)) }
+
+            let usedAuthors = Set(ownedAuthors.map(\.authorId))
+            authors =
+                authorRows
+                .compactMap { author in
+                    guard let id = author.id, usedAuthors.contains(id) else { return nil }
+                    return Option(id: id, name: author.name)
                 }
                 .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
 

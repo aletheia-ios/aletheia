@@ -16,6 +16,7 @@ struct LibraryFilter: Equatable, Codable {
     var readStates: Set<ReadState> = []
 
     var tags = TriSet<TagRecord.ID>()
+    var authors = TriSet<AuthorRecord.ID>()
     var sources = TriSet<SourceRecord.ID>()
     var trackers = TriSet<TrackerFilter>()
 
@@ -31,8 +32,30 @@ struct LibraryFilter: Equatable, Codable {
             + classifications.count
             + readStates.count
             + tags.count
+            + authors.count
             + sources.count
             + trackers.count
+    }
+
+    init() {}
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        statuses = try container.decodeIfPresent(TriSet<Status>.self, forKey: .statuses) ?? TriSet()
+        publications =
+            try container.decodeIfPresent(TriSet<Publication>.self, forKey: .publications)
+            ?? TriSet()
+        classifications =
+            try container.decodeIfPresent(TriSet<Classification>.self, forKey: .classifications)
+            ?? TriSet()
+        readStates = try container.decodeIfPresent(Set<ReadState>.self, forKey: .readStates) ?? []
+        tags = try container.decodeIfPresent(TriSet<TagRecord.ID>.self, forKey: .tags) ?? TriSet()
+        authors =
+            try container.decodeIfPresent(TriSet<AuthorRecord.ID>.self, forKey: .authors) ?? TriSet()
+        sources =
+            try container.decodeIfPresent(TriSet<SourceRecord.ID>.self, forKey: .sources) ?? TriSet()
+        trackers =
+            try container.decodeIfPresent(TriSet<TrackerFilter>.self, forKey: .trackers) ?? TriSet()
     }
 
     func matches(_ entry: LibraryViewModel.Entry, asOf: Date) -> Bool {
@@ -61,10 +84,15 @@ struct LibraryFilter: Equatable, Codable {
 
     func matches(
         tagIDs: Set<TagRecord.ID>,
+        authorIDs: Set<AuthorRecord.ID>,
         sourceIDs: Set<SourceRecord.ID>,
         linked: Set<Tracker>
     ) -> Bool {
         if !tags.matchesAny(tagIDs) {
+            return false
+        }
+
+        if !authors.matchesAny(authorIDs) {
             return false
         }
 
@@ -89,6 +117,7 @@ struct LibraryFilter: Equatable, Codable {
         classifications = TriSet()
         readStates = []
         tags = TriSet()
+        authors = TriSet()
         sources = TriSet()
         trackers = TriSet()
     }

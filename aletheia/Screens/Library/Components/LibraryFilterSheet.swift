@@ -10,6 +10,7 @@ import SwiftUI
 struct LibraryFilterSheet: View {
     @Binding var filter: LibraryFilter
     var tags: [LibraryViewModel.Option<TagRecord.ID>] = []
+    var authors: [LibraryViewModel.Option<AuthorRecord.ID>] = []
     var sources: [LibraryViewModel.Option<SourceRecord.ID>] = []
     var trackers: [TrackerFilter] = []
 
@@ -27,6 +28,7 @@ struct LibraryFilterSheet: View {
         static let publication = "Publication"
         static let rating = "Rating"
         static let tags = "Tags"
+        static let authors = "Authors"
         static let sources = "Sources"
         static let trackers = "Tracking"
     }
@@ -106,6 +108,20 @@ struct LibraryFilterSheet: View {
                         searchFirst: true,
                         note: "Hiding wins: a series with a hidden tag stays out even if it matches everything else.",
                         selection: $filter.tags
+                    )
+                }
+
+                if !authors.isEmpty {
+                    Collapsible(
+                        Titles.authors,
+                        icon: "person",
+                        options: authors,
+                        id: \.id,
+                        label: \.name,
+                        searchFirst: true,
+                        note:
+                            "Hiding wins: a series with a hidden author stays out even if it matches everything else.",
+                        selection: $filter.authors
                     )
                 }
 
