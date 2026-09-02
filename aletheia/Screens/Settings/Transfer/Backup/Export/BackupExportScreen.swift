@@ -312,12 +312,28 @@ struct BackupExportScreen: View {
                     lastBackupDate: .now.addingTimeInterval(-2 * 24 * 60 * 60)
                 )
                 .id(index)
-                .toolbar {
-                    ToolbarItem(placement: .topBarTrailing) {
-                        Button(Self.states[index].name) {
+                .safeAreaInset(edge: .top) {
+                    HStack {
+                        Button {
+                            index = (index - 1 + Self.states.count) % Self.states.count
+                        } label: {
+                            Image(systemName: "chevron.left")
+                        }
+
+                        Spacer()
+                        Text("\(index + 1)/\(Self.states.count)  \(Self.states[index].name)")
+                            .font(.footnote.monospaced())
+                        Spacer()
+
+                        Button {
                             index = (index + 1) % Self.states.count
+                        } label: {
+                            Image(systemName: "chevron.right")
                         }
                     }
+                    .padding(.horizontal)
+                    .padding(.vertical, 8)
+                    .background(.bar)
                 }
             }
         }
