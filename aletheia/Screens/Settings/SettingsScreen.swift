@@ -111,7 +111,6 @@ struct SettingsScreen: View {
         }
         .scrollEdgeEffectStyle(.soft, for: .bottom)
         .navigationTitle("Settings")
-        .navigationBarTitleDisplayMode(.inline)
         .navigationDestination(isPresented: $showingTracking) { TrackingScreen() }
         .navigationDestination(isPresented: $showingRefresh) { RefreshSettingsScreen() }
         .navigationDestination(isPresented: $showingMetadataRefresh) {

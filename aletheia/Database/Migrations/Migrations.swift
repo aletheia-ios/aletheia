@@ -28,6 +28,16 @@ enum Migrations {
         registerV1_2_1(with: &migrator)
     }
 
+    private static func addColumn(
+        _ column: String,
+        to table: String,
+        in db: Database,
+        sql: String
+    ) throws {
+        guard try !db.columns(in: table).contains(where: { $0.name == column }) else { return }
+        try db.execute(sql: sql)
+    }
+
     // MARK: - v1.0.0: initial schema (all tables + views). CLOSED - do not edit
 
     private static func registerV1_0_0(
@@ -195,19 +205,23 @@ enum Migrations {
         let name = DatabaseVersion(1, 1, 0).createMigrationName(
             description: "collection_source_privacy_settings")
         migrator.registerMigration(name) { db in
-            try db.execute(
+            try addColumn(
+                "hideFromHome", to: "collection", in: db,
                 sql: """
                     ALTER TABLE collection ADD COLUMN hideFromHome BOOLEAN NOT NULL DEFAULT 0
                     """)
-            try db.execute(
+            try addColumn(
+                "requiresFaceId", to: "collection", in: db,
                 sql: """
                     ALTER TABLE collection ADD COLUMN requiresFaceId BOOLEAN NOT NULL DEFAULT 0
                     """)
-            try db.execute(
+            try addColumn(
+                "hideFromSearch", to: "source", in: db,
                 sql: """
                     ALTER TABLE source ADD COLUMN hideFromSearch TEXT NOT NULL DEFAULT 'unset'
                     """)
-            try db.execute(
+            try addColumn(
+                "requiresFaceId", to: "source", in: db,
                 sql: """
                     ALTER TABLE source ADD COLUMN requiresFaceId BOOLEAN NOT NULL DEFAULT 0
                     """)
@@ -335,11 +349,13 @@ enum Migrations {
         let name = DatabaseVersion(1, 1, 4).createMigrationName(
             description: "chapter_numbering_and_sort")
         migrator.registerMigration(name) { db in
-            try db.execute(
+            try addColumn(
+                "numbering", to: "series", in: db,
                 sql: """
                     ALTER TABLE series ADD COLUMN numbering TEXT NOT NULL DEFAULT 'all'
                     """)
-            try db.execute(
+            try addColumn(
+                "chapterSort", to: "series", in: db,
                 sql: """
                     ALTER TABLE series
                     ADD COLUMN chapterSort TEXT NOT NULL DEFAULT 'numberDescending'
@@ -362,16 +378,19 @@ enum Migrations {
         let name = DatabaseVersion(1, 1, 5).createMigrationName(
             description: "collection_sort_and_order")
         migrator.registerMigration(name) { db in
-            try db.execute(
+            try addColumn(
+                "sort", to: "collection", in: db,
                 sql: """
                     ALTER TABLE collection ADD COLUMN sort TEXT NOT NULL DEFAULT 'added'
                     """)
-            try db.execute(
+            try addColumn(
+                "sortAscending", to: "collection", in: db,
                 sql: """
                     ALTER TABLE collection
                     ADD COLUMN sortAscending BOOLEAN NOT NULL DEFAULT 0
                     """)
-            try db.execute(
+            try addColumn(
+                "order", to: "collection", in: db,
                 sql: """
                     ALTER TABLE collection ADD COLUMN "order" INTEGER NOT NULL DEFAULT 0
                     """)
@@ -396,11 +415,13 @@ enum Migrations {
     ) {
         let name = DatabaseVersion(1, 2, 0).createMigrationName(description: "collection_rule")
         migrator.registerMigration(name) { db in
-            try db.execute(
+            try addColumn(
+                "rule", to: "collection", in: db,
                 sql: """
                     ALTER TABLE collection ADD COLUMN rule BLOB
                     """)
-            try db.execute(
+            try addColumn(
+                "skipChapterUpdates", to: "collection", in: db,
                 sql: """
                     ALTER TABLE collection
                     ADD COLUMN skipChapterUpdates BOOLEAN NOT NULL DEFAULT 0
@@ -415,7 +436,8 @@ enum Migrations {
     ) {
         let name = DatabaseVersion(1, 2, 1).createMigrationName(description: "collection_rule_enabled")
         migrator.registerMigration(name) { db in
-            try db.execute(
+            try addColumn(
+                "ruleEnabled", to: "collection", in: db,
                 sql: """
                     ALTER TABLE collection
                     ADD COLUMN ruleEnabled BOOLEAN NOT NULL DEFAULT 1
