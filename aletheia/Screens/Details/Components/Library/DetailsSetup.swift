@@ -71,8 +71,7 @@ struct DetailsSetup<LinkSheet: View>: View {
     private var shownStatus: Status { stagedStatus ?? status }
 
     private func joined(_ collection: CollectionPicker.Item) -> Bool {
-        stagedCollections.contains(collection.id) != collection.contains
-            ? !collection.contains : collection.contains
+        stagedCollections.contains(collection.id) ? !collection.contains : collection.contains
     }
 
     private func flushStatus() {
