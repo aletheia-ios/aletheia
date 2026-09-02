@@ -304,7 +304,7 @@ extension HomeScreen {
 
     fileprivate func StalledBanner(_ count: Int) -> some View {
         Banner(
-            "^[\(count) series](inflect: true) isn't syncing",
+            "^[\(count) series isn't syncing](inflect: true)",
             message: "Your progress hasn't reached the tracker yet",
             systemImage: "app.connected.to.app.below.fill",
             action: { showingFailures = true }

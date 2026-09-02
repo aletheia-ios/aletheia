@@ -203,8 +203,8 @@ final class HomeViewModel {
             continueRows: continueRows,
             updateRows: try updating(excluded: excluded, limit: Rule.updateLimit, in: db),
             addedRows: added.map { EntryRow($0) },
-            failingSources: try failing(excluded: excluded, in: db),
-            failingTrackers: try failingLinks(excluded: excluded, in: db)
+            failingSources: try failing(in: db),
+            failingTrackers: try failingLinks(in: db)
         )
     }
 
@@ -339,16 +339,8 @@ final class HomeViewModel {
         }
     }
 
-    nonisolated private static func failing(
-        excluded: Set<Int64>,
-        in db: Database
-    ) throws -> Int {
-        let exclusion =
-            excluded.isEmpty
-            ? ""
-            : "AND o.\(OriginRecord.Columns.seriesId.name) NOT IN (\(excluded.map(String.init).joined(separator: ", ")))"
-
-        return try Int.fetchOne(
+    nonisolated private static func failing(in db: Database) throws -> Int {
+        try Int.fetchOne(
             db,
             sql: """
                 SELECT COUNT(DISTINCT o.\(OriginRecord.Columns.sourceId.name))
@@ -357,21 +349,12 @@ final class HomeViewModel {
                   ON e.\(EntryView.Columns.seriesId.name) = o.\(OriginRecord.Columns.seriesId.name)
                 WHERE o.\(OriginRecord.Columns.fetchError.name) IS NOT NULL
                   AND e.\(EntryView.Columns.inLibrary.name) = 1
-                  \(exclusion)
                 """
         ) ?? 0
     }
 
-    nonisolated private static func failingLinks(
-        excluded: Set<Int64>,
-        in db: Database
-    ) throws -> Int {
-        let exclusion =
-            excluded.isEmpty
-            ? ""
-            : "AND t.\(SeriesTrackerRecord.Columns.seriesId.name) NOT IN (\(excluded.map(String.init).joined(separator: ", ")))"
-
-        return try Int.fetchOne(
+    nonisolated private static func failingLinks(in db: Database) throws -> Int {
+        try Int.fetchOne(
             db,
             sql: """
                 SELECT COUNT(DISTINCT t.\(SeriesTrackerRecord.Columns.seriesId.name))
@@ -380,7 +363,6 @@ final class HomeViewModel {
                   ON e.\(EntryView.Columns.seriesId.name) = t.\(SeriesTrackerRecord.Columns.seriesId.name)
                 WHERE t.\(SeriesTrackerRecord.Columns.syncError.name) IS NOT NULL
                   AND e.\(EntryView.Columns.inLibrary.name) = 1
-                  \(exclusion)
                 """
         ) ?? 0
     }
