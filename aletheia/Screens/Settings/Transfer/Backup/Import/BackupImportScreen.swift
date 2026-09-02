@@ -23,15 +23,15 @@ struct BackupImportScreen: View {
         case idle
         case reading
         case ready(LibraryBackup, summary: LibraryBackupSummary)
-        case restoring(done: Int, total: Int)
+        case restoring(summary: LibraryBackupSummary, done: Int, total: Int)
         case restored(LibraryBackupRestorer.Summary)
         case failed(String)
     }
 
-    init(onFinish: @escaping () -> Void, phase: Phase = .idle) {
+    init(onFinish: @escaping () -> Void, phase: Phase = .idle, picksFile: Bool = true) {
         self.onFinish = onFinish
         _phase = State(initialValue: phase)
-        _showingPicker = State(initialValue: phase == .idle)
+        _showingPicker = State(initialValue: picksFile && phase == .idle)
     }
 
     private var isReady: Bool {
@@ -93,64 +93,16 @@ struct BackupImportScreen: View {
     private var Content: some View {
         ScrollView {
             VStack(spacing: dimensions.spacing.space24) {
-                GlassEffectContainer(spacing: dimensions.spacing.space16) {
-                    HStack(spacing: dimensions.spacing.space16) {
-                        BackupPhaseIcon(
-                            systemImage: iconName,
-                            tint: iconTint,
-                            tintOpacity: isReady ? 0.18 : 0.15,
-                            isSpinning: phase == .reading,
-                            bounceTrigger: isReady,
-                            namespace: glass
-                        )
-
-                        VStack(alignment: .leading, spacing: dimensions.spacing.space4) {
-                            Text(title)
-                                .font(.headline)
-                            Text(description)
-                                .font(.subheadline)
-                                .foregroundStyle(.secondary)
-                        }
-
-                        Spacer(minLength: 0)
-                    }
-                    .padding(dimensions.spacing.space16)
-                    .glassEffect(
-                        .regular,
-                        in: .rect(cornerRadius: dimensions.radius.radius16, style: .continuous))
+                if case .restoring(let summary, let done, let total) = phase {
+                    Restoring(summary, done: done, total: total)
+                        .transition(.opacity)
+                } else {
+                    Header
                 }
 
                 if case .ready(let backup, let summary) = phase {
                     ExportedRow(backup)
-
-                    LibraryBackupManifestGroup(
-                        title: "Library",
-                        rows: [
-                            ("book.closed", "Series", summary.seriesCount),
-                            ("square.stack", "Chapters", summary.chapterCount),
-                        ]
-                    )
-
-                    LibraryBackupManifestGroup(
-                        title: "Vocabulary",
-                        rows: [
-                            ("tag", "Tags", summary.tagCount),
-                            ("person", "Authors", summary.authorCount),
-                            ("folder", "Collections", summary.collectionCount),
-                            ("link", "Tracker Links", summary.trackerLinkCount),
-                        ]
-                    )
-
-                    LibraryBackupManifestGroup(
-                        title: "History",
-                        rows: [
-                            (
-                                "clock.arrow.trianglehead.counterclockwise.rotate.90",
-                                "Reading Sessions", summary.sessionCount
-                            )
-                        ]
-                    )
-
+                    Manifest(summary)
                     Text(
                         "Your library gets replaced with this backup. Series from installed sources reconnect, the rest come back disconnected."
                     )
@@ -182,6 +134,35 @@ struct BackupImportScreen: View {
             Action
                 .padding(.horizontal, dimensions.screenMargin)
                 .padding(.bottom, dimensions.spacing.space8)
+        }
+    }
+
+    private var Header: some View {
+        GlassEffectContainer(spacing: dimensions.spacing.space16) {
+            HStack(spacing: dimensions.spacing.space16) {
+                BackupPhaseIcon(
+                    systemImage: iconName,
+                    tint: iconTint,
+                    tintOpacity: isReady ? 0.18 : 0.15,
+                    isSpinning: phase == .reading,
+                    bounceTrigger: isReady,
+                    namespace: glass
+                )
+
+                VStack(alignment: .leading, spacing: dimensions.spacing.space4) {
+                    Text(title)
+                        .font(.headline)
+                    Text(description)
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
+
+                Spacer(minLength: 0)
+            }
+            .padding(dimensions.spacing.space16)
+            .glassEffect(
+                .regular,
+                in: .rect(cornerRadius: dimensions.radius.radius16, style: .continuous))
         }
     }
 
@@ -222,10 +203,8 @@ struct BackupImportScreen: View {
             "Opening the file."
         case .ready:
             "Review what's inside, then replace your library with it."
-        case .restoring(let done, let total):
-            total > 0
-                ? "Series \(min(done + 1, total)) of \(total)."
-                : "Writing everything back."
+        case .restoring:
+            "Writing everything back."
         case .restored:
             "Your library now matches this backup."
         case .failed:
@@ -251,6 +230,64 @@ struct BackupImportScreen: View {
         }
     }
 
+    private func Restoring(_ summary: LibraryBackupSummary, done: Int, total: Int) -> some View {
+        let fraction = total > 0 ? Double(done) / Double(total) : 0
+
+        return VStack(spacing: dimensions.spacing.space24) {
+            BackupRestoreOrbit(done: done, total: total)
+                .padding(.top, dimensions.spacing.space8)
+
+            VStack(spacing: dimensions.spacing.space4) {
+                Text(title)
+                    .font(.headline)
+                Text(description)
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+            }
+
+            LibraryBackupManifestGroup(
+                title: "Written So Far",
+                rows: [
+                    ("book.closed", "Series", done),
+                    ("square.stack", "Chapters", Int(Double(summary.chapterCount) * fraction)),
+                ]
+            )
+        }
+    }
+
+    private func Manifest(_ summary: LibraryBackupSummary) -> some View {
+        VStack(spacing: dimensions.spacing.space24) {
+            LibraryBackupManifestGroup(
+                title: "Library",
+                rows: [
+                    ("book.closed", "Series", summary.seriesCount),
+                    ("square.stack", "Chapters", summary.chapterCount),
+                ]
+            )
+
+            LibraryBackupManifestGroup(
+                title: "Vocabulary",
+                rows: [
+                    ("tag", "Tags", summary.tagCount),
+                    ("person", "Authors", summary.authorCount),
+                    ("folder", "Collections", summary.collectionCount),
+                    ("link", "Tracker Links", summary.trackerLinkCount),
+                ]
+            )
+
+            LibraryBackupManifestGroup(
+                title: "History",
+                rows: [
+                    (
+                        "clock.arrow.trianglehead.counterclockwise.rotate.90",
+                        "Reading Sessions", summary.sessionCount
+                    )
+                ]
+            )
+        }
+    }
+
     @ViewBuilder
     private var Action: some View {
         switch phase {
@@ -270,12 +307,8 @@ struct BackupImportScreen: View {
             }
             .transition(.opacity)
 
-        case .restoring(let done, let total):
-            ActionSlab(
-                icon: nil,
-                label: total > 0 ? "Restoring \(done * 100 / max(total, 1))%" : "Restoring",
-                tinted: false, isLoading: true
-            ) {}
+        case .restoring:
+            ActionSlab(icon: nil, label: "Restoring", tinted: false, isLoading: true) {}
                 .transition(.opacity)
 
         case .restored:
@@ -349,14 +382,16 @@ struct BackupImportScreen: View {
     }
 
     private func restore(_ backup: LibraryBackup) async {
-        phase = .restoring(done: 0, total: backup.series.count)
+        let manifest = LibraryBackupSummary(decoding: backup)
+        phase = .restoring(summary: manifest, done: 0, total: backup.series.count)
+
         let summary = await LibraryBackupRestorer.restore(
             backup,
             database: compositor.database,
             registry: compositor.registry,
             persistence: compositor.db,
             onProgress: { done, total in
-                phase = .restoring(done: done, total: total)
+                phase = .restoring(summary: manifest, done: done, total: total)
             }
         )
         phase = .restored(summary)
@@ -398,21 +433,39 @@ struct BackupImportScreen: View {
             ("Idle", .idle),
             ("Reading", .reading),
             ("Ready", .ready(backup, summary: summary)),
-            ("Restoring", .restoring(done: 84, total: 187)),
+            ("Restoring 0%", .restoring(summary: summary, done: 0, total: 187)),
+            ("Restoring 45%", .restoring(summary: summary, done: 84, total: 187)),
+            ("Restoring 100%", .restoring(summary: summary, done: 187, total: 187)),
             ("Restored", .restored(restoredSummary)),
             ("Failed", .failed("That doesn't look like an aletheia backup file.")),
         ]
 
         var body: some View {
             NavigationStack {
-                BackupImportScreen(onFinish: {}, phase: Self.states[index].phase)
+                BackupImportScreen(onFinish: {}, phase: Self.states[index].phase, picksFile: false)
                     .id(index)
-                    .toolbar {
-                        ToolbarItem(placement: .topBarLeading) {
-                            Button(Self.states[index].name) {
+                    .safeAreaInset(edge: .top) {
+                        HStack {
+                            Button {
+                                index = (index - 1 + Self.states.count) % Self.states.count
+                            } label: {
+                                Image(systemName: "chevron.left")
+                            }
+
+                            Spacer()
+                            Text("\(index + 1)/\(Self.states.count)  \(Self.states[index].name)")
+                                .font(.footnote.monospaced())
+                            Spacer()
+
+                            Button {
                                 index = (index + 1) % Self.states.count
+                            } label: {
+                                Image(systemName: "chevron.right")
                             }
                         }
+                        .padding(.horizontal)
+                        .padding(.vertical, 8)
+                        .background(.bar)
                     }
             }
         }
