@@ -178,6 +178,7 @@ struct LibraryFilterSheet: View {
         guard expanded.isEmpty else { return }
 
         if !filter.tags.isEmpty { expanded.insert(Titles.tags) }
+        if !filter.authors.isEmpty { expanded.insert(Titles.authors) }
         if !filter.sources.isEmpty { expanded.insert(Titles.sources) }
         if !filter.trackers.isEmpty { expanded.insert(Titles.trackers) }
     }
