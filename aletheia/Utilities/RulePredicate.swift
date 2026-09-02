@@ -135,6 +135,9 @@ extension RulePredicate {
                     "COALESCE(\(Alias.richful).\(RichfulEntryView.Columns.lastReadChapterNumber.name), 0)",
                 joins: .richful)
 
+        case .timeRead: number(condition, column: sessionMinutes)
+        case .sessions: number(condition, column: sessionCount)
+
         case .addedDate:
             date(condition, column: "\(Alias.series).\(SeriesRecord.Columns.addedDate.name)")
         case .updatedDate:
@@ -388,6 +391,25 @@ extension RulePredicate {
             }
 
         return Fragment(sql: "\(column) \(op) ?", arguments: [value], joins: joins)
+    }
+
+    private static var sessionMinutes: String {
+        """
+        (SELECT COALESCE(SUM(
+           strftime('%s', rs.\(ReadingSessionRecord.Columns.endedDate.name))
+           - strftime('%s', rs.\(ReadingSessionRecord.Columns.startedDate.name))
+         ), 0) / 60
+         FROM \(ReadingSessionRecord.databaseTableName) rs
+         WHERE rs.\(ReadingSessionRecord.Columns.seriesId.name) = \(Alias.series).id)
+        """
+    }
+
+    private static var sessionCount: String {
+        """
+        (SELECT COUNT(*)
+         FROM \(ReadingSessionRecord.databaseTableName) rs
+         WHERE rs.\(ReadingSessionRecord.Columns.seriesId.name) = \(Alias.series).id)
+        """
     }
 
     fileprivate static func flag(_ condition: RuleCondition, sql: String) -> Fragment? {

@@ -31,6 +31,9 @@ enum RuleField: String, Codable, CaseIterable, Identifiable, Hashable {
     case readChapters
     case furthestChapter
 
+    case timeRead
+    case sessions
+
     case addedDate
     case updatedDate
     case lastReadDate
@@ -47,7 +50,7 @@ enum RuleField: String, Codable, CaseIterable, Identifiable, Hashable {
     }
 
     static var selectable: [RuleField] {
-        allCases.filter { $0 != .unknown && $0 != .language }
+        allCases.filter { $0 != .unknown }
     }
 
     enum Kind {
@@ -88,6 +91,8 @@ enum RuleField: String, Codable, CaseIterable, Identifiable, Hashable {
         case .totalChapters: "Chapters"
         case .readChapters: "Chapters Read"
         case .furthestChapter: "Furthest Chapter Read"
+        case .timeRead: "Time Read"
+        case .sessions: "Reading Sessions"
         case .addedDate: "Date Added"
         case .updatedDate: "Last Updated"
         case .lastReadDate: "Last Read"
@@ -102,7 +107,8 @@ enum RuleField: String, Codable, CaseIterable, Identifiable, Hashable {
         case .title, .synopsis: .text
         case .status, .publication, .rating, .language: .choice
         case .tag, .author, .scanlator, .source, .collection, .tracker: .reference
-        case .unread, .totalChapters, .readChapters, .furthestChapter: .number
+        case .unread, .totalChapters, .readChapters, .furthestChapter, .timeRead, .sessions:
+            .number
         case .addedDate, .updatedDate, .lastReadDate, .lastCheckedDate, .chapterPublishedDate: .date
         case .tracked, .downloaded: .flag
         case .unknown: .unsupported
@@ -132,7 +138,7 @@ enum RuleField: String, Codable, CaseIterable, Identifiable, Hashable {
         case .status, .publication, .rating, .language, .tracker, .tracked, .downloaded:
             [.is, .isNot]
 
-        case .unread, .totalChapters, .readChapters, .furthestChapter:
+        case .unread, .totalChapters, .readChapters, .furthestChapter, .timeRead, .sessions:
             [.is, .atLeast, .atMost]
 
         case .lastReadDate:
@@ -152,8 +158,38 @@ enum RuleField: String, Codable, CaseIterable, Identifiable, Hashable {
         case .publication: Publication.ordered.map(\.rawValue)
         case .rating: Classification.ordered.map(\.rawValue)
         case .tracker: Tracker.allCases.map(\.rawValue)
+        case .language: LanguageCode.allCases.map(\.rawValue)
         default: []
         }
+    }
+
+    func label(for choice: String) -> String {
+        switch self {
+        case .language: LanguageCode(rawValue: choice)?.displayName ?? choice
+        default: choice
+        }
+    }
+
+    func label(for number: Int) -> String {
+        switch self {
+        case .timeRead: ReadingFormat.duration(number * 60)
+        default: "\(number)"
+        }
+    }
+
+    var numbers: [Int] {
+        switch self {
+        case .timeRead:
+            [
+                5, 10, 15, 30, 45, 60, 90, 120, 180, 240, 300, 360, 480, 600, 900, 1200, 1800, 2400,
+                3000, 6000,
+            ]
+        default: Array(0...50)
+        }
+    }
+
+    var isSingleValued: Bool {
+        self != .language
     }
 
     var value: RuleValue {
@@ -161,7 +197,7 @@ enum RuleField: String, Codable, CaseIterable, Identifiable, Hashable {
         case .text: .text("")
         case .choice: .choice(choices.first ?? "")
         case .reference: .reference("")
-        case .number: .number(1)
+        case .number: .number(self == .timeRead ? 60 : 1)
         case .date: .days(30)
         case .flag: .flag(true)
         case .unsupported: .unknown

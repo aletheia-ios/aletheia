@@ -42,6 +42,16 @@ enum Changelog {
                 .init(
                     kind: .added,
                     text:
+                        "Smart filters can match on language. A collection can hold what has Japanese chapters, or what has both English and Japanese."
+                ),
+                .init(
+                    kind: .added,
+                    text:
+                        "Smart filters can match on how long you have spent with a series, and how many sittings it took."
+                ),
+                .init(
+                    kind: .added,
+                    text:
                         "Collections can skip the chapter update check."
                 ),
                 .init(

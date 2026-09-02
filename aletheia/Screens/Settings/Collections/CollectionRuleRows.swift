@@ -212,11 +212,13 @@ struct RuleConditionRow: View {
                     )
                 ) {
                     ForEach(condition.field.choices, id: \.self) { raw in
-                        Text(raw).tag(raw)
+                        Text(condition.field.label(for: raw)).tag(raw)
                     }
                 }
             } label: {
-                RulePill(condition.text.isEmpty ? "Choose" : condition.text)
+                RulePill(
+                    condition.text.isEmpty
+                        ? "Choose" : condition.field.label(for: condition.text))
             }
             .menuStyle(.button)
             .buttonStyle(.plain)
@@ -252,12 +254,12 @@ struct RuleConditionRow: View {
                     "Value",
                     selection: Binding(get: { condition.number }, set: { condition.number = $0 })
                 ) {
-                    ForEach(0...50, id: \.self) { value in
-                        Text("\(value)").tag(value)
+                    ForEach(condition.field.numbers, id: \.self) { value in
+                        Text(condition.field.label(for: value)).tag(value)
                     }
                 }
             } label: {
-                RulePill("\(condition.number)")
+                RulePill(condition.field.label(for: condition.number))
             }
             .menuStyle(.button)
             .buttonStyle(.plain)

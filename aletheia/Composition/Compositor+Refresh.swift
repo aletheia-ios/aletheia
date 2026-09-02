@@ -890,6 +890,8 @@ actor OriginRefresher {
 
                     if inserted > 0 {
                         try Self.touchUpdatedDate(seriesId: origin.seriesId, in: db)
+
+                        try CollectionRules.reconcile(series: origin.seriesId, in: db)
                     }
                 }
 

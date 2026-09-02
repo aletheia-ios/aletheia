@@ -883,6 +883,8 @@ final class ReaderViewModel {
                     endedDate: .now
                 )
                 try session.insert(db)
+
+                try CollectionRules.reconcile(series: seriesId, in: db)
             }
         } catch {
             AppLog.shared.log(

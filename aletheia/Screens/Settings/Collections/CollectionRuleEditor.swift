@@ -168,7 +168,7 @@ final class EditableCondition: Identifiable {
         let subject = field.label.lowercased()
 
         switch value {
-        case .number(let raw): return "\(subject) \(comparator.label) \(raw)"
+        case .number(let raw): return "\(subject) \(comparator.label) \(field.label(for: raw))"
         case .days(let raw): return "\(subject) \(comparator.label) \(raw) days"
         case .flag(let raw): return "\(subject) \(comparator.label) \(raw ? "yes" : "no")"
         case .date(let raw):
@@ -176,7 +176,8 @@ final class EditableCondition: Identifiable {
         case .unknown: return "\(subject) is unsupported"
         default:
             return comparator.needsValue
-                ? "\(subject) \(comparator.label) \(text)" : "\(subject) \(comparator.label)"
+                ? "\(subject) \(comparator.label) \(field.label(for: text))"
+                : "\(subject) \(comparator.label)"
         }
     }
 }
@@ -341,7 +342,9 @@ enum RuleValidation {
 
         let exact = group.children.compactMap { child -> EditableCondition? in
             guard case .condition(let condition) = child else { return nil }
-            guard condition.field.kind == .choice, condition.comparator == .is else { return nil }
+            guard condition.field.kind == .choice, condition.field.isSingleValued,
+                condition.comparator == .is
+            else { return nil }
             return condition
         }
 
