@@ -172,6 +172,16 @@
         }
       }
     },
+    "%lld of %lld series, %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld of %2$lld series, %3$@"
+          }
+        }
+      }
+    },
     "%lld of ^[%lld line](inflect: true)" : {
       "localizations" : {
         "en" : {
@@ -214,6 +224,16 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "%1$lld/%2$lld"
+          }
+        }
+      }
+    },
+    "%lld/%lld  %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld/%2$lld  %3$@"
           }
         }
       }
@@ -422,7 +442,6 @@
     "Filters" : {},
     "Filters Needing Attention" : {},
     "Filters applied" : {},
-    "Find Series" : {},
     "Finish a chapter and it will be recorded here." : {},
     "Finished" : {},
     "Finished chapters get sent to your lists. Nothing gets pulled back unless you ask." : {},
@@ -679,6 +698,7 @@
     "Restart Now" : {},
     "Restore Backup" : {},
     "Restoring" : {},
+    "Restoring library" : {},
     "Retry All" : {},
     "Retry all %lld failures" : {},
     "Retry download" : {},
@@ -711,6 +731,7 @@
     "Series cancelled, per %@" : {},
     "Series completed" : {},
     "Series completed, per %@" : {},
+    "Series in this collection will show up here." : {},
     "Series in this collection won't appear anywhere on Home." : {},
     "Series in your library will appear here when they get new chapters." : {},
     "Series you add from a source appear here." : {},
@@ -779,7 +800,6 @@
     "This cannot be undone." : {},
     "This clears your reading progress on %lld of them. This can't be undone." : {},
     "This collection already holds exactly what the filters match." : {},
-    "This collection has series, but none of them match your filters." : {},
     "This collection is hidden from Home, so ^[%lld series](inflect: true) matching these filters will stop appearing there - Continue Reading included." : {},
     "This comment was removed." : {},
     "This device can't translate between languages." : {},
@@ -1032,6 +1052,16 @@
       }
     },
     "^[%lld series](inflect: true) in it stay in your library." : {},
+    "^[%lld series](inflect: true) of %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "^[%1$lld series](inflect: true) of %2$lld"
+          }
+        }
+      }
+    },
     "^[%lld series](inflect: true) removed" : {},
     "^[%lld series](inflect: true) will be refreshed." : {},
     "^[%lld service](inflect: true) linked" : {},
