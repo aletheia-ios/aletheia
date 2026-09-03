@@ -105,6 +105,8 @@ extension DetailsComposer {
                     return self.match(from: row, score: entry.score, definite: text.isEmpty)
                 }
             } catch {
+                guard !Task.isCancelled else { return }
+
                 AppLog.shared.log(
                     "merge candidates failed - \(error)", level: .error, category: "details")
                 matches = []

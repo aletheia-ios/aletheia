@@ -386,13 +386,19 @@ final class LibraryViewModel {
                 return Set(ids.map { SeriesRecord.ID(rawValue: $0) })
             }
 
-            guard !Task.isCancelled else { return }
+            guard current == text else { return }
             withAnimation(.smooth) { matches = found }
         } catch {
+            guard current == text else { return }
+
             AppLog.shared.log(
                 "library search failed - \(error)", level: .error, category: "library")
             withAnimation(.smooth) { matches = [] }
         }
+    }
+
+    private var current: String {
+        searchText.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
     // MARK: Writes
