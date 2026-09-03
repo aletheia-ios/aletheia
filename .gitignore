@@ -3,6 +3,9 @@
 /aletheia/Aletheia.docc/.docc-build
 *.doccarchive
 
+# per-user xcode state - breakpoints and scheme ordering, dirties every session
+xcuserdata/
+
 # zed + xcede
 /buildServer.json
 /.xcede/
