@@ -26,7 +26,7 @@ struct TrackingScreen: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: dimensions.spacing.space24) {
-                VStack(alignment: .leading, spacing: dimensions.spacing.space16) {
+                VStack(alignment: .leading, spacing: dimensions.spacing.space12) {
                     SectionHeader("Accounts")
 
                     ForEach(Tracker.allCases) { tracker in
@@ -96,6 +96,7 @@ struct TrackingScreen: View {
             tracker: tracker,
             account: compositor.trackers.accounts[tracker],
             needsSignIn: expired(tracker),
+            isWaiting: compositor.trackers.strandedAccounts.contains(tracker),
             isConnecting: connecting == tracker,
             onConnect: { connect(tracker) },
             onDisconnect: { disconnecting = tracker }
@@ -165,6 +166,7 @@ private struct TrackingCard: View {
     let tracker: Tracker
     let account: TrackerCredential?
     let needsSignIn: Bool
+    let isWaiting: Bool
     let isConnecting: Bool
     var onConnect: () -> Void
     var onDisconnect: () -> Void
@@ -216,8 +218,14 @@ private struct TrackingCard: View {
 
             Action
         }
+        .padding(dimensions.spacing.space12)
         .frame(minHeight: dimensions.touchTarget)
+        .glassEffect(
+            .regular,
+            in: .rect(cornerRadius: dimensions.radius.radius12, style: .continuous)
+        )
         .animation(.settle, value: phase)
+        .animation(.settle, value: isWaiting)
     }
 
     @ViewBuilder
@@ -235,6 +243,11 @@ private struct TrackingCard: View {
                     .lineLimit(1)
                     .transition(.opacity)
             }
+        } else if isWaiting {
+            Text("Progress is waiting to sync")
+                .font(.caption)
+                .foregroundStyle(Palette.warningText)
+                .transition(.opacity)
         } else {
             Text("Not connected")
                 .font(.caption)
@@ -309,6 +322,7 @@ extension TrackerCredential {
                         tracker: .anilist,
                         account: nil,
                         needsSignIn: false,
+                        isWaiting: false,
                         isConnecting: false,
                         onConnect: {},
                         onDisconnect: {}
@@ -318,6 +332,7 @@ extension TrackerCredential {
                         tracker: .anilist,
                         account: .sample(),
                         needsSignIn: false,
+                        isWaiting: false,
                         isConnecting: false,
                         onConnect: {},
                         onDisconnect: {}
@@ -327,6 +342,7 @@ extension TrackerCredential {
                         tracker: .anilist,
                         account: .sample(refreshable: false),
                         needsSignIn: true,
+                        isWaiting: false,
                         isConnecting: false,
                         onConnect: {},
                         onDisconnect: {}
@@ -336,6 +352,17 @@ extension TrackerCredential {
                         tracker: .myAnimeList,
                         account: nil,
                         needsSignIn: false,
+                        isWaiting: true,
+                        isConnecting: false,
+                        onConnect: {},
+                        onDisconnect: {}
+                    )
+
+                    TrackingCard(
+                        tracker: .myAnimeList,
+                        account: nil,
+                        needsSignIn: false,
+                        isWaiting: false,
                         isConnecting: true,
                         onConnect: {},
                         onDisconnect: {}
@@ -358,6 +385,7 @@ extension TrackerCredential {
 #Preview("States - live") {
     @Previewable @State var account: TrackerCredential?
     @Previewable @State var needsSignIn = false
+    @Previewable @State var isWaiting = false
     @Previewable @State var isConnecting = false
 
     NavigationStack {
@@ -367,6 +395,7 @@ extension TrackerCredential {
                     tracker: .anilist,
                     account: account,
                     needsSignIn: needsSignIn,
+                    isWaiting: isWaiting,
                     isConnecting: isConnecting,
                     onConnect: {
                         isConnecting = true

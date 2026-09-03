@@ -19,7 +19,14 @@ final class FailuresViewModel {
     private let trackers: Compositor.Trackers
 
     private(set) var entries: [Entry]?
-    private(set) var links: [TrackerEntry]?
+
+    private(set) var outstanding: [TrackerEntry]?
+
+    var links: [TrackerEntry]? {
+        outstanding?.filter {
+            $0.reason != nil || trackers.strandedAccounts.contains($0.tracker)
+        }
+    }
     private(set) var failure: Failure?
     private(set) var retrying: Set<Int64> = []
 
@@ -56,7 +63,7 @@ final class FailuresViewModel {
                 for try await stored in observation.values(in: database.reader) {
                     guard let self, !Task.isCancelled else { break }
                     self.entries = stored.origins
-                    self.links = stored.links
+                    self.outstanding = stored.links
                     self.failure = nil
                 }
             } catch {
@@ -135,7 +142,11 @@ final class FailuresViewModel {
             FROM \(SeriesTrackerRecord.databaseTableName) t
             JOIN \(EntryView.databaseTableName) e
               ON e.\(EntryView.Columns.seriesId.name) = t.\(SeriesTrackerRecord.Columns.seriesId.name)
-            WHERE t.\(SeriesTrackerRecord.Columns.syncError.name) IS NOT NULL
+            WHERE (
+                    t.\(SeriesTrackerRecord.Columns.syncError.name) IS NOT NULL
+                    OR t.\(SeriesTrackerRecord.Columns.pendingProgress.name) IS NOT NULL
+                    OR t.\(SeriesTrackerRecord.Columns.pendingStatus.name) IS NOT NULL
+                  )
               AND e.\(EntryView.Columns.inLibrary.name) = 1
             ORDER BY t.\(SeriesTrackerRecord.Columns.attemptedDate.name) DESC, t.id ASC
             """
@@ -234,10 +245,16 @@ extension FailuresViewModel {
         let seriesId: Int64
         let tracker: Tracker
         let remoteTitle: String
-        let reason: String
+        let reason: String?
         let attemptedDate: Date
         let title: String
         let cover: URL?
         let path: String?
+
+        var isWaiting: Bool { reason == nil }
+
+        var message: String {
+            reason ?? "Not signed in. Progress hasn't synced yet."
+        }
     }
 }

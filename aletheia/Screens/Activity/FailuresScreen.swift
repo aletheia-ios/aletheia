@@ -426,22 +426,26 @@ extension FailuresScreen {
                         .foregroundStyle(.tertiary)
                 }
 
-                Text(entry.reason)
+                Text(entry.message)
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
 
                 HStack {
-                    HStack(spacing: dimensions.spacing.space4) {
-                        Text("Last tried")
-                        LiveRelativeText(date: entry.attemptedDate)
+                    if let attempted = entry.attemptedDate.known {
+                        HStack(spacing: dimensions.spacing.space4) {
+                            Text("Last tried")
+                            LiveRelativeText(date: attempted)
+                        }
+                        .font(.caption2)
+                        .foregroundStyle(.muted)
                     }
-                    .font(.caption2)
-                    .foregroundStyle(.muted)
 
                     Spacer(minLength: 0)
 
-                    TrackingRetry(entry, vm: vm)
+                    if !entry.isWaiting {
+                        TrackingRetry(entry, vm: vm)
+                    }
                 }
             }
             .padding(dimensions.spacing.space12)

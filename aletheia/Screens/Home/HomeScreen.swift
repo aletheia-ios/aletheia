@@ -175,7 +175,7 @@ extension HomeScreen {
                         FailingBanner(failing)
                     }
 
-                    let unsynced = vm.failingTrackers
+                    let unsynced = vm.failingTrackers + compositor.trackers.strandedSeries
                     if unsynced > 0 {
                         StalledBanner(unsynced)
                     }

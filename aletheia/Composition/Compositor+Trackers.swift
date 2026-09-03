@@ -31,9 +31,15 @@ extension Compositor {
 
         private(set) var deadAccounts: Set<Tracker> = []
 
+        private(set) var strandedAccounts: Set<Tracker> = []
+
+        private(set) var strandedSeries = 0
+
         var needingSignIn: Set<Tracker> {
             let stranded = accounts.filter { $0.value.needsReauthentication }.keys
-            return Set(stranded).union(deadAccounts.filter { accounts[$0] != nil })
+            return Set(stranded)
+                .union(deadAccounts.filter { accounts[$0] != nil })
+                .union(strandedAccounts.filter { accounts[$0] == nil })
         }
 
         @ObservationIgnored private var drains: [Tracker: Task<Void, Never>] = [:]
@@ -70,6 +76,7 @@ extension Compositor {
             let credential = try await authority.complete(callback, with: authorization)
             accounts[authorization.tracker] = credential
             deadAccounts.remove(authorization.tracker)
+            strandedAccounts.remove(authorization.tracker)
             schedule()
         }
 
@@ -77,6 +84,7 @@ extension Compositor {
             let credential = try await authority.signIn(token: token, for: tracker)
             accounts[tracker] = credential
             deadAccounts.remove(tracker)
+            strandedAccounts.remove(tracker)
             schedule()
         }
 
@@ -84,6 +92,7 @@ extension Compositor {
             await authority.signOut(tracker)
             accounts[tracker] = nil
             deadAccounts.remove(tracker)
+            strandedAccounts.remove(tracker)
         }
 
         // MARK: Draining
@@ -105,7 +114,10 @@ extension Compositor {
                     for try await count in observation.values(in: database.reader) {
                         guard let self else { return }
                         if count != self.pending { self.pending = count }
-                        if count > 0 { self.schedule() }
+                        if count > 0 {
+                            self.schedule()
+                            self.refreshCounts()
+                        }
                     }
                 } catch {
                     self?.log.log(
@@ -221,23 +233,48 @@ extension Compositor {
         func refreshCounts() {
             Task { [weak self, database] in
                 let counts = try? await database.reader.read { db in
-                    (
-                        pending:
-                            try SeriesTrackerRecord
-                            .filter(
-                                SeriesTrackerRecord.Columns.pendingProgress != nil
-                                    || SeriesTrackerRecord.Columns.pendingStatus != nil
-                            )
-                            .fetchCount(db),
+                    let queued =
+                        SeriesTrackerRecord
+                        .filter(
+                            SeriesTrackerRecord.Columns.pendingProgress != nil
+                                || SeriesTrackerRecord.Columns.pendingStatus != nil
+                        )
+                    return (
+                        pending: try queued.fetchCount(db),
                         failing:
                             try SeriesTrackerRecord
                             .filter(SeriesTrackerRecord.Columns.syncError != nil)
-                            .fetchCount(db)
+                            .fetchCount(db),
+                        waiting: try Row.fetchAll(
+                            db,
+                            queued
+                                .select(
+                                    SeriesTrackerRecord.Columns.tracker,
+                                    SeriesTrackerRecord.Columns.seriesId
+                                )
+                                .distinct()
+                        )
+                        .compactMap { row -> (tracker: Tracker, series: Int64)? in
+                            guard let tracker = Tracker(rawValue: row["tracker"]) else {
+                                return nil
+                            }
+                            return (tracker, row["seriesId"])
+                        }
                     )
                 }
                 guard let self, let counts else { return }
                 if counts.pending != self.pending { self.pending = counts.pending }
                 if counts.failing != self.failing { self.failing = counts.failing }
+
+                let stranded = Set(
+                    counts.waiting.map(\.tracker).filter { self.accounts[$0] == nil }
+                )
+                if stranded != self.strandedAccounts { self.strandedAccounts = stranded }
+
+                let titles = Set(
+                    counts.waiting.filter { stranded.contains($0.tracker) }.map(\.series)
+                ).count
+                if titles != self.strandedSeries { self.strandedSeries = titles }
             }
         }
 
