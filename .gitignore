@@ -11,3 +11,6 @@ xcuserdata/
 /.xcede/
 /.xcede-switcher.json
 /.zed/
+
+# wrangler local state
+/.wrangler/
