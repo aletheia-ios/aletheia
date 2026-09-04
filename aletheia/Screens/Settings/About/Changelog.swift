@@ -31,6 +31,57 @@ enum Changelog {
 
     static let releases: [Release] = [
         Release(
+            version: DatabaseVersion(1, 3, 0),
+            date: day(2026, 9, 5),
+            notes: [
+                .init(
+                    kind: .added,
+                    text:
+                        "Whole-page translation: in translation mode, tap the wand to find and translate every bubble on the page."
+                ),
+                .init(
+                    kind: .added,
+                    text:
+                        "Wand needs a ~38 MB download (Settings > Translations). Works offline after that."
+                ),
+                .init(
+                    kind: .added,
+                    text:
+                        "Wand sensitivity setting, in case it misses bubbles or grabs artwork."
+                ),
+                .init(
+                    kind: .changed,
+                    text:
+                        "Reorganised translation settings - engines, Apple languages and the wand are split out."
+                ),
+                .init(
+                    kind: .changed,
+                    text:
+                        "Auto backups don't show a fixed time anymore since iOS decides when they run. A missed one runs next app launch."
+                ),
+                .init(
+                    kind: .fixed,
+                    text:
+                        "Missed automatic backups weren't caught up."
+                ),
+                .init(
+                    kind: .fixed,
+                    text:
+                        "Recommendation models getting stuck on pack not found."
+                ),
+                .init(
+                    kind: .fixed,
+                    text:
+                        "Restart Now didn't do anything on the model changed prompt."
+                ),
+                .init(
+                    kind: .fixed,
+                    text:
+                        "Done stayed greyed out when creating a collection from a series."
+                ),
+            ]
+        ),
+        Release(
             version: DatabaseVersion(1, 2, 1),
             date: day(2026, 9, 2),
             notes: [
