@@ -30,6 +30,7 @@ struct RecentBackupsScreen: View {
         let date: Date
         let bytes: Int
         let automatic: Bool
+        let debug: Bool
 
         var id: URL { url }
 
@@ -113,7 +114,11 @@ struct RecentBackupsScreen: View {
                     .lineLimit(1)
 
                 if entry.automatic {
-                    Badge("Automatic", tone: .neutral, size: .compact)
+                    Badge(
+                        entry.debug ? "Debug" : "Automatic",
+                        tone: entry.debug ? .warning : .neutral,
+                        size: .compact
+                    )
                 }
             }
 
@@ -166,7 +171,7 @@ struct RecentBackupsScreen: View {
     private var scheduleSummary: String {
         switch interval {
         case .off: "Turn on automatic backups"
-        default: "Backing up every \(interval.label.lowercased())"
+        default: "About once a \(interval.label.lowercased())"
         }
     }
 
@@ -194,7 +199,8 @@ struct RecentBackupsScreen: View {
                             name: url.deletingPathExtension().lastPathComponent,
                             date: values?.contentModificationDate ?? .distantPast,
                             bytes: values?.fileSize ?? 0,
-                            automatic: Constants.Backup.isAutomatic(url)
+                            automatic: Constants.Backup.isAutomatic(url),
+                            debug: Constants.Backup.isDebug(url)
                         )
                     }
                     .sorted { $0.date > $1.date }

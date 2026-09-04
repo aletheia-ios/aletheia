@@ -107,7 +107,7 @@ struct AutoBackupScreen: View {
             #if DEBUG
                 Section {
                     Button("Back Up Now") {
-                        Task { await compositor.backups.run() }
+                        Task { await compositor.backups.run(debug: true) }
                     }
                     .disabled(!BackupLocation.isChosen || compositor.backups.isRunning)
                 } header: {
@@ -173,7 +173,7 @@ struct AutoBackupScreen: View {
             return "Automatic backups are off. Manual export still works."
         }
 
-        return "A backup runs about once a \(interval.label.lowercased()) when the device is idle. Anything past the keep count is deleted."
+        return "Roughly once a \(interval.label.lowercased()), when iOS lets it run. Often overnight, sometimes not till the app is next opened. Backups past the number you keep get deleted."
     }
 }
 

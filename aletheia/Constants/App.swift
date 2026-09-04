@@ -13,16 +13,25 @@ extension Constants {
 
         static let automaticPrefix = "aletheia-auto-"
 
-        static func automaticName(_ date: Date = .now) -> String {
+        static let debugPrefix = "aletheia-debug-"
+
+        static func automaticName(_ date: Date = .now, debug: Bool = false) -> String {
             let formatter = DateFormatter()
             formatter.locale = Locale(identifier: "en_US_POSIX")
             formatter.timeZone = .current
             formatter.dateFormat = "yyyy-MM-dd-HHmmss"
-            return "\(automaticPrefix)\(formatter.string(from: date)).\(fileExtension)"
+
+            let prefix = debug ? debugPrefix : automaticPrefix
+            return "\(prefix)\(formatter.string(from: date)).\(fileExtension)"
         }
 
         static func isAutomatic(_ url: URL) -> Bool {
-            url.lastPathComponent.hasPrefix(automaticPrefix)
+            let name = url.lastPathComponent
+            return name.hasPrefix(automaticPrefix) || name.hasPrefix(debugPrefix)
+        }
+
+        static func isDebug(_ url: URL) -> Bool {
+            url.lastPathComponent.hasPrefix(debugPrefix)
         }
     }
 
