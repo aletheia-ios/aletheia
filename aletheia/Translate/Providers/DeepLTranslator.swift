@@ -29,6 +29,37 @@ struct DeepLTranslator: Translator {
     func translate(_ texts: [String], from source: Locale.Language) async throws -> [String] {
         guard !texts.isEmpty else { return [] }
 
+        var translated: [String] = []
+
+        for chunk in chunked(texts) {
+            translated += try await send(chunk, from: source)
+        }
+
+        return translated
+    }
+
+    private func chunked(_ texts: [String]) -> [[String]] {
+        var chunks: [[String]] = []
+        var current: [String] = []
+        var count = 0
+
+        for text in texts {
+            if !current.isEmpty, count + text.count > Endpoint.characters {
+                chunks.append(current)
+                current = []
+                count = 0
+            }
+
+            current.append(text)
+            count += text.count
+        }
+
+        if !current.isEmpty { chunks.append(current) }
+
+        return chunks
+    }
+
+    private func send(_ texts: [String], from source: Locale.Language) async throws -> [String] {
         guard texts.reduce(0, { $0 + $1.count }) <= Endpoint.characters else {
             throw TranslationError.tooLong
         }

@@ -19,7 +19,7 @@ final class PageCell: UICollectionViewCell {
     private let failure = PageFailureView()
 
     private var token: URL?
-    private var page: ReaderPage?
+    private(set) var page: ReaderPage?
     private var width: CGFloat = .zero
     private var reportedZoom = false
     private var contextSnapshot: UIImage?

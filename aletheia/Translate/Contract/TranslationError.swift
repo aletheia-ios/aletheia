@@ -11,6 +11,7 @@ enum TranslationError: Error, Equatable {
     case notDrawable
     case outsidePanel
     case unreadable
+    case undetectable
     case untranslatable
     case tooLong
     case offline
@@ -35,6 +36,7 @@ enum TranslationError: Error, Equatable {
         switch self {
         case .notDrawable, .outsidePanel: "Couldn't read that part of the page"
         case .unreadable: "Couldn't make out any text"
+        case .undetectable: "Couldn't look for bubbles on this page"
         case .untranslatable: "Couldn't translate that"
         case .tooLong: "Too much text at once"
         case .offline: "No connection"
@@ -47,6 +49,7 @@ enum TranslationError: Error, Equatable {
         switch self {
         case .notDrawable, .outsidePanel: "square.dashed"
         case .unreadable: "text.badge.xmark"
+        case .undetectable: "wand.and.sparkles.inverse"
         case .untranslatable: "exclamationmark.triangle"
         case .tooLong: "textformat.size"
         case .offline: "wifi.slash"

@@ -10,6 +10,19 @@ import UIKit
 import Vision
 
 enum PanelReader {
+    private static func request() -> RecognizeTextRequest {
+        var request = RecognizeTextRequest()
+        request.recognitionLevel = .accurate
+
+        if let language = TranslationConfiguration.expected {
+            request.recognitionLanguages = [language]
+        } else {
+            request.automaticallyDetectsLanguage = true
+        }
+
+        return request
+    }
+
     static func read(
         _ panel: UIImage,
         strokes: [[CGPoint]],

@@ -13,6 +13,7 @@ struct TranslationOverlay: View {
 
     let engineChoice: TranslationEngine
 
+    var onWand: () -> Void
     var onUndo: () -> Void
     var onErase: () -> Void
     var onList: () -> Void
@@ -44,6 +45,7 @@ struct TranslationOverlay: View {
         .environment(\.colorScheme, .dark)
         .animation(Layout.settle, value: translation.isEmpty)
         .animation(Layout.settle, value: translation.canUndo)
+        .animation(Layout.settle, value: translation.wanding)
     }
 
     private var Header: some View {
@@ -96,6 +98,7 @@ struct TranslationOverlay: View {
         HStack(spacing: 0) {
             GlassEffectContainer(spacing: dimensions.spacing.space8) {
                 HStack(spacing: dimensions.spacing.space4) {
+                    Wand
                     Undo
                     Erase
                 }
@@ -111,6 +114,17 @@ struct TranslationOverlay: View {
                     .glassEffect(surface, in: .capsule)
             }
         }
+    }
+
+    private var Wand: some View {
+        ChromeAction("wand.and.sparkles", action: onWand)
+            .symbolEffect(
+                .variableColor.iterative.reversing,
+                options: .repeating,
+                isActive: translation.wanding
+            )
+            .opacity(translation.detectorReady ? 1 : Layout.disabledOpacity)
+            .disabled(translation.wanding)
     }
 
     private var Undo: some View {

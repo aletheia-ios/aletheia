@@ -93,6 +93,10 @@ final class ReaderEngine {
 
     // MARK: Lifecycle
 
+    var visiblePages: Set<ReaderPage> {
+        controller?.visiblePages ?? []
+    }
+
     func attach(_ controller: ReaderController) {
         self.controller = controller
         controller.setOrder(chapters.map(\.id))

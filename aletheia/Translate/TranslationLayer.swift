@@ -18,6 +18,7 @@ struct TranslationLayer: View {
     @State private var stroke: [CGPoint] = []
     @State private var configuration: TranslationSession.Configuration?
     @State private var flashing = false
+    @State private var wanded: UUID?
     @Namespace private var glass
 
     private enum Layout {
@@ -86,6 +87,18 @@ struct TranslationLayer: View {
             .allowsHitTesting(true)
             .environment(\.colorScheme, .light)
             .animation(.settle, value: store.droplets(for: page))
+            .onChange(of: store.wand) { _, request in
+                guard
+                    let request,
+                    request.id != wanded,
+                    request.pages.contains(page),
+                    geo.size.width > 0,
+                    geo.size.height > 0
+                else { return }
+
+                wanded = request.id
+                wand(in: geo.size)
+            }
         }
         .simultaneousGesture(
             TapGesture(count: 2).onEnded { store.mode = store.mode.toggled },
@@ -118,7 +131,7 @@ struct TranslationLayer: View {
     }
 
     private func bounds(of droplet: Droplet, in size: CGSize) -> CGRect {
-        DropletShape(strokes: droplet.strokes, brush: TranslationConfiguration.brush)
+        DropletShape(strokes: droplet.strokes, brush: droplet.brush)
             .path(in: CGRect(origin: .zero, size: size))
             .boundingRect
     }
@@ -126,13 +139,13 @@ struct TranslationLayer: View {
     private func Blob(_ droplet: Droplet, in size: CGSize) -> some View {
         let bounds = bounds(of: droplet, in: size)
         let inset = min(
-            TranslationConfiguration.brush * size.width,
+            droplet.brush * size.width,
             min(bounds.width, bounds.height) * Layout.inset
         )
 
         let shape = DropletShape(
             strokes: droplet.strokes,
-            brush: TranslationConfiguration.brush,
+            brush: droplet.brush,
             canvas: CGRect(origin: CGPoint(x: -bounds.minX, y: -bounds.minY), size: size)
         )
 
@@ -220,34 +233,108 @@ struct TranslationLayer: View {
         resolve(droplet)
     }
 
-    private func resolve(_ droplet: Droplet) {
-        guard let panel = panel() else {
-            store.update(droplet.id, on: page, to: .failed(.notDrawable))
-            return
-        }
+    private func found(in panel: UIImage) async -> [[CGPoint]] {
+        do {
+            let strokes = try await BubbleFinder.shared.find(in: panel)
 
-        Task {
-            guard let text = await store.read(droplet, on: page, from: panel) else { return }
+            AppLog.shared.log(
+                strokes.isEmpty
+                    ? "wand found nothing on ch\(page.chapter)p\(page.index)"
+                    : "wand found \(strokes.count) bubble(s) on ch\(page.chapter)p\(page.index)",
+                category: "translate"
+            )
 
-            guard
-                let language = TranslationConfiguration.expected
-                    ?? TranslationStore.language(of: text)
-            else {
-                AppLog.shared.log("no language recognised in the text", category: "translate")
-                store.update(droplet.id, on: page, to: .unavailable(nil))
-                return
-            }
-
-            guard let translator = store.translator(for: TranslationConfiguration.engine) else {
-                await apple(droplet, language: language)
-                return
-            }
-
-            await send(droplet, text: text, language: language, using: translator)
+            return strokes
+        } catch {
+            AppLog.shared.log("wand failed - \(error)", level: .error, category: "translate")
+            return []
         }
     }
 
-    private func apple(_ droplet: Droplet, language: Locale.Language) async {
+    private func wand(in size: CGSize) {
+        guard let panel = panel() else { return }
+
+        Task {
+            store.beginWand()
+
+            let generation = store.generation
+            let strokes = await found(in: panel)
+
+            let stale = store.generation != generation || !store.mode.isActive
+            let placed =
+                strokes.isEmpty || stale ? [] : store.commit(strokes, on: page, in: size)
+
+            store.endWand()
+
+            AppLog.shared.log(
+                "layer \(Int(size.width))x\(Int(size.height))pt, "
+                    + "panel \(Int(panel.size.width))x\(Int(panel.size.height))pt, "
+                    + "\(strokes.count) stroke(s) -> \(placed.count) droplet(s)",
+                level: .debug,
+                category: "wand"
+            )
+
+            for droplet in placed {
+                let box = bounds(of: droplet, in: size).standardized
+                AppLog.shared.log(
+                    "droplet \(box.isNull || box.isInfinite ? "null" : "\(box)") "
+                        + "from \(droplet.strokes.reduce(0) { $0 + $1.count }) pt(s)",
+                    level: .debug,
+                    category: "wand"
+                )
+            }
+
+            await resolve(placed)
+        }
+    }
+
+    private func resolve(_ droplet: Droplet) {
+        Task { await resolve([droplet]) }
+    }
+
+    private func resolve(_ droplets: [Droplet]) async {
+        guard let panel = panel() else {
+            for droplet in droplets {
+                store.update(droplet.id, on: page, to: .failed(.notDrawable))
+            }
+            return
+        }
+
+        var read: [(id: Droplet.ID, text: String)] = []
+        let clock = ContinuousClock()
+        let opened = clock.now
+
+        for droplet in droplets {
+            guard let text = await store.read(droplet, on: page, from: panel) else { continue }
+            read.append((droplet.id, text))
+        }
+
+        AppLog.shared.log(
+            "read \(read.count) of \(droplets.count) in \(clock.now - opened)",
+            level: .debug,
+            category: "wand"
+        )
+
+        guard !read.isEmpty else { return }
+
+        guard
+            let language = TranslationConfiguration.expected
+                ?? TranslationStore.language(of: read.map(\.text).joined(separator: " "))
+        else {
+            AppLog.shared.log("no language recognised in the text", category: "translate")
+            for entry in read { store.update(entry.id, on: page, to: .unavailable(nil)) }
+            return
+        }
+
+        guard let translator = store.translator(for: TranslationConfiguration.engine) else {
+            await apple(read.map(\.id), language: language)
+            return
+        }
+
+        await send(read, language: language, using: translator)
+    }
+
+    private func apple(_ ids: [Droplet.ID], language: Locale.Language) async {
         let status = await LanguageAvailability().status(
             from: language,
             to: TranslationConfiguration.target
@@ -257,7 +344,7 @@ struct TranslationLayer: View {
 
         guard status == .installed else {
             AppLog.shared.log("no \(name) pack downloaded", category: "translate")
-            store.update(droplet.id, on: page, to: .unavailable(name))
+            for id in ids { store.update(id, on: page, to: .unavailable(name)) }
             return
         }
 
@@ -265,37 +352,43 @@ struct TranslationLayer: View {
     }
 
     private func send(
-        _ droplet: Droplet,
-        text: String,
+        _ read: [(id: Droplet.ID, text: String)],
         language: Locale.Language,
         using translator: any Translator
     ) async {
         let engine = TranslationConfiguration.engine
 
         do {
-            let translated = try await translator.translate([text], from: language)
+            let translated = try await translator.translate(read.map(\.text), from: language)
 
-            guard let first = translated.first else {
+            guard translated.count == read.count else {
                 AppLog.shared.log(
-                    "\(engine.label) returned nothing", level: .error, category: "translate")
-                store.update(droplet.id, on: page, to: .failed(.untranslatable))
+                    "\(engine.label) returned \(translated.count) of \(read.count)",
+                    level: .error,
+                    category: "translate"
+                )
+                for entry in read {
+                    store.update(entry.id, on: page, to: .failed(.untranslatable))
+                }
                 return
             }
 
             AppLog.shared.log(
-                "\(engine.label) translated \(text.count) char(s) from \(language.minimalIdentifier)",
+                "\(engine.label) translated \(read.count) bubble(s) from \(language.minimalIdentifier)",
                 category: "translate"
             )
 
-            store.update(droplet.id, on: page, to: .done(first))
+            for (entry, text) in zip(read, translated) {
+                store.update(entry.id, on: page, to: .done(text))
+            }
         } catch let error as TranslationError {
             AppLog.shared.log(
                 "\(engine.label) failed - \(error)", level: .error, category: "translate")
-            store.update(droplet.id, on: page, to: .failed(error))
+            for entry in read { store.update(entry.id, on: page, to: .failed(error)) }
         } catch {
             AppLog.shared.log(
                 "\(engine.label) failed - \(error)", level: .error, category: "translate")
-            store.update(droplet.id, on: page, to: .failed(.untranslatable))
+            for entry in read { store.update(entry.id, on: page, to: .failed(.untranslatable)) }
         }
     }
 

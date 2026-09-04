@@ -38,6 +38,10 @@ final class ReaderController: UIViewController {
 
     var onToggleTranslationMode: (() -> Void)?
 
+    var visiblePages: Set<ReaderPage> {
+        Set((collectionView?.visibleCells ?? []).compactMap { ($0 as? PageCell)?.page })
+    }
+
     private var collectionView: UICollectionView!
     private var dataSource: DataSource!
     private var autoScroller: AutoScroller?

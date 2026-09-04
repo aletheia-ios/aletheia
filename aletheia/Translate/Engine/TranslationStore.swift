@@ -25,7 +25,30 @@ final class TranslationStore {
 
     var focused: Droplet.ID?
 
+    struct Wand: Equatable {
+        let id: UUID
+        let pages: Set<ReaderPage>
+    }
+
+    var wand: Wand?
+
+    private var wands = 0
+
+    var wanding: Bool {
+        wands > 0
+    }
+
+    func beginWand() {
+        wands += 1
+    }
+
+    func endWand() {
+        wands = max(0, wands - 1)
+    }
+
     var termsSeen = false
+
+    var detectorReady = false
 
     private(set) var droplets: [ReaderPage: [Droplet]] = [:]
 
@@ -87,6 +110,10 @@ final class TranslationStore {
         droplets[page]?.removeAll { $0.id == id }
     }
 
+    private func discard(_ id: Droplet.ID, on page: ReaderPage) {
+        droplets[page]?.removeAll { $0.id == id }
+    }
+
     func undo() {
         guard let previous = history.popLast() else { return }
         droplets = previous
@@ -98,11 +125,14 @@ final class TranslationStore {
         droplets = [:]
     }
 
+    private(set) var generation = 0
+
     func clear() {
         let count = droplets.values.reduce(0) { $0 + $1.count }
 
         droplets = [:]
         history = []
+        generation += 1
 
         guard count > 0 else { return }
         AppLog.shared.log("cleared \(count) mark(s) on chapter change", category: "translate")
@@ -110,17 +140,53 @@ final class TranslationStore {
 
     @discardableResult
     func commit(_ stroke: [CGPoint], on page: ReaderPage, in size: CGSize) -> Droplet {
-        let existing = droplets(for: page)
-        let reach = TranslationConfiguration.brush * size.width * 2
-        let touching = existing.filter {
-            $0.overlaps(
-                stroke, within: reach, brush: TranslationConfiguration.brush, in: size)
-        }
+        history.append(droplets)
+        return absorb(
+            stroke,
+            brush: TranslationConfiguration.brush,
+            origin: .drawn,
+            on: page,
+            in: size
+        )
+    }
 
-        let absorbed = Set(touching.map(\.id))
-        let droplet = Droplet(strokes: touching.flatMap(\.strokes) + [stroke])
+    func commit(_ strokes: [[CGPoint]], on page: ReaderPage, in size: CGSize) -> [Droplet] {
+        guard !strokes.isEmpty else { return [] }
 
         history.append(droplets)
+
+        let placed = Set(
+            strokes.map {
+                absorb(
+                    $0,
+                    brush: TranslationConfiguration.Defaults.foundBrush,
+                    origin: .found,
+                    on: page,
+                    in: size
+                ).id
+            })
+
+        return droplets(for: page).filter { placed.contains($0.id) }
+    }
+
+    private func absorb(
+        _ stroke: [CGPoint],
+        brush: CGFloat,
+        origin: Droplet.Origin,
+        on page: ReaderPage,
+        in size: CGSize
+    ) -> Droplet {
+        let existing = droplets(for: page)
+        let reach = brush * size.width * 2
+        let touching = existing.filter { $0.overlaps(stroke, within: reach, in: size) }
+
+        let absorbed = Set(touching.map(\.id))
+        let droplet = Droplet(
+            strokes: touching.flatMap(\.strokes) + [stroke],
+            brush: touching.map(\.brush).reduce(brush, max),
+            origin: touching.contains { $0.origin == .drawn } ? .drawn : origin
+        )
+
         droplets[page] = existing.filter { !absorbed.contains($0.id) } + [droplet]
 
         return droplet
@@ -137,14 +203,19 @@ final class TranslationStore {
             let text = try await PanelReader.read(
                 panel,
                 strokes: droplet.strokes,
-                brush: TranslationConfiguration.brush,
+                brush: droplet.brush,
                 expecting: TranslationConfiguration.expected
             )
 
             guard Self.isMeaningful(text) else {
                 AppLog.shared.log(
                     "read nothing usable on ch\(page.chapter)p\(page.index)", category: "translate")
-                update(droplet.id, on: page, to: .blank)
+
+                switch droplet.origin {
+                case .drawn: update(droplet.id, on: page, to: .blank)
+                case .found: discard(droplet.id, on: page)
+                }
+
                 return nil
             }
 

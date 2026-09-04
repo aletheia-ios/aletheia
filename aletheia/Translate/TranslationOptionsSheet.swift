@@ -16,6 +16,8 @@ struct TranslationOptionsSheet: View {
 
     @State private var engine = TranslationConfiguration.engine
     @State private var brush = TranslationConfiguration.brushLevel
+    @State private var sensitivity = TranslationConfiguration.sensitivityLevel
+    @State private var detector = DetectorState()
     @State private var expected = TranslationConfiguration.expected
     @State private var languages: [TranslationAvailability.Language] = []
 
@@ -25,6 +27,7 @@ struct TranslationOptionsSheet: View {
         static let pillOpacity: Double = 0.08
         static let tintOpacity: Double = 0.3
         static let markerSize: CGFloat = 8
+        static let progressWidth: CGFloat = 120
         static let glyphWidth: CGFloat = 28
         static let glyphHeight: CGFloat = 22
     }
@@ -48,6 +51,8 @@ struct TranslationOptionsSheet: View {
                     }
 
                     Brush
+
+                    Wand
                 }
                 .padding(.horizontal, dimensions.screenMargin)
                 .padding(.vertical, dimensions.spacing.space16)
@@ -64,6 +69,10 @@ struct TranslationOptionsSheet: View {
         .presentationDetents([.large])
         .animation(.settle, value: engine)
         .task { await load() }
+        .onAppear { detector.watch() }
+        .onChange(of: detector.isReady) { _, ready in
+            translation.detectorReady = ready
+        }
         .onChange(of: scenePhase) { _, phase in
             guard phase == .active else { return }
             Task { await load() }
@@ -147,6 +156,55 @@ struct TranslationOptionsSheet: View {
             Text("Marks already drawn keep the brush they were made with.")
                 .font(.caption)
                 .foregroundStyle(.muted)
+        }
+    }
+
+    private var Wand: some View {
+        VStack(alignment: .leading, spacing: dimensions.spacing.space12) {
+            SectionHeader("Wand")
+
+            Card {
+                SliderHeader(
+                    "Sensitivity",
+                    "How easily a shape counts as a bubble.",
+                    value: "\(sensitivity)"
+                )
+
+                Slider(
+                    value: Binding(
+                        get: { Double(sensitivity) },
+                        set: { sensitivity = Int($0.rounded()) }
+                    ),
+                    in: Double(TranslationConfiguration.Defaults.minimumSensitivityLevel)
+                        ... Double(TranslationConfiguration.Defaults.maximumSensitivityLevel),
+                    step: 1
+                ) {
+                    Text("Sensitivity")
+                } minimumValueLabel: {
+                    Bound("minus.magnifyingglass")
+                } maximumValueLabel: {
+                    Bound("plus.magnifyingglass")
+                }
+                .tint(Palette.brand)
+                .sensoryFeedback(.selection, trigger: sensitivity)
+                .onChange(of: sensitivity) { _, level in
+                    TranslationConfiguration.sensitivityLevel = level
+                }
+            }
+            .disabled(!detector.isReady)
+            .opacity(detector.isReady ? 1 : Layout.tintOpacity)
+
+            if detector.isReady {
+                Text("Higher finds more bubbles but can grab artwork too.")
+                    .font(.caption)
+                    .foregroundStyle(.muted)
+            } else {
+                Banner(
+                    "Bubble detector not installed",
+                    message: "Get it in Settings > Translations to use the wand.",
+                    systemImage: "wand.and.sparkles"
+                )
+            }
         }
     }
 

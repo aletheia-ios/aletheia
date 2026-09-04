@@ -10,7 +10,14 @@ import SwiftUI
 struct Droplet: Identifiable, Equatable {
     let id = UUID()
     let strokes: [[CGPoint]]
+    let brush: CGFloat
+    let origin: Origin
     var phase: Phase = .reading
+
+    enum Origin {
+        case drawn
+        case found
+    }
 
     enum Phase: Equatable {
         case reading
@@ -32,9 +39,7 @@ struct Droplet: Identifiable, Equatable {
         }
     }
 
-    func overlaps(_ stroke: [CGPoint], within reach: CGFloat, brush: CGFloat, in size: CGSize)
-        -> Bool
-    {
+    func overlaps(_ stroke: [CGPoint], within reach: CGFloat, in size: CGSize) -> Bool {
         let near = strokes.contains {
             StrokeGeometry.distance(from: $0, to: stroke, in: size) <= reach
         }

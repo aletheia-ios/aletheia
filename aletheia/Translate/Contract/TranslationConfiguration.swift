@@ -13,6 +13,7 @@ enum TranslationConfiguration {
         static let expected = "translation.expected"
         static let engine = "translation.engine"
         static let instance = "translation.instance"
+        static let sensitivity = "translation.sensitivity"
     }
 
     private static let defaults = UserDefaults.standard
@@ -54,6 +55,25 @@ enum TranslationConfiguration {
             + (Defaults.widestBrush - Defaults.narrowestBrush) * step
     }
 
+    static var sensitivityLevel: Int {
+        get {
+            guard let stored = defaults.object(forKey: Key.sensitivity) as? Int else {
+                return Defaults.sensitivityLevel
+            }
+            return min(
+                max(stored, Defaults.minimumSensitivityLevel), Defaults.maximumSensitivityLevel)
+        }
+        set { defaults.set(newValue, forKey: Key.sensitivity) }
+    }
+
+    static var confidence: Double {
+        let span = Double(Defaults.maximumSensitivityLevel - Defaults.minimumSensitivityLevel)
+        let step = Double(sensitivityLevel - Defaults.minimumSensitivityLevel) / span
+
+        return Defaults.strictestConfidence
+            + (Defaults.loosestConfidence - Defaults.strictestConfidence) * step
+    }
+
     static var expected: Locale.Language? {
         get {
             guard let identifier = defaults.string(forKey: Key.expected) else { return nil }
@@ -80,5 +100,14 @@ enum TranslationConfiguration {
 
         static let narrowestBrush: CGFloat = 0.02
         static let widestBrush: CGFloat = 0.075
+
+        static let foundBrush: CGFloat = 0.004
+
+        static let sensitivityLevel = 5
+        static let minimumSensitivityLevel = 1
+        static let maximumSensitivityLevel = 10
+
+        static let strictestConfidence = 0.75
+        static let loosestConfidence = 0.20
     }
 }

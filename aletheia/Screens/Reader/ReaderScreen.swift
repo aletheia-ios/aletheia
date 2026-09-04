@@ -26,6 +26,7 @@ struct ReaderScreen: View {
     @State private var showingTranslationTerms = false
     @State private var showingTranslationOptions = false
     @State private var showingTranslationEngines = false
+    @State private var showingWandUnavailable = false
     @State private var showingTranslationMarkers = false
     @State private var confirmingReload = false
     @State private var translationEngine = TranslationConfiguration.engine
@@ -95,6 +96,9 @@ struct ReaderScreen: View {
                 assets: compositor.assets
             )
             vm = model
+
+            model.translation.detectorReady = await DetectorPack.isDownloaded()
+
             await model.load()
             model.flashTapZones()
         }
@@ -214,6 +218,9 @@ struct ReaderScreen: View {
                 TranslationOptionsSheet(translation: vm.translation)
             }
         }
+        .sheet(isPresented: $showingWandUnavailable) {
+            WandUnavailableSheet { showingWandUnavailable = false }
+        }
         .sheet(isPresented: $showingTranslationMarkers) {
             if let vm {
                 TranslationMarkerList(markers: vm.translation.placed()) { vm.show($0) }
@@ -303,6 +310,15 @@ extension ReaderScreen {
                     engine: engine,
                     translation: vm.translation,
                     engineChoice: translationEngine,
+                    onWand: {
+                        guard vm.translation.detectorReady else {
+                            showingWandUnavailable = true
+                            return
+                        }
+
+                        vm.translation.wand = .init(
+                            id: UUID(), pages: engine.visiblePages)
+                    },
                     onUndo: { vm.translation.undo() },
                     onErase: { vm.translation.erase() },
                     onList: { showingTranslationMarkers = true },
