@@ -10,6 +10,7 @@ import UniformTypeIdentifiers
 
 struct BackupImportScreen: View {
     var onFinish: () -> Void
+    private let file: URL?
 
     @State private var phase: Phase
     @State private var showingPicker: Bool
@@ -28,10 +29,16 @@ struct BackupImportScreen: View {
         case failed(String)
     }
 
-    init(onFinish: @escaping () -> Void, phase: Phase = .idle, picksFile: Bool = true) {
+    init(
+        onFinish: @escaping () -> Void,
+        file: URL? = nil,
+        phase: Phase = .idle,
+        picksFile: Bool = true
+    ) {
         self.onFinish = onFinish
+        self.file = file
         _phase = State(initialValue: phase)
-        _showingPicker = State(initialValue: picksFile && phase == .idle)
+        _showingPicker = State(initialValue: file == nil && picksFile && phase == .idle)
     }
 
     private var isReady: Bool {
@@ -64,6 +71,10 @@ struct BackupImportScreen: View {
         }
         .interactiveDismissDisabled(isRestoring)
         .sensoryFeedback(.success, trigger: isReady) { _, ready in ready }
+        .task {
+            guard let file, case .idle = phase else { return }
+            await load(from: file)
+        }
         .fileImporter(isPresented: $showingPicker, allowedContentTypes: [.aletheiaBackup, .data]) {
             result in
             switch result {

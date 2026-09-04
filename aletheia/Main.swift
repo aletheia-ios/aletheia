@@ -18,6 +18,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
     ) -> Bool {
         Launch.registerScheduledRefresh()
         Launch.registerScheduledMetadataRefresh()
+        Launch.registerScheduledBackup()
         return true
     }
 }

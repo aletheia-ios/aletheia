@@ -45,6 +45,13 @@ enum Preferences {
 
         static let libraryBackupExportedDate = "backup.lastExport"
 
+        static let backupFolder = "backup.folder"
+        static let backupFolderName = "backup.folderName"
+
+        static let autoBackupInterval = "backup.autoInterval"
+        static let autoBackupKeep = "backup.autoKeep"
+        static let autoBackupRanDate = "backup.autoLastRun"
+
         static let recommenderPackId = "recommender.packId"
     }
 
@@ -67,6 +74,9 @@ enum Preferences {
         static let refreshAutomatic = false
 
         static let metadataRefreshInterval = MetadataRefreshInterval.off
+
+        static let autoBackupInterval = AutoBackupInterval.off
+        static let autoBackupKeep = 5
 
         static let metadataSkipCompleted = false
         static let metadataSkipUnread = false

@@ -8,15 +8,207 @@
 import SwiftUI
 
 struct RecentBackupsScreen: View {
-    var body: some View {
-        ContentUnavailableView {
-            Label("No Backups Yet", systemImage: "clock.arrow.circlepath")
-        } description: {
-            Text(
-                "Exported and auto backups show up here."
-            )
+    @AppStorage(Preferences.Key.autoBackupInterval)
+    private var interval: AutoBackupInterval = Preferences.Default.autoBackupInterval
+
+    @State private var entries: [Entry] = []
+    @State private var health: BackupLocation.Health = .unset
+    @State private var loaded = false
+    @State private var sharing: File?
+    @State private var restoring: File?
+    @State private var deleting: Entry?
+    @State private var showingAuto = false
+
+    struct File: Identifiable, Hashable {
+        let url: URL
+        var id: URL { url }
+    }
+
+    struct Entry: Identifiable, Hashable {
+        let url: URL
+        let name: String
+        let date: Date
+        let bytes: Int
+        let automatic: Bool
+
+        var id: URL { url }
+
+        var detail: String {
+            let size = ByteCountFormatter.string(fromByteCount: Int64(bytes), countStyle: .file)
+            return "\(date.formatted(date: .abbreviated, time: .shortened)) · \(size)"
         }
+    }
+
+    var body: some View {
+        Group {
+            if !loaded {
+                ProgressView()
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else if entries.isEmpty {
+                Unavailable
+            } else {
+                Listing
+            }
+        }
+        .animation(.settle, value: entries)
         .navigationTitle("Recent Backups")
+        .navigationDestination(isPresented: $showingAuto) {
+            AutoBackupScreen()
+        }
+        .sheet(item: $sharing) { file in
+            BackupShareSheet(url: file.url)
+        }
+        .sheet(item: $restoring) { file in
+            NavigationStack {
+                BackupImportScreen(onFinish: { restoring = nil }, file: file.url)
+            }
+        }
+        .alert(
+            "Delete \(deleting?.name ?? "")?",
+            isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }),
+            presenting: deleting
+        ) { entry in
+            Button("Delete", role: .destructive) { delete(entry) }
+            Button("Cancel", role: .cancel) { deleting = nil }
+        } message: { _ in
+            Text("This deletes the file from your backup folder. It can't be undone.")
+        }
+        .task { load() }
+        .onChange(of: restoring) { _, file in
+            if file == nil { load() }
+        }
+    }
+
+    private var Listing: some View {
+        List {
+            Section {
+                ScheduleBanner
+                    .listRowInsets(EdgeInsets())
+                    .listRowBackground(Color.clear)
+            }
+
+            Section {
+                ForEach(entries) { entry in
+                    Row(entry)
+                }
+            }
+        }
+    }
+
+    private var ScheduleBanner: some View {
+        Banner(
+            title: Text("Auto Backup"),
+            message: Text(scheduleSummary),
+            systemImage: "externaldrive.badge.timemachine",
+            tone: .brand,
+            action: { showingAuto = true }
+        )
+    }
+
+    private func Row(_ entry: Entry) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            HStack(spacing: 6) {
+                Text(entry.name)
+                    .font(.subheadline)
+                    .lineLimit(1)
+
+                if entry.automatic {
+                    Badge("Automatic", tone: .neutral, size: .compact)
+                }
+            }
+
+            Text(entry.detail)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .monospacedDigit()
+        }
+        .contentShape(.rect)
+        .swipeActions(edge: .trailing) {
+            Button("Delete", systemImage: "trash", role: .destructive) { deleting = entry }
+            Button("Share", systemImage: "square.and.arrow.up") { sharing = File(url: entry.url) }
+                .tint(.brand)
+        }
+        .tappable { restoring = File(url: entry.url) }
+    }
+
+    @ViewBuilder
+    private var Unavailable: some View {
+        switch health {
+        case .unset:
+            ContentUnavailableView {
+                Label("No Backup Folder", systemImage: "folder.badge.questionmark")
+            } description: {
+                Text("Set a backup folder and automatic backups show up here.")
+            }
+
+        case .unreachable(let name):
+            ContentUnavailableView {
+                Label("Folder Unavailable", systemImage: "folder.badge.questionmark")
+            } description: {
+                Text(
+                    "\(name ?? "Your backup folder") can't be reached. It may have been renamed, moved, or its account signed out."
+                )
+            }
+
+        case .folder(let name):
+            ContentUnavailableView {
+                Label("No Backups Yet", systemImage: "clock.arrow.circlepath")
+            } description: {
+                Text(
+                    interval == .off
+                        ? "Automatic backups are off, so nothing has been written to \(name) yet."
+                        : "Nothing yet, check back after the next automatic backup."
+                )
+            }
+        }
+    }
+
+    private var scheduleSummary: String {
+        switch interval {
+        case .off: "Turn on automatic backups"
+        default: "Backing up every \(interval.label.lowercased())"
+        }
+    }
+
+    private func load() {
+        health = BackupLocation.health
+
+        entries =
+            (try? BackupLocation.withFolder { folder in
+                let urls =
+                    (try? FileManager.default.contentsOfDirectory(
+                        at: folder,
+                        includingPropertiesForKeys: [.contentModificationDateKey, .fileSizeKey],
+                        options: [.skipsHiddenFiles]
+                    )) ?? []
+
+                return
+                    urls
+                    .filter { $0.pathExtension == Constants.Backup.fileExtension }
+                    .compactMap { url -> Entry? in
+                        let values = try? url.resourceValues(forKeys: [
+                            .contentModificationDateKey, .fileSizeKey,
+                        ])
+                        return Entry(
+                            url: url,
+                            name: url.deletingPathExtension().lastPathComponent,
+                            date: values?.contentModificationDate ?? .distantPast,
+                            bytes: values?.fileSize ?? 0,
+                            automatic: Constants.Backup.isAutomatic(url)
+                        )
+                    }
+                    .sorted { $0.date > $1.date }
+            }) ?? []
+
+        loaded = true
+    }
+
+    private func delete(_ entry: Entry) {
+        try? BackupLocation.withFolder { _ in
+            try FileManager.default.removeItem(at: entry.url)
+        }
+        deleting = nil
+        load()
     }
 }
 

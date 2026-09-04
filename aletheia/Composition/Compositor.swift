@@ -15,6 +15,7 @@ struct Compositor: Sendable {
     let refresh: Refresh
     let downloads: Downloads
     let privacy: Privacy
+    let backups: Backups
     let rules: Rules
     let trackers: Trackers
     let metadata: Metadata
@@ -58,6 +59,7 @@ struct Compositor: Sendable {
         self.assets = assets
         self.downloads = Downloads(database: database, registry: registry, store: assets.store)
         self.privacy = Privacy()
+        self.backups = Backups(database: database)
         self.rules = Rules()
 
         let trackerServices: [Tracker: any TrackerService] = [

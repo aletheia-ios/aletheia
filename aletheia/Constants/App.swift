@@ -8,10 +8,30 @@
 import Foundation
 
 extension Constants {
+    enum Backup {
+        static let fileExtension = "althbackup"
+
+        static let automaticPrefix = "aletheia-auto-"
+
+        static func automaticName(_ date: Date = .now) -> String {
+            let formatter = DateFormatter()
+            formatter.locale = Locale(identifier: "en_US_POSIX")
+            formatter.timeZone = .current
+            formatter.dateFormat = "yyyy-MM-dd-HHmmss"
+            return "\(automaticPrefix)\(formatter.string(from: date)).\(fileExtension)"
+        }
+
+        static func isAutomatic(_ url: URL) -> Bool {
+            url.lastPathComponent.hasPrefix(automaticPrefix)
+        }
+    }
+
     enum Tasks {
         static let refresh = "moe.aletheia.refresh"
 
         static let scheduledRefresh = "moe.aletheia.refresh.scheduled"
+
+        static let scheduledBackup = "moe.aletheia.backup.scheduled"
 
         static let downloads = "moe.aletheia.downloads"
 

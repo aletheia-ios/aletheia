@@ -6,15 +6,174 @@
 //
 
 import SwiftUI
+import UniformTypeIdentifiers
 
 struct AutoBackupScreen: View {
+    @AppStorage(Preferences.Key.autoBackupInterval)
+    private var interval: AutoBackupInterval = Preferences.Default.autoBackupInterval
+
+    @AppStorage(Preferences.Key.autoBackupKeep)
+    private var keep = Preferences.Default.autoBackupKeep
+
+    @State private var choosing = false
+    @State private var health: BackupLocation.Health = .unset
+    @State private var failure: Failure?
+    @State private var showingRecent = false
+
+    @Environment(\.compositor) private var compositor
+
+    private enum Rule {
+        static let keepOptions = [3, 5, 10, 20]
+    }
+
     var body: some View {
-        ContentUnavailableView {
-            Label("Coming Soon", systemImage: "arrow.triangle.2.circlepath")
-        } description: {
-            Text("Backing up your library on a schedule isn't built yet.")
+        Form {
+            Section {
+                Button(action: { choosing = true }) {
+                    LabeledContent("Folder", value: folderLabel)
+                }
+
+                if BackupLocation.isChosen {
+                    Button("Forget This Folder", role: .destructive) {
+                        BackupLocation.clear()
+                        interval = .off
+                        health = BackupLocation.health
+                    }
+                }
+            } header: {
+                Text("Where")
+            } footer: {
+                Text(whereFooter)
+            }
+
+            Section {
+                Picker("Back Up Every", selection: $interval) {
+                    ForEach(AutoBackupInterval.allCases) { option in
+                        Text(option.label).tag(option)
+                    }
+                }
+                .disabled(!BackupLocation.isChosen)
+
+                Picker("Keep", selection: $keep) {
+                    ForEach(Rule.keepOptions, id: \.self) { option in
+                        Text("^[\(option) backup](inflect: true)").tag(option)
+                    }
+                }
+                .disabled(interval == .off)
+            } header: {
+                Text("Schedule")
+            } footer: {
+                Text(scheduleFooter)
+            }
+
+            Section {
+                Banner(
+                    "Recent Backups",
+                    message: "Backups currently in the folder",
+                    systemImage: "clock.arrow.circlepath",
+                    tone: .brand,
+                    action: { showingRecent = true }
+                )
+                .listRowInsets(EdgeInsets())
+                .listRowBackground(Color.clear)
+            }
+
+            if let ran = compositor.backups.ranDate {
+                Section {
+                    LabeledContent("Last Backup") {
+                        LiveRelativeText(date: ran)
+                    }
+
+                    if let next = compositor.backups.nextDate {
+                        LabeledContent("Next Backup") {
+                            LiveRelativeText(date: next)
+                        }
+                    }
+                } header: {
+                    Text("History")
+                }
+            }
+
+            if let reason = compositor.backups.failure {
+                Section {
+                    Text(reason)
+                        .font(.subheadline)
+                        .foregroundStyle(Palette.warningText)
+                } header: {
+                    Text("Last Attempt")
+                }
+            }
+
+            #if DEBUG
+                Section {
+                    Button("Back Up Now") {
+                        Task { await compositor.backups.run() }
+                    }
+                    .disabled(!BackupLocation.isChosen || compositor.backups.isRunning)
+                } header: {
+                    Text("Debug")
+                }
+            #endif
         }
         .navigationTitle("Auto Backup")
+        .navigationDestination(isPresented: $showingRecent) {
+            RecentBackupsScreen()
+        }
+        .fileImporter(isPresented: $choosing, allowedContentTypes: [.folder]) { result in
+            switch result {
+            case .success(let url):
+                do {
+                    try BackupLocation.choose(url)
+                } catch {
+                    failure = Failure(error, fallback: "Couldn't Use That Folder")
+                }
+                health = BackupLocation.health
+            case .failure:
+                break
+            }
+        }
+        .alert(
+            failure?.title ?? "",
+            isPresented: Binding(get: { failure != nil }, set: { if !$0 { failure = nil } })
+        ) {
+            Button("OK", role: .cancel) { failure = nil }
+        } message: {
+            Text(failure?.message ?? "")
+        }
+        .task { health = BackupLocation.health }
+        .onChange(of: interval) { _, _ in compositor.backups.schedule() }
+        .onChange(of: health) { _, _ in compositor.backups.schedule() }
+    }
+
+    private var folderLabel: String {
+        switch health {
+        case .unset: "Choose"
+        case .folder(let name): name
+        case .unreachable(let name): name ?? "Unavailable"
+        }
+    }
+
+    private var whereFooter: String {
+        switch health {
+        case .unset:
+            "Pick a folder in Files. iCloud Drive is safest if the device gets lost. Nothing runs until a folder is set."
+        case .folder(let name):
+            "Backups go to \(name) in Files."
+        case .unreachable(let name):
+            "\(name ?? "That folder") can't be reached. It may have been renamed, moved, or its account signed out. Choose it again."
+        }
+    }
+
+    private var scheduleFooter: String {
+        guard BackupLocation.isChosen else {
+            return "Choose a folder first."
+        }
+
+        guard interval != .off else {
+            return "Automatic backups are off. Manual export still works."
+        }
+
+        return "A backup runs about once a \(interval.label.lowercased()) when the device is idle. Anything past the keep count is deleted."
     }
 }
 

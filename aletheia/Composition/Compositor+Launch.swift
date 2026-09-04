@@ -80,6 +80,38 @@ enum Launch {
     }
 
     private static var registeredMetadata = false
+    private static var registeredBackup = false
+
+    static func registerScheduledBackup(log: AppLog = .shared) {
+        guard !registeredBackup else { return }
+        registeredBackup = true
+
+        #if !targetEnvironment(simulator)
+            let installed = BGTaskScheduler.shared.register(
+                forTaskWithIdentifier: Constants.Tasks.scheduledBackup,
+                using: nil
+            ) { task in
+                Task { @MainActor in
+                    guard let compositor = try? await Compositor.shared() else {
+                        log.log(
+                            "scheduled backup could not build the graph", level: .error,
+                            category: "backup")
+                        return task.setTaskCompleted(success: false)
+                    }
+
+                    compositor.backups.adopt(task)
+                }
+            }
+
+            log.log(
+                installed
+                    ? "registered \(Constants.Tasks.scheduledBackup)"
+                    : "\(Constants.Tasks.scheduledBackup) refused - identifier not permitted",
+                level: installed ? .info : .error,
+                category: "tasks"
+            )
+        #endif
+    }
 
     static func registerScheduledMetadataRefresh(log: AppLog = .shared) {
         guard !registeredMetadata else { return }

@@ -12,6 +12,7 @@ struct Banner: View {
     private let message: Text?
     private let systemImage: String?
     private let tone: Palette.Tone
+    private let progress: Double?
     private let action: (() -> Void)?
 
     @Environment(\.dimensions) private var dimensions
@@ -25,12 +26,14 @@ struct Banner: View {
         message: LocalizedStringKey? = nil,
         systemImage: String? = nil,
         tone: Palette.Tone = .warning,
+        progress: Double? = nil,
         action: (() -> Void)? = nil
     ) {
         self.title = Text(title)
         self.message = message.map { Text($0) }
         self.systemImage = systemImage
         self.tone = tone
+        self.progress = progress
         self.action = action
     }
 
@@ -39,12 +42,14 @@ struct Banner: View {
         message: Text? = nil,
         systemImage: String? = nil,
         tone: Palette.Tone = .warning,
+        progress: Double? = nil,
         action: (() -> Void)? = nil
     ) {
         self.title = title
         self.message = message
         self.systemImage = systemImage
         self.tone = tone
+        self.progress = progress
         self.action = action
     }
 
@@ -70,6 +75,14 @@ struct Banner: View {
                     message
                         .font(.caption)
                         .opacity(Layout.messageOpacity)
+                }
+
+                if let progress {
+                    ProgressView(value: min(max(progress, 0), 1))
+                        .progressViewStyle(.linear)
+                        .tint(tone.text)
+                        .opacity(Layout.messageOpacity)
+                        .padding(.top, dimensions.spacing.space2)
                 }
             }
             .multilineTextAlignment(.leading)

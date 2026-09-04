@@ -23,6 +23,7 @@ struct HomeScreen: View {
     @State private var showingUpdates = false
     @State private var showingFailures = false
     @State private var showingFrozenCollections = false
+    @State private var showingAutoBackup = false
     @State private var showingSettings = false
     @State private var panels: PanelBookmarksViewModel?
     @State private var panelRoute: PanelBookmarkRecord.ID?
@@ -117,6 +118,9 @@ struct HomeScreen: View {
             .navigationDestination(isPresented: $showingFrozenCollections) {
                 CollectionFailuresScreen()
             }
+            .navigationDestination(isPresented: $showingAutoBackup) {
+                AutoBackupScreen()
+            }
             .navigationDestination(isPresented: $showingSettings) {
                 SettingsScreen()
             }
@@ -184,6 +188,8 @@ extension HomeScreen {
                     if frozen > 0 {
                         FrozenBanner(frozen)
                     }
+
+                    BackupBanner
 
                     let added = vm.recentlyAdded
                     let settled = !added.isEmpty
@@ -310,6 +316,31 @@ extension HomeScreen {
         )
         .padding(.horizontal, dimensions.screenMargin)
         .accessibilityHint("Opens the list of failures")
+    }
+
+    @ViewBuilder
+    fileprivate var BackupBanner: some View {
+        if compositor.backups.failure != nil || BackupLocation.isUnreachableNow {
+            Banner(
+                "Backups aren't running",
+                message: "Your backup folder can't be reached",
+                systemImage: "externaldrive.badge.exclamationmark",
+                action: { showingAutoBackup = true }
+            )
+            .padding(.horizontal, dimensions.screenMargin)
+            .accessibilityHint("Opens automatic backup settings")
+        } else if let next = compositor.backups.nextDate {
+            Banner(
+                title: Text("Next backup \(next.formatted(.relative(presentation: .named)))"),
+                message: Text("Saved to the backup folder"),
+                systemImage: "externaldrive.badge.timemachine",
+                tone: .brand,
+                progress: compositor.backups.progress,
+                action: { showingAutoBackup = true }
+            )
+            .padding(.horizontal, dimensions.screenMargin)
+            .accessibilityHint("Opens automatic backup settings")
+        }
     }
 
     fileprivate func FrozenBanner(_ count: Int) -> some View {
