@@ -67,11 +67,10 @@ struct AletheiaApp: App {
                         .alert(
                             "Recommendation Model Updated", isPresented: $recommenderRestartPending
                         ) {
-                            Button("Later", role: .cancel) {}
-                            Button("Restart Now") {}
+                            Button("OK", role: .cancel) {}
                         } message: {
                             Text(
-                                "Your picks for Similar Titles are about to change. Restart \(Constants.App.name) to start using it."
+                                "Similar Titles uses the new model next time you open \(Constants.App.name)."
                             )
                         }
                 } else {
