@@ -85,6 +85,7 @@ struct AletheiaApp: App {
                 case .active:
                     bootstrap.compositor?.refresh.catchUp()
                     bootstrap.compositor?.metadata.catchUp()
+                    bootstrap.compositor?.backups.catchUp()
 
                 default:
                     break

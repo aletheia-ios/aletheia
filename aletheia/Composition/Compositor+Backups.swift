@@ -63,7 +63,7 @@ extension Compositor {
 
         // MARK: Running
 
-        func run() async {
+        func run(debug: Bool = false) async {
             guard !isRunning else { return }
             isRunning = true
             defer { isRunning = false }
@@ -73,14 +73,17 @@ extension Compositor {
                 let data = try LibraryBackupCodec.encode(backup)
 
                 try BackupLocation.withFolder { folder in
-                    let url = folder.appending(path: Constants.Backup.automaticName())
+                    let url = folder.appending(
+                        path: Constants.Backup.automaticName(debug: debug))
                     try data.write(to: url, options: .atomic)
                     prune(in: folder)
                 }
 
                 UserDefaults.standard.set(Date.now, forKey: Preferences.Key.autoBackupRanDate)
                 failure = nil
-                log.log("automatic backup written", category: "backup")
+                log.log(
+                    debug ? "debug backup written" : "automatic backup written",
+                    category: "backup")
             } catch BackupLocation.Failure.unset {
                 failure = "No backup folder is set."
                 log.log("automatic backup skipped - no folder", level: .warning, category: "backup")
@@ -162,7 +165,17 @@ extension Compositor {
             #endif
         }
 
+        func catchUp() {
+            guard let due = dueDate, !isRunning, Date.now >= due else { return }
+
+            log.log(
+                "backup overdue since \(due.formatted()), running", category: "backup")
+            Task { await run() }
+        }
+
         func adopt(_ task: BGTask) {
+            log.log("scheduled backup fired", category: "backup")
+
             let work = Task { @MainActor [weak self] in
                 await self?.run()
                 task.setTaskCompleted(success: self?.failure == nil)
