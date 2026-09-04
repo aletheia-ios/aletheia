@@ -60,7 +60,7 @@ struct CollectionPicker: View {
                             dismiss()
                         }
                         .fontWeight(.semibold)
-                        .disabled(changed.isEmpty || isSaving)
+                        .disabled(isSaving)
                     }
                 }
         }
