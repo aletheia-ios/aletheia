@@ -23,17 +23,17 @@ struct RecommendationModelOption: Identifiable, Sendable {
 
     static let all: [RecommendationModelOption] = [
         RecommendationModelOption(
-            packId: "protostar-1-0-0",
+            packId: "protostar-v1",
             name: "Protostar",
             subtitle: "The current recommendation model",
-            assetRoot: "protostar-1-0-0-2026.08",
+            assetRoot: "protostar-v1-2026.08",
             adapter: .v01
         ),
         RecommendationModelOption(
-            packId: "orihime-2-0-0",
+            packId: "orihime-v2",
             name: "Orihime",
             subtitle: "A richer blend - resolved titles only for now",
-            assetRoot: "orihime-2-0-0-2026.08",
+            assetRoot: "orihime-v2-2026.08",
             adapter: .orihime
         ),
     ]

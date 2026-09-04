@@ -13,6 +13,7 @@ struct RecommendationsScreen: View {
     @Environment(\.dimensions) private var dimensions
 
     @State private var showingAnalytics = false
+    @State private var removing: RecommendationModelOption?
 
     var body: some View {
         ScrollView {
@@ -46,6 +47,18 @@ struct RecommendationsScreen: View {
         .navigationTitle("Recommendations")
         .navigationSubtitle("Which model to use, and what came of it")
         .navigationDestination(isPresented: $showingAnalytics) { ImpressionsScreen() }
+        .alert(
+            "Remove \(removing?.name ?? "")?",
+            isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }),
+            presenting: removing
+        ) { option in
+            Button("Remove", role: .destructive) { vm.remove(option) }
+            Button("Cancel", role: .cancel) {}
+        } message: { _ in
+            Text(
+                "Frees the space it takes up. Similar Titles falls back to whatever else is downloaded until you get it again."
+            )
+        }
     }
 
     @ViewBuilder
@@ -115,7 +128,7 @@ struct RecommendationsScreen: View {
                 .controlSize(.small)
         } else if vm.isActive(option) {
             Button {
-                vm.remove(option)
+                removing = option
             } label: {
                 Image(systemName: "trash")
                     .font(.caption)
@@ -137,7 +150,7 @@ struct RecommendationsScreen: View {
                 .buttonStyle(.plain)
 
                 Button {
-                    vm.remove(option)
+                    removing = option
                 } label: {
                     Image(systemName: "trash")
                         .font(.caption)

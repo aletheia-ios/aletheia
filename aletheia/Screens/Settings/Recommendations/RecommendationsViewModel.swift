@@ -26,6 +26,29 @@ final class RecommendationsViewModel {
 
     func configure(service: RecommendationsService) {
         self.service = service
+
+        Task {
+            do {
+                try await AssetPackManager.shared.checkForUpdates()
+            } catch {
+                AppLog.shared.log(
+                    "manifest refresh failed - \(error)", level: .error, category: "packs")
+            }
+
+            do {
+                let seen = try await AssetPackManager.shared.allAssetPacks
+                    .map(\.id).sorted()
+                AppLog.shared.log(
+                    seen.isEmpty
+                        ? "system knows no packs"
+                        : "system knows \(seen.joined(separator: ", "))",
+                    category: "packs")
+            } catch {
+                AppLog.shared.log(
+                    "allAssetPacks failed - \(error)", level: .error, category: "packs")
+            }
+        }
+
         guard selectedPackId == nil else { return }
         Task { selectedPackId = await service.selectedPackId }
     }
