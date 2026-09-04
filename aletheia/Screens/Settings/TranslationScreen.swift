@@ -15,7 +15,14 @@ struct TranslationScreen: View {
     @State private var languages: [Locale.Language] = []
     @State private var statuses: [String: Bool] = [:]
     @State private var loading = true
+    @State private var detector = DetectorState()
+    @State private var removingDetector = false
     @Namespace private var glass
+
+    private enum Layout {
+        static let progressWidth: CGFloat = 120
+        static let glyphSize: CGFloat = 22
+    }
 
     private var installed: Int {
         statuses.values.count { $0 }
@@ -48,6 +55,15 @@ struct TranslationScreen: View {
         .navigationTitle("Translations")
         .navigationSubtitle("Languages you can translate from while reading")
         .task { await load() }
+        .onAppear { detector.watch() }
+        .alert("Remove Bubble Detector?", isPresented: $removingDetector) {
+            Button("Remove", role: .destructive) { detector.remove() }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text(
+                "Frees about 38 MB. The wand won't find bubbles until you get it again. You can still draw them by hand."
+            )
+        }
         .onChange(of: scenePhase) { _, phase in
             guard phase == .active else { return }
             Task { await load() }
@@ -58,8 +74,9 @@ struct TranslationScreen: View {
         ScrollView {
             VStack(spacing: dimensions.spacing.space24) {
                 Hero
-                Required
-                Languages
+                Engines
+                Wand
+                AppleLanguages
                 Footnote
             }
             .padding(.horizontal, dimensions.screenMargin)
@@ -111,17 +128,116 @@ struct TranslationScreen: View {
         return Text("^[\(installed) language](inflect: true) ready, \(languages.count - installed) to go.")
     }
 
-    private var Required: some View {
+    private var Engines: some View {
         VStack(alignment: .leading, spacing: dimensions.spacing.space12) {
-            SectionHeader("Required")
+            SectionHeader("Engines")
+
+            VStack(spacing: dimensions.spacing.space12) {
+                ForEach(Array(TranslationEngine.allCases.enumerated()), id: \.element.id) {
+                    index, engine in
+                    if index > 0 { Divider() }
+                    EngineRow(engine)
+                }
+            }
+            .padding(dimensions.spacing.space16)
+            .glassEffect(
+                .regular,
+                in: .rect(cornerRadius: dimensions.radius.radius16, style: .continuous)
+            )
+
+            Text("Pick one from the reader when translating.")
+                .font(.caption)
+                .foregroundStyle(.muted)
+        }
+    }
+
+    private func EngineRow(_ engine: TranslationEngine) -> some View {
+        HStack(spacing: dimensions.spacing.space12) {
+            Glyph(engine)
+                .frame(width: Layout.glyphSize, height: Layout.glyphSize)
+
+            VStack(alignment: .leading, spacing: dimensions.spacing.space4) {
+                Text(engine.label)
+                    .font(.subheadline)
+
+                Text(engine.detail)
+                    .font(.caption)
+                    .foregroundStyle(.muted)
+            }
+
+            Spacer(minLength: 0)
+
+            State(engine == .apple ? englishReady : true)
+        }
+    }
+
+    @ViewBuilder
+    private func Glyph(_ engine: TranslationEngine) -> some View {
+        if let icon = engine.icon {
+            Image(ImageResource(name: icon, bundle: .main))
+                .resizable()
+                .scaledToFit()
+        } else {
+            Image(systemName: engine.symbol)
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+        }
+    }
+
+    private var AppleLanguages: some View {
+        VStack(alignment: .leading, spacing: dimensions.spacing.space12) {
+            SectionHeader("Apple Languages")
+
+            VStack(spacing: dimensions.spacing.space12) {
+                HStack(spacing: dimensions.spacing.space12) {
+                    VStack(alignment: .leading, spacing: dimensions.spacing.space4) {
+                        Text(TranslationConfiguration.targetName)
+                            .font(.subheadline)
+
+                        Text("Required - half of every pair")
+                            .font(.caption)
+                            .foregroundStyle(.muted)
+                    }
+
+                    Spacer(minLength: 0)
+
+                    State(englishReady)
+                }
+
+                ForEach(languages, id: \.minimalIdentifier) { language in
+                    Divider()
+                    Row(language)
+                }
+            }
+            .padding(dimensions.spacing.space16)
+            .glassEffect(
+                .regular,
+                in: .rect(cornerRadius: dimensions.radius.radius16, style: .continuous)
+            )
+
+            Text("Only used by Apple. Google and DeepL don't need them.")
+                .font(.caption)
+                .foregroundStyle(.muted)
+        }
+    }
+
+    private var Wand: some View {
+        VStack(alignment: .leading, spacing: dimensions.spacing.space12) {
+            SectionHeader("Wand")
 
             HStack(spacing: dimensions.spacing.space12) {
-                Text(TranslationConfiguration.targetName)
-                    .font(.subheadline)
+                VStack(alignment: .leading, spacing: dimensions.spacing.space4) {
+                    Text("Bubble Detector")
+                        .font(.subheadline)
+
+                    Text("Finds speech bubbles on the page")
+                        .font(.caption)
+                        .foregroundStyle(.muted)
+                }
 
                 Spacer(minLength: 0)
 
-                State(englishReady)
+                Detector
             }
             .padding(dimensions.spacing.space16)
             .glassEffect(
@@ -131,22 +247,34 @@ struct TranslationScreen: View {
         }
     }
 
-    private var Languages: some View {
-        VStack(alignment: .leading, spacing: dimensions.spacing.space12) {
-            SectionHeader("Available")
+    @ViewBuilder
+    private var Detector: some View {
+        if let message = detector.errorMessage {
+            Text(message)
+                .font(.caption)
+                .foregroundStyle(Palette.dangerText)
+                .multilineTextAlignment(.trailing)
+        } else if let progress = detector.progress {
+            ProgressView(value: progress)
+                .frame(width: Layout.progressWidth)
+        } else if detector.isReady {
+            HStack(spacing: dimensions.spacing.space12) {
+                State(true)
 
-            VStack(spacing: dimensions.spacing.space12) {
-                ForEach(Array(languages.enumerated()), id: \.element.minimalIdentifier) {
-                    index, language in
-                    if index > 0 { Divider() }
-                    Row(language)
-                }
+                Image(systemName: "trash")
+                    .font(.caption)
+                    .foregroundStyle(.danger)
+                    .tappable { removingDetector = true }
+                    .accessibilityLabel("Remove bubble detector")
             }
-            .padding(dimensions.spacing.space16)
-            .glassEffect(
-                .regular,
-                in: .rect(cornerRadius: dimensions.radius.radius16, style: .continuous)
-            )
+        } else {
+            Text("Get")
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(Palette.brandText)
+                .padding(.horizontal, dimensions.spacing.space12)
+                .padding(.vertical, dimensions.spacing.space8)
+                .background(Palette.Tone.brand.subtle, in: .capsule)
+                .tappable { detector.download() }
         }
     }
 
@@ -162,10 +290,8 @@ struct TranslationScreen: View {
     }
 
     private func State(_ ready: Bool) -> some View {
-        Text(ready ? "Ready" : "Unavailable")
-            .font(.subheadline.weight(.semibold))
-            .fontDesign(.rounded)
-            .foregroundStyle(ready ? Palette.successText : Palette.muted)
+        Image(systemName: ready ? "checkmark.circle.fill" : "circle")
+            .foregroundStyle(ready ? .success : .muted)
     }
 
     @ViewBuilder
