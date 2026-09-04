@@ -141,13 +141,7 @@ final class TranslationStore {
     @discardableResult
     func commit(_ stroke: [CGPoint], on page: ReaderPage, in size: CGSize) -> Droplet {
         history.append(droplets)
-        return absorb(
-            stroke,
-            brush: TranslationConfiguration.brush,
-            origin: .drawn,
-            on: page,
-            in: size
-        )
+        return absorb(stroke, on: page, in: size)
     }
 
     func commit(_ strokes: [[CGPoint]], on page: ReaderPage, in size: CGSize) -> [Droplet] {
@@ -155,28 +149,22 @@ final class TranslationStore {
 
         history.append(droplets)
 
-        let placed = Set(
-            strokes.map {
-                absorb(
-                    $0,
-                    brush: TranslationConfiguration.Defaults.foundBrush,
-                    origin: .found,
-                    on: page,
-                    in: size
-                ).id
-            })
+        let made = strokes.map {
+            Droplet(
+                strokes: [$0],
+                brush: TranslationConfiguration.Defaults.foundBrush,
+                origin: .found
+            )
+        }
 
-        return droplets(for: page).filter { placed.contains($0.id) }
+        droplets[page] = droplets(for: page) + made
+
+        return made
     }
 
-    private func absorb(
-        _ stroke: [CGPoint],
-        brush: CGFloat,
-        origin: Droplet.Origin,
-        on page: ReaderPage,
-        in size: CGSize
-    ) -> Droplet {
+    private func absorb(_ stroke: [CGPoint], on page: ReaderPage, in size: CGSize) -> Droplet {
         let existing = droplets(for: page)
+        let brush = TranslationConfiguration.brush
         let reach = brush * size.width * 2
         let touching = existing.filter { $0.overlaps(stroke, within: reach, in: size) }
 
@@ -184,7 +172,7 @@ final class TranslationStore {
         let droplet = Droplet(
             strokes: touching.flatMap(\.strokes) + [stroke],
             brush: touching.map(\.brush).reduce(brush, max),
-            origin: touching.contains { $0.origin == .drawn } ? .drawn : origin
+            origin: .drawn
         )
 
         droplets[page] = existing.filter { !absorbed.contains($0.id) } + [droplet]

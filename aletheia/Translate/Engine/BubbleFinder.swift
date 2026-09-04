@@ -75,12 +75,14 @@ actor BubbleFinder {
             )
             throw TranslationError.undetectable
         }
-        let kept = deduplicated(candidates)
+        let kept = resolved(candidates)
+
+        trace("logits \(logits.shape) strides \(logits.strides)")
 
         trace(
             "\(page.size.width)x\(page.size.height)pt, threshold "
                 + String(format: "%.2f", confidence)
-                + " - \(candidates.count) over threshold, \(kept.count) after overlap"
+                + " - \(candidates.count) over threshold, \(kept.count) after resolving"
                 + " (load \(ms(ready - opened))ms, total \(ms(clock.now - opened))ms)"
                 + (Thread.isMainThread ? " ON MAIN THREAD" : " off main")
         )
@@ -143,7 +145,10 @@ actor BubbleFinder {
         as scalar: Scalar.Type,
         above confidence: Double
     ) -> [Candidate] {
-        logits.withUnsafeBufferPointer(ofType: Scalar.self) { scores in
+        let scoreStride = logits.strides.map(\.intValue)
+        let boxStride = boxes.strides.map(\.intValue)
+
+        return logits.withUnsafeBufferPointer(ofType: Scalar.self) { scores in
             boxes.withUnsafeBufferPointer(ofType: Scalar.self) { corners in
                 var found: [Candidate] = []
 
@@ -152,7 +157,7 @@ actor BubbleFinder {
                     var peak = -Scalar.greatestFiniteMagnitude
 
                     for index in 0..<Detection.classes {
-                        let value = scores[query * Detection.classes + index]
+                        let value = scores[query * scoreStride[1] + index * scoreStride[2]]
                         if value > peak {
                             peak = value
                             kind = index
@@ -161,15 +166,14 @@ actor BubbleFinder {
 
                     let score = 1 / (1 + exp(-Double(peak)))
                     guard score > confidence else { continue }
-                    guard kind != Detection.textBubble else { continue }
 
-                    let base = query * 4
-                    let width = CGFloat(corners[base + 2])
-                    let height = CGFloat(corners[base + 3])
+                    let base = query * boxStride[1]
+                    let width = CGFloat(corners[base + 2 * boxStride[2]])
+                    let height = CGFloat(corners[base + 3 * boxStride[2]])
 
                     let box = CGRect(
                         x: CGFloat(corners[base]) - width / 2,
-                        y: CGFloat(corners[base + 1]) - height / 2,
+                        y: CGFloat(corners[base + boxStride[2]]) - height / 2,
                         width: width,
                         height: height
                     ).intersection(CGRect(x: 0, y: 0, width: 1, height: 1))
@@ -182,6 +186,34 @@ actor BubbleFinder {
                 return found
             }
         }
+    }
+
+    private func resolved(_ candidates: [Candidate]) -> [Candidate] {
+        let bubbles = deduplicated(candidates.filter { $0.kind == Detection.bubble })
+        let texts = deduplicated(candidates.filter { $0.kind == Detection.textBubble })
+        let free = deduplicated(candidates.filter { $0.kind == Detection.textFree })
+
+        var kept: [Candidate] = []
+        var claimed = Set<Int>()
+
+        for bubble in bubbles {
+            let inside = texts.indices.filter {
+                bubble.box.contains(CGPoint(x: texts[$0].box.midX, y: texts[$0].box.midY))
+            }
+
+            claimed.formUnion(inside)
+
+            if inside.count > 1 {
+                kept += inside.map { texts[$0] }
+            } else {
+                kept.append(bubble)
+            }
+        }
+
+        kept += texts.indices.filter { !claimed.contains($0) }.map { texts[$0] }
+        kept += free
+
+        return kept
     }
 
     private func deduplicated(_ candidates: [Candidate]) -> [Candidate] {
