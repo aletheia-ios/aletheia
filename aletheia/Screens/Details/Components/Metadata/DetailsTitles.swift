@@ -13,6 +13,7 @@ struct DetailsTitles: View {
     let isSaving: Bool
     var onSetPreferred: (Int64?) -> Void
     var onSearch: (String) -> Void
+    var onRecase: (Int64, String) -> Void
 
     @Environment(\.dimensions) private var dimensions
     @Environment(\.dismiss) private var dismiss
@@ -21,17 +22,23 @@ struct DetailsTitles: View {
     @State private var touched = false
     @State private var copies = 0
     @State private var lastPicked: Int64?
+    @State private var editing: Title?
+    @State private var detent: PresentationDetent = .medium
+    @State private var scrolled = false
+    @State private var position = ScrollPosition(idType: Int64.self)
 
     init(
         titles: [Title],
         isSaving: Bool,
         onSetPreferred: @escaping (Int64?) -> Void,
-        onSearch: @escaping (String) -> Void
+        onSearch: @escaping (String) -> Void,
+        onRecase: @escaping (Int64, String) -> Void
     ) {
         self.titles = titles
         self.isSaving = isSaving
         self.onSetPreferred = onSetPreferred
         self.onSearch = onSearch
+        self.onRecase = onRecase
 
         let current = titles.first(where: \.isPreferred)?.id
         _staged = State(initialValue: current)
@@ -86,6 +93,11 @@ struct DetailsTitles: View {
                     "^[\(titles.count) title](inflect: true) · ^[\(sourceCount) source](inflect: true)"
                 )
                 .navigationBarTitleDisplayMode(.inline)
+                .navigationDestination(item: $editing) { title in
+                    DetailsTitleCasing(title: title, isSaving: isSaving) { value in
+                        onRecase(title.id, value)
+                    }
+                }
                 .toolbar {
                     ToolbarItem(placement: .topBarLeading) {
                         Button("Cancel") { dismiss() }
@@ -102,7 +114,7 @@ struct DetailsTitles: View {
                     }
                 }
         }
-        .presentationDetents([.medium, .large])
+        .presentationDetents([.medium, .large], selection: $detent)
         .sensoryFeedback(.success, trigger: copies)
         .onChange(of: titles) { _, latest in
             guard !touched else { return }
@@ -127,13 +139,20 @@ struct DetailsTitles: View {
                                 Row(title)
                             }
                         }
+                        .scrollTargetLayout()
                     }
                 }
                 .padding(.horizontal, dimensions.screenMargin)
                 .padding(.bottom, dimensions.spacing.space24)
             }
+            .scrollPosition($position)
             .opacity(isSaving ? Layout.savingOpacity : 1)
             .animation(Layout.settle, value: staged)
+            .onChange(of: preferred, initial: true) { _, id in
+                guard !scrolled, let id else { return }
+                scrolled = true
+                position.scrollTo(id: id, anchor: .center)
+            }
         }
     }
 
@@ -199,6 +218,11 @@ struct DetailsTitles: View {
             Action("magnifyingglass", label: "Search every source for this title") {
                 onSearch(title.value)
                 dismiss()
+            }
+
+            Action("wrench.adjustable", label: "Adjust this title's capitalisation") {
+                detent = .large
+                editing = title
             }
         }
         .padding(dimensions.spacing.space12)
@@ -288,7 +312,8 @@ private enum Sample {
             titles: Sample.pool,
             isSaving: false,
             onSetPreferred: { _ in },
-            onSearch: { _ in }
+            onSearch: { _ in },
+            onRecase: { _, _ in }
         )
     }
 }
@@ -303,7 +328,8 @@ private enum Sample {
             },
             isSaving: false,
             onSetPreferred: { _ in },
-            onSearch: { _ in }
+            onSearch: { _ in },
+            onRecase: { _, _ in }
         )
     }
 }
@@ -314,7 +340,8 @@ private enum Sample {
             titles: [Sample.pool[0]],
             isSaving: false,
             onSetPreferred: { _ in },
-            onSearch: { _ in }
+            onSearch: { _ in },
+            onRecase: { _, _ in }
         )
     }
 }
@@ -325,7 +352,8 @@ private enum Sample {
             titles: Sample.pool,
             isSaving: true,
             onSetPreferred: { _ in },
-            onSearch: { _ in }
+            onSearch: { _ in },
+            onRecase: { _, _ in }
         )
     }
 }
@@ -336,7 +364,8 @@ private enum Sample {
             titles: [],
             isSaving: false,
             onSetPreferred: { _ in },
-            onSearch: { _ in }
+            onSearch: { _ in },
+            onRecase: { _, _ in }
         )
     }
 }

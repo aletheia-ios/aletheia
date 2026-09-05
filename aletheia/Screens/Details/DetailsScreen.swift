@@ -365,7 +365,10 @@ struct DetailsScreen: View {
                         titles: series.titles,
                         isSaving: busy,
                         onSetPreferred: { id in Task { await series.prefer(title: id) } },
-                        onSearch: { text in searchingAll = GlobalSearch(text) }
+                        onSearch: { text in searchingAll = GlobalSearch(text) },
+                        onRecase: { id, value in
+                            Task { await series.recase(title: id, to: value) }
+                        }
                     )
                 }
             }

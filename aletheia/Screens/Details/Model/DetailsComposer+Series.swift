@@ -193,6 +193,27 @@ extension DetailsComposer {
             await write(.publication(metadataId))
         }
 
+        func recase(title id: Int64, to value: String) async {
+            guard let current = titles.first(where: { $0.id == id }),
+                current.value != value,
+                current.value.lowercased() == value.lowercased()
+            else { return }
+
+            writing = .title(id)
+            defer { writing = nil }
+
+            do {
+                try await database.writer.write { db in
+                    _ =
+                        try TitleRecord
+                        .filter(key: id)
+                        .updateAll(db, TitleRecord.Columns.value.set(to: value))
+                }
+            } catch {
+                failure = Failure(error, fallback: "Couldn't Adjust Capitalisation")
+            }
+        }
+
         private func write(_ preference: Preference) async {
             guard let seriesId else { return }
 
