@@ -42,7 +42,6 @@ struct AcknowledgementsScreen: View {
             .padding(.horizontal, dimensions.screenMargin)
             .padding(.vertical, dimensions.spacing.space16)
         }
-        .scrollEdgeEffectStyle(.soft, for: .bottom)
         .navigationTitle("Acknowledgements")
         .navigationSubtitle("Who supplies the series data you see")
     }

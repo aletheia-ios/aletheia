@@ -140,7 +140,6 @@ struct BackupImportScreen: View {
             .padding(.horizontal, dimensions.screenMargin)
             .padding(.top, dimensions.spacing.space16)
         }
-        .scrollEdgeEffectStyle(.soft, for: .bottom)
         .safeAreaInset(edge: .bottom) {
             Action
                 .padding(.horizontal, dimensions.screenMargin)

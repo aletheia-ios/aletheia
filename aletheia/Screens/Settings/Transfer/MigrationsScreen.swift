@@ -91,7 +91,6 @@ struct MigrationsScreen: View {
             .padding(.horizontal, dimensions.screenMargin)
             .padding(.vertical, dimensions.spacing.space16)
         }
-        .scrollEdgeEffectStyle(.soft, for: .bottom)
         .navigationTitle("Backup & Transfer")
         .navigationSubtitle("Back up, bring in, or move between sources")
         .task { await refreshDisconnectedCheck() }

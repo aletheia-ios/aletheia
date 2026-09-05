@@ -112,8 +112,6 @@ extension ActivityScreen {
             .padding(.vertical, dimensions.spacing.space16)
         }
         .scrollIndicators(.hidden)
-        .scrollEdgeEffectStyle(.hard, for: .top)
-        .scrollEdgeEffectStyle(.soft, for: .bottom)
     }
 
     fileprivate func Now(_ snapshot: ActivityViewModel.Snapshot) -> some View {

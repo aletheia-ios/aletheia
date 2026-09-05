@@ -43,7 +43,6 @@ struct RecommendationsScreen: View {
             .padding(.horizontal, dimensions.screenMargin)
             .padding(.vertical, dimensions.spacing.space16)
         }
-        .scrollEdgeEffectStyle(.soft, for: .bottom)
         .navigationTitle("Recommendations")
         .navigationSubtitle("Which model to use, and what came of it")
         .navigationDestination(isPresented: $showingAnalytics) { ImpressionsScreen() }

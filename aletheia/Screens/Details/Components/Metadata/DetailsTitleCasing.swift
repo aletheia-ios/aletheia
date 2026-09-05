@@ -124,7 +124,7 @@ struct DetailsTitleCasing: View {
         }
 
         return zip(value, other).reduce(Text("")) { text, pair in
-            text + Text(String(pair.0)).foregroundStyle(pair.0 == pair.1 ? base : tint)
+            Text("\(text)\(Text(String(pair.0)).foregroundStyle(pair.0 == pair.1 ? base : tint))")
         }
     }
 

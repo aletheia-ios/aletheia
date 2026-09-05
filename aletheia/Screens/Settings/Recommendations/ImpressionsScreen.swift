@@ -34,7 +34,6 @@ struct ImpressionsScreen: View {
             .padding(.horizontal, dimensions.screenMargin)
             .padding(.vertical, dimensions.spacing.space16)
         }
-        .scrollEdgeEffectStyle(.soft, for: .bottom)
         .navigationTitle("Analytics")
         .task { await model.load(database) }
         .refreshable { await model.load(database) }

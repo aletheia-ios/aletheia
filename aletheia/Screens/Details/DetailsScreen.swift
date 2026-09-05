@@ -541,7 +541,6 @@ struct DetailsScreen: View {
         } action: { _, offset in
             scroll.offset = offset
         }
-        .scrollEdgeEffectStyle(.soft, for: .top)
         .refreshable { await composer.refresh() }
         .overlay(alignment: .bottomTrailing) {
             if composer.refresh.state != .idle {

@@ -29,7 +29,6 @@ struct ChangelogScreen: View {
             .padding(.horizontal, dimensions.screenMargin)
             .padding(.vertical, dimensions.spacing.space16)
         }
-        .scrollEdgeEffectStyle(.soft, for: .bottom)
         .navigationTitle("Changelog")
         .task { applied = try? database.appliedSchema() }
     }

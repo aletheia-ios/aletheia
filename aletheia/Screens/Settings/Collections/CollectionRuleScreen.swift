@@ -76,7 +76,6 @@ struct CollectionRuleScreen: View {
             .padding(.vertical, dimensions.spacing.space16)
         }
         .background(Color(.systemGroupedBackground))
-        .scrollEdgeEffectStyle(.soft, for: .bottom)
         .navigationTitle("Smart Filters")
         .navigationSubtitle(collection.name)
         .toolbar {

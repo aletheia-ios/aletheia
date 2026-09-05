@@ -104,7 +104,6 @@ struct DisconnectedSourceMigrationScreen: View {
             .padding(.top, dimensions.spacing.space8)
             .padding(.bottom, dimensions.spacing.space48)
         }
-        .scrollEdgeEffectStyle(.soft, for: .bottom)
         .modifier(
             Chrome(
                 title: "Disconnected Sources",

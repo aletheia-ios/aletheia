@@ -41,7 +41,6 @@ struct TrackingScreen: View {
             .animation(.settle, value: compositor.trackers.accounts)
             .animation(.settle, value: compositor.trackers.needingSignIn)
         }
-        .scrollEdgeEffectStyle(.soft, for: .bottom)
         .navigationTitle("Tracking")
         .navigationSubtitle(connected ?? "Not connected")
         .alert(

@@ -41,7 +41,6 @@ struct PanelBookmarksScreen: View {
                 }
             }
         }
-        .scrollEdgeEffectStyle(.soft, for: .bottom)
         .navigationTitle("Saved Panels")
         .navigationBarTitleDisplayMode(.inline)
         .navigationDestination(item: $route) { id in

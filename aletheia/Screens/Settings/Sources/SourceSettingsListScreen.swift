@@ -36,7 +36,6 @@ struct SourceSettingsListScreen: View {
                 }
             }
         }
-        .scrollEdgeEffectStyle(.soft, for: .bottom)
         .navigationTitle("Manage Sources")
         .navigationSubtitle("Where your series are read from")
         .sheet(

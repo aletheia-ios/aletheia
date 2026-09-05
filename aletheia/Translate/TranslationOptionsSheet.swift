@@ -57,7 +57,6 @@ struct TranslationOptionsSheet: View {
                 .padding(.horizontal, dimensions.screenMargin)
                 .padding(.vertical, dimensions.spacing.space16)
             }
-            .scrollEdgeEffectStyle(.soft, for: .bottom)
             .navigationTitle("Translation")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

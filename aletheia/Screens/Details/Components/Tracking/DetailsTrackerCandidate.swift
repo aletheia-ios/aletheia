@@ -129,8 +129,6 @@ struct DetailsTrackerCandidate: View {
             } action: { _, offset in
                 scroll.offset = offset
             }
-            .scrollEdgeEffectStyle(.soft, for: .top)
-            .scrollEdgeEffectStyle(.soft, for: .bottom)
         }
         .navigationTitle(tracker.name)
         .navigationBarTitleDisplayMode(.inline)

@@ -153,8 +153,6 @@ extension UpdatesScreen {
             .padding(.vertical, dimensions.spacing.space16)
         }
         .scrollIndicators(.hidden)
-        .scrollEdgeEffectStyle(.hard, for: .top)
-        .scrollEdgeEffectStyle(.soft, for: .bottom)
         .animation(.settle, value: selectedDay)
     }
 

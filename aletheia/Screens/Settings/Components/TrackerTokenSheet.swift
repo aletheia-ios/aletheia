@@ -42,7 +42,6 @@ struct TrackerTokenSheet: View {
                 .padding(.horizontal, dimensions.screenMargin)
                 .padding(.vertical, dimensions.spacing.space16)
             }
-            .scrollEdgeEffectStyle(.soft, for: .bottom)
             .navigationTitle("Connect \(tracker.name)")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

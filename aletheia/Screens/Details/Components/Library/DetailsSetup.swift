@@ -181,7 +181,6 @@ struct DetailsSetup<LinkSheet: View>: View {
                 .padding(.horizontal, dimensions.screenMargin)
                 .padding(.vertical, dimensions.spacing.space8)
             }
-            .scrollEdgeEffectStyle(.soft, for: .bottom)
         }
     }
 
@@ -207,7 +206,6 @@ struct DetailsSetup<LinkSheet: View>: View {
             .padding(.bottom, dimensions.screenMargin)
             .animation(.settle, value: shownStatus)
         }
-        .scrollEdgeEffectStyle(.soft, for: .bottom)
         .onDisappear { flushStatus() }
         .task {
             guard let adopted, shownStatus == .planning else { return }
@@ -314,7 +312,6 @@ struct DetailsSetup<LinkSheet: View>: View {
                 }
             }
             .scrollContentBackground(.hidden)
-            .scrollEdgeEffectStyle(.soft, for: .bottom)
             .animation(.settle, value: collections)
             .animation(.settle, value: stagedCollections)
             .onDisappear { flushCollections() }

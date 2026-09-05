@@ -82,7 +82,6 @@ struct TranslationScreen: View {
             .padding(.horizontal, dimensions.screenMargin)
             .padding(.top, dimensions.spacing.space16)
         }
-        .scrollEdgeEffectStyle(.soft, for: .bottom)
     }
 
     private var Hero: some View {
