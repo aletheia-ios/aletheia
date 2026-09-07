@@ -35,6 +35,14 @@ extension Constants {
         }
     }
 
+    enum Sources {
+        static let fileExtension = "althsource"
+
+        static let maxArchiveBytes = 32 * 1024 * 1024
+
+        static let listRefresh: TimeInterval = 60 * 60
+    }
+
     enum Tasks {
         static let refresh = "moe.aletheia.refresh"
 
@@ -62,10 +70,6 @@ extension Constants {
 
         static var versionLabel: String? {
             shortVersion.map { "v\($0)" }
-        }
-
-        static var isPreview: Bool {
-            Bundle.main.bundlePath.contains("/Previews/")
         }
     }
 }

@@ -79,11 +79,8 @@ struct DetailsSources: View {
     @ViewBuilder
     private func Icon(_ origin: Origin) -> some View {
         if let icon = origin.icon, !origin.unavailable {
-            Image(icon)
-                .resizable()
-                .scaledToFit()
-                .frame(width: Layout.iconSize, height: Layout.iconSize)
-                .clipShape(.rect(cornerRadius: dimensions.radius.radius12))
+            SourceIcon(
+                icon, size: Layout.iconSize, cornerRadius: dimensions.radius.radius12)
         } else {
             Image(systemName: "questionmark")
                 .font(.footnote)
@@ -161,13 +158,13 @@ struct DetailsSources: View {
     @ViewBuilder
     private func State(_ origin: Origin) -> some View {
         switch origin.availability {
-        case .available where origin.failing: Badge(text: "FAILING", tone: .warning, size: .compact)
         case .available where origin.priority == 0:
             Badge(text: "PRIMARY", tone: .brand, size: .compact)
         case .available: EmptyView()
         case .disabled: Badge(text: "DISABLED", tone: .warning, size: .compact)
-        case .disconnected: Badge(text: "DISCONNECTED", tone: .danger, size: .compact)
-        case .missing: Badge(text: "NOT INSTALLED", tone: .neutral, size: .compact)
+        case .unconfigured: Badge(text: "NEEDS SETUP", tone: .warning, size: .compact)
+        case .failing: Badge(text: "FAILING", tone: .warning, size: .compact)
+        case .disconnected: Badge(text: "DISCONNECTED", tone: .neutral, size: .compact)
         }
     }
 
@@ -258,161 +255,4 @@ struct DetailsSources: View {
 
 extension DetailsSources {
     typealias Origin = DetailsComposer.Sources.Origin
-}
-
-// MARK: - Previews
-
-private struct SourcesPreview: View {
-    @State private var index = 0
-    @State private var retrying: Set<Int64> = []
-
-    private static let states: [(name: String, reason: String?)] = [
-        ("Healthy", nil),
-        ("Offline", "Check your connection and try again."),
-        ("Timed out", "The server took too long to respond. Try again in a moment."),
-        ("Bad response", "The server responded unexpectedly."),
-        ("Encoding", "\(Constants.App.name) couldn't build the request."),
-        ("Decoding", "\(Constants.App.name) couldn't read the server's response."),
-        ("Transport", "A server with the specified hostname could not be found."),
-        ("Nothing came back", "Got an empty response."),
-        (
-            "Verification timed out",
-            "The source's checks didn't finish in time. Try again in a moment."
-        ),
-        ("Verification needed", "This source needs to verify your browser before it can be read."),
-        ("Unknown", "Something unexpected went wrong. Please try again."),
-        (
-            "Two lines",
-            "Got an empty response. This usually means the listing moved."
-        ),
-    ]
-
-    private var state: (name: String, reason: String?) { Self.states[index] }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            HStack {
-                Button("Previous") { step(-1) }
-                Button("Next") { step(1) }
-                Spacer()
-                Text("\(index + 1)/\(Self.states.count)")
-                    .font(.caption)
-                    .foregroundStyle(.muted)
-            }
-            .buttonStyle(.bordered)
-            .controlSize(.small)
-
-            Text(state.name)
-                .font(.caption)
-                .foregroundStyle(.muted)
-
-            DetailsSources(
-                origins: [failing, healthy],
-                retrying: retrying,
-                onSetPrimary: { _ in },
-                onReorder: { _ in },
-                onRemove: { _ in },
-                onRetry: { id in
-                    retrying.insert(id)
-                    Task {
-                        try? await Task.sleep(for: .seconds(2))
-                        retrying.remove(id)
-                    }
-                }
-            )
-
-            Spacer()
-        }
-        .padding(16)
-        .background(.canvas)
-    }
-
-    private func step(_ delta: Int) {
-        index = (index + delta + Self.states.count) % Self.states.count
-    }
-
-    private var failing: DetailsSources.Origin {
-        .init(
-            id: 1,
-            name: "MangaFire",
-            slug: "one-piece.abc123",
-            sourceSlug: "mangafire",
-            host: "mangafire.to",
-            url: URL(string: "https://mangafire.to/manga/one-piece.abc123"),
-            icon: nil,
-            quotable: false,
-            priority: 0,
-            chapterCount: 1102,
-            fetchedDate: .now.addingTimeInterval(-7200),
-            availability: .available,
-            failureReason: state.reason,
-            failedDate: state.reason == nil ? nil : .now.addingTimeInterval(-45)
-        )
-    }
-
-    private var healthy: DetailsSources.Origin {
-        .init(
-            id: 2,
-            name: "WeebCentral",
-            slug: "01J76XY",
-            sourceSlug: "weebcentral",
-            host: "weebcentral.com",
-            url: URL(string: "https://weebcentral.com/series/01J76XY"),
-            icon: nil,
-            quotable: false,
-            priority: 1,
-            chapterCount: 1098,
-            fetchedDate: .now.addingTimeInterval(-600),
-            availability: .available,
-            failureReason: nil,
-            failedDate: nil
-        )
-    }
-}
-
-#Preview("Failures") {
-    SourcesPreview()
-}
-
-#Preview("Dark") {
-    SourcesPreview()
-        .environment(\.colorScheme, .dark)
-}
-
-#Preview("Unavailable") {
-    ScrollView {
-        DetailsSources(
-            origins: [
-                .init(
-                    id: 1, name: "MangaFire", slug: "one-piece", sourceSlug: "mangafire",
-                    host: "mangafire.to", url: nil,
-                    icon: nil, quotable: false, priority: 0, chapterCount: 1102,
-                    fetchedDate: .now,
-                    availability: .disabled, failureReason: nil, failedDate: nil),
-                .init(
-                    id: 2, name: "WeebCentral", slug: "01J76XY", sourceSlug: "weebcentral",
-                    host: "weebcentral.com", url: nil,
-                    icon: nil, quotable: false, priority: 1, chapterCount: 1098,
-                    fetchedDate: nil,
-                    availability: .disconnected, failureReason: nil, failedDate: nil),
-                .init(
-                    id: 3, name: "Atsumaru", slug: "op", sourceSlug: "atsumaru", host: "atsu.moe",
-                    url: nil, icon: nil, quotable: false,
-                    priority: 2, chapterCount: 0, fetchedDate: nil, availability: .missing,
-                    failureReason: nil, failedDate: nil),
-                .init(
-                    id: 4, name: "MangaDex", slug: "uuid", sourceSlug: "mangadex",
-                    host: "mangadex.org", url: nil,
-                    icon: nil, quotable: false, priority: 3, chapterCount: 900,
-                    fetchedDate: nil,
-                    availability: .disabled, failureReason: "Check your connection and try again.",
-                    failedDate: .now),
-            ],
-            onSetPrimary: { _ in },
-            onReorder: { _ in },
-            onRemove: { _ in }
-        )
-        .padding(16)
-    }
-    .background(.canvas)
 }

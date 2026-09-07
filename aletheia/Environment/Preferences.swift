@@ -13,7 +13,7 @@ enum Preferences {
 
         static let recentSearches = "search.recent"
 
-        static let bypassAdultSources = "sources.bypassAdult"
+        static let developerListURL = "sources.developerListURL"
 
         static let librarySort = "library.sort"
         static let librarySortAscending = "library.sortAscending"
@@ -58,7 +58,7 @@ enum Preferences {
     enum Default {
         static let gridColumns = 3
 
-        static let bypassAdultSources = false
+        static let developerListURL = ""
 
         static let librarySort = LibrarySort.added
         static let librarySortAscending = false

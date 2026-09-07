@@ -862,7 +862,9 @@ actor OriginRefresher {
             }
 
             let listing: ChapterRevalidation
-            if let revalidating = source as? any RevalidatingSource {
+            if source.capabilities.contains(.revalidation),
+                let revalidating = source as? any RevalidatingSource
+            {
                 listing = try await revalidating.chapters(seriesSlug: seriesSlug, stored: stored)
             } else {
                 listing = .changed(try await source.chapters(seriesSlug: seriesSlug))

@@ -20,8 +20,13 @@ struct SettingsScreen: View {
     @State private var showingRecommendations = false
     @State private var showingCollectionSettings = false
     @State private var showingSourceSettings = false
+    @State private var showingLists = false
     @State private var showingChangelog = false
     @State private var showingAcknowledgements = false
+
+    #if DEBUG
+        @State private var showingDeveloper = false
+    #endif
 
     var body: some View {
         ScrollView {
@@ -34,6 +39,12 @@ struct SettingsScreen: View {
                         systemImage: "puzzlepiece.extension",
                         detail: "Pin, disable, and per-source privacy"
                     ) { showingSourceSettings = true }
+
+                    SettingsCard(
+                        title: "Source Lists",
+                        systemImage: "list.bullet.rectangle",
+                        detail: "Where sources come from, and where updates arrive"
+                    ) { showingLists = true }
 
                     SettingsCard(
                         title: "Collections",
@@ -102,6 +113,14 @@ struct SettingsScreen: View {
                         systemImage: "hands.clap",
                         detail: "Who supplies the series data you see"
                     ) { showingAcknowledgements = true }
+
+                    #if DEBUG
+                        SettingsCard(
+                            title: "Developer",
+                            systemImage: "hammer",
+                            detail: "Install sources from a local index"
+                        ) { showingDeveloper = true }
+                    #endif
                 }
 
                 Footer
@@ -123,6 +142,10 @@ struct SettingsScreen: View {
             CollectionSettingsListScreen()
         }
         .navigationDestination(isPresented: $showingSourceSettings) { SourceSettingsListScreen() }
+        .navigationDestination(isPresented: $showingLists) { SourceListsScreen() }
+        #if DEBUG
+            .navigationDestination(isPresented: $showingDeveloper) { DeveloperScreen() }
+        #endif
         .navigationDestination(isPresented: $showingChangelog) { ChangelogScreen() }
         .navigationDestination(isPresented: $showingAcknowledgements) { AcknowledgementsScreen() }
         .task { compositor.trackers.hydrate() }
@@ -154,13 +177,5 @@ struct SettingsScreen: View {
             .filter { accounts.contains($0) }
             .map(\.name)
             .joined(separator: " · ")
-    }
-}
-
-// MARK: - Previews
-
-#Preview {
-    NavigationStack {
-        SettingsScreen()
     }
 }

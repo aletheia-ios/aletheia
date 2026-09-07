@@ -22,7 +22,7 @@ extension AuthenticatingSource {
         return data
     }
 
-    func isChallenge(response: HTTPURLResponse, body: Data) -> Bool {
+    func isChallenge(response: HTTPURLResponse, body: Data) async -> Bool {
         isCloudflareChallenge(response: response, body: body)
     }
 

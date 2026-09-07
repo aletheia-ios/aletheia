@@ -340,9 +340,3 @@ struct TranslationScreen: View {
         loading = false
     }
 }
-
-#Preview {
-    NavigationStack {
-        TranslationScreen()
-    }
-}

@@ -45,13 +45,6 @@ final class SourcePresetViewModel {
         guard case .loaded(let items) = phase else { return }
         correlator.observe(items)
     }
-
-    #if DEBUG
-        func preview(phase: Phase) {
-            self.phase = phase
-        }
-    #endif
-
     func load() async {
         phase = .loading
         do {
@@ -59,13 +52,11 @@ final class SourcePresetViewModel {
             phase = .loaded(page.items)
             resume()
         } catch {
-            let cancelled =
-                error is CancellationError || (error as? NetworkError)?.isCancellation == true
-            if !cancelled {
-                AppLog.shared.log(
-                    "preset '\(preset.id)' load failed - \(error)", level: .error,
-                    category: "sources")
-            }
+            guard !Failure.isCancellation(error) else { return }
+
+            AppLog.shared.log(
+                "preset '\(preset.id)' load failed - \(error)", level: .error,
+                category: "sources")
             phase = .failed(Failure(error, fallback: "Couldn't Load"))
         }
     }

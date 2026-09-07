@@ -10,7 +10,7 @@ import SwiftUI
 struct SettingsCard: View {
     let title: String
     var systemImage: String? = nil
-    var icon: ImageResource? = nil
+    var icon: URL? = nil
     let detail: String
     var adult: Bool = false
     let action: () -> Void
@@ -71,10 +71,7 @@ struct SettingsCard: View {
     @ViewBuilder
     private var Glyph: some View {
         if let icon {
-            Image(icon)
-                .resizable()
-                .scaledToFit()
-                .clipShape(.rect(cornerRadius: dimensions.radius.radius4))
+            SourceIcon(icon, size: Layout.glyphWidth)
         } else if let systemImage {
             Image(systemName: systemImage)
                 .font(.title3)

@@ -5,6 +5,7 @@
 //  Created by Angelo Carasig on 18/8/2026.
 //
 
+import GRDB
 import SwiftUI
 
 struct MigrationsScreen: View {
@@ -20,7 +21,9 @@ struct MigrationsScreen: View {
     @State private var showingRecentBackups = false
     @State private var showingAutoBackup = false
 
+    @State private var showingObsoleteMigration = false
     @State private var hasDisconnectedSources = false
+    @State private var hasObsoleteSources = false
 
     var body: some View {
         ScrollView {
@@ -79,6 +82,15 @@ struct MigrationsScreen: View {
                     ) { showingSourceMigration = true }
 
                     Card(
+                        "Move Off a Replaced Source",
+                        systemImage: "arrow.left.arrow.right.circle",
+                        detail: hasObsoleteSources
+                            ? "Finish moving series to the source that took over"
+                            : "No replaced sources right now",
+                        enabled: hasObsoleteSources
+                    ) { showingObsoleteMigration = true }
+
+                    Card(
                         "Manage Disconnected Sources",
                         systemImage: "cable.connector.slash",
                         detail: hasDisconnectedSources
@@ -122,6 +134,11 @@ struct MigrationsScreen: View {
             }
             .interactiveDismissDisabled(true)
         }
+        .sheet(isPresented: $showingObsoleteMigration) {
+            NavigationStack {
+                ObsoleteSourceMigrationScreen(onFinish: { showingObsoleteMigration = false })
+            }
+        }
         .sheet(isPresented: $showingDisconnectedMigration) {
             NavigationStack {
                 DisconnectedSourceMigrationScreen(onFinish: { showingDisconnectedMigration = false }
@@ -141,6 +158,11 @@ struct MigrationsScreen: View {
         let entries = try? await DisconnectedOriginMigrationSource(database: compositor.database)
             .fetch()
         hasDisconnectedSources = !(entries?.isEmpty ?? true)
+
+        let claims = try? await compositor.database.reader.read { db in
+            try SourceClaimRecord.fetchCount(db)
+        }
+        hasObsoleteSources = (claims ?? 0) > 0
     }
 
     private func Card(
@@ -189,13 +211,5 @@ struct MigrationsScreen: View {
 
     private enum Layout {
         static let glyphWidth: CGFloat = 28
-    }
-}
-
-// MARK: - Previews
-
-#Preview {
-    NavigationStack {
-        MigrationsScreen()
     }
 }

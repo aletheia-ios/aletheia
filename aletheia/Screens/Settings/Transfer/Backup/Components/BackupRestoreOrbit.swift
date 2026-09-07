@@ -129,12 +129,3 @@ struct BackupRestoreOrbit: View {
         }
     }
 }
-
-#if DEBUG
-    #Preview("Orbit") {
-        VStack(spacing: Dimensions.Spacing.space40) {
-            BackupRestoreOrbit(done: 0, total: 187)
-            BackupRestoreOrbit(done: 84, total: 187)
-        }
-    }
-#endif

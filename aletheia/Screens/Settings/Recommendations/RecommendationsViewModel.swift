@@ -28,6 +28,8 @@ final class RecommendationsViewModel {
         self.service = service
 
         Task {
+            guard AssetPacks.isSupported else { return }
+
             do {
                 try await AssetPackManager.shared.checkForUpdates()
             } catch {
@@ -66,7 +68,7 @@ final class RecommendationsViewModel {
     }
 
     func watch(_ option: RecommendationModelOption) {
-        guard watchers[option.packId] == nil else { return }
+        guard watchers[option.packId] == nil, AssetPacks.isSupported else { return }
 
         watchers[option.packId] = Task { [weak self] in
             guard let self else { return }
@@ -112,6 +114,7 @@ final class RecommendationsViewModel {
     func download(_ option: RecommendationModelOption) {
         Task {
             do {
+                guard AssetPacks.isSupported else { throw AssetPacks.Unsupported() }
                 let pack = try await AssetPackManager.shared.assetPack(withID: option.packId)
                 try await AssetPackManager.shared.ensureLocalAvailability(of: pack)
                 states[option.packId, default: ModelState()].status = .downloaded
@@ -130,6 +133,7 @@ final class RecommendationsViewModel {
     func remove(_ option: RecommendationModelOption) {
         Task {
             do {
+                guard AssetPacks.isSupported else { throw AssetPacks.Unsupported() }
                 try await AssetPackManager.shared.remove(assetPackWithID: option.packId)
                 states[option.packId, default: ModelState()].status = []
                 states[option.packId, default: ModelState()].errorMessage = nil

@@ -203,11 +203,7 @@ extension DetailsCovers {
     fileprivate var Caption: some View {
         HStack(spacing: dimensions.spacing.space8) {
             if !automatic, let icon = current?.sourceIcon {
-                Image(icon)
-                    .resizable()
-                    .scaledToFit()
-                    .frame(width: Layout.sourceIcon, height: Layout.sourceIcon)
-                    .clipShape(.rect(cornerRadius: dimensions.radius.radius4))
+                SourceIcon(icon, size: Layout.sourceIcon)
             }
 
             Text(captionText)
@@ -272,11 +268,7 @@ extension DetailsCovers {
             .clipShape(.rect(cornerRadius: dimensions.radius.radius8, style: .continuous))
             .overlay(alignment: .bottomLeading) {
                 if let icon = cover.sourceIcon {
-                    Image(icon)
-                        .resizable()
-                        .scaledToFit()
-                        .frame(width: Layout.thumbIcon, height: Layout.thumbIcon)
-                        .clipShape(.rect(cornerRadius: dimensions.radius.radius4))
+                    SourceIcon(icon, size: Layout.thumbIcon)
                         .padding(Layout.iconPadding)
                 }
             }

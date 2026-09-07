@@ -374,7 +374,7 @@ extension DetailsComposer.Refresh {
         let slug: String
         let sourceSlug: String
         let name: String
-        let icon: ImageResource?
+        let icon: URL?
     }
 
     enum State: Equatable {
@@ -393,7 +393,7 @@ extension DetailsComposer.Refresh {
     struct Outcome: Identifiable, Equatable {
         let id: Int64
         let name: String
-        let icon: ImageResource?
+        let icon: URL?
         var result: OriginRefresher.Outcome?
     }
 }

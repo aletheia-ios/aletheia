@@ -56,7 +56,7 @@ actor AuthRequester {
 
         let (data, response) = try await network.send(authed)
 
-        guard source.isChallenge(response: response, body: data) else {
+        guard await source.isChallenge(response: response, body: data) else {
             return (data, response)
         }
 

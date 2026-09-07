@@ -19,14 +19,15 @@ struct PingResult: Sendable {
 }
 
 extension SourceService {
-    var pingURL: URL { descriptor.baseURL }
+    func pingURL() async -> URL { descriptor.pingURL ?? descriptor.baseURL }
 
     func ping(using network: NetworkConfiguration) async -> PingResult {
         let clock = ContinuousClock()
         let start = clock.now
 
-        var request = URLRequest(url: pingURL)
-        if let authenticating = self as? any AuthenticatingSource,
+        var request = URLRequest(url: await pingURL())
+        if capabilities.contains(.authentication),
+            let authenticating = self as? any AuthenticatingSource,
             let credential = await authenticating.requester.peek(slug: descriptor.slug)
         {
             credential.apply(to: &request)

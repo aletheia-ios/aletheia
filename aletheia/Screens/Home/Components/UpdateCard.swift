@@ -79,22 +79,3 @@ struct UpdateCard: View {
             .fill(.primary.opacity(Layout.placeholderOpacity))
     }
 }
-
-// MARK: - Previews
-
-#Preview("Updates") {
-    VStack(spacing: 12) {
-        UpdateCard(title: "Blade of the Waning Moon", cover: nil, count: 3, latest: .now)
-        UpdateCard(
-            title: "Nine Lives of the Sword Saint Who Refused to Die",
-            cover: nil,
-            count: 1,
-            latest: .now.addingTimeInterval(-7_200)
-        )
-        UpdateCard(
-            title: "Café at the End of the Line", cover: nil, count: 12,
-            latest: .now.addingTimeInterval(-86_400))
-    }
-    .padding(16)
-    .background(.canvas)
-}

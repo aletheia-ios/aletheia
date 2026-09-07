@@ -7,42 +7,98 @@
 
 import Foundation
 import GRDB
+import Synchronization
 
 extension Compositor {
-    struct Registry: Sendable {
-        let sources: [Source]
+    final class Registry: Sendable {
+        struct Snapshot: Sendable {
+            let sources: [Source]
+            let bySlug: [String: Source]
 
-        private let database: DatabaseClient
-        private let sourcesBySlug: [String: Source]
+            init(_ sources: [Source]) {
+                var seen: Set<String> = []
+                let unique = sources.filter { source in
+                    let slug = source.descriptor.slug
+                    guard seen.insert(slug).inserted else {
+                        AppLog.shared.log(
+                            "duplicate source slug '\(slug)' ignored", level: .warning,
+                            category: "sources")
+                        return false
+                    }
+                    return true
+                }
 
-        init(sources: [Source], database: DatabaseClient) {
-            self.sources = sources.sorted { lhs, rhs in
-                let left = lhs.descriptor.adultOnly
-                let right = rhs.descriptor.adultOnly
+                self.sources = unique.sorted { lhs, rhs in
+                    let left = lhs.descriptor.adultOnly
+                    let right = rhs.descriptor.adultOnly
 
-                guard left == right else { return !left }
-                return lhs.descriptor.name.localizedStandardCompare(rhs.descriptor.name)
-                    == .orderedAscending
+                    guard left == right else { return !left }
+                    return lhs.descriptor.name.localizedStandardCompare(rhs.descriptor.name)
+                        == .orderedAscending
+                }
+                self.bySlug = Dictionary(
+                    unique.map { ($0.descriptor.slug, $0) }, uniquingKeysWith: { first, _ in first }
+                )
             }
+        }
+
+        private let state: Mutex<Snapshot>
+        private let database: DatabaseClient
+        private let loader: @Sendable () -> [Source]
+
+        convenience init(sources: [Source], database: DatabaseClient) {
+            self.init(loading: { sources }, database: database)
+        }
+
+        init(loading loader: @escaping @Sendable () -> [Source], database: DatabaseClient) {
+            self.state = Mutex(Snapshot(loader()))
             self.database = database
-            self.sourcesBySlug = Dictionary(
-                uniqueKeysWithValues: sources.map { ($0.descriptor.slug, $0) })
+            self.loader = loader
+        }
+
+        var sources: [Source] {
+            state.withLock { $0.sources }
         }
 
         func source(slug: String) -> Source? {
-            sourcesBySlug[slug]
+            state.withLock { $0.bySlug[slug] }
         }
 
-        func seed() async {
-            let records = sources.map { SourceRecord(descriptor: $0.descriptor) }
+        func replace(_ sources: [Source]) {
+            let snapshot = Snapshot(sources)
+            state.withLock { $0 = snapshot }
+        }
+
+        func reload() {
+            replace(loader())
+        }
+
+        func reconcile() async {
+            let packages = SourcePackage.installed()
+            let records = packages.compactMap { package -> SourceRecord? in
+                guard
+                    let descriptor = try? SourceDescriptor(
+                        manifest: package.manifest,
+                        filters: package.filters,
+                        icon: package.icon,
+                        settings: [:]
+                    )
+                else { return nil }
+                return SourceRecord(package: package, descriptor: descriptor)
+            }
+
             do {
                 try await database.writer.write { db in
                     try SourceRecord.reconcile(with: records, in: db)
                 }
-                AppLog.shared.log("seeded \(records.count) sources", category: "seed")
+                AppLog.shared.log(
+                    "reconciled \(records.count) installed source(s)", category: "sources")
             } catch {
-                AppLog.shared.log("seed FAILED - \(error)", level: .error, category: "seed")
+                AppLog.shared.log(
+                    "source reconcile FAILED - \(error)", level: .error, category: "sources")
             }
+
+            reload()
         }
     }
 }

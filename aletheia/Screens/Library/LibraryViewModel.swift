@@ -194,16 +194,10 @@ final class LibraryViewModel {
         isLoading = true
         defer { isLoading = false }
 
-        let adultSlugs = AdultGate.slugs(in: registry)
-
         do {
             let rows = try await database.reader.read { db in
-                let excluded = try AdultGate.excluded(slugs: adultSlugs, in: db)
-
-                return
-                    try EntryView
+                try EntryView
                     .filter(EntryView.Columns.inLibrary == true)
-                    .filter(!excluded.contains(EntryView.Columns.seriesId))
                     .order(EntryView.Columns.addedDate.desc)
                     .fetchAll(db)
             }
@@ -302,7 +296,9 @@ final class LibraryViewModel {
                     return Option(
                         id: id,
                         name: source.name,
-                        artwork: registry.source(slug: source.slug)?.descriptor.icon
+                        artwork: registry.source(slug: source.slug)?.descriptor.icon.map {
+                            .file($0)
+                        }
                     )
                 }
                 .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
@@ -510,7 +506,7 @@ extension LibraryViewModel {
     struct Option<Key: Hashable>: Identifiable, Hashable {
         let id: Key
         let name: String
-        var artwork: ImageResource? = nil
+        var artwork: Artwork? = nil
     }
 
     struct Collection: Identifiable, Hashable {

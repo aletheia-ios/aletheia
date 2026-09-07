@@ -17,8 +17,11 @@ enum DetectorPack {
 
     private static let model = "BubbleDetector.mlpackage"
 
+    static var isSupported: Bool { AssetPacks.isSupported }
+
     static func status() async -> AssetPack.Status? {
-        try? await AssetPackManager.shared.status(ofAssetPackWithID: id)
+        guard isSupported else { return nil }
+        return try? await AssetPackManager.shared.status(ofAssetPackWithID: id)
     }
 
     static func isDownloaded() async -> Bool {
@@ -26,13 +29,16 @@ enum DetectorPack {
     }
 
     static func download() async throws {
+        guard isSupported else { throw AssetPacks.Unsupported() }
         let pack = try await AssetPackManager.shared.assetPack(withID: id)
         try await AssetPackManager.shared.ensureLocalAvailability(of: pack)
     }
 
     static func remove() async throws {
+        guard isSupported else { throw AssetPacks.Unsupported() }
         try await AssetPackManager.shared.remove(assetPackWithID: id)
     }
+
 
     static func compiled() async throws -> URL {
         let directory = try cacheDirectory()
@@ -44,6 +50,7 @@ enum DetectorPack {
 
         try? evictStale(keeping: destination.lastPathComponent, in: directory)
 
+        guard isSupported else { throw AssetPacks.Unsupported() }
         let source = try AssetPackManager.shared.url(for: FilePath("\(root)/\(model)"))
         let compiled = try await MLModel.compileModel(at: source)
         try FileManager.default.copyItem(at: compiled, to: destination)

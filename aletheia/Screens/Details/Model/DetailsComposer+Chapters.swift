@@ -162,7 +162,7 @@ extension DetailsComposer.Chapters {
 
         let sourceSlug: String?
         let sourceName: String?
-        let sourceIcon: ImageResource?
+        let sourceIcon: URL?
         let canRead: Bool
 
         let downloaded: Bool

@@ -12,14 +12,15 @@ struct SourcesScreen: View {
     @Environment(\.compositor) private var compositor
     @Environment(\.dimensions) private var dimensions
 
-    @AppStorage(Preferences.Key.bypassAdultSources) private var bypassAdult = Preferences.Default
-        .bypassAdultSources
     @State private var vm: SourcesViewModel?
     @State private var searchText = ""
-    @State private var collapsed: Set<String> = ["disabled"]
+    @State private var collapsed: Set<String> = ["disabled", "disconnected"]
     @State private var route: Route?
     @State private var globalSearch: GlobalSearch?
-    @State private var showingSourceSettings = false
+    @State private var showingLists = false
+    @State private var pendingRemoval: SourceRecord?
+    @State private var editingSettings: SourceRecord?
+    @State private var settingsVM: SourceSettingsViewModel?
 
     private struct Route: Identifiable, Hashable {
         let slug: String
@@ -40,28 +41,41 @@ struct SourcesScreen: View {
                         )
                     )
 
-                    if let vm {
+                    if let vm, vm.sources.isEmpty {
+                        Empty
+                    } else if let vm {
                         let pinned = filtered(vm.pinned)
                         let active = filtered(vm.active)
                         let disabled = filtered(vm.disabled)
+                        let disconnected = filtered(vm.disconnected)
 
                         if !pinned.isEmpty {
                             ExpandableSection(
                                 title: "Pinned", isExpanded: isExpanded("pinned"),
                                 toggle: { toggle("pinned") }
                             ) {
-                                Rows(pinned)
+                                Rows(pinned, vm: vm)
                             }
                         }
 
-                        Rows(active)
+                        Rows(active, vm: vm)
 
                         if !disabled.isEmpty {
                             ExpandableSection(
                                 title: "Disabled", count: disabled.count,
                                 isExpanded: isExpanded("disabled"), toggle: { toggle("disabled") }
                             ) {
-                                Rows(disabled)
+                                Rows(disabled, vm: vm)
+                            }
+                        }
+
+                        if !disconnected.isEmpty {
+                            ExpandableSection(
+                                title: "Disconnected", count: disconnected.count,
+                                isExpanded: isExpanded("disconnected"),
+                                toggle: { toggle("disconnected") }
+                            ) {
+                                Rows(disconnected, vm: vm)
                             }
                         }
                     }
@@ -74,13 +88,54 @@ struct SourcesScreen: View {
             .navigationTitle("Sources")
             .toolbarTitleDisplayMode(.large)
             .toolbar {
+                if let vm, !vm.updatable.isEmpty {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button(
+                            vm.updatable.count == 1
+                                ? "Update 1 Source" : "Update \(vm.updatable.count) Sources",
+                            systemImage: "arrow.down.circle"
+                        ) {
+                            Task { await vm.updateAll() }
+                        }
+                        .labelStyle(.iconOnly)
+                        .disabled(vm.isUpdating)
+                    }
+                }
+
                 ToolbarItem(placement: .topBarTrailing) {
-                    Image(systemName: "gearshape")
-                        .tappable { showingSourceSettings = true }
+                    Button("Source Lists", systemImage: "list.bullet.rectangle") {
+                        showingLists = true
+                    }
                 }
             }
-            .navigationDestination(isPresented: $showingSourceSettings) {
-                SourceSettingsListScreen()
+            .alert(
+                "Remove \(pendingRemoval?.name ?? "Source")?",
+                isPresented: Binding(
+                    get: { pendingRemoval != nil },
+                    set: { if !$0 { pendingRemoval = nil } }),
+                presenting: pendingRemoval
+            ) { record in
+                Button("Remove", role: .destructive) {
+                    Task { await vm?.remove(record) }
+                }
+                Button("Cancel", role: .cancel) {}
+            } message: { record in
+                Text(
+                    "\(record.name) is deleted for good. Your series keep their chapters and reading progress, and show as disconnected until you reconnect them from Settings > Backup & Transfer."
+                )
+            }
+            .sensoryFeedback(.success, trigger: vm?.sources.count ?? 0)
+            .sheet(
+                isPresented: Binding(
+                    get: { editingSettings != nil },
+                    set: { if !$0 { editingSettings = nil } })
+            ) {
+                if let record = editingSettings, let settingsVM {
+                    SourceSettingsSheet(vm: settingsVM, source: record)
+                }
+            }
+            .navigationDestination(isPresented: $showingLists) {
+                SourceListsScreen()
             }
             .navigationDestination(item: $route) { route in
                 if let source = compositor.registry.source(slug: route.slug) {
@@ -93,45 +148,95 @@ struct SourcesScreen: View {
             }
             .animation(.spring(response: 0.35, dampingFraction: 0.8), value: searchText)
             .task {
-                let vm = vm ?? SourcesViewModel(database: database, registry: compositor.registry)
+                let vm =
+                    vm
+                    ?? SourcesViewModel(
+                        database: database, registry: compositor.registry,
+                        installer: compositor.installer, lists: compositor.lists)
                 self.vm = vm
                 vm.start()
-            }
-            .task(id: bypassAdult) { vm?.bypassAdult = bypassAdult }
-        }
-    }
-
-    @ViewBuilder
-    private func Rows(_ records: [SourceRecord]) -> some View {
-        GlassEffectContainer(spacing: dimensions.spacing.space4) {
-            LazyVStack(spacing: dimensions.spacing.space8) {
-                List(records)
+                await vm.refreshLists()
             }
         }
     }
 
     @ViewBuilder
-    private func List(_ records: [SourceRecord]) -> some View {
-        ForEach(records, id: \.slug) { record in
-            SourceRow(record: record, source: compositor.registry.source(slug: record.slug)) {
-                route = Route(slug: record.slug)
-            }
-            .contextMenu {
-                Button {
-                    vm?.togglePinned(record)
-                } label: {
-                    Label(
-                        record.pinned ? "Unpin" : "Pin",
-                        systemImage: record.pinned ? "pin.slash" : "pin")
-                }
+    private var Empty: some View {
+        let lists = vm?.listCount ?? 0
 
-                Button(role: record.disabled ? nil : .destructive) {
-                    vm?.toggleDisabled(record)
-                } label: {
-                    Label(
-                        record.disabled ? "Enable" : "Disable",
-                        systemImage: record.disabled ? "checkmark.circle" : "xmark.circle")
+        ContentUnavailableView {
+            Label(
+                lists == 0 ? "No Source Lists" : "Nothing Installed Yet",
+                systemImage: lists == 0 ? "list.bullet.rectangle" : "puzzlepiece.extension")
+        } description: {
+            Text(
+                lists == 0
+                    ? "Sources come from source lists. Add one to browse and install them."
+                    : "^[\(lists) list](inflect: true) ready to browse. Pick the sources you want."
+            )
+        } actions: {
+            Button(lists == 0 ? "Add a Source List" : "Browse Source Lists") { showingLists = true }
+                .buttonStyle(.glassProminent)
+                .tint(.brand)
+        }
+        .padding(.top, dimensions.spacing.space32)
+    }
+
+    @ViewBuilder
+    private func Rows(_ records: [SourceRecord], vm: SourcesViewModel) -> some View {
+        LazyVStack(spacing: dimensions.spacing.space8) {
+            ForEach(records, id: \.slug) { record in
+                SourceRow(
+                    record: record, source: compositor.registry.source(slug: record.slug),
+                    state: vm.state(for: record),
+                    hasUpdate: vm.hasUpdate(record),
+                    menu: { Actions(record, vm: vm) }
+                ) {
+                    route = Route(slug: record.slug)
                 }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func Actions(_ record: SourceRecord, vm: SourcesViewModel) -> some View {
+        if record.installed {
+            Button("About & Settings", systemImage: "gearshape") {
+                if settingsVM == nil {
+                    settingsVM = SourceSettingsViewModel(
+                        database: compositor.database, registry: compositor.registry)
+                }
+                editingSettings = record
+            }
+
+            Divider()
+
+            Button {
+                vm.togglePinned(record)
+            } label: {
+                Label(
+                    record.pinned ? "Unpin" : "Pin",
+                    systemImage: record.pinned ? "pin.slash" : "pin")
+            }
+
+            Button {
+                vm.toggleDisabled(record)
+            } label: {
+                Label(
+                    record.disabled ? "Enable" : "Disable",
+                    systemImage: record.disabled ? "checkmark.circle" : "pause.circle")
+            }
+
+            Divider()
+
+            Button(role: .destructive) {
+                pendingRemoval = record
+            } label: {
+                Label("Remove Source", systemImage: "trash")
+            }
+        } else {
+            Button("Browse Source Lists", systemImage: "list.bullet.rectangle") {
+                showingLists = true
             }
         }
     }
@@ -160,24 +265,29 @@ struct SourcesScreen: View {
     }
 }
 
-private struct SourceRow: View {
+private enum SourceRowLayout {
+    static let adultTint: Double = 0.05
+    static let adultBorder: Double = 0.15
+    static let inactiveOpacity: Double = 0.5
+}
+
+private struct SourceRow<Trailing: View>: View {
     @Environment(\.dimensions) private var dimensions
     @Environment(\.compositor) private var compositor
 
     let record: SourceRecord
     let source: Source?
+    let state: SourceState
+    var hasUpdate: Bool = false
+    @ViewBuilder var menu: () -> Trailing
     var onTap: () -> Void
 
     @State private var ping: PingResult?
 
-    private enum Layout {
-        static let adultTint: Double = 0.05
-        static let adultBorder: Double = 0.15
-    }
+    private typealias Layout = SourceRowLayout
 
-    private var glass: Glass {
-        guard source?.descriptor.adultOnly == true else { return .regular }
-        return .regular.tint(Palette.danger.opacity(Layout.adultTint))
+    private var isAdult: Bool {
+        source?.descriptor.adultOnly == true
     }
 
     var body: some View {
@@ -186,20 +296,24 @@ private struct SourceRow: View {
             Info
             Spacer()
             Ping
-            Image(systemName: "chevron.right")
-                .font(.caption)
-                .foregroundStyle(.tertiary)
+            Overflow
         }
         .padding(.horizontal, dimensions.spacing.space12)
         .padding(.vertical, dimensions.spacing.space12)
-        .glassEffect(glass, in: .rect(cornerRadius: dimensions.radius.radius16))
+        .background(
+            Palette.surface, in: .rect(cornerRadius: dimensions.radius.radius16)
+        )
+        .background(
+            isAdult ? Palette.danger.opacity(Layout.adultTint) : .clear,
+            in: .rect(cornerRadius: dimensions.radius.radius16)
+        )
         .overlay {
-            if source?.descriptor.adultOnly == true {
+            if isAdult {
                 RoundedRectangle(cornerRadius: dimensions.radius.radius16)
                     .strokeBorder(.danger.opacity(Layout.adultBorder), lineWidth: 1)
             }
         }
-        .opacity(record.disabled ? 0.5 : 1)
+        .opacity(state == .available || state == .obsolete ? 1 : Layout.inactiveOpacity)
         .contentShape(.rect)
         .tappable(action: onTap)
         .task {
@@ -211,48 +325,75 @@ private struct SourceRow: View {
 
     @ViewBuilder
     private var Icon: some View {
-        let shape = RoundedRectangle(cornerRadius: dimensions.radius.radius8)
-        Group {
-            if let source {
-                Image(source.descriptor.icon)
-                    .resizable()
-                    .scaledToFit()
-            } else {
-                shape.fill(.quaternary)
-            }
-        }
-        .frame(width: dimensions.size.icon40, height: dimensions.size.icon40)
-        .clipShape(shape)
+        SourceIcon(
+            source?.descriptor.icon, size: dimensions.size.icon40,
+            cornerRadius: dimensions.radius.radius8)
     }
 
     private var Info: some View {
         VStack(alignment: .leading, spacing: dimensions.spacing.space2) {
             HStack(spacing: dimensions.spacing.space4) {
-                Text(source?.descriptor.name ?? record.slug)
+                Text(source?.descriptor.name ?? record.name)
                     .font(.subheadline)
                     .fontWeight(.medium)
                     .lineLimit(1)
+                    .layoutPriority(1)
+                    .padding(.trailing, dimensions.spacing.space4)
 
                 if source?.descriptor.adultOnly == true {
-                    Text("18+")
-                        .font(.system(size: 9, weight: .heavy))
-                        .foregroundStyle(.white)
-                        .padding(.horizontal, dimensions.spacing.space4)
-                        .padding(.vertical, 1)
-                        .background(.danger, in: .capsule)
+                    AdultBadge()
                 }
+
+                if record.pinned {
+                    Badge(systemImage: "pin.fill", tone: .neutral, size: .compact)
+                        .fixedSize()
+                        .accessibilityLabel("Pinned")
+                }
+
+                if hasUpdate {
+                    Badge(systemImage: "arrow.up", tone: .brand, size: .compact)
+                        .fixedSize()
+                        .accessibilityLabel("Update available")
+                }
+
+                if state.isNotable {
+                    Badge(text: state.title, tone: state.tone, size: .compact)
+                        .fixedSize()
+                }
+
+                Spacer(minLength: 0)
             }
 
-            HStack(spacing: dimensions.spacing.space4) {
-                Text(source?.descriptor.baseURL.host() ?? record.slug)
+            HStack(spacing: dimensions.spacing.space8) {
+                Text(source?.descriptor.baseURL.host() ?? record.baseURL.host() ?? record.slug)
                     .foregroundStyle(.secondary)
-                Text(record.hash.prefix(7))
-                    .monospaced()
-                    .foregroundStyle(.tertiary)
+
+                if !record.version.isEmpty {
+                    Text(record.version)
+                        .foregroundStyle(.tertiary)
+                }
+
+                if !record.hash.isEmpty {
+                    Text(record.hash.prefix(7))
+                        .monospaced()
+                        .foregroundStyle(.tertiary)
+                }
             }
             .font(.caption)
             .lineLimit(1)
         }
+    }
+
+    private var Overflow: some View {
+        Menu(content: menu) {
+            Image(systemName: "ellipsis")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .frame(width: dimensions.size.icon24, height: dimensions.size.icon24)
+                .contentShape(.rect)
+        }
+        .menuStyle(.button)
+        .buttonStyle(.plain)
     }
 
     @ViewBuilder

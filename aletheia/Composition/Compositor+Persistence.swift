@@ -36,11 +36,11 @@ extension Compositor {
             Keychain.sources.deleteAll()
             Keychain.trackers.deleteAll()
 
-            await registry.seed()
+            await registry.reconcile()
             await downloads.sweep()
 
             AppLog.shared.log(
-                "wipe complete - \(deleted) row(s) cleared, credentials cleared, sources reseeded",
+                "wipe complete - \(deleted) row(s) cleared, credentials cleared, sources reconciled",
                 category: "wipe")
         }
 

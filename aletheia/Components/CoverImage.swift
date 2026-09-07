@@ -54,32 +54,3 @@ struct CoverImage: View {
         }
     }
 }
-
-// MARK: - Previews
-
-#Preview("Cover states") {
-    HStack(spacing: 16) {
-        VStack(spacing: 8) {
-            CoverImage(url: nil)
-                .frame(width: 100, height: 145)
-                .clipShape(.rect(cornerRadius: 8))
-            Text("No url").font(.caption2).foregroundStyle(.secondary)
-        }
-
-        VStack(spacing: 8) {
-            CoverImage(url: URL(string: "https://example.invalid/missing.jpg"))
-                .frame(width: 100, height: 145)
-                .clipShape(.rect(cornerRadius: 8))
-            Text("Failed").font(.caption2).foregroundStyle(.secondary)
-        }
-
-        VStack(spacing: 8) {
-            CoverImage(url: nil)
-                .frame(width: 44, height: 60)
-                .clipShape(.rect(cornerRadius: 4))
-            Text("Thumb").font(.caption2).foregroundStyle(.secondary)
-        }
-    }
-    .padding(16)
-    .background(.canvas)
-}

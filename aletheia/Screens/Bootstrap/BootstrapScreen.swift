@@ -65,19 +65,3 @@ struct BootstrapScreen: View {
         }
     }
 }
-
-#Preview("Opening") {
-    BootstrapScreen(phase: .opening) {}
-}
-
-#Preview("Failed") {
-    BootstrapScreen(
-        phase: .failed(
-            Failure(
-                title: "Couldn't Start",
-                message: "The database could not be opened.",
-                isRetryable: true
-            )
-        )
-    ) {}
-}

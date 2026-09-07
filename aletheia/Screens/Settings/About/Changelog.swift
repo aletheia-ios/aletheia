@@ -31,6 +31,42 @@ enum Changelog {
 
     static let releases: [Release] = [
         Release(
+            version: DatabaseVersion(1, 4, 0),
+            date: day(2026, 9, 5),
+            notes: [
+                .init(
+                    kind: .changed,
+                    text:
+                        "Sources are no longer built into Aletheia. You add a source list, browse what it publishes, and install the ones you want - so a source can be fixed or added without waiting for an app update."
+                ),
+                .init(
+                    kind: .added,
+                    text:
+                        "Source lists, under Settings > Source Lists. Adding one shows you who publishes it before anything is installed."
+                ),
+                .init(
+                    kind: .added,
+                    text:
+                        "Each source shows where it came from, what it will contact, and its version. You can update it, roll it back to the previous version, or remove it."
+                ),
+                .init(
+                    kind: .added,
+                    text:
+                        "Sources that need a server address or an API key ask for it on their own screen."
+                ),
+                .init(
+                    kind: .added,
+                    text:
+                        "Backups now remember which sources your library used, so restoring on a new device tells you what to install and reconnects your series once you do."
+                ),
+                .init(
+                    kind: .changed,
+                    text:
+                        "Your library, reading progress and collections are untouched by any of this. A series whose source is not installed keeps everything and waits."
+                ),
+            ]
+        ),
+        Release(
             version: DatabaseVersion(1, 3, 0),
             date: day(2026, 9, 5),
             notes: [

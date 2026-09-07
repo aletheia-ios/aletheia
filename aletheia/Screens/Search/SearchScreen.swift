@@ -18,8 +18,6 @@ struct SearchScreen: View {
     @Environment(\.dimensions) private var dimensions
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var vm = SearchViewModel()
-    @AppStorage(Preferences.Key.bypassAdultSources) private var bypassAdult = Preferences.Default
-        .bypassAdultSources
     @State private var seriesRoute: SeriesRoute?
     @State private var gridRoute: GridRoute?
     @State private var gvm: SearchGridViewModel?
@@ -131,7 +129,6 @@ struct SearchScreen: View {
             }
         }
         .task(id: vm.active) { recents = RecentSearches.entries }
-        .task(id: bypassAdult) { vm.bypassAdult = bypassAdult }
         .navigationDestination(item: $seriesRoute) { route in
             DetailsScreen(entry: .source(sourceSlug: route.sourceSlug, stub: route.stub))
         }
@@ -363,11 +360,9 @@ struct SearchScreen: View {
         let expandable = section.phase == .loaded && !section.stubs.isEmpty
 
         return HStack(spacing: dimensions.spacing.space12) {
-            Image(section.source.descriptor.icon)
-                .resizable()
-                .scaledToFit()
-                .frame(width: dimensions.size.icon32, height: dimensions.size.icon32)
-                .clipShape(.rect(cornerRadius: dimensions.radius.radius8))
+            SourceIcon(
+                section.source.descriptor.icon, size: dimensions.size.icon32,
+                cornerRadius: dimensions.radius.radius8)
 
             VStack(alignment: .leading, spacing: dimensions.spacing.space2) {
                 Text(section.name)

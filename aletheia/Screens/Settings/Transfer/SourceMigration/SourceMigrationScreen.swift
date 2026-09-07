@@ -40,10 +40,7 @@ struct SourceMigrationScreen: View {
     }
 
     private var availableSources: [Source] {
-        let unlocked = UserDefaults.standard.bool(forKey: Preferences.Key.bypassAdultSources)
-        return unlocked
-            ? compositor.registry.sources
-            : compositor.registry.sources.filter { !$0.descriptor.adultOnly }
+        compositor.registry.sources
     }
 
     var body: some View {
@@ -136,11 +133,9 @@ struct SourceMigrationScreen: View {
         let chosen = selectedFromSourceSlug == source.descriptor.slug
 
         return HStack(spacing: dimensions.spacing.space12) {
-            Image(source.descriptor.icon)
-                .resizable()
-                .scaledToFit()
-                .frame(width: Layout.iconSize, height: Layout.iconSize)
-                .clipShape(.rect(cornerRadius: dimensions.radius.radius8))
+            SourceIcon(
+                source.descriptor.icon, size: Layout.iconSize,
+                cornerRadius: dimensions.radius.radius8)
 
             VStack(alignment: .leading, spacing: dimensions.spacing.space2) {
                 Text(source.descriptor.name)
@@ -262,11 +257,9 @@ struct SourceMigrationScreen: View {
         let selected = composer.selectedSourceSlugs.contains(source.descriptor.slug)
 
         return HStack(spacing: dimensions.spacing.space12) {
-            Image(source.descriptor.icon)
-                .resizable()
-                .scaledToFit()
-                .frame(width: Layout.iconSize, height: Layout.iconSize)
-                .clipShape(.rect(cornerRadius: dimensions.radius.radius8))
+            SourceIcon(
+                source.descriptor.icon, size: Layout.iconSize,
+                cornerRadius: dimensions.radius.radius8)
 
             VStack(alignment: .leading, spacing: dimensions.spacing.space2) {
                 Text(source.descriptor.name)
@@ -396,13 +389,5 @@ struct SourceMigrationScreen: View {
                     }
                 }
         }
-    }
-}
-
-// MARK: - Previews
-
-#Preview {
-    NavigationStack {
-        SourceMigrationScreen(onFinish: {})
     }
 }

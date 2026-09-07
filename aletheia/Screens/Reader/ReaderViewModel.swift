@@ -42,7 +42,7 @@ final class ReaderViewModel {
     @ObservationIgnored private var saved: [ChapterRecord.ID: Int] = [:]
     @ObservationIgnored private var lastSave: Date?
     @ObservationIgnored private var stored: [ChapterRecord.ID: Double] = [:]
-    private var icons: [ReaderChapter.ID: ImageResource] = [:]
+    private var icons: [ReaderChapter.ID: URL] = [:]
     @ObservationIgnored private var numbers: [ChapterRecord.ID: Double] = [:]
     @ObservationIgnored private var titles: [ChapterRecord.ID: String] = [:]
 
@@ -67,7 +67,7 @@ final class ReaderViewModel {
     @ObservationIgnored private var awaitingTrackers: Set<ReaderChapter.ID> = []
     @ObservationIgnored private var trackerWatch: Task<Void, Never>?
 
-    func sourceIcon(for chapter: ReaderChapter.ID?) -> ImageResource? {
+    func sourceIcon(for chapter: ReaderChapter.ID?) -> URL? {
         chapter.flatMap { icons[$0] }
     }
 
@@ -319,17 +319,21 @@ final class ReaderViewModel {
     }
 
     func supportsComments(slug: String) -> Bool {
-        registry.source(slug: slug) is any CommentingSource
+        registry.source(slug: slug)?.capabilities.contains(.comments) == true
+    }
+
+    private func commenting(_ slug: String?) -> (any CommentingSource)? {
+        guard let slug, let source = registry.source(slug: slug),
+            source.capabilities.contains(.comments)
+        else { return nil }
+        return source as? any CommentingSource
     }
 
     func comments(
         for option: ChapterSlot.Option,
         next: CommentPage.Token?
     ) async throws -> CommentPage {
-        guard
-            let slug = option.sourceSlug,
-            let source = registry.source(slug: slug) as? any CommentingSource
-        else {
+        guard let source = commenting(option.sourceSlug) else {
             throw ReaderError.unavailable(option.id.rawValue)
         }
 
@@ -344,10 +348,7 @@ final class ReaderViewModel {
         for option: ChapterSlot.Option,
         commentId: String
     ) async throws -> [Comment] {
-        guard
-            let slug = option.sourceSlug,
-            let source = registry.source(slug: slug) as? any CommentingSource
-        else {
+        guard let source = commenting(option.sourceSlug) else {
             throw ReaderError.unavailable(option.id.rawValue)
         }
 

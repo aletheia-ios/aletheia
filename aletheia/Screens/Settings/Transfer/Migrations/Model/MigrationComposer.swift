@@ -67,10 +67,7 @@ final class MigrationComposer<Entry: MigrationEntry> {
         self.precheckLabel = precheckLabel
         self.log = log
 
-        let unlocked = UserDefaults.standard.bool(forKey: Preferences.Key.bypassAdultSources)
-        self.availableSources =
-            unlocked ? registry.sources : registry.sources.filter { !$0.descriptor.adultOnly }
-
+        self.availableSources = registry.sources
         self.selectedSourceSlugs = []
     }
 

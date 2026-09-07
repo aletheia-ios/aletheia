@@ -38,9 +38,3 @@ struct TranslationTermsSheet: View {
         )
     }
 }
-
-#Preview {
-    Color.clear.sheet(isPresented: .constant(true)) {
-        TranslationTermsSheet(onContinue: {})
-    }
-}

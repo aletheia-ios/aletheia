@@ -7,6 +7,21 @@ message LibraryBackup {
 
   repeated CollectionSettings collection_settings = 4;
 
+  repeated SourceEntry sources = 5;
+
+  message SourceEntry {
+    string slug = 1;
+    string name = 2;
+    string version = 3;
+    string list_url = 4;
+    string base_url = 5;
+    string referer = 6;
+
+    bool adult = 7;
+
+    string replaced_by = 8;
+  }
+
   message CollectionSettings {
     string name = 1;
     bool hide_from_home = 2;

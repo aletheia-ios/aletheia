@@ -12,6 +12,10 @@ protocol SourceService: Sendable {
 
     var presets: [SourcePreset] { get }
 
+    var capabilities: Set<SourceCapability> { get }
+
+    var missingSettings: [SourceSetting] { get }
+
     func search(_ query: SearchQuery) async throws -> SearchPage<SeriesStub>
 
     func details(seriesSlug: String) async throws -> SeriesDetail
@@ -20,11 +24,13 @@ protocol SourceService: Sendable {
 
     func content(seriesSlug: String, chapterSlug: String) async throws -> [PageURL]
 
-    var pingURL: URL { get }
+    func pingURL() async -> URL
 }
 
 extension SourceService {
     var presets: [SourcePreset] { [] }
+
+    var missingSettings: [SourceSetting] { [] }
 
     var requestHeaders: [String: String] {
         var headers = [
@@ -32,7 +38,8 @@ extension SourceService {
             "User-Agent": Constants.Network.userAgent,
         ]
 
-        guard let source = self as? any AuthenticatingSource,
+        guard capabilities.contains(.authentication),
+            let source = self as? any AuthenticatingSource,
             let credential = try? Keychain.sources.load(
                 SourceCredential.self,
                 account: source.descriptor.slug

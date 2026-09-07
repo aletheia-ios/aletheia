@@ -34,7 +34,8 @@ final class SearchGridViewModel {
     var filters: [FilterSelection]
     var sort: SortSelection?
 
-    private var page = 1
+    private var cursor: String?
+    private var batch = 1
     private let debounce: Duration = .milliseconds(300)
 
     @ObservationIgnored private var searchTask: Task<Void, Never>?
@@ -43,7 +44,7 @@ final class SearchGridViewModel {
     var title: String { preset?.name ?? "Search" }
     var isAdultSource: Bool { source.descriptor.adultOnly }
     var sourceName: String { source.descriptor.name }
-    var sourceIcon: ImageResource { source.descriptor.icon }
+    var sourceIcon: URL? { source.descriptor.icon }
     var sourceDescription: String { source.descriptor.description }
     var referer: URL { source.descriptor.referer }
 
@@ -240,7 +241,7 @@ final class SearchGridViewModel {
 
     private func refreshGate() {
         gateOpen = source.allowsAdult(
-            for: SearchQuery(text: nil, filters: filters, sort: nil, page: 1))
+            for: SearchQuery(text: nil, filters: filters, sort: nil, cursor: nil))
     }
 
     func match(for stub: SeriesStub) -> SeriesMatch? {
@@ -283,8 +284,7 @@ final class SearchGridViewModel {
     }
 
     func loadMore() {
-        guard !isLoading, !isLoadingMore, hasMore, failure == nil else { return }
-        page += 1
+        guard !isLoading, !isLoadingMore, hasMore, failure == nil, cursor != nil else { return }
         triggerSearch(loadingMore: true)
     }
 
@@ -314,28 +314,28 @@ final class SearchGridViewModel {
                 text: searchText.isEmpty ? nil : searchText,
                 filters: filters,
                 sort: sort,
-                page: page,
+                cursor: loadingMore ? cursor : nil,
                 route: route
             )
             let result = try await source.search(query)
 
             try Task.checkCancellation()
 
-            let fetched = result.items.map { GridEntry(stub: $0, page: page) }
+            let arriving = loadingMore ? batch + 1 : 1
+            let fetched = result.items.map { GridEntry(stub: $0, page: arriving) }
             if loadingMore {
                 entries.append(contentsOf: fetched)
             } else {
                 entries = fetched
             }
+            batch = arriving
+            cursor = result.next
             hasMore = result.next != nil
             failure = nil
             correlator.observe(entries.map(\.stub))
         } catch is CancellationError {
-            if loadingMore, page > 1 { page -= 1 }
         } catch let urlError as URLError where urlError.code == .cancelled {
-            if loadingMore, page > 1 { page -= 1 }
         } catch {
-            if loadingMore, page > 1 { page -= 1 }
             failure = Failure(error, fallback: "Couldn't Load")
             AppLog.shared.log(
                 "search failed for '\(source.descriptor.slug)' - \(error)", level: .error,
@@ -346,7 +346,8 @@ final class SearchGridViewModel {
     }
 
     private func resetPagination() {
-        page = 1
+        cursor = nil
+        batch = 1
         entries = []
         hasMore = true
         failure = nil

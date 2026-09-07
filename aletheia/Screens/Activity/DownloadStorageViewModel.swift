@@ -167,24 +167,3 @@ struct SeriesStorage: Identifiable, Sendable, Equatable {
     let bytes: Int64
     let chapterCount: Int
 }
-
-// MARK: - Previews
-
-#if DEBUG
-    extension DownloadStorageViewModel {
-        static func preview(snapshot: [SeriesStorage]? = nil, failure: Failure? = nil)
-            -> DownloadStorageViewModel
-        {
-            let database = DatabaseClient.preview
-            let registry = Compositor.Registry(sources: [], database: database)
-            let model = DownloadStorageViewModel(
-                database: database,
-                assets: Compositor.Assets(
-                    database: database, registry: registry, network: NetworkService())
-            )
-            model.snapshot = snapshot
-            model.failure = failure
-            return model
-        }
-    }
-#endif

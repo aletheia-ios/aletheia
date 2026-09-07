@@ -19,11 +19,3 @@ struct OtherReaderImportScreen: View {
         .navigationTitle("From Another Reader")
     }
 }
-
-// MARK: - Previews
-
-#Preview {
-    NavigationStack {
-        OtherReaderImportScreen()
-    }
-}

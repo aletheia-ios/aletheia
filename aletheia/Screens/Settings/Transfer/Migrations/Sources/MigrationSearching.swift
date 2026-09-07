@@ -25,7 +25,7 @@ struct LiveMigrationSearcher: MigrationSearching {
     func search(title: String, in sources: [Source]) async -> MigrationMatch {
         guard !sources.isEmpty else { return .notFound }
 
-        let query = SearchQuery(text: title, filters: [], sort: nil, page: 1)
+        let query = SearchQuery(text: title, filters: [], sort: nil, cursor: nil)
 
         let results = await withTaskGroup(of: (String, Result<[SeriesStub], Error>).self) { group in
             for source in sources {

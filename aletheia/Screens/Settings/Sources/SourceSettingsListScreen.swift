@@ -10,9 +10,6 @@ import SwiftUI
 struct SourceSettingsListScreen: View {
     @Environment(\.compositor) private var compositor
     @Environment(\.dimensions) private var dimensions
-    @AppStorage(Preferences.Key.bypassAdultSources) private var bypassAdult = Preferences.Default
-        .bypassAdultSources
-
     @State private var vm: SourceSettingsViewModel?
     @State private var editing: SourceRecord.ID?
 
@@ -50,11 +47,9 @@ struct SourceSettingsListScreen: View {
             let model =
                 vm
                 ?? SourceSettingsViewModel(database: compositor.database, registry: compositor.registry)
-            model.bypassAdult = bypassAdult
             vm = model
             await model.load()
         }
-        .task(id: bypassAdult) { vm?.bypassAdult = bypassAdult }
     }
 
     @ViewBuilder

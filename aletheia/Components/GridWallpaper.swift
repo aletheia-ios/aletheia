@@ -85,9 +85,3 @@ private struct Sample: View {
         .ignoresSafeArea()
     }
 }
-
-#Preview("24pt") { Sample(spacing: 24) }
-#Preview("32pt") { Sample(spacing: 32) }
-#Preview("48pt") { Sample(spacing: 48) }
-#Preview("Dark") { Sample(spacing: 32).preferredColorScheme(.dark) }
-#Preview("Louder") { Sample(spacing: 32, opacity: 0.25) }

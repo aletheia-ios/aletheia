@@ -147,11 +147,7 @@ extension FailuresScreen {
             HStack(spacing: dimensions.spacing.space8) {
                 if let slug = section.sourceSlug {
                     if let icon = compositor.registry.source(slug: slug)?.descriptor.icon {
-                        Image(icon)
-                            .resizable()
-                            .scaledToFit()
-                            .frame(width: Layout.headerIconSize, height: Layout.headerIconSize)
-                            .clipShape(.rect(cornerRadius: dimensions.radius.radius4))
+                        SourceIcon(icon, size: Layout.headerIconSize)
                     }
                 } else if let entry = section.entries.first {
                     HeaderCover(entry)
@@ -327,11 +323,8 @@ extension FailuresScreen {
     @ViewBuilder
     fileprivate func Icon(_ entry: FailuresViewModel.Entry) -> some View {
         if let icon = compositor.registry.source(slug: entry.sourceSlug)?.descriptor.icon {
-            Image(icon)
-                .resizable()
-                .scaledToFit()
-                .frame(width: Layout.iconSize, height: Layout.iconSize)
-                .clipShape(.rect(cornerRadius: dimensions.radius.radius8))
+            SourceIcon(
+                icon, size: Layout.iconSize, cornerRadius: dimensions.radius.radius8)
         } else {
             Image(systemName: "questionmark")
                 .font(.footnote)

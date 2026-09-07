@@ -35,19 +35,3 @@ struct TranslationBorder: View {
             .animation(.settle, value: mode)
     }
 }
-
-#Preview("Painting") {
-    ZStack {
-        Color.black
-        TranslationBorder(mode: .painting)
-    }
-    .ignoresSafeArea()
-}
-
-#Preview("Scrolling") {
-    ZStack {
-        Color.black
-        TranslationBorder(mode: .scrolling)
-    }
-    .ignoresSafeArea()
-}

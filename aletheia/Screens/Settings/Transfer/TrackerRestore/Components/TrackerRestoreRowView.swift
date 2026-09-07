@@ -346,7 +346,7 @@ struct TrackerRestoreRowView: View {
                             selected: candidate == selected
                         )
                         .animation(.settle, value: candidate == selected)
-                        .overlay(alignment: .topLeading) { SourceIcon(source) }
+                        .overlay(alignment: .topLeading) { Icon(source) }
                         .containerRelativeFrame(
                             .horizontal,
                             count: Layout.carouselVisible,
@@ -372,153 +372,10 @@ struct TrackerRestoreRowView: View {
     }
 
     @ViewBuilder
-    private func SourceIcon(_ source: Source?) -> some View {
+    private func Icon(_ source: Source?) -> some View {
         if let icon = source?.descriptor.icon {
-            Image(icon)
-                .resizable()
-                .scaledToFit()
-                .frame(width: Layout.sourceIconSize, height: Layout.sourceIconSize)
-                .clipShape(.rect(cornerRadius: dimensions.radius.radius4))
+            SourceIcon(icon, size: Layout.sourceIconSize)
                 .padding(dimensions.spacing.space4)
         }
     }
 }
-
-#if DEBUG
-    private struct RowPreview: View {
-        @State private var index = 0
-
-        private static let source = AtsumaruSource(network: NetworkService())
-        private static let sourcesBySlug: [String: Source] = [source.descriptor.slug: source]
-
-        private static func entry(_ id: Int64, _ title: String) -> TrackerImportEntry {
-            TrackerImportEntry(
-                id: id, title: title, cover: nil, progress: 42, remoteStatus: "CURRENT",
-                totalChapters: nil)
-        }
-
-        private static func candidate(_ slug: String, _ title: String) -> MigrationCandidate {
-            MigrationCandidate(
-                sourceSlug: source.descriptor.slug,
-                stub: SeriesStub(slug: slug, title: title, cover: nil))
-        }
-
-        private static let ambiguous = [
-            candidate("a", "Solo Leveling: Ragnarok"), candidate("b", "Solo Leveling (Volume)"),
-            candidate("c", "Only I Level Up"),
-        ]
-        private static let exact = [
-            candidate("a", "Chainsaw Man"), candidate("b", "Chainsaw Man: Volume 1"),
-        ]
-
-        private static let states: [(name: String, row: MigrationRow<TrackerImportEntry>)] = [
-            ("Idle", MigrationRow<TrackerImportEntry>(entry: entry(1, "Solo Leveling"))),
-            (
-                "Already linked",
-                MigrationRow<TrackerImportEntry>(
-                    entry: entry(11, "Vagabond"), precheckMatched: true)
-            ),
-            (
-                "Searching",
-                MigrationRow<TrackerImportEntry>(entry: entry(2, "Chainsaw Man"), match: .searching)
-            ),
-            (
-                "Found, ambiguous",
-                MigrationRow<TrackerImportEntry>(
-                    entry: entry(3, "Solo Leveling"), match: .found(ambiguous, selected: nil))
-            ),
-            (
-                "Found, exact",
-                MigrationRow<TrackerImportEntry>(
-                    entry: entry(4, "Chainsaw Man"), match: .found(exact, selected: exact[0]))
-            ),
-            (
-                "Saving",
-                MigrationRow<TrackerImportEntry>(
-                    entry: entry(5, "Chainsaw Man"), match: .found(exact, selected: exact[0]),
-                    saving: true)
-            ),
-            (
-                "Saved",
-                MigrationRow<TrackerImportEntry>(
-                    entry: TrackerImportEntry(
-                        id: 6, title: "Chainsaw Man", cover: nil, progress: 97,
-                        remoteStatus: "CURRENT", totalChapters: 156),
-                    match: .found(exact, selected: exact[0]),
-                    outcome: .saved
-                )
-            ),
-            (
-                "Not found",
-                MigrationRow<TrackerImportEntry>(
-                    entry: entry(7, "Some Title"), match: .notFound)
-            ),
-            (
-                "Search failed",
-                MigrationRow<TrackerImportEntry>(
-                    entry: entry(8, "One Piece"), match: .failed("Every source failed to respond."))
-            ),
-            (
-                "Save failed",
-                MigrationRow<TrackerImportEntry>(
-                    entry: entry(9, "Chainsaw Man"),
-                    match: .found(exact, selected: exact[0]),
-                    outcome: .failed("You're not signed in to AniList.")
-                )
-            ),
-            (
-                "Skipped",
-                MigrationRow<TrackerImportEntry>(
-                    entry: entry(10, "Chainsaw Man"),
-                    match: .found(exact, selected: exact[0]),
-                    outcome: .skipped("You're not signed in to AniList.")
-                )
-            ),
-        ]
-
-        private var state: (name: String, row: MigrationRow<TrackerImportEntry>) {
-            Self.states[index]
-        }
-
-        var body: some View {
-            VStack(alignment: .leading, spacing: 16) {
-                HStack {
-                    Button("Previous") { step(-1) }
-                    Button("Next") { step(1) }
-                    Spacer()
-                    Text("\(index + 1)/\(Self.states.count)")
-                        .font(.caption)
-                        .foregroundStyle(.muted)
-                }
-                .buttonStyle(.bordered)
-                .controlSize(.small)
-
-                Text(state.name)
-                    .font(.caption)
-                    .foregroundStyle(.muted)
-
-                TrackerRestoreRowView(
-                    row: state.row,
-                    tracker: .anilist,
-                    sourcesBySlug: Self.sourcesBySlug,
-                    onSelect: { _ in },
-                    onSave: {},
-                    onSkip: {},
-                    onSearch: { _ in }
-                )
-
-                Spacer()
-            }
-            .padding(16)
-            .background(.canvas)
-        }
-
-        private func step(_ delta: Int) {
-            index = (index + delta + Self.states.count) % Self.states.count
-        }
-    }
-
-    #Preview("Row states") {
-        RowPreview()
-    }
-#endif

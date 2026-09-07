@@ -128,21 +128,20 @@ struct SourceHero: View {
 
     private var Overlay: some View {
         HStack(alignment: .center, spacing: dimensions.spacing.space20) {
-            Image(source.descriptor.icon)
-                .resizable()
-                .scaledToFit()
-                .frame(width: Layout.iconSize, height: Layout.iconSize)
-                .clipShape(.rect(cornerRadius: dimensions.radius.radius12))
-                .overlay {
-                    RoundedRectangle(cornerRadius: dimensions.radius.radius12)
-                        .strokeBorder(.white.opacity(0.15), lineWidth: 1)
-                }
-                .scaleEffect(Layout.iconScale)
-                .shadow(
-                    color: .black.opacity(Layout.shadowOpacity), radius: Layout.shadowRadius,
-                    y: Layout.shadowY
-                )
-                .opacity(record?.disabled == true ? 0.5 : 1)
+            SourceIcon(
+                source.descriptor.icon, size: Layout.iconSize,
+                cornerRadius: dimensions.radius.radius12
+            )
+            .overlay {
+                RoundedRectangle(cornerRadius: dimensions.radius.radius12)
+                    .strokeBorder(.white.opacity(0.15), lineWidth: 1)
+            }
+            .scaleEffect(Layout.iconScale)
+            .shadow(
+                color: .black.opacity(Layout.shadowOpacity), radius: Layout.shadowRadius,
+                y: Layout.shadowY
+            )
+            .opacity(record?.disabled == true ? 0.5 : 1)
 
             VStack(alignment: .leading, spacing: dimensions.spacing.space4) {
                 Text(source.descriptor.name)

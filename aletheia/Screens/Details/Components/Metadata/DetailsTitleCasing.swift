@@ -158,39 +158,15 @@ struct DetailsTitleCasing: View {
 
 private enum Sample {
     static let lower = DetailsTitles.Title(
-        id: 1, value: "rent-a-girlfriend", sourceName: "MangaDex", sourceIcon: .mangaDex,
+        id: 1, value: "rent-a-girlfriend", sourceName: "MangaDex", sourceIcon: nil,
         isPreferred: true)
 
     static let shouting = DetailsTitles.Title(
         id: 2,
         value: "TSUIHOU-KEI NO AKUYAKU PARTY NO LEADER NI TENSEI SHITA NODE",
-        sourceName: "MangaFire", sourceIcon: .mangaFire, isPreferred: false)
+        sourceName: "MangaFire", sourceIcon: nil, isPreferred: false)
 
     static let settled = DetailsTitles.Title(
-        id: 3, value: "Solo Leveling", sourceName: "MangaDex", sourceIcon: .mangaDex,
+        id: 3, value: "Solo Leveling", sourceName: "MangaDex", sourceIcon: nil,
         isPreferred: false)
-}
-
-#Preview("Lowercase") {
-    NavigationStack {
-        DetailsTitleCasing(title: Sample.lower, isSaving: false, onApply: { _ in })
-    }
-}
-
-#Preview("Shouting") {
-    NavigationStack {
-        DetailsTitleCasing(title: Sample.shouting, isSaving: false, onApply: { _ in })
-    }
-}
-
-#Preview("Nothing to change") {
-    NavigationStack {
-        DetailsTitleCasing(title: Sample.settled, isSaving: false, onApply: { _ in })
-    }
-}
-
-#Preview("Saving") {
-    NavigationStack {
-        DetailsTitleCasing(title: Sample.lower, isSaving: true, onApply: { _ in })
-    }
 }

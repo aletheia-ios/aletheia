@@ -129,19 +129,8 @@ extension ScanlatorOrder {
     }
 
     @ViewBuilder
-    fileprivate func Icon(_ icon: ImageResource?) -> some View {
-        Group {
-            if let icon {
-                Image(icon)
-                    .resizable()
-                    .scaledToFit()
-            } else {
-                RoundedRectangle(cornerRadius: dimensions.radius.radius4)
-                    .fill(.primary.opacity(Layout.placeholderOpacity))
-            }
-        }
-        .frame(width: dimensions.size.icon20, height: dimensions.size.icon20)
-        .clipShape(.rect(cornerRadius: dimensions.radius.radius4))
+    fileprivate func Icon(_ icon: URL?) -> some View {
+        SourceIcon(icon, size: dimensions.size.icon20)
     }
 }
 

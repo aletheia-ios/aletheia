@@ -52,12 +52,12 @@ extension ChapterFilter {
     struct Option<Key: Hashable>: Identifiable, Hashable {
         let id: Key
         let name: String
-        var artwork: ImageResource?
+        var artwork: Artwork?
         let count: Int
     }
 
     static func sources(in rows: [Row]) -> [Option<String>] {
-        var counts: [String: (name: String, icon: ImageResource?, count: Int)] = [:]
+        var counts: [String: (name: String, icon: URL?, count: Int)] = [:]
 
         for row in rows {
             let key = row.sourceSlug ?? detachedSource
@@ -67,7 +67,7 @@ extension ChapterFilter {
 
         return
             counts
-            .map { Option(id: $0.key, name: $0.value.name, artwork: $0.value.icon, count: $0.value.count) }
+            .map { Option(id: $0.key, name: $0.value.name, artwork: $0.value.icon.map { .file($0) }, count: $0.value.count) }
             .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
     }
 

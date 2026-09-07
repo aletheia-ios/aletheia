@@ -102,21 +102,3 @@ struct AddedCard: View {
             .frame(height: height)
     }
 }
-
-#Preview {
-    HStack(alignment: .top, spacing: 16) {
-        AddedCard(
-            title: "Solo Leveling",
-            cover: nil,
-            unreadCount: 7,
-            addedDate: .now.addingTimeInterval(-2 * 24 * 60 * 60)
-        )
-        AddedCard(
-            title: "Tower of God",
-            cover: nil,
-            unreadCount: 0,
-            addedDate: .now.addingTimeInterval(-5 * 24 * 60 * 60)
-        )
-    }
-    .padding()
-}

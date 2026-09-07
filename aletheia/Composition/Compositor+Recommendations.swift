@@ -20,7 +20,6 @@ extension Compositor {
         }
 
         func sweep() {
-            guard !Constants.App.isPreview else { return }
             Task { [database] in
                 let threshold = Date.now.addingTimeInterval(-Self.ttl)
                 do {

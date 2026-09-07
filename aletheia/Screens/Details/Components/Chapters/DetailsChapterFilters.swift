@@ -161,7 +161,7 @@ extension DetailsChapterFilters {
 extension DetailsChapterFilters {
     fileprivate func SelectRow(
         _ title: String,
-        artwork: ImageResource? = nil,
+        artwork: Artwork? = nil,
         count: Int? = nil,
         selected: Bool,
         action: @escaping () -> Void
@@ -169,11 +169,7 @@ extension DetailsChapterFilters {
         Button(action: action) {
             HStack(spacing: dimensions.spacing.space12) {
                 if let artwork {
-                    Image(artwork)
-                        .resizable()
-                        .scaledToFit()
-                        .frame(width: Layout.artwork, height: Layout.artwork)
-                        .clipShape(.rect(cornerRadius: dimensions.radius.radius4))
+                    SourceIcon(artwork, size: Layout.artwork)
                 }
 
                 Text(title)
@@ -197,34 +193,5 @@ extension DetailsChapterFilters {
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(selected ? .isSelected : [])
-    }
-}
-
-#Preview("No filters") {
-    @Previewable @State var filter = ChapterFilter()
-
-    Color.clear.sheet(isPresented: .constant(true)) {
-        DetailsChapterFilters(filter: $filter, total: 310, matching: { _ in 310 })
-    }
-}
-
-#Preview("Filtered") {
-    @Previewable @State var filter = ChapterFilter(
-        readStates: [.unread], downloads: [.downloaded])
-
-    Color.clear.sheet(isPresented: .constant(true)) {
-        DetailsChapterFilters(
-            filter: $filter,
-            total: 310,
-            matching: { _ in 42 },
-            sources: [
-                .init(id: "mangadex", name: "MangaDex", artwork: nil, count: 42),
-                .init(id: "comick", name: "Comick", artwork: nil, count: 18),
-            ],
-            scanlators: [
-                .init(id: "Asura", name: "Asura Scans", artwork: nil, count: 30),
-                .init(id: "Flame", name: "Flame Scans", artwork: nil, count: 30),
-            ]
-        )
     }
 }

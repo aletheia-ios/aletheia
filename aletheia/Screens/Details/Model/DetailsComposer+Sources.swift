@@ -42,20 +42,22 @@ extension DetailsComposer {
             seriesId = stored.series.id
 
             let mapped = stored.origins.map { row in
-                Origin(
+                let source = row.sourceSlug.flatMap { registry.source(slug: $0) }
+
+                return Origin(
                     id: row.id,
                     name: row.sourceName ?? row.sourceSlug ?? "Unknown Source",
                     slug: row.slug,
                     sourceSlug: row.sourceSlug,
                     host: row.sourceBaseURL?.host() ?? row.sourceSlug ?? "",
                     url: URL(string: row.url),
-                    icon: row.sourceSlug.flatMap { registry.source(slug: $0) }?.descriptor.icon,
-                    quotable: row.sourceSlug.flatMap { registry.source(slug: $0) }?
-                        .descriptor.quotableSlug ?? false,
+                    icon: source?.descriptor.icon,
+                    quotable: source?.descriptor.quotableSlug ?? false,
                     priority: row.priority,
                     chapterCount: row.chapterCount,
                     fetchedDate: row.chaptersFetchedDate.known,
-                    availability: Self.availability(of: row),
+                    availability: Self.availability(
+                        of: row, configured: source?.missingSettings.isEmpty ?? true),
                     failureReason: row.fetchError,
                     failedDate: row.fetchAttemptedDate.known
                 )
@@ -229,7 +231,7 @@ extension DetailsComposer.Sources {
         let sourceSlug: String?
         let host: String
         let url: URL?
-        let icon: ImageResource?
+        let icon: URL?
         let quotable: Bool
         let priority: Int
         let chapterCount: Int
@@ -240,10 +242,10 @@ extension DetailsComposer.Sources {
 
         var unavailable: Bool { availability != .available }
 
-        var failing: Bool { failureReason != nil && availability == .available }
+        var failing: Bool { availability == .failing }
 
         enum Availability {
-            case available, disabled, disconnected, missing
+            case available, disabled, unconfigured, failing, disconnected
         }
     }
 
@@ -257,7 +259,7 @@ extension DetailsComposer.Sources {
     struct Group: Identifiable, Hashable {
         let id: Int64
         let name: String
-        let icon: ImageResource?
+        let icon: URL?
         var scanlators: [Scanlator]
     }
 
@@ -268,14 +270,17 @@ extension DetailsComposer.Sources {
     }
 
     nonisolated static func availability(
-        of row: DetailsComposer.Stored.Origin
+        of row: DetailsComposer.Stored.Origin,
+        configured: Bool
     ) -> Origin.Availability {
-        if row.disconnected {
+        if row.disconnected || !row.installed {
             .disconnected
-        } else if !row.installed {
-            .missing
         } else if row.disabled {
             .disabled
+        } else if !configured {
+            .unconfigured
+        } else if row.fetchError != nil {
+            .failing
         } else {
             .available
         }

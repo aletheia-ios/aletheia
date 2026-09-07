@@ -2,7 +2,7 @@
 //  AuthSpecification.swift
 //  aletheia
 //
-//  Created by Angelo Carasig on 4/8/2026.
+//  Created by Angelo Carasig on 5/8/2026.
 //
 
 import Foundation
@@ -10,6 +10,59 @@ import Foundation
 enum AuthRequirement: Sendable, Codable, Hashable {
     case cookie(name: String, optional: Bool = false)
     case meta(name: String, header: String)
+
+    private enum CodingKeys: String, CodingKey {
+        case cookie, optional, meta, header
+    }
+
+    init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        if let name = try container.decodeIfPresent(String.self, forKey: .cookie) {
+            self = .cookie(
+                name: name,
+                optional: try container.decodeIfPresent(Bool.self, forKey: .optional) ?? false)
+            return
+        }
+        self = .meta(
+            name: try container.decode(String.self, forKey: .meta),
+            header: try container.decode(String.self, forKey: .header))
+    }
+
+    func encode(to encoder: any Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        switch self {
+        case .cookie(let name, let optional):
+            try container.encode(name, forKey: .cookie)
+            try container.encode(optional, forKey: .optional)
+        case .meta(let name, let header):
+            try container.encode(name, forKey: .meta)
+            try container.encode(header, forKey: .header)
+        }
+    }
+}
+
+struct AuthManifest: Codable, Sendable, Hashable {
+    let requirements: [AuthRequirement]
+    let challengeURL: String
+    let userAgent: String?
+    let maneuver: String
+    let interactive: Bool
+    let pinChallengeURL: Bool
+
+    private enum CodingKeys: String, CodingKey {
+        case requirements, challengeURL, userAgent, maneuver, interactive, pinChallengeURL
+    }
+
+    init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        requirements = try container.decode([AuthRequirement].self, forKey: .requirements)
+        challengeURL = try container.decode(String.self, forKey: .challengeURL)
+        userAgent = try container.decodeIfPresent(String.self, forKey: .userAgent)
+        maneuver = try container.decode(String.self, forKey: .maneuver)
+        interactive = try container.decode(Bool.self, forKey: .interactive)
+        pinChallengeURL =
+            try container.decodeIfPresent(Bool.self, forKey: .pinChallengeURL) ?? false
+    }
 }
 
 struct AuthSpecification: Sendable {
@@ -30,6 +83,19 @@ struct AuthSpecification: Sendable {
             userAgent: userAgent,
             maneuver: maneuver,
             interactive: interactive
+        )
+    }
+}
+
+extension AuthSpecification {
+    init(manifest: AuthManifest, challengeURL: URL) {
+        self.init(
+            requirements: manifest.requirements,
+            challengeURL: challengeURL,
+            userAgent: manifest.userAgent,
+            maneuver: manifest.maneuver,
+            interactive: manifest.interactive,
+            pinChallengeURL: manifest.pinChallengeURL
         )
     }
 }

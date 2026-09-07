@@ -224,34 +224,3 @@ extension DownloadQueueScreen {
         }
     }
 }
-
-// MARK: - Previews
-
-#Preview("In Progress") {
-    let downloading = Download(
-        id: ChapterRecord.ID(rawValue: 1), title: "Chapter 42", series: "Solo Leveling")
-    downloading.advance(12, of: 24)
-
-    let preparing = Download(
-        id: ChapterRecord.ID(rawValue: 2), title: "Chapter 88", series: "Omniscient Reader")
-    preparing.prepare()
-
-    let queuedA = Download(
-        id: ChapterRecord.ID(rawValue: 3), title: "Chapter 43", series: "Solo Leveling")
-    let queuedB = Download(
-        id: ChapterRecord.ID(rawValue: 4), title: "Chapter 210", series: "Berserk")
-
-    let failed = Download(
-        id: ChapterRecord.ID(rawValue: 5), title: "Chapter 5", series: "Vagabond")
-    failed.fail("Connection timed out.")
-
-    return NavigationStack {
-        DownloadQueueScreen(
-            downloads: .preview(
-                order: [downloading, preparing, queuedA, queuedB, failed],
-                completed: 2,
-                total: 7
-            )
-        )
-    }
-}

@@ -100,27 +100,3 @@ struct DetailsSkeleton: View {
             .fill(.primary.opacity(Layout.fillOpacity))
     }
 }
-
-#Preview("Skeleton") {
-    ZStack {
-        Palette.canvas
-            .ignoresSafeArea()
-
-        DetailsSkeleton()
-    }
-}
-
-#Preview("Skeleton over backdrop") {
-    ZStack {
-        Palette.canvas
-            .ignoresSafeArea()
-
-        DetailsBackdrop(
-            cover: URL(string: "https://placehold.co/800x1200/png"),
-            referer: nil,
-            scroll: DetailsScroll()
-        )
-
-        DetailsSkeleton()
-    }
-}

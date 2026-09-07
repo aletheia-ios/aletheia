@@ -46,7 +46,7 @@ struct ChapterSlot: Identifiable, Hashable, Sendable {
 
         let sourceSlug: String?
         let sourceName: String?
-        let sourceIcon: ImageResource?
+        let sourceIcon: URL?
     }
 }
 
@@ -69,7 +69,7 @@ extension ChapterSlot {
         let sourceName: String?
     }
 
-    static func group(_ rows: [Row], icon: (String) -> ImageResource?) -> [ChapterSlot] {
+    static func group(_ rows: [Row], icon: (String) -> URL?) -> [ChapterSlot] {
         var slots: [ChapterSlot] = []
         var current: (number: Double, options: [Option])?
 

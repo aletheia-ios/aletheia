@@ -17,14 +17,11 @@ final class SourceSettingsViewModel {
     private let database: DatabaseClient
     private let registry: Compositor.Registry
 
-    var bypassAdult = Preferences.Default.bypassAdultSources
 
     private(set) var all: [SourceRecord] = []
     private(set) var isLoading = false
 
-    var sources: [SourceRecord] {
-        bypassAdult ? all : all.filter { !isAdult($0) }
-    }
+    var sources: [SourceRecord] { all }
 
     var pinned: [SourceRecord] { ordered(sources.filter { $0.pinned && !$0.disabled }) }
     var active: [SourceRecord] { ordered(sources.filter { !$0.pinned && !$0.disabled }) }
@@ -35,7 +32,7 @@ final class SourceSettingsViewModel {
         self.registry = registry
     }
 
-    func icon(for source: SourceRecord) -> ImageResource? {
+    func icon(for source: SourceRecord) -> URL? {
         registry.source(slug: source.slug)?.descriptor.icon
     }
 

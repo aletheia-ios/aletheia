@@ -65,7 +65,7 @@ struct ReaderCommentsSheet: View {
         var id: OriginRecord.ID { option.originId }
         var slug: String? { option.sourceSlug }
         var name: String { option.sourceName ?? "Unavailable Source" }
-        var icon: DeveloperToolsSupport.ImageResource? { option.sourceIcon }
+        var icon: URL? { option.sourceIcon }
     }
 
     private var origins: [Origin] {
@@ -258,7 +258,7 @@ extension ReaderCommentsSheet {
         let active = origin.id == selected?.id
 
         return HStack(spacing: dimensions.spacing.space4) {
-            SourceIcon(origin.icon)
+            Icon(origin.icon)
 
             Text(origin.name)
                 .font(.subheadline)
@@ -275,13 +275,9 @@ extension ReaderCommentsSheet {
     }
 
     @ViewBuilder
-    fileprivate func SourceIcon(_ icon: DeveloperToolsSupport.ImageResource?) -> some View {
+    fileprivate func Icon(_ icon: URL?) -> some View {
         if let icon {
-            Image(icon)
-                .resizable()
-                .scaledToFit()
-                .frame(width: Layout.iconSize, height: Layout.iconSize)
-                .clipShape(.rect(cornerRadius: dimensions.radius.radius4))
+            SourceIcon(icon, size: Layout.iconSize)
         } else {
             RoundedRectangle(cornerRadius: dimensions.radius.radius4)
                 .fill(.primary.opacity(Layout.fillOpacity))
@@ -711,73 +707,3 @@ private let previewThread: [Comment] = [
         isEdited: true
     ),
 ]
-
-#Preview("Thread") {
-    Color.black
-        .ignoresSafeArea()
-        .sheet(isPresented: .constant(true)) {
-            ReaderCommentsSheet(
-                slot: previewSlot,
-                isLoading: false,
-                supportsComments: { _ in true },
-                fetch: { _, _ in CommentPage(items: previewThread) },
-                fetchReplies: { _, _ in [] }
-            )
-        }
-}
-
-#Preview("Unsupported") {
-    Color.black
-        .ignoresSafeArea()
-        .sheet(isPresented: .constant(true)) {
-            ReaderCommentsSheet(
-                slot: previewSlot,
-                isLoading: false,
-                supportsComments: { _ in false },
-                fetch: { _, _ in CommentPage(items: []) },
-                fetchReplies: { _, _ in [] }
-            )
-        }
-}
-
-#Preview("Empty") {
-    Color.black
-        .ignoresSafeArea()
-        .sheet(isPresented: .constant(true)) {
-            ReaderCommentsSheet(
-                slot: previewSlot,
-                isLoading: false,
-                supportsComments: { _ in true },
-                fetch: { _, _ in CommentPage(items: []) },
-                fetchReplies: { _, _ in [] }
-            )
-        }
-}
-
-#Preview("Failed") {
-    Color.black
-        .ignoresSafeArea()
-        .sheet(isPresented: .constant(true)) {
-            ReaderCommentsSheet(
-                slot: previewSlot,
-                isLoading: false,
-                supportsComments: { _ in true },
-                fetch: { _, _ in throw PreviewFailure() },
-                fetchReplies: { _, _ in [] }
-            )
-        }
-}
-
-#Preview("No thread") {
-    Color.black
-        .ignoresSafeArea()
-        .sheet(isPresented: .constant(true)) {
-            ReaderCommentsSheet(
-                slot: nil,
-                isLoading: false,
-                supportsComments: { _ in false },
-                fetch: { _, _ in CommentPage(items: []) },
-                fetchReplies: { _, _ in [] }
-            )
-        }
-}

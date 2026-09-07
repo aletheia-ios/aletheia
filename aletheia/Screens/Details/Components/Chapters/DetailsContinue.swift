@@ -86,19 +86,9 @@ extension DetailsContinue {
 
     @ViewBuilder
     fileprivate func Icon(_ chapter: DetailsChapters.Chapter) -> some View {
-        let shape = RoundedRectangle(cornerRadius: dimensions.radius.radius8)
-
-        Group {
-            if let icon = chapter.sourceIcon {
-                Image(icon)
-                    .resizable()
-                    .scaledToFit()
-            } else {
-                shape.fill(.quaternary)
-            }
-        }
-        .frame(width: dimensions.size.icon32, height: dimensions.size.icon32)
-        .clipShape(shape)
+        SourceIcon(
+            chapter.sourceIcon, size: dimensions.size.icon32,
+            cornerRadius: dimensions.radius.radius8)
     }
 
     fileprivate var Finished: some View {

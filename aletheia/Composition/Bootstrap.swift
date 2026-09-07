@@ -24,7 +24,7 @@ final class Bootstrap {
             switch self {
             case .idle: "Starting"
             case .opening: "Preparing database"
-            case .seeding: "Installing sources"
+            case .seeding: "Checking sources"
             case .cleaning: "Tidying up"
             case .applying: "Applying smart filters"
             case .ready: "Ready"
@@ -47,7 +47,6 @@ final class Bootstrap {
     private(set) var phase: Phase = .idle
     private(set) var compositor: Compositor?
 
-    @ObservationIgnored var bypass = Bypass()
 
     func run() async {
         switch phase {
@@ -57,10 +56,15 @@ final class Bootstrap {
 
         do {
             phase = .opening
+
+            #if DEBUG
+                Self.wipe()
+            #endif
+
             let compositor = try await Compositor.shared()
 
             phase = .seeding
-            await compositor.registry.seed()
+            await compositor.registry.reconcile()
 
             phase = .cleaning
             await compositor.db.clean()
@@ -103,4 +107,48 @@ final class Bootstrap {
             phase = .failed(Failure(error, fallback: "Couldn't Start"))
         }
     }
+
+    #if DEBUG
+        private static func wipe() {
+            guard Constants.Debug.wipesAnything else { return }
+
+            let manager = FileManager.default
+            var targets: [URL] = []
+
+            if Constants.Debug.wipesLibraryOnLaunch {
+                let database = Constants.Paths.database
+                targets += [
+                    database,
+                    database.appendingPathExtension("wal"),
+                    database.appendingPathExtension("shm"),
+                    Constants.Paths.covers,
+                    Constants.Paths.downloads,
+                    Constants.Paths.panels,
+                ]
+            }
+
+            if Constants.Debug.wipesSourcesOnLaunch {
+                targets.append(Constants.Paths.sources)
+            }
+
+            for target in targets where manager.fileExists(atPath: target.path(percentEncoded: false)
+            ) {
+                do {
+                    try manager.removeItem(at: target)
+                } catch {
+                    AppLog.shared.log(
+                        "debug wipe could not remove \(target.lastPathComponent) - \(error)",
+                        level: .warning,
+                        category: "bootstrap"
+                    )
+                }
+            }
+
+            AppLog.shared.log(
+                "DEBUG WIPE ran at launch - library: \(Constants.Debug.wipesLibraryOnLaunch), sources: \(Constants.Debug.wipesSourcesOnLaunch)",
+                level: .warning,
+                category: "bootstrap"
+            )
+        }
+    #endif
 }

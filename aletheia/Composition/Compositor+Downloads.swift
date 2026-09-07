@@ -247,7 +247,6 @@ extension Compositor {
         // MARK: Launch
 
         func restore() {
-            guard !Constants.App.isPreview else { return }
             let ids =
                 (UserDefaults.standard.array(forKey: Preferences.Key.downloadQueue) as? [Int])?
                 .map { ChapterRecord.ID(rawValue: Int64($0)) } ?? []
@@ -259,7 +258,6 @@ extension Compositor {
         }
 
         func sweep() {
-            guard !Constants.App.isPreview else { return }
             let queued = order.map(\.id)
             Task { [worker] in await worker.sweep(alsoKeeping: queued) }
         }
@@ -406,26 +404,6 @@ extension Compositor {
 
     }
 }
-
-// MARK: - Preview
-
-#if DEBUG
-    extension Compositor.Downloads {
-        static func preview(order: [Download], completed: Int, total: Int) -> Compositor.Downloads {
-            let database = DatabaseClient.preview
-            let model = Compositor.Downloads(
-                database: database,
-                registry: Compositor.Registry(sources: [], database: database),
-                store: AssetStore(network: NetworkService())
-            )
-            model.order = order
-            model.index = Dictionary(uniqueKeysWithValues: order.map { ($0.id, $0) })
-            model.completed = completed
-            model.total = total
-            return model
-        }
-    }
-#endif
 
 // MARK: - The work list
 

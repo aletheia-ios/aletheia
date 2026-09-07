@@ -356,7 +356,7 @@ extension DetailsEdit {
 
     private func Row(
         preferred: Bool,
-        icon: ImageResource?,
+        icon: Artwork?,
         @ViewBuilder content: () -> some View,
         action: @escaping () -> Void
     ) -> some View {
@@ -390,19 +390,8 @@ extension DetailsEdit {
     }
 
     @ViewBuilder
-    private func Icon(_ icon: ImageResource?) -> some View {
-        Group {
-            if let icon {
-                Image(icon)
-                    .resizable()
-                    .scaledToFit()
-            } else {
-                RoundedRectangle(cornerRadius: dimensions.radius.radius4)
-                    .fill(.primary.opacity(Layout.fillOpacity))
-            }
-        }
-        .frame(width: Layout.iconSize, height: Layout.iconSize)
-        .clipShape(.rect(cornerRadius: dimensions.radius.radius4))
+    private func Icon(_ icon: Artwork?) -> some View {
+        SourceIcon(icon, size: Layout.iconSize)
     }
 
     private func Empty(_ message: String) -> some View {
@@ -418,113 +407,4 @@ extension DetailsEdit {
     typealias Synopsis = DetailsComposer.Series.Synopsis
 
     typealias Metadata = DetailsComposer.Series.Metadata
-}
-
-// MARK: - Previews
-
-private enum Sample {
-    static let titles: [DetailsTitles.Title] = [
-        .init(
-            id: 1,
-            value: "Tsuihou-kei no Akuyaku Party no Leader ni Tensei Shita node",
-            sourceName: "MangaFire",
-            sourceIcon: .mangaFire,
-            isPreferred: true
-        ),
-        .init(
-            id: 2, value: "I Exiled Myself Before the Villains Could", sourceName: "MangaDex",
-            sourceIcon: .mangaDex, isPreferred: false),
-        .init(
-            id: 3, value: "追放系の悪役パーティーのリーダーに転生した", sourceName: nil, sourceIcon: nil,
-            isPreferred: false),
-    ]
-
-    static let synopses: [DetailsEdit.Synopsis] = [
-        .init(
-            id: 10,
-            sourceName: "MangaFire",
-            sourceIcon: .mangaFire,
-            text: "Sample synopsis for a long-running series.",
-            isPreferred: true
-        ),
-        .init(
-            id: 11,
-            sourceName: "MangaDex",
-            sourceIcon: .mangaDex,
-            text: "Shorter test synopsis.",
-            isPreferred: false
-        ),
-    ]
-
-    static let metadata: [DetailsEdit.Metadata] = [
-        .init(
-            id: 10, sourceName: "MangaFire", sourceIcon: .mangaFire, classification: .Safe,
-            publication: .Ongoing, isClassification: true, isPublication: false, detached: false),
-        .init(
-            id: 11, sourceName: "AniList", sourceIcon: .aniList, classification: .Suggestive,
-            publication: .Hiatus, isClassification: false, isPublication: true, detached: false),
-        .init(
-            id: 12, sourceName: "MangaDex", sourceIcon: nil, classification: .Suggestive,
-            publication: .Ongoing, isClassification: false, isPublication: false, detached: true),
-    ]
-}
-
-#Preview("Edit details") {
-    Color.clear.sheet(isPresented: .constant(true)) {
-        DetailsEdit(
-            titles: Sample.titles,
-            synopses: Sample.synopses,
-            metadata: Sample.metadata,
-            isSaving: false,
-            onSetTitle: { _ in },
-            onSetSynopsis: { _ in },
-            onSetClassification: { _ in },
-            onSetPublication: { _ in }
-        )
-    }
-}
-
-#Preview("One source") {
-    Color.clear.sheet(isPresented: .constant(true)) {
-        DetailsEdit(
-            titles: [Sample.titles[0]],
-            synopses: [Sample.synopses[0]],
-            metadata: [Sample.metadata[0]],
-            isSaving: false,
-            onSetTitle: { _ in },
-            onSetSynopsis: { _ in },
-            onSetClassification: { _ in },
-            onSetPublication: { _ in }
-        )
-    }
-}
-
-#Preview("Nothing stored") {
-    Color.clear.sheet(isPresented: .constant(true)) {
-        DetailsEdit(
-            titles: [],
-            synopses: [],
-            metadata: [],
-            isSaving: false,
-            onSetTitle: { _ in },
-            onSetSynopsis: { _ in },
-            onSetClassification: { _ in },
-            onSetPublication: { _ in }
-        )
-    }
-}
-
-#Preview("Saving") {
-    Color.clear.sheet(isPresented: .constant(true)) {
-        DetailsEdit(
-            titles: Sample.titles,
-            synopses: Sample.synopses,
-            metadata: Sample.metadata,
-            isSaving: true,
-            onSetTitle: { _ in },
-            onSetSynopsis: { _ in },
-            onSetClassification: { _ in },
-            onSetPublication: { _ in }
-        )
-    }
 }

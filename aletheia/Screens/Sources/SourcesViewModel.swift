@@ -14,23 +14,87 @@ import SwiftUI
 final class SourcesViewModel {
     private let database: DatabaseClient
     private let registry: Compositor.Registry
+    private let installer: SourceInstaller
+    private let lists: SourceLists
     private var task: Task<Void, Never>?
 
     private(set) var sources: [SourceRecord] = []
 
-    var bypassAdult = Preferences.Default.bypassAdultSources
+    private(set) var listCount = 0
 
-    private var visible: [SourceRecord] {
-        bypassAdult ? sources : sources.filter { !isAdult($0) }
+    private(set) var successors: [String: String] = [:]
+
+    private var installed: [SourceRecord] { sources.filter(\.installed) }
+
+    var pinned: [SourceRecord] { ordered(installed.filter { $0.pinned && !$0.disabled }) }
+    var active: [SourceRecord] { ordered(installed.filter { !$0.pinned && !$0.disabled }) }
+    var disabled: [SourceRecord] { ordered(installed.filter(\.disabled)) }
+
+    var disconnected: [SourceRecord] { ordered(sources.filter { !$0.installed }) }
+
+    func state(for record: SourceRecord) -> SourceState {
+        SourceState(
+            record: record, source: registry.source(slug: record.slug),
+            obsolete: successors[record.slug] != nil)
     }
 
-    var pinned: [SourceRecord] { ordered(visible.filter { $0.pinned && !$0.disabled }) }
-    var active: [SourceRecord] { ordered(visible.filter { !$0.pinned && !$0.disabled }) }
-    var disabled: [SourceRecord] { ordered(visible.filter(\.disabled)) }
+    private(set) var isRemoving = false
+    private(set) var isUpdating = false
+    private(set) var updates: [SourceLists.Update] = []
+    var failure: Failure?
 
-    init(database: DatabaseClient, registry: Compositor.Registry) {
+    var updatable: [SourceLists.Update] { updates.filter { $0.blocked == nil } }
+
+    func hasUpdate(_ record: SourceRecord) -> Bool {
+        updates.contains { $0.entry.slug == record.slug && $0.blocked == nil }
+    }
+
+    init(
+        database: DatabaseClient, registry: Compositor.Registry, installer: SourceInstaller,
+        lists: SourceLists
+    ) {
         self.database = database
         self.registry = registry
+        self.installer = installer
+        self.lists = lists
+    }
+
+    func refreshLists() async {
+        await lists.refreshAll()
+        await reloadUpdates()
+    }
+
+    func updateAll() async {
+        guard !isUpdating else { return }
+        isUpdating = true
+        defer { isUpdating = false }
+
+        do {
+            _ = try await lists.updateAll()
+        } catch {
+            failure = Failure(presenting: error, fallback: "Couldn't Update Sources")
+        }
+        await reloadUpdates()
+    }
+
+    private func reloadUpdates() async {
+        guard let found = try? await lists.updates() else { return }
+        withAnimation(.smooth) { updates = found }
+    }
+
+    func remove(_ record: SourceRecord) async {
+        guard !isRemoving else { return }
+        isRemoving = true
+        defer { isRemoving = false }
+
+        do {
+            try await installer.uninstall(slug: record.slug)
+        } catch {
+            failure = Failure(presenting: error, fallback: "Couldn't Remove Source")
+            AppLog.shared.log(
+                "uninstall failed for '\(record.slug)' - \(error)", level: .error,
+                category: "sources")
+        }
     }
 
     private func ordered(_ records: [SourceRecord]) -> [SourceRecord] {
@@ -44,15 +108,19 @@ final class SourcesViewModel {
     }
 
     private func isAdult(_ record: SourceRecord) -> Bool {
-        registry.source(slug: record.slug)?.descriptor.adultOnly == true
+        record.adult
     }
 
     func start() {
         guard task == nil else { return }
         task = Task { [weak self] in
             guard let self else { return }
-            for await records in observe() {
-                withAnimation(.smooth) { self.sources = records }
+            for await snapshot in observe() {
+                withAnimation(.smooth) {
+                    self.sources = snapshot.sources
+                    self.successors = snapshot.successors
+                    self.listCount = snapshot.lists
+                }
             }
         }
     }
@@ -106,15 +174,24 @@ final class SourcesViewModel {
         }
     }
 
-    private func observe() -> AsyncStream<[SourceRecord]> {
+    struct Snapshot {
+        var sources: [SourceRecord] = []
+        var successors: [String: String] = [:]
+        var lists = 0
+    }
+
+    private func observe() -> AsyncStream<Snapshot> {
         let reader = database.reader
 
         return AsyncStream { continuation in
             let observation = ValueObservation.tracking { db in
-                try SourceRecord
-                    .filter(SourceRecord.Columns.installed == true)
-                    .order(SourceRecord.Columns.slug)
-                    .fetchAll(db)
+                Snapshot(
+                    sources: try SourceRecord
+                        .order(SourceRecord.Columns.slug)
+                        .fetchAll(db),
+                    successors: try SourceClaimRecord.successors(in: db),
+                    lists: try SourceListRecord.fetchCount(db)
+                )
             }
 
             let cancellable = observation.start(

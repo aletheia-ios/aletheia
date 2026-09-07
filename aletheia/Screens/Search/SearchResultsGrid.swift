@@ -78,11 +78,9 @@ struct SearchResultsGrid: View {
 
     private var Idle: some View {
         VStack(spacing: dimensions.spacing.space16) {
-            Image(vm.sourceIcon)
-                .resizable()
-                .scaledToFit()
-                .frame(width: Layout.idleIcon, height: Layout.idleIcon)
-                .clipShape(.rect(cornerRadius: dimensions.radius.radius16))
+            SourceIcon(
+                vm.sourceIcon, size: Layout.idleIcon,
+                cornerRadius: dimensions.radius.radius16)
 
             VStack(spacing: dimensions.spacing.space8) {
                 Text(vm.sourceName)

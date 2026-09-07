@@ -315,7 +315,7 @@ struct MigrationRowView<Entry: MigrationEntry>: View {
                             selected: candidate == selected
                         )
                         .animation(.settle, value: candidate == selected)
-                        .overlay(alignment: .topLeading) { SourceIcon(source) }
+                        .overlay(alignment: .topLeading) { Icon(source) }
                         .containerRelativeFrame(
                             .horizontal,
                             count: MigrationRowLayout.carouselVisible,
@@ -341,16 +341,9 @@ struct MigrationRowView<Entry: MigrationEntry>: View {
     }
 
     @ViewBuilder
-    private func SourceIcon(_ source: Source?) -> some View {
+    private func Icon(_ source: Source?) -> some View {
         if let icon = source?.descriptor.icon {
-            Image(icon)
-                .resizable()
-                .scaledToFit()
-                .frame(
-                    width: MigrationRowLayout.sourceIconSize,
-                    height: MigrationRowLayout.sourceIconSize
-                )
-                .clipShape(.rect(cornerRadius: dimensions.radius.radius4))
+            SourceIcon(icon, size: MigrationRowLayout.sourceIconSize)
                 .padding(dimensions.spacing.space4)
         }
     }

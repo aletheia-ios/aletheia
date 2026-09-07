@@ -112,11 +112,13 @@ enum LibraryBackupBuilder {
             .fetchAll(db)
         let originIds = origins.compactMap(\.id)
 
-        let sourceSlugsById = Dictionary(
+        let sourcesById = Dictionary(
             uniqueKeysWithValues: try SourceRecord.fetchAll(db).compactMap { source in
-                source.id.map { ($0, source.slug) }
+                source.id.map { ($0, source) }
             }
         )
+        let sourceSlugsById = sourcesById.mapValues(\.slug)
+        let successors = try SourceClaimRecord.successors(in: db)
 
         let chapters =
             try ChapterRecord
@@ -247,6 +249,20 @@ enum LibraryBackupBuilder {
             }
 
             return settings
+        }
+        backup.sources = Set(origins.compactMap(\.sourceId)).compactMap { id in
+            guard let source = sourcesById[id] else { return nil }
+
+            var entry = LibraryBackup.SourceEntry()
+            entry.slug = source.slug
+            entry.name = source.name
+            entry.version = source.version
+            entry.listURL = source.listURL?.absoluteString ?? ""
+            entry.baseURL = source.baseURL.absoluteString
+            entry.referer = source.referer.absoluteString
+            entry.adult = source.adult
+            entry.replacedBy = successors[source.slug] ?? ""
+            return entry
         }
         backup.series = series.compactMap { row in
             guard let seriesId = row.id else { return nil }

@@ -21,6 +21,8 @@ extension Constants {
 
         static let logs: URL = directory("Logs", backedUp: false)
 
+        static let sources: URL = directory("Sources")
+
         static func relative(_ url: URL) -> String {
             let base = containerURL.path(percentEncoded: false)
             let full = url.path(percentEncoded: false)

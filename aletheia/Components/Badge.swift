@@ -37,6 +37,12 @@ struct Badge: View {
         self.size = size
     }
 
+    init(systemImage: String, tone: Palette.Tone = .brand, size: Size = .standalone) {
+        self.label = Text(Image(systemName: systemImage))
+        self.tone = tone
+        self.size = size
+    }
+
     var body: some View {
         label
             .font(font)

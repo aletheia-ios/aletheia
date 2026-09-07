@@ -27,7 +27,7 @@ final class DetectorState {
     }
 
     func watch() {
-        guard watcher == nil else { return }
+        guard watcher == nil, DetectorPack.isSupported else { return }
 
         watcher = Task { [weak self] in
             guard let self else { return }

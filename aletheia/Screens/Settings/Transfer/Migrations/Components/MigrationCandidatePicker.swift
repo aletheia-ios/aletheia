@@ -43,6 +43,7 @@ struct MigrationCandidatePicker: View {
     private let columns = [GridItem(.adaptive(minimum: 110), spacing: 12)]
     private enum Layout {
         static let skeletonCount = 6
+        static let sourceIconSize: CGFloat = 20
     }
 
     private var phase: LoadPhase {
@@ -122,7 +123,7 @@ struct MigrationCandidatePicker: View {
             selected: candidate == selected
         )
         .animation(.settle, value: candidate == selected)
-        .overlay(alignment: .topLeading) { SourceIcon(source) }
+        .overlay(alignment: .topLeading) { Icon(source) }
         .contentShape(.rect)
         .tappable {
             onSelect(candidate)
@@ -131,13 +132,9 @@ struct MigrationCandidatePicker: View {
     }
 
     @ViewBuilder
-    private func SourceIcon(_ source: Source?) -> some View {
+    private func Icon(_ source: Source?) -> some View {
         if let icon = source?.descriptor.icon {
-            Image(icon)
-                .resizable()
-                .scaledToFit()
-                .frame(width: 20, height: 20)
-                .clipShape(.rect(cornerRadius: dimensions.radius.radius4))
+            SourceIcon(icon, size: Layout.sourceIconSize)
                 .padding(dimensions.spacing.space4)
         }
     }

@@ -181,8 +181,8 @@ enum TrackerFilter: Codable, Hashable {
         tracker?.name ?? "Not Linked"
     }
 
-    var artwork: ImageResource? {
-        tracker.flatMap { ImageResource(name: $0.icon, bundle: .main) }
+    var artwork: Artwork? {
+        tracker.map { .asset(ImageResource(name: $0.icon, bundle: .main)) }
     }
 
     func matches(_ linked: Set<Tracker>) -> Bool {

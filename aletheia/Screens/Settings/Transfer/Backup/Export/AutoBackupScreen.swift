@@ -176,11 +176,3 @@ struct AutoBackupScreen: View {
         return "Roughly once a \(interval.label.lowercased()), when iOS lets it run. Often overnight, sometimes not till the app is next opened. Backups past the number you keep get deleted."
     }
 }
-
-// MARK: - Previews
-
-#Preview {
-    NavigationStack {
-        AutoBackupScreen()
-    }
-}

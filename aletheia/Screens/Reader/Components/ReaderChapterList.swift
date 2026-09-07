@@ -156,7 +156,7 @@ extension ReaderChapterList {
 
     fileprivate func Row(_ slot: ChapterSlot) -> some View {
         HStack(spacing: dimensions.spacing.space12) {
-            SourceIcon(slot)
+            Icon(slot)
 
             VStack(alignment: .leading, spacing: dimensions.spacing.space2) {
                 Text(title(slot))
@@ -204,13 +204,10 @@ extension ReaderChapterList {
     }
 
     @ViewBuilder
-    fileprivate func SourceIcon(_ slot: ChapterSlot) -> some View {
+    fileprivate func Icon(_ slot: ChapterSlot) -> some View {
         if let icon = slot.best.sourceIcon {
-            Image(icon)
-                .resizable()
-                .scaledToFit()
-                .frame(width: Layout.iconSize, height: Layout.iconSize)
-                .clipShape(.rect(cornerRadius: dimensions.radius.radius8))
+            SourceIcon(
+                icon, size: Layout.iconSize, cornerRadius: dimensions.radius.radius8)
         } else {
             RoundedRectangle(cornerRadius: dimensions.radius.radius8)
                 .fill(.primary.opacity(Layout.fillOpacity))

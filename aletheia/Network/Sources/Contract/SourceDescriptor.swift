@@ -7,22 +7,27 @@
 
 import Foundation
 
-import struct SwiftUI.ImageResource
-
 struct SourceDescriptor: Sendable, Hashable {
     let slug: String
     let name: String
     let description: String
-    let icon: ImageResource
+    let version: String
+    let contractVersion: ContractVersion
+    let icon: URL?
     let languages: [LanguageCode]
     let baseURL: URL
     let referer: URL
+    let pingURL: URL?
+    let hosts: [String]
+    let rateLimit: RateLimit?
+    let contentRating: ContentRating
     let supportedFilters: [SourceFilter]
     let supportedSort: SourceFilter.Sort
+    let presets: [SourcePreset]
+    let settings: [SourceSetting]
+    let quotableSlug: Bool
 
-    var adultOnly: Bool = false
-
-    var quotableSlug: Bool = false
+    var adultOnly: Bool { contentRating == .adult }
 }
 
 extension SourceDescriptor {
@@ -35,9 +40,52 @@ extension SourceDescriptor {
             languages.map(\.rawValue).sorted().joined(separator: ","),
             supportedFilters.map(\.fingerprint).joined(separator: "|"),
             supportedSort.fingerprint,
-            adultOnly ? "adult" : "mixed",
+            contentRating.rawValue,
         ]
 
         return Checksum.hex(parts.joined(separator: "\u{1F}"))
+    }
+}
+
+extension SourceDescriptor {
+    init(
+        manifest: SourceManifest,
+        filters: [SourceFilter],
+        icon: URL?,
+        settings values: SourceSettingValues
+    ) throws {
+        func resolve(_ template: String) -> String {
+            var out = template
+            for (id, value) in values where !value.isEmpty {
+                out = out.replacingOccurrences(of: "${\(id)}", with: value)
+            }
+            return out
+        }
+
+        func url(_ template: String, _ field: String) throws -> URL {
+            guard let url = URL(string: resolve(template)), url.scheme != nil else {
+                throw PackageError.unresolvedURL(field: field, value: resolve(template))
+            }
+            return url
+        }
+
+        self.slug = manifest.slug
+        self.name = manifest.name
+        self.description = manifest.description
+        self.version = manifest.version
+        self.contractVersion = manifest.contractVersion
+        self.icon = icon
+        self.languages = manifest.languages
+        self.baseURL = try url(manifest.baseURL, "baseURL")
+        self.referer = try url(manifest.referer, "referer")
+        self.pingURL = try manifest.pingURL.map { try url($0, "pingURL") }
+        self.hosts = manifest.hosts.map(resolve)
+        self.rateLimit = manifest.rateLimit
+        self.contentRating = manifest.contentRating
+        self.supportedFilters = filters
+        self.supportedSort = manifest.sort
+        self.presets = manifest.presets
+        self.settings = manifest.settings
+        self.quotableSlug = manifest.quotableSlug
     }
 }

@@ -253,18 +253,7 @@ struct DetailsTitles: View {
 
     @ViewBuilder
     private func Icon(_ title: Title) -> some View {
-        Group {
-            if let icon = title.sourceIcon {
-                Image(icon)
-                    .resizable()
-                    .scaledToFit()
-            } else {
-                RoundedRectangle(cornerRadius: dimensions.radius.radius4)
-                    .fill(.primary.opacity(Layout.fillOpacity))
-            }
-        }
-        .frame(width: Layout.iconSize, height: Layout.iconSize)
-        .clipShape(.rect(cornerRadius: dimensions.radius.radius4))
+        SourceIcon(title.sourceIcon, size: Layout.iconSize)
     }
 
     private var EmptyState: some View {
@@ -278,94 +267,4 @@ struct DetailsTitles: View {
 
 extension DetailsTitles {
     typealias Title = DetailsComposer.Series.Title
-}
-
-// MARK: - Previews
-
-private enum Sample {
-    static func title(
-        _ id: Int64,
-        _ value: String,
-        source: String? = "MangaFire",
-        icon: ImageResource? = .mangaFire,
-        preferred: Bool = false
-    ) -> DetailsTitles.Title {
-        .init(id: id, value: value, sourceName: source, sourceIcon: icon, isPreferred: preferred)
-    }
-
-    static let pool: [DetailsTitles.Title] = [
-        title(
-            1,
-            """
-            Tsuihou-kei no Akuyaku Party no Leader ni Tensei Shita node, Zamaa Sareru \
-            Mae ni Jibun o Tsuihou Shimashita.
-            """, preferred: true),
-        title(2, "I Exiled Myself Before the Villains Could", source: "MangaDex", icon: .mangaDex),
-        title(3, "Tsuihou-kei no Akuyaku Party", source: "MangaDex", icon: .mangaDex),
-        title(4, "追放系の悪役パーティーのリーダーに転生したので", source: nil, icon: nil),
-    ]
-}
-
-#Preview("Titles") {
-    Color.clear.sheet(isPresented: .constant(true)) {
-        DetailsTitles(
-            titles: Sample.pool,
-            isSaving: false,
-            onSetPreferred: { _ in },
-            onSearch: { _ in },
-            onRecase: { _, _ in }
-        )
-    }
-}
-
-#Preview("No preference") {
-    Color.clear.sheet(isPresented: .constant(true)) {
-        DetailsTitles(
-            titles: Sample.pool.map {
-                .init(
-                    id: $0.id, value: $0.value, sourceName: $0.sourceName,
-                    sourceIcon: $0.sourceIcon, isPreferred: false)
-            },
-            isSaving: false,
-            onSetPreferred: { _ in },
-            onSearch: { _ in },
-            onRecase: { _, _ in }
-        )
-    }
-}
-
-#Preview("Single title") {
-    Color.clear.sheet(isPresented: .constant(true)) {
-        DetailsTitles(
-            titles: [Sample.pool[0]],
-            isSaving: false,
-            onSetPreferred: { _ in },
-            onSearch: { _ in },
-            onRecase: { _, _ in }
-        )
-    }
-}
-
-#Preview("Saving") {
-    Color.clear.sheet(isPresented: .constant(true)) {
-        DetailsTitles(
-            titles: Sample.pool,
-            isSaving: true,
-            onSetPreferred: { _ in },
-            onSearch: { _ in },
-            onRecase: { _, _ in }
-        )
-    }
-}
-
-#Preview("Empty") {
-    Color.clear.sheet(isPresented: .constant(true)) {
-        DetailsTitles(
-            titles: [],
-            isSaving: false,
-            onSetPreferred: { _ in },
-            onSearch: { _ in },
-            onRecase: { _, _ in }
-        )
-    }
 }

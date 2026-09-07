@@ -143,7 +143,7 @@ extension DetailsComposer {
             if choices != mappedChoices { choices = mappedChoices }
         }
 
-        private func icon(_ slug: String?) -> ImageResource? {
+        private func icon(_ slug: String?) -> URL? {
             slug.flatMap { registry.source(slug: $0) }?.descriptor.icon
         }
 
@@ -155,9 +155,9 @@ extension DetailsComposer {
             tracker?.name ?? source
         }
 
-        private func glyph(slug: String?, tracker: Tracker?) -> ImageResource? {
-            if let tracker { return ImageResource(name: tracker.icon, bundle: .main) }
-            return icon(slug)
+        private func glyph(slug: String?, tracker: Tracker?) -> Artwork? {
+            if let tracker { return .asset(ImageResource(name: tracker.icon, bundle: .main)) }
+            return icon(slug).map { .file($0) }
         }
 
         func clear() {
@@ -247,7 +247,7 @@ extension DetailsComposer.Series {
         let url: URL
         let local: URL?
         let sourceName: String?
-        let sourceIcon: SwiftUI.ImageResource?
+        let sourceIcon: Artwork?
         let referer: URL?
         let isPreferred: Bool
 
@@ -258,14 +258,14 @@ extension DetailsComposer.Series {
         let id: Int64
         let value: String
         let sourceName: String?
-        let sourceIcon: ImageResource?
+        let sourceIcon: Artwork?
         let isPreferred: Bool
     }
 
     struct Synopsis: Identifiable, Hashable {
         let id: Int64
         let sourceName: String?
-        let sourceIcon: ImageResource?
+        let sourceIcon: Artwork?
         let text: String
         let isPreferred: Bool
     }
@@ -273,7 +273,7 @@ extension DetailsComposer.Series {
     struct Metadata: Identifiable, Hashable {
         let id: Int64
         let sourceName: String?
-        let sourceIcon: ImageResource?
+        let sourceIcon: Artwork?
         let classification: Classification
         let publication: Publication
         let isClassification: Bool

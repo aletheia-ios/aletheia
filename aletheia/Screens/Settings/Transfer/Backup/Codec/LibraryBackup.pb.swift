@@ -31,7 +31,31 @@ nonisolated struct LibraryBackup: Sendable {
 
   var collectionSettings: [LibraryBackup.CollectionSettings] = []
 
+  var sources: [LibraryBackup.SourceEntry] = []
+
   var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  nonisolated struct SourceEntry: Sendable {
+    var slug: String = String()
+
+    var name: String = String()
+
+    var version: String = String()
+
+    var listURL: String = String()
+
+    var baseURL: String = String()
+
+    var referer: String = String()
+
+    var adult: Bool = false
+
+    var replacedBy: String = String()
+
+    var unknownFields = SwiftProtobuf.UnknownStorage()
+
+    init() {}
+  }
 
   nonisolated struct CollectionSettings: Sendable {
     var name: String = String()
@@ -305,7 +329,7 @@ nonisolated struct LibraryBackup: Sendable {
 
 nonisolated extension LibraryBackup: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   static let protoMessageName: String = "LibraryBackup"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}exported_by_app_version\0\u{3}exported_date\0\u{1}series\0\u{3}collection_settings\0")
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}exported_by_app_version\0\u{3}exported_date\0\u{1}series\0\u{3}collection_settings\0\u{1}sources\0")
 
   mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -314,6 +338,7 @@ nonisolated extension LibraryBackup: SwiftProtobuf.Message, SwiftProtobuf._Messa
       case 2: try { try decoder.decodeSingularInt64Field(value: &self.exportedDate) }()
       case 3: try { try decoder.decodeRepeatedMessageField(value: &self.series) }()
       case 4: try { try decoder.decodeRepeatedMessageField(value: &self.collectionSettings) }()
+      case 5: try { try decoder.decodeRepeatedMessageField(value: &self.sources) }()
       default: break
       }
     }
@@ -332,6 +357,9 @@ nonisolated extension LibraryBackup: SwiftProtobuf.Message, SwiftProtobuf._Messa
     if !self.collectionSettings.isEmpty {
       try visitor.visitRepeatedMessageField(value: self.collectionSettings, fieldNumber: 4)
     }
+    if !self.sources.isEmpty {
+      try visitor.visitRepeatedMessageField(value: self.sources, fieldNumber: 5)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -340,6 +368,69 @@ nonisolated extension LibraryBackup: SwiftProtobuf.Message, SwiftProtobuf._Messa
     if lhs.exportedDate != rhs.exportedDate {return false}
     if lhs.series != rhs.series {return false}
     if lhs.collectionSettings != rhs.collectionSettings {return false}
+    if lhs.sources != rhs.sources {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension LibraryBackup.SourceEntry: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  static let protoMessageName: String = LibraryBackup.protoMessageName + ".SourceEntry"
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}slug\0\u{1}name\0\u{1}version\0\u{3}list_url\0\u{3}base_url\0\u{1}referer\0\u{1}adult\0\u{3}replaced_by\0")
+
+  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularStringField(value: &self.slug) }()
+      case 2: try { try decoder.decodeSingularStringField(value: &self.name) }()
+      case 3: try { try decoder.decodeSingularStringField(value: &self.version) }()
+      case 4: try { try decoder.decodeSingularStringField(value: &self.listURL) }()
+      case 5: try { try decoder.decodeSingularStringField(value: &self.baseURL) }()
+      case 6: try { try decoder.decodeSingularStringField(value: &self.referer) }()
+      case 7: try { try decoder.decodeSingularBoolField(value: &self.adult) }()
+      case 8: try { try decoder.decodeSingularStringField(value: &self.replacedBy) }()
+      default: break
+      }
+    }
+  }
+
+  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.slug.isEmpty {
+      try visitor.visitSingularStringField(value: self.slug, fieldNumber: 1)
+    }
+    if !self.name.isEmpty {
+      try visitor.visitSingularStringField(value: self.name, fieldNumber: 2)
+    }
+    if !self.version.isEmpty {
+      try visitor.visitSingularStringField(value: self.version, fieldNumber: 3)
+    }
+    if !self.listURL.isEmpty {
+      try visitor.visitSingularStringField(value: self.listURL, fieldNumber: 4)
+    }
+    if !self.baseURL.isEmpty {
+      try visitor.visitSingularStringField(value: self.baseURL, fieldNumber: 5)
+    }
+    if !self.referer.isEmpty {
+      try visitor.visitSingularStringField(value: self.referer, fieldNumber: 6)
+    }
+    if self.adult != false {
+      try visitor.visitSingularBoolField(value: self.adult, fieldNumber: 7)
+    }
+    if !self.replacedBy.isEmpty {
+      try visitor.visitSingularStringField(value: self.replacedBy, fieldNumber: 8)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  static func ==(lhs: LibraryBackup.SourceEntry, rhs: LibraryBackup.SourceEntry) -> Bool {
+    if lhs.slug != rhs.slug {return false}
+    if lhs.name != rhs.name {return false}
+    if lhs.version != rhs.version {return false}
+    if lhs.listURL != rhs.listURL {return false}
+    if lhs.baseURL != rhs.baseURL {return false}
+    if lhs.referer != rhs.referer {return false}
+    if lhs.adult != rhs.adult {return false}
+    if lhs.replacedBy != rhs.replacedBy {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

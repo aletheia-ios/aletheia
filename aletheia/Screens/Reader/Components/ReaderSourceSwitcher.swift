@@ -31,7 +31,7 @@ struct ReaderSourceSwitcher: View {
     fileprivate struct Source: Identifiable {
         let id: OriginRecord.ID
         let name: String
-        let icon: ImageResource?
+        let icon: URL?
         var options: [ChapterSlot.Option]
     }
 
@@ -142,7 +142,7 @@ extension ReaderSourceSwitcher {
 
     fileprivate func SourceHeader(_ source: Source) -> some View {
         HStack(spacing: dimensions.spacing.space8) {
-            SourceIcon(source.icon)
+            Icon(source.icon)
 
             Text(source.name)
                 .font(.footnote)
@@ -225,13 +225,9 @@ extension ReaderSourceSwitcher {
     }
 
     @ViewBuilder
-    fileprivate func SourceIcon(_ icon: ImageResource?) -> some View {
+    fileprivate func Icon(_ icon: URL?) -> some View {
         if let icon {
-            Image(icon)
-                .resizable()
-                .scaledToFit()
-                .frame(width: Layout.iconSize, height: Layout.iconSize)
-                .clipShape(.rect(cornerRadius: dimensions.radius.radius4))
+            SourceIcon(icon, size: Layout.iconSize)
         } else {
             RoundedRectangle(cornerRadius: dimensions.radius.radius4)
                 .fill(.primary.opacity(Layout.fillOpacity))

@@ -191,7 +191,7 @@ extension LibraryFilterSheet {
         options: [Option],
         id: KeyPath<Option, Key>,
         label: KeyPath<Option, String>,
-        artwork: KeyPath<Option, ImageResource?>? = nil,
+        artwork: KeyPath<Option, Artwork?>? = nil,
         searchFirst: Bool = false,
         note: String? = nil,
         selection: Binding<TriSet<Key>>
@@ -295,7 +295,7 @@ extension LibraryFilterSheet {
 
     fileprivate func TriRow<Key: Hashable>(
         _ title: String,
-        artwork: ImageResource? = nil,
+        artwork: Artwork? = nil,
         selection: Binding<TriSet<Key>>,
         key: Key
     ) -> some View {
@@ -310,18 +310,14 @@ extension LibraryFilterSheet {
 
     fileprivate func Row(
         _ title: String,
-        artwork: ImageResource? = nil,
+        artwork: Artwork? = nil,
         state: RowState,
         action: @escaping () -> Void
     ) -> some View {
         Button(action: action) {
             HStack(spacing: dimensions.spacing.space12) {
                 if let artwork {
-                    Image(artwork)
-                        .resizable()
-                        .scaledToFit()
-                        .frame(width: Layout.artwork, height: Layout.artwork)
-                        .clipShape(.rect(cornerRadius: dimensions.radius.radius4))
+                    SourceIcon(artwork, size: Layout.artwork)
                 }
 
                 Text(title)
@@ -389,13 +385,5 @@ extension LibraryFilterSheet {
         }
 
         return options.filter { $0[keyPath: label].localizedCaseInsensitiveContains(query) }
-    }
-}
-
-#Preview("Filters") {
-    @Previewable @State var filter = LibraryFilter()
-
-    Color.clear.sheet(isPresented: .constant(true)) {
-        LibraryFilterSheet(filter: $filter)
     }
 }

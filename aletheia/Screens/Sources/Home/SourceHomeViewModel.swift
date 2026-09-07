@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import GRDB
 import Observation
 
 @MainActor
@@ -13,6 +14,9 @@ import Observation
 final class SourceHomeViewModel {
     private let source: Source
     private let requester: AuthRequester
+    private let database: DatabaseClient
+    private let installer: SourceInstaller
+    private let lists: SourceLists
 
     private(set) var heroEntries: [SeriesStub] = []
     private(set) var isLoadingHero = true
@@ -20,16 +24,91 @@ final class SourceHomeViewModel {
     private(set) var credentialCaptured: Date?
     private(set) var isRefreshingCredential = false
 
-    var isAuthenticating: Bool { source is AuthenticatingSource }
+    var isAuthenticating: Bool { source.capabilities.contains(.authentication) }
 
     private enum Limit {
         static let heroCovers = 8
         static let presetSpread = 3
     }
 
-    init(source: Source, requester: AuthRequester) {
+    enum Provenance: Hashable {
+        case list(String)
+        case removedList(String)
+        case file
+    }
+
+    private(set) var provenance: Provenance = .file
+
+    private(set) var successor: String?
+    private(set) var canRevert = false
+    private(set) var update: SourceLists.Update?
+    private(set) var isWorking = false
+    var failure: Failure?
+
+    init(
+        source: Source, requester: AuthRequester, database: DatabaseClient,
+        installer: SourceInstaller, lists: SourceLists
+    ) {
         self.source = source
         self.requester = requester
+        self.database = database
+        self.installer = installer
+        self.lists = lists
+    }
+
+    func loadPackage(listURL: URL?) async {
+        let slug = source.descriptor.slug
+        canRevert = SourcePackage.previous(slug: slug) != nil
+        update = try? await lists.updates().first { $0.entry.slug == slug }
+
+        successor =
+            try? await database.reader.read { db in
+                try SourceClaimRecord
+                    .filter(SourceClaimRecord.Columns.slug == slug)
+                    .order(SourceClaimRecord.Columns.claimedDate.desc)
+                    .fetchOne(db)?
+                    .claimantSlug
+            }
+
+        guard let listURL else {
+            provenance = .file
+            return
+        }
+
+        let host = listURL.host() ?? listURL.absoluteString
+        let known =
+            (try? await database.reader.read { db in
+                try SourceListRecord.filter(SourceListRecord.Columns.url == listURL).fetchOne(db)
+            }) ?? nil
+
+        provenance = known == nil ? .removedList(host) : .list(host)
+    }
+
+    func applyUpdate() async {
+        guard let update, !isWorking else { return }
+        isWorking = true
+        defer { isWorking = false }
+
+        do {
+            try await lists.update(update)
+            self.update = nil
+            canRevert = true
+        } catch {
+            failure = Failure(presenting: error, fallback: "Couldn't Update Source")
+        }
+    }
+
+    func revert() async {
+        guard !isWorking else { return }
+        isWorking = true
+        defer { isWorking = false }
+
+        do {
+            try await installer.revert(slug: source.descriptor.slug)
+            canRevert = SourcePackage.previous(slug: source.descriptor.slug) != nil
+        } catch {
+            failure = Failure(presenting: error, fallback: "Couldn't Revert Source")
+        }
     }
 
     func loadCredential() async {
@@ -38,7 +117,9 @@ final class SourceHomeViewModel {
     }
 
     func refreshCredential() async {
-        guard let auth = source as? AuthenticatingSource, !isRefreshingCredential else { return }
+        guard isAuthenticating, let auth = source as? any AuthenticatingSource,
+            !isRefreshingCredential
+        else { return }
         isRefreshingCredential = true
         defer { isRefreshingCredential = false }
         do {

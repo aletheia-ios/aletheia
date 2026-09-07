@@ -9,5 +9,8 @@ import Foundation
 
 struct SearchPage<Item: Sendable>: Sendable {
     let items: [Item]
-    let next: Int?
+
+    let next: String?
 }
+
+extension SearchPage: Decodable where Item: Decodable {}

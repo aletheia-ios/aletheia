@@ -14,19 +14,9 @@ struct HomeScreen: View {
     @Environment(\.dimensions) private var dimensions
     @Environment(\.router) private var router
 
-    @AppStorage(Preferences.Key.bypassAdultSources) private var bypassAdult = Preferences.Default
-        .bypassAdultSources
-
     @State private var vm: HomeViewModel?
     @State private var path = NavigationPath()
-    @State private var reading: ReadingTarget?
-    @State private var showingUpdates = false
-    @State private var showingFailures = false
-    @State private var showingFrozenCollections = false
-    @State private var showingAutoBackup = false
-    @State private var showingSettings = false
     @State private var panels: PanelBookmarksViewModel?
-    @State private var panelRoute: PanelBookmarkRecord.ID?
 
     init(vm: HomeViewModel? = nil) {
         _vm = State(initialValue: vm)
@@ -36,6 +26,16 @@ struct HomeScreen: View {
         let seriesId: SeriesRecord.ID
         let chapterId: ChapterRecord.ID
         var id: ChapterRecord.ID { chapterId }
+    }
+
+    private enum Route: Hashable {
+        case updates
+        case failures
+        case frozenCollections
+        case autoBackup
+        case settings
+        case reading(ReadingTarget)
+        case panel(PanelBookmarkRecord.ID)
     }
 
     private enum Layout {
@@ -101,32 +101,24 @@ struct HomeScreen: View {
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Image(systemName: "person.crop.circle")
-                        .tappable { showingSettings = true }
+                        .tappable { path.append(Route.settings) }
                         .accessibilityLabel("Settings")
                 }
             }
             .navigationDestination(for: SeriesEntry.self) { DetailsScreen(entry: $0) }
-            .navigationDestination(item: $reading) { target in
-                ReaderScreen(seriesId: target.seriesId, chapterId: target.chapterId)
-            }
-            .navigationDestination(isPresented: $showingUpdates) {
-                UpdatesScreen()
-            }
-            .navigationDestination(isPresented: $showingFailures) {
-                FailuresScreen()
-            }
-            .navigationDestination(isPresented: $showingFrozenCollections) {
-                CollectionFailuresScreen()
-            }
-            .navigationDestination(isPresented: $showingAutoBackup) {
-                AutoBackupScreen()
-            }
-            .navigationDestination(isPresented: $showingSettings) {
-                SettingsScreen()
-            }
-            .navigationDestination(item: $panelRoute) { id in
-                if let panels, let bookmark = panels.bookmarks.first(where: { $0.id == id }) {
-                    PanelBookmarkDetailScreen(bookmark: bookmark, vm: panels)
+            .navigationDestination(for: Route.self) { route in
+                switch route {
+                case .updates: UpdatesScreen()
+                case .failures: FailuresScreen()
+                case .frozenCollections: CollectionFailuresScreen()
+                case .autoBackup: AutoBackupScreen()
+                case .settings: SettingsScreen()
+                case .reading(let target):
+                    ReaderScreen(seriesId: target.seriesId, chapterId: target.chapterId)
+                case .panel(let id):
+                    if let panels, let bookmark = panels.bookmarks.first(where: { $0.id == id }) {
+                        PanelBookmarkDetailScreen(bookmark: bookmark, vm: panels)
+                    }
                 }
             }
             .task {
@@ -148,7 +140,6 @@ struct HomeScreen: View {
             }
             .onAppear { vm?.observe() }
             .onDisappear { vm?.pause() }
-            .onChange(of: bypassAdult) { vm?.retry() }
         }
     }
 }
@@ -164,8 +155,10 @@ extension HomeScreen {
                     HeroCarousel(
                         entries: continueReading,
                         onContinue: { entry in
-                            reading = ReadingTarget(
-                                seriesId: entry.id, chapterId: entry.target.chapterId)
+                            path.append(
+                                Route.reading(
+                                    ReadingTarget(
+                                        seriesId: entry.id, chapterId: entry.target.chapterId)))
                         },
                         onDetails: { entry in
                             path.append(SeriesEntry.library(entry.id))
@@ -272,8 +265,10 @@ extension HomeScreen {
                         }
                         .contextMenu {
                             Button {
-                                reading = ReadingTarget(
-                                    seriesId: entry.id, chapterId: entry.target.chapterId)
+                                path.append(
+                                    Route.reading(
+                                        ReadingTarget(
+                                            seriesId: entry.id, chapterId: entry.target.chapterId)))
                             } label: {
                                 Label(
                                     "Read \(ReadingFormat.chapter(entry.target.number))",
@@ -289,7 +284,7 @@ extension HomeScreen {
                 message: "Everything with new chapters",
                 systemImage: "clock.arrow.trianglehead.counterclockwise.rotate.90",
                 tone: .brand,
-                action: { showingUpdates = true }
+                action: { path.append(Route.updates) }
             )
             .accessibilityHint("Opens the updates screen")
         }
@@ -301,7 +296,7 @@ extension HomeScreen {
             "^[\(count) source](inflect: true) couldn't update",
             message: "Their series aren't getting new chapters",
             systemImage: "exclamationmark.triangle.fill",
-            action: { showingFailures = true }
+            action: { path.append(Route.failures) }
         )
         .padding(.horizontal, dimensions.screenMargin)
         .accessibilityHint("Opens the list of sources needing attention")
@@ -312,7 +307,7 @@ extension HomeScreen {
             "^[\(count) series isn't syncing](inflect: true)",
             message: "Your progress hasn't reached the tracker yet",
             systemImage: "app.connected.to.app.below.fill",
-            action: { showingFailures = true }
+            action: { path.append(Route.failures) }
         )
         .padding(.horizontal, dimensions.screenMargin)
         .accessibilityHint("Opens the list of failures")
@@ -325,7 +320,7 @@ extension HomeScreen {
                 "Backups aren't running",
                 message: "Your backup folder can't be reached",
                 systemImage: "externaldrive.badge.exclamationmark",
-                action: { showingAutoBackup = true }
+                action: { path.append(Route.autoBackup) }
             )
             .padding(.horizontal, dimensions.screenMargin)
             .accessibilityHint("Opens automatic backup settings")
@@ -336,7 +331,7 @@ extension HomeScreen {
                 systemImage: "externaldrive.badge.timemachine",
                 tone: .brand,
                 progress: compositor.backups.progress,
-                action: { showingAutoBackup = true }
+                action: { path.append(Route.autoBackup) }
             )
             .padding(.horizontal, dimensions.screenMargin)
             .accessibilityHint("Opens automatic backup settings")
@@ -348,7 +343,7 @@ extension HomeScreen {
             "^[\(count) collection](inflect: true) stopped updating",
             message: "Their filters point at something you no longer have",
             systemImage: "line.3.horizontal.decrease",
-            action: { showingFrozenCollections = true }
+            action: { path.append(Route.frozenCollections) }
         )
         .padding(.horizontal, dimensions.screenMargin)
         .accessibilityHint("Opens the list of collections needing attention")
@@ -379,7 +374,9 @@ extension HomeScreen {
                                 spacing: dimensions.spacing.space12
                             )
                             .contentShape(.rect)
-                            .tappable { panelRoute = bookmark.id }
+                            .tappable {
+                                if let id = bookmark.id { path.append(Route.panel(id)) }
+                            }
                             .contextMenu {
                                 Button("Delete", systemImage: "trash", role: .destructive) {
                                     Task { await panels.delete(bookmark) }
@@ -535,139 +532,3 @@ extension HomeScreen {
         .accessibilityHidden(true)
     }
 }
-
-// MARK: - Previews
-
-#if DEBUG
-    private enum Mock {
-        static let titles: [String] = [
-            "A Former Hero Returned From Another World",
-            "Heavenly Solo Defender",
-            "The Villainess Wants a Quiet Life",
-            "Solo Leveling",
-            "Tower of God",
-            "Nano Machine",
-            "Omniscient Reader",
-            "Lookism",
-        ]
-
-        static func title(_ index: Int) -> String {
-            titles[index % titles.count]
-        }
-
-        static let cover = URL(
-            string: "https://mangadex.org/covers"
-                + "/e9d69f82-4c53-44ce-a94b-32303d172227"
-                + "/6fc27968-9405-443d-9e2c-a094c06324cd.jpg.512.jpg"
-        )
-
-        static func read(_ index: Int) -> Double {
-            Double(20 + index * 13)
-        }
-
-        static func target(_ index: Int) -> ContinueTarget {
-            let id = ChapterRecord.ID(rawValue: Int64(index + 1))
-            if index.isMultiple(of: 2) {
-                return .resume(chapterId: id, number: read(index), progress: 0.45)
-            } else {
-                return .start(chapterId: id, number: read(index) + 1)
-            }
-        }
-
-        static func continuing(_ count: Int) -> [HomeViewModel.ContinueEntry] {
-            (0..<count).map { index in
-                let id = SeriesRecord.ID(rawValue: Int64(index + 1))
-                let lastRead: Date = .now.addingTimeInterval(TimeInterval(-index * 3_600))
-                return HomeViewModel.ContinueEntry(
-                    id: id,
-                    title: title(index),
-                    cover: cover,
-                    unreadCount: index * 3,
-                    lastReadDate: lastRead,
-                    target: target(index),
-                    adult: index.isMultiple(of: 4),
-                    authors: index == 2 ? nil : "Yuna Seo, Haneul Park, Jiwoo Lim",
-                    publication: [.Ongoing, .Hiatus, .Completed][index % 3],
-                    totalChapters: 60 + index * 40,
-                    lastReadNumber: read(index)
-                )
-            }
-        }
-
-        static func added(_ count: Int) -> [HomeViewModel.AddedEntry] {
-            (0..<count).map { index in
-                let id = SeriesRecord.ID(rawValue: Int64(100 + index))
-                let unread: Int = index.isMultiple(of: 3) ? 0 : index * 7
-                return HomeViewModel.AddedEntry(
-                    id: id,
-                    title: title(index + 3),
-                    cover: nil,
-                    unreadCount: unread,
-                    addedDate: .now.addingTimeInterval(TimeInterval(-index * 86_400)),
-                    adult: index.isMultiple(of: 4)
-                )
-            }
-        }
-
-        static func updates(_ count: Int) -> [HomeViewModel.UpdateEntry] {
-            (0..<count).map { index in
-                let id = SeriesRecord.ID(rawValue: Int64(200 + index))
-                return HomeViewModel.UpdateEntry(
-                    id: id,
-                    title: title(index + 1),
-                    cover: nil,
-                    count: [3, 1, 12, 2, 7][index % 5],
-                    latest: .now.addingTimeInterval(TimeInterval(-index * 5_400)),
-                    target: target(index),
-                    adult: index.isMultiple(of: 4)
-                )
-            }
-        }
-
-        static func snapshot(
-            continuing count: Int = 4,
-            added addedCount: Int = 8,
-            updates updateCount: Int = 5,
-            failing: Int = 0
-        ) -> HomeViewModel.Snapshot {
-            HomeViewModel.Snapshot(
-                continueReading: continuing(count),
-                updates: updates(updateCount),
-                recentlyAdded: added(addedCount),
-                failingSources: failing
-            )
-        }
-    }
-
-    #Preview("Content") {
-        HomeScreen(vm: .preview(snapshot: Mock.snapshot()))
-    }
-
-    #Preview("Nothing Waiting") {
-        HomeScreen(vm: .preview(snapshot: Mock.snapshot(updates: 0)))
-    }
-
-    #Preview("Sparse") {
-        HomeScreen(vm: .preview(snapshot: Mock.snapshot(continuing: 1, added: 2, updates: 0)))
-    }
-
-    #Preview("Sources Failing") {
-        HomeScreen(vm: .preview(snapshot: Mock.snapshot(failing: 3)))
-    }
-
-    #Preview("Failed") {
-        HomeScreen(
-            vm: .preview(
-                failure: Failure(
-                    title: "Couldn't Load Home",
-                    message: "Something unexpected went wrong. Please try again.",
-                    isRetryable: true
-                )
-            )
-        )
-    }
-
-    #Preview("Loading") {
-        HomeScreen(vm: .preview())
-    }
-#endif

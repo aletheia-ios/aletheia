@@ -10,7 +10,7 @@ import SwiftUI
 struct ReaderOverlay: View {
     let engine: ReaderEngine
     let translation: TranslationStore
-    let sourceIcon: ImageResource?
+    let sourceIcon: URL?
 
     var onPreviousChapter: () -> Void
     var onNextChapter: () -> Void
@@ -91,12 +91,11 @@ extension ReaderOverlay {
     @ViewBuilder
     fileprivate var SourceButton: some View {
         if let sourceIcon {
-            Image(sourceIcon)
-                .resizable()
-                .scaledToFill()
-                .frame(width: dimensions.size.control, height: dimensions.size.control)
-                .clipShape(.circle)
-                .contentShape(.circle)
+            SourceIcon(
+                sourceIcon, size: dimensions.size.control,
+                cornerRadius: dimensions.size.control / 2
+            )
+            .contentShape(.circle)
                 .tappable(action: onSources)
                 .id(sourceIcon)
                 .transition(.opacity.combined(with: .scale))

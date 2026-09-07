@@ -189,17 +189,3 @@ extension StatsViewModel {
     }
 
 }
-
-// MARK: - Previews
-
-#if DEBUG
-    extension StatsViewModel {
-        static func preview(snapshot: Snapshot? = nil, failure: Failure? = nil) -> StatsViewModel {
-            let database = DatabaseClient.preview
-            let model = StatsViewModel(database: database)
-            model.snapshot = snapshot
-            model.failure = failure
-            return model
-        }
-    }
-#endif

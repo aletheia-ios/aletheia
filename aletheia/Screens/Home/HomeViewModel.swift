@@ -78,8 +78,6 @@ final class HomeViewModel {
         let asOf = Date.now
         let cutoff = asOf.addingTimeInterval(-Rule.window)
 
-        let adultSlugs = AdultGate.slugs(in: registry)
-
         let hidden = Dictionary(uniqueKeysWithValues: dismissed.map { ($0.key.rawValue, $0.value) })
 
         stream = Task { [weak self, database] in
@@ -88,7 +86,6 @@ final class HomeViewModel {
                 .tracking { db in
                     try Self.stored(
                         cutoff: cutoff,
-                        adultSlugs: adultSlugs,
                         hidden: hidden,
                         in: db
                     )
@@ -180,13 +177,10 @@ final class HomeViewModel {
 
     nonisolated private static func stored(
         cutoff: Date,
-        adultSlugs: [String],
         hidden: [Int64: Date],
         in db: Database
     ) throws -> Stored {
-        let excluded =
-            try AdultGate.excluded(slugs: adultSlugs, in: db)
-            .union(CollectionGate.hiddenFromHome(in: db))
+        let excluded = try CollectionGate.hiddenFromHome(in: db)
 
         let library =
             EntryView
@@ -387,23 +381,6 @@ extension HomeViewModel {
         let recentlyAdded: [AddedEntry]
         let failingSources: Int
         let failingTrackers: Int
-
-        #if DEBUG
-            init(
-                continueReading: [ContinueEntry],
-                updates: [UpdateEntry],
-                recentlyAdded: [AddedEntry],
-                failingSources: Int = 0,
-                failingTrackers: Int = 0
-            ) {
-                self.continueReading = continueReading
-                self.updates = updates
-                self.recentlyAdded = recentlyAdded
-                self.failingSources = failingSources
-                self.failingTrackers = failingTrackers
-            }
-        #endif
-
         fileprivate init(_ stored: Stored, assets: Compositor.Assets) {
             failingSources = stored.failingSources
             failingTrackers = stored.failingTrackers
@@ -479,26 +456,3 @@ extension HomeViewModel {
         let adult: Bool
     }
 }
-
-// MARK: - Preview
-
-#if DEBUG
-    extension HomeViewModel {
-        static func preview(
-            snapshot: Snapshot? = nil,
-            failure: Failure? = nil
-        ) -> HomeViewModel {
-            let database = DatabaseClient.preview
-            let registry = Compositor.Registry(sources: [], database: database)
-            let model = HomeViewModel(
-                database: database,
-                assets: Compositor.Assets(
-                    database: database, registry: registry, network: NetworkService()),
-                registry: registry
-            )
-            model.snapshot = snapshot
-            model.failure = failure
-            return model
-        }
-    }
-#endif

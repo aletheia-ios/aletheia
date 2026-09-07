@@ -39,16 +39,8 @@ final class SearchViewModel {
 
     // MARK: Adult sources
 
-    var bypassAdult = Preferences.Default.bypassAdultSources {
-        didSet {
-            guard bypassAdult != oldValue else { return }
-            scheduleSearch()
-        }
-    }
-
     private var searchable: [Source] {
-        let base = bypassAdult ? sources : sources.filter { !$0.descriptor.adultOnly }
-        return base.filter {
+        sources.filter {
             !hiddenSlugs.contains($0.descriptor.slug)
                 && !disabledSlugs.contains($0.descriptor.slug)
         }
@@ -64,8 +56,7 @@ final class SearchViewModel {
     }
 
     var hiddenAdultCount: Int {
-        guard bypassAdult else { return 0 }
-        return sources.count {
+        sources.count {
             $0.descriptor.adultOnly && hiddenSlugs.contains($0.descriptor.slug)
         }
     }
@@ -225,7 +216,7 @@ final class SearchViewModel {
     private func searchSection(index: Int, source: Source, text: String, generation expected: Int)
         async
     {
-        let query = SearchQuery(text: text, filters: [], sort: nil, page: 1)
+        let query = SearchQuery(text: text, filters: [], sort: nil, cursor: nil)
         do {
             let page = try await source.search(query)
             guard generation == expected, sections.indices.contains(index) else { return }

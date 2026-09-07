@@ -70,18 +70,9 @@ struct OriginDetail: View {
 
     @ViewBuilder
     private var Icon: some View {
-        Group {
-            if let icon = origin.icon {
-                Image(icon)
-                    .resizable()
-                    .scaledToFit()
-            } else {
-                RoundedRectangle(cornerRadius: dimensions.radius.radius12)
-                    .fill(.primary.opacity(Layout.placeholderOpacity))
-            }
-        }
-        .frame(width: Layout.iconSize, height: Layout.iconSize)
-        .clipShape(.rect(cornerRadius: dimensions.radius.radius12))
+        SourceIcon(
+            origin.icon, size: Layout.iconSize,
+            cornerRadius: dimensions.radius.radius12)
     }
 
     private var Code: some View {

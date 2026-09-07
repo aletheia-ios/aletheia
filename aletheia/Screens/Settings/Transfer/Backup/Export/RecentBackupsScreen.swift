@@ -217,11 +217,3 @@ struct RecentBackupsScreen: View {
         load()
     }
 }
-
-// MARK: - Previews
-
-#Preview {
-    NavigationStack {
-        RecentBackupsScreen()
-    }
-}

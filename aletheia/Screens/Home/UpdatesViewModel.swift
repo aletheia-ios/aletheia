@@ -42,15 +42,12 @@ final class UpdatesViewModel {
 
     func observe() {
         guard stream == nil else { return }
-        let adultSlugs = AdultGate.slugs(in: registry)
 
         stream = Task { [weak self, database] in
             let observation =
                 ValueObservation
                 .tracking { db -> Fetched in
-                    let excluded =
-                        try AdultGate.excluded(slugs: adultSlugs, in: db)
-                        .union(CollectionGate.hiddenFromHome(in: db))
+                    let excluded = try CollectionGate.hiddenFromHome(in: db)
                     let since =
                         Calendar.current.date(
                             byAdding: .day, value: -6, to: Calendar.current.startOfDay(for: .now))
@@ -100,28 +97,3 @@ final class UpdatesViewModel {
         )
     }
 }
-
-// MARK: - Preview
-
-#if DEBUG
-    extension UpdatesViewModel {
-        static func preview(
-            entries: [HomeViewModel.UpdateEntry]? = nil,
-            activity: [Date]? = nil,
-            failure: Failure? = nil
-        ) -> UpdatesViewModel {
-            let database = DatabaseClient.preview
-            let registry = Compositor.Registry(sources: [], database: database)
-            let model = UpdatesViewModel(
-                database: database,
-                assets: Compositor.Assets(
-                    database: database, registry: registry, network: NetworkService()),
-                registry: registry
-            )
-            model.entries = entries
-            model.activity = activity
-            model.failure = failure
-            return model
-        }
-    }
-#endif

@@ -470,7 +470,7 @@ extension DetailsChapters {
 
     private func Row(_ chapter: Chapter) -> some View {
         HStack(alignment: .center, spacing: dimensions.spacing.space12) {
-            SourceIcon(chapter)
+            Icon(chapter)
             Details(chapter)
             Storage(chapter)
         }
@@ -704,13 +704,11 @@ extension DetailsChapters {
     }
 
     @ViewBuilder
-    private func SourceIcon(_ chapter: Chapter) -> some View {
+    private func Icon(_ chapter: Chapter) -> some View {
         if let icon = chapter.sourceIcon {
-            Image(icon)
-                .resizable()
-                .scaledToFit()
-                .frame(width: Layout.sourceIconSize, height: Layout.sourceIconSize)
-                .clipShape(.rect(cornerRadius: dimensions.radius.radius8))
+            SourceIcon(
+                icon, size: Layout.sourceIconSize,
+                cornerRadius: dimensions.radius.radius8)
         } else {
             RoundedRectangle(cornerRadius: dimensions.radius.radius8)
                 .fill(.primary.opacity(Layout.fillOpacity))

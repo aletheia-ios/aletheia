@@ -32,12 +32,10 @@ extension Compositor {
         }
 
         func enqueue(series: SeriesRecord.ID) {
-            guard !Constants.App.isPreview else { return }
             Task { await downloader.enqueue(series) }
         }
 
         func sweep() {
-            guard !Constants.App.isPreview else { return }
             Task { await downloader.sweep() }
         }
 
@@ -74,6 +72,10 @@ actor CoverDownloader {
     }
 
     func enqueue(_ series: SeriesRecord.ID) async {
+        #if DEBUG
+            if Constants.Debug.skipsCoverDownloads { return }
+        #endif
+
         let pending =
             (try? await database.reader.read { db in
                 try Self.pending(for: series, in: db)
@@ -104,6 +106,10 @@ actor CoverDownloader {
             log.log("sweep ABORTED - \(error)", category: "assets")
             return
         }
+
+        #if DEBUG
+            if Constants.Debug.skipsCoverDownloads { return }
+        #endif
 
         let backlog: [Pending]
         do {

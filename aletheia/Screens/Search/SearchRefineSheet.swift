@@ -368,7 +368,7 @@ struct FilterChip: View {
     var sensitivity: SourceFilter.Sensitivity = .none
     let tint: Color?
     var glyph: String? = nil
-    var artwork: ImageResource? = nil
+    var artwork: Artwork? = nil
     var strikethrough: Bool = false
     let action: () -> Void
 
@@ -384,11 +384,7 @@ struct FilterChip: View {
                     .font(.caption2.weight(.bold))
             }
             if let artwork {
-                Image(artwork)
-                    .resizable()
-                    .scaledToFit()
-                    .frame(width: dimensions.size.icon16, height: dimensions.size.icon16)
-                    .clipShape(.rect(cornerRadius: dimensions.radius.radius4))
+                SourceIcon(artwork, size: dimensions.size.icon16)
             }
             Text(label)
                 .strikethrough(strikethrough, color: foreground.opacity(0.5))

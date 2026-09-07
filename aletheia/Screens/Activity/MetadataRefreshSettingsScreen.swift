@@ -159,11 +159,3 @@ struct MetadataRefreshSettingsScreen: View {
         }
     #endif
 }
-
-// MARK: - Previews
-
-#Preview {
-    NavigationStack {
-        MetadataRefreshSettingsScreen()
-    }
-}

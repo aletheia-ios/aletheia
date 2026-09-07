@@ -32,13 +32,3 @@ struct GlitchText: View {
             })
     }
 }
-
-#Preview {
-    VStack(spacing: 16) {
-        GlitchText(text: "Private Collection")
-            .font(.headline)
-        GlitchText(text: "Favorites")
-            .font(.subheadline)
-    }
-    .padding()
-}

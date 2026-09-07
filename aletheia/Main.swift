@@ -37,13 +37,18 @@ struct AletheiaApp: App {
     @State private var router = Router()
     @State private var retaps: [AppTab: Int] = [:]
     @State private var recommenderRestartPending = false
+    @State private var pendingList: PendingList?
+
+    private struct PendingList: Identifiable, Hashable {
+        let url: URL
+        var id: URL { url }
+    }
 
     private var selection: Binding<AppTab> {
         Binding {
             router.tab
         } set: { newValue in
             if newValue == router.tab { retaps[newValue, default: 0] += 1 }
-            if newValue == .sources { bootstrap.bypass.registerTap() }
             router.tab = newValue
         }
     }
@@ -73,6 +78,12 @@ struct AletheiaApp: App {
                                 "Similar Titles uses the new model next time you open \(Constants.App.name)."
                             )
                         }
+                        .sheet(item: $pendingList) { list in
+                            TrustListSheet(url: list.url)
+                                .environment(\.compositor, compositor)
+                                .environment(\.database, compositor.database)
+                                .environment(\.router, router)
+                        }
                 } else {
                     BootstrapScreen(phase: bootstrap.phase) {
                         Task { await bootstrap.run() }
@@ -80,6 +91,7 @@ struct AletheiaApp: App {
                 }
             }
             .task { await bootstrap.run() }
+            .onOpenURL { open($0) }
             .onChange(of: scenePhase) { _, phase in
                 switch phase {
                 case .active:
@@ -92,6 +104,17 @@ struct AletheiaApp: App {
                 }
             }
         }
+    }
+
+    private func open(_ url: URL) {
+        guard url.scheme == "aletheia", url.host() == "add-list",
+            let raw = URLComponents(url: url, resolvingAgainstBaseURL: false)?
+                .queryItems?.first(where: { $0.name == "url" })?.value,
+            let list = URL(string: raw), list.scheme == "https" || list.scheme == "http"
+        else { return }
+
+        router.tab = .sources
+        pendingList = PendingList(url: list)
     }
 
     private var Tabs: some View {

@@ -15,6 +15,8 @@ enum LibraryBackupRestorer {
         var disconnectedCount = 0
         var failures: [Failure] = []
 
+        var missingSources: [LibraryBackup.SourceEntry] = []
+
         struct Failure: Equatable {
             let title: String
             let reason: String
@@ -45,6 +47,9 @@ enum LibraryBackupRestorer {
             }
         )
 
+        let known = await seedSources(backup.sources, registry: registry, database: database,
+            summary: &summary, log: log)
+
         for (index, entry) in backup.series.enumerated() {
             await onProgress(index, backup.series.count)
 
@@ -52,7 +57,7 @@ enum LibraryBackupRestorer {
                 continue
             }
 
-            if registry.source(slug: primary.sourceSlug) != nil {
+            if known.contains(primary.sourceSlug) {
                 await attach(
                     entry, primary, collectionSettings: collectionSettingsByName,
                     database: database, summary: &summary, log: log)
@@ -64,6 +69,102 @@ enum LibraryBackupRestorer {
         }
 
         return summary
+    }
+
+    private static func seedSources(
+        _ sources: [LibraryBackup.SourceEntry],
+        registry: Compositor.Registry,
+        database: DatabaseClient,
+        summary: inout Summary,
+        log: AppLog
+    ) async -> Set<String> {
+        guard !sources.isEmpty else { return [] }
+
+        var seeded: Set<String> = []
+        var missing: [LibraryBackup.SourceEntry] = []
+
+        for source in sources {
+            let installed = registry.source(slug: source.slug) != nil
+            if !installed { missing.append(source) }
+
+            guard let baseURL = URL(string: source.baseURL),
+                let referer = URL(string: source.referer)
+            else {
+                log.log(
+                    "backup restore skipped source '\(source.slug)' - unusable urls",
+                    level: .warning, category: "backup")
+                continue
+            }
+
+            let record = SourceRecord(
+                slug: source.slug,
+                name: source.name,
+                hash: "",
+                baseURL: baseURL,
+                referer: referer,
+                version: source.version,
+                adult: source.adult,
+                listURL: source.listURL.isEmpty ? nil : URL(string: source.listURL),
+                installed: installed
+            )
+
+            do {
+                try await database.writer.write { db in
+                    guard
+                        try SourceRecord
+                            .filter(SourceRecord.Columns.slug == source.slug).fetchOne(db) == nil
+                    else { return }
+
+                    var new = record
+                    try new.insert(db)
+                }
+                seeded.insert(source.slug)
+            } catch {
+                log.log(
+                    "backup restore couldn't seed source '\(source.slug)' - \(error)",
+                    level: .error, category: "backup")
+            }
+        }
+
+        await seedClaims(sources, database: database, log: log)
+
+        summary.missingSources = missing
+        return seeded
+    }
+
+    private static func seedClaims(
+        _ sources: [LibraryBackup.SourceEntry],
+        database: DatabaseClient,
+        log: AppLog
+    ) async {
+        for source in sources where !source.replacedBy.isEmpty {
+            do {
+                try await database.writer.write { db in
+                    let present =
+                        try SourceRecord
+                        .filter(
+                            [source.slug, source.replacedBy].contains(SourceRecord.Columns.slug)
+                        )
+                        .fetchCount(db)
+                    guard present == 2 else { return }
+
+                    let existing =
+                        try SourceClaimRecord
+                        .filter(SourceClaimRecord.Columns.slug == source.slug)
+                        .filter(SourceClaimRecord.Columns.claimantSlug == source.replacedBy)
+                        .fetchCount(db)
+                    guard existing == 0 else { return }
+
+                    var claim = SourceClaimRecord(
+                        slug: source.slug, claimantSlug: source.replacedBy)
+                    try claim.insert(db)
+                }
+            } catch {
+                log.log(
+                    "backup restore couldn't record '\(source.slug)' -> '\(source.replacedBy)' - \(error)",
+                    level: .warning, category: "backup")
+            }
+        }
     }
 
     // MARK: - Source still installed

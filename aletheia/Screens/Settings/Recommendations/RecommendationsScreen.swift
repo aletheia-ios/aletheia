@@ -172,11 +172,3 @@ struct RecommendationsScreen: View {
         }
     }
 }
-
-// MARK: - Previews
-
-#Preview {
-    NavigationStack {
-        RecommendationsScreen()
-    }
-}

@@ -20,8 +20,6 @@ struct LibraryScreen: View {
 
     @AppStorage(Preferences.Key.gridColumns) private var gridColumns = Preferences.Default
         .gridColumns
-    @AppStorage(Preferences.Key.bypassAdultSources) private var bypassAdult = Preferences.Default
-        .bypassAdultSources
     @State private var vm: LibraryViewModel?
     @State private var showingCollectionForm = false
     @State private var sortingSection: LibraryViewModel.Section?
@@ -174,9 +172,6 @@ struct LibraryScreen: View {
             }
             .task(id: vm?.searchText) {
                 await vm?.search()
-            }
-            .onChange(of: bypassAdult) {
-                Task { await vm?.load() }
             }
             }
         }
@@ -426,138 +421,4 @@ extension LibraryScreen {
         .allowsHitTesting(false)
         .accessibilityHidden(true)
     }
-}
-
-// MARK: - Preview
-
-#Preview("Library - Sectioned") {
-    LibraryMockPreview()
-}
-
-private struct LibraryMockPreview: View {
-    @Environment(\.dimensions) private var dimensions
-    @State private var activeSectionID: LibraryViewModel.SectionID?
-
-    private var columns: [GridItem] {
-        Array(repeating: GridItem(.flexible(), spacing: dimensions.spacing.space12), count: 3)
-    }
-
-    var body: some View {
-        NavigationStack {
-            ScrollViewReader { proxy in
-                ScrollView {
-                    VStack(alignment: .leading, spacing: dimensions.spacing.space8) {
-                        ForEach(Self.sections) { section in
-                            VStack(alignment: .leading, spacing: dimensions.spacing.space8) {
-                                HStack(spacing: dimensions.spacing.space12) {
-                                    Text(section.name)
-                                        .font(.headline)
-
-                                    Text("\(section.entries.count)")
-                                        .font(.subheadline)
-                                        .foregroundStyle(.secondary)
-                                        .monospacedDigit()
-
-                                    Spacer()
-
-                                    Image(systemName: "arrow.clockwise")
-                                        .font(.subheadline)
-                                        .foregroundStyle(.secondary)
-                                        .tappable {}
-                                }
-                                .padding(.top, dimensions.spacing.space12)
-        .padding(.bottom, dimensions.spacing.space4)
-
-                                LazyVGrid(columns: columns, spacing: dimensions.spacing.space16) {
-                                    ForEach(section.entries) { entry in
-                                        LibraryCard(
-                                            title: entry.title,
-                                            cover: entry.cover,
-                                            unreadCount: entry.unreadCount
-                                        )
-                                    }
-                                }
-                            }
-                            .id(section.id)
-                            .onAppear { activeSectionID = section.id }
-                        }
-                    }
-                    .id(ScrollAnchor.top)
-                    .padding(.horizontal, dimensions.screenMargin)
-                    .padding(.top, dimensions.spacing.space8)
-                }
-                .safeAreaBar(edge: .bottom) {
-                    ZStack(alignment: .bottom) {
-                        LibraryCategoryHopper(
-                            sections: Self.sections,
-                            activeID: activeSectionID,
-                            onJump: { id in
-                                withAnimation(.smooth) { proxy.scrollTo(id, anchor: .top) }
-                            },
-                            onTop: {
-                                withAnimation(.smooth) {
-                                    proxy.scrollTo(ScrollAnchor.top, anchor: .top)
-                                }
-                            },
-                            onCreate: {}
-                        )
-                        .frame(maxWidth: .infinity, alignment: .leading)
-
-                        LibraryActions(onFilter: {}, filtered: false)
-                        .frame(maxWidth: .infinity, alignment: .trailing)
-                    }
-                    .padding(.horizontal, dimensions.screenMargin)
-                    .padding(.bottom, dimensions.spacing.space16)
-                }
-                .navigationTitle("Library")
-            }
-        }
-    }
-
-    private static func entry(_ title: String, unread: Int = 0) -> LibraryViewModel.Entry {
-        LibraryViewModel.Entry(
-            id: SeriesRecord.ID(rawValue: .random(in: 1...999_999)),
-            title: title,
-            cover: nil,
-            unreadCount: unread,
-            status: .reading,
-            publication: .Ongoing,
-            classification: .Safe,
-            addedDate: .now,
-            updatedDate: .now,
-            lastReadDate: .now
-        )
-    }
-
-    private static let sections: [LibraryViewModel.Section] = [
-        Section(
-            id: .uncategorized, name: "Uncategorised",
-            entries: [
-                entry("A Villain Consumed by Desire", unread: 3),
-                entry("Serim's Golden Rule"),
-                entry("Mistress Kanan is Devilishly Easy", unread: 12),
-            ],
-            total: 3, sort: .added, ascending: false),
-        Section(
-            id: .collection(CollectionRecord.ID(rawValue: 1)), name: "Favorites",
-            entries: [
-                entry("Solo Leveling", unread: 7),
-                entry("Omniscient Reader"),
-            ],
-            total: 2, sort: .title, ascending: true),
-        Section(
-            id: .collection(CollectionRecord.ID(rawValue: 2)), name: "Completed",
-            entries: [
-                entry("The Beginning After the End"),
-                entry("Return of the Mount Hua Sect", unread: 1),
-                entry("Nano Machine"),
-            ],
-            total: 3, sort: .lastRead, ascending: false),
-        Section(
-            id: .collection(CollectionRecord.ID(rawValue: 3)), name: "On Hold",
-            entries: [],
-            total: 4, sort: .unread, ascending: false),
-    ]
-
-    private typealias Section = LibraryViewModel.Section
 }

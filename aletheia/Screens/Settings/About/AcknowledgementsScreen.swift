@@ -83,9 +83,3 @@ extension AcknowledgementsScreen {
         )
     }
 }
-
-#Preview {
-    NavigationStack {
-        AcknowledgementsScreen()
-    }
-}

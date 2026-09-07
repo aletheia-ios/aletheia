@@ -15,6 +15,8 @@ struct BackupImportScreen: View {
     @State private var phase: Phase
     @State private var showingPicker: Bool
     @State private var confirmingWipe: LibraryBackup?
+    @State private var showingReconnect = false
+    @State private var confirmingDone = false
     @Namespace private var glass
 
     @Environment(\.compositor) private var compositor
@@ -132,6 +134,10 @@ struct BackupImportScreen: View {
                         ]
                     )
 
+                    if !summary.missingSources.isEmpty {
+                        MissingSources(summary.missingSources)
+                    }
+
                     if !summary.failures.isEmpty {
                         FailuresList(summary.failures)
                     }
@@ -145,6 +151,61 @@ struct BackupImportScreen: View {
                 .padding(.horizontal, dimensions.screenMargin)
                 .padding(.bottom, dimensions.spacing.space8)
         }
+        .navigationDestination(isPresented: $showingReconnect) {
+            ReconnectListsScreen(missing: missingSources, onFinish: onFinish)
+        }
+        .alert("Sources Still Disconnected", isPresented: $confirmingDone) {
+            Button("Reconnect Sources") { showingReconnect = true }
+            Button("Leave for Now", role: .destructive, action: onFinish)
+        } message: {
+            Text(ReconnectViewModel.leaving(outstanding.count))
+        }
+    }
+
+    private var missingSources: [LibraryBackup.SourceEntry] {
+        if case .restored(let summary) = phase { summary.missingSources } else { [] }
+    }
+
+    private var outstanding: [LibraryBackup.SourceEntry] {
+        missingSources.filter { compositor.registry.source(slug: $0.slug) == nil }
+    }
+
+    @ViewBuilder
+    private func MissingSources(_ sources: [LibraryBackup.SourceEntry]) -> some View {
+        VStack(alignment: .leading, spacing: dimensions.spacing.space12) {
+            SectionHeader("Sources to Install")
+
+            Text(
+                sources.count == 1
+                    ? "This backup used 1 source that isn't installed here. Your series are restored and reconnect as soon as it is."
+                    : "This backup used \(sources.count) sources that aren't installed here. Your series are restored and reconnect as soon as they are."
+            )
+            .font(.footnote)
+            .foregroundStyle(.muted)
+
+            ForEach(sources, id: \.slug) { source in
+                HStack(spacing: dimensions.spacing.space8) {
+                    Text(source.name)
+                        .font(.caption)
+
+                    if source.adult { AdultBadge() }
+
+                    Spacer()
+
+                    Text(source.listURL.isEmpty ? "Install manually" : origin(source.listURL))
+                        .font(.caption2)
+                        .foregroundStyle(.tertiary)
+                }
+            }
+
+        }
+        .padding(dimensions.spacing.space16)
+        .glassEffect(
+            .regular, in: .rect(cornerRadius: dimensions.radius.radius16, style: .continuous))
+    }
+
+    private func origin(_ listURL: String) -> String {
+        URL(string: listURL)?.host() ?? listURL
     }
 
     private var Header: some View {
@@ -321,9 +382,23 @@ struct BackupImportScreen: View {
             ActionSlab(icon: nil, label: "Restoring", tinted: false, isLoading: true) {}
                 .transition(.opacity)
 
-        case .restored:
+        case .restored(let summary) where summary.missingSources.isEmpty:
             ActionSlab(icon: "xmark", label: "Close", action: onFinish)
                 .transition(.opacity)
+
+        case .restored:
+            VStack(spacing: dimensions.spacing.space12) {
+                ActionSlab(icon: "bolt.horizontal", label: "Reconnect Sources") {
+                    showingReconnect = true
+                }
+
+                Button("Done") {
+                    if outstanding.isEmpty { onFinish() } else { confirmingDone = true }
+                }
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+            }
+            .transition(.opacity)
 
         case .failed:
             EmptyView()
@@ -407,81 +482,3 @@ struct BackupImportScreen: View {
         phase = .restored(summary)
     }
 }
-
-// MARK: - Previews
-
-#if DEBUG
-    private struct ImportPreview: View {
-        @State private var index = 0
-
-        private static let backup: LibraryBackup = {
-            var backup = LibraryBackup()
-            backup.exportedByAppVersion = "1.0"
-            backup.exportedDate = Int64(
-                Date.now.addingTimeInterval(-3 * 24 * 60 * 60).timeIntervalSince1970)
-            backup.series = (0..<142).map { _ in LibraryBackup.SeriesEntry() }
-            return backup
-        }()
-
-        private static let summary = LibraryBackupSummary(
-            seriesCount: 142,
-            chapterCount: 12480,
-            tagCount: 58,
-            authorCount: 96,
-            collectionCount: 6,
-            trackerLinkCount: 37,
-            sessionCount: 512
-        )
-
-        private static let restoredSummary = LibraryBackupRestorer.Summary(
-            restoredCount: 138,
-            disconnectedCount: 3,
-            failures: [.init(title: "Some Series", reason: "Couldn't restore this series")]
-        )
-
-        private static let states: [(name: String, phase: BackupImportScreen.Phase)] = [
-            ("Idle", .idle),
-            ("Reading", .reading),
-            ("Ready", .ready(backup, summary: summary)),
-            ("Restoring 0%", .restoring(summary: summary, done: 0, total: 187)),
-            ("Restoring 45%", .restoring(summary: summary, done: 84, total: 187)),
-            ("Restoring 100%", .restoring(summary: summary, done: 187, total: 187)),
-            ("Restored", .restored(restoredSummary)),
-            ("Failed", .failed("That doesn't look like an aletheia backup file.")),
-        ]
-
-        var body: some View {
-            NavigationStack {
-                BackupImportScreen(onFinish: {}, phase: Self.states[index].phase, picksFile: false)
-                    .id(index)
-                    .safeAreaInset(edge: .top) {
-                        HStack {
-                            Button {
-                                index = (index - 1 + Self.states.count) % Self.states.count
-                            } label: {
-                                Image(systemName: "chevron.left")
-                            }
-
-                            Spacer()
-                            Text("\(index + 1)/\(Self.states.count)  \(Self.states[index].name)")
-                                .font(.footnote.monospaced())
-                            Spacer()
-
-                            Button {
-                                index = (index + 1) % Self.states.count
-                            } label: {
-                                Image(systemName: "chevron.right")
-                            }
-                        }
-                        .padding(.horizontal)
-                        .padding(.vertical, 8)
-                        .background(.bar)
-                    }
-            }
-        }
-    }
-
-    #Preview("Import phases") {
-        ImportPreview()
-    }
-#endif

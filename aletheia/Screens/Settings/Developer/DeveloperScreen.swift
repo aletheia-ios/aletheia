@@ -1,0 +1,89 @@
+//
+//  DeveloperScreen.swift
+//  aletheia
+//
+//  Created by Angelo Carasig on 5/9/2026.
+//
+
+import SwiftUI
+
+#if DEBUG
+    struct DeveloperScreen: View {
+        @Environment(\.compositor) private var compositor
+        @Environment(\.dimensions) private var dimensions
+
+        @AppStorage(Preferences.Key.developerListURL) private var listURL = Preferences.Default
+            .developerListURL
+        @State private var status: String?
+        @State private var isWorking = false
+
+        var body: some View {
+            Form {
+                Section {
+                    TextField("http://mac.local:8080/index.json", text: $listURL)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                        .keyboardType(.URL)
+                } header: {
+                    Text("Local Index")
+                } footer: {
+                    Text(
+                        "Added without the trust sheet, and synced on a changed checksum rather than a changed version."
+                    )
+                }
+
+                Section {
+                    Button("Add as Source List") { Task { await add() } }
+                        .disabled(isWorking || url == nil)
+
+                    Button("Sync Now") { Task { await sync() } }
+                        .disabled(isWorking || url == nil)
+                } footer: {
+                    if let status {
+                        Text(status)
+                    }
+                }
+            }
+            .navigationTitle("Developer")
+            .navigationBarTitleDisplayMode(.inline)
+        }
+
+        private var url: URL? {
+            let trimmed = listURL.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard let url = URL(string: trimmed), url.scheme == "http" || url.scheme == "https"
+            else { return nil }
+            return SourceLists.normalised(url)
+        }
+
+        private func add() async {
+            guard let url else { return }
+            isWorking = true
+            defer { isWorking = false }
+
+            do {
+                let list = try await compositor.lists.add(url: url)
+                status = "Added \(list.name) with \(list.count) source(s)"
+            } catch {
+                status = String(describing: error)
+            }
+        }
+
+        private func sync() async {
+            guard let url else { return }
+            isWorking = true
+            defer { isWorking = false }
+
+            do {
+                guard let list = try await compositor.lists.all().first(where: { $0.id == url })
+                else {
+                    status = "That list isn't added yet"
+                    return
+                }
+                let changed = try await compositor.lists.sync(list)
+                status = changed == 0 ? "Nothing changed" : "Reinstalled \(changed) source(s)"
+            } catch {
+                status = String(describing: error)
+            }
+        }
+    }
+#endif

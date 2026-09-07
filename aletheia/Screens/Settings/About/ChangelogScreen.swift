@@ -84,9 +84,3 @@ struct ChangelogScreen: View {
         }
     }
 }
-
-#Preview {
-    NavigationStack {
-        ChangelogScreen()
-    }
-}

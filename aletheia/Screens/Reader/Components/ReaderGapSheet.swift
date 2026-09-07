@@ -42,25 +42,3 @@ struct ReaderGapSheet: View {
             : "Chapters \(gap.from.formatted())-\(gap.to.formatted()) Unavailable"
     }
 }
-
-// MARK: - Previews
-
-#Preview("Range") {
-    Color.clear.sheet(isPresented: .constant(true)) {
-        ReaderGapSheet(
-            gap: .init(from: 45, to: 49, count: 5, sources: ["MangaDex", "WeebCentral"])
-        )
-    }
-}
-
-#Preview("One chapter") {
-    Color.clear.sheet(isPresented: .constant(true)) {
-        ReaderGapSheet(gap: .init(from: 45, to: 45, count: 1, sources: ["MangaDex"]))
-    }
-}
-
-#Preview("No sources named") {
-    Color.clear.sheet(isPresented: .constant(true)) {
-        ReaderGapSheet(gap: .init(from: 1102, to: 1239, count: 138))
-    }
-}

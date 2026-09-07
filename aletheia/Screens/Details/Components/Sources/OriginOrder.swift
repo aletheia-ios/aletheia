@@ -86,17 +86,8 @@ struct OriginOrder: View {
 
     @ViewBuilder
     private func Icon(_ origin: DetailsSources.Origin) -> some View {
-        Group {
-            if let icon = origin.icon {
-                Image(icon)
-                    .resizable()
-                    .scaledToFit()
-            } else {
-                RoundedRectangle(cornerRadius: dimensions.radius.radius8)
-                    .fill(.primary.opacity(Layout.placeholderOpacity))
-            }
-        }
-        .frame(width: Layout.iconSize, height: Layout.iconSize)
-        .clipShape(.rect(cornerRadius: dimensions.radius.radius8))
+        SourceIcon(
+            origin.icon, size: Layout.iconSize,
+            cornerRadius: dimensions.radius.radius8)
     }
 }

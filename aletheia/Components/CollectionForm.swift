@@ -262,30 +262,3 @@ extension CollectionForm {
     }
 
 }
-
-#Preview("New collection") {
-    Color.clear.sheet(isPresented: .constant(true)) {
-        CollectionForm(isSaving: false, onSubmit: { _ in })
-    }
-}
-
-#Preview("Saving") {
-    Color.clear.sheet(isPresented: .constant(true)) {
-        CollectionForm(isSaving: true, onSubmit: { _ in })
-    }
-}
-
-#Preview("Editing") {
-    Color.clear.sheet(isPresented: .constant(true)) {
-        CollectionForm(
-            isSaving: false,
-            editing: CollectionForm.Draft(
-                name: "Currently Reading",
-                description: "Everything I'm partway through",
-                hideFromHome: false,
-                requiresFaceId: true
-            ),
-            onSubmit: { _ in }
-        )
-    }
-}

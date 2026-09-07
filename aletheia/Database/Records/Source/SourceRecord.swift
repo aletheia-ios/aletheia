@@ -17,6 +17,15 @@ struct SourceRecord: Codable, DatabaseRecord {
     var name: String
     var hash: String
 
+    var version: String = ""
+    var contractVersion: String = ""
+
+    var adult: Bool = false
+
+    var listURL: URL?
+    var installedDate: Date?
+    var packagePath: String?
+
     var baseURL: URL
     var referer: URL
 
@@ -31,36 +40,65 @@ struct SourceRecord: Codable, DatabaseRecord {
         slug: String,
         name: String,
         hash: String,
+
         baseURL: URL,
         referer: URL,
+
+        version: String = "",
+        contractVersion: String = "",
+        adult: Bool = false,
+
+        listURL: URL? = nil,
+        installedDate: Date? = nil,
+        packagePath: String? = nil,
+
         pinned: Bool = false,
         disabled: Bool = false,
         installed: Bool = true,
+
         hideFromSearch: SearchVisibility = .unset,
         requiresFaceId: Bool = false
     ) {
         self.id = nil
+
         self.slug = slug
         self.name = name
         self.hash = hash
+
         self.baseURL = baseURL
         self.referer = referer
+
+        self.version = version
+        self.contractVersion = contractVersion
+        self.adult = adult
+
+        self.listURL = listURL
+        self.installedDate = installedDate
+        self.packagePath = packagePath
+
         self.pinned = pinned
         self.disabled = disabled
         self.installed = installed
+
         self.hideFromSearch = hideFromSearch
         self.requiresFaceId = requiresFaceId
     }
 }
 
 extension SourceRecord {
-    init(descriptor: SourceDescriptor) {
+    init(package: SourcePackage, descriptor: SourceDescriptor) {
         self.init(
             slug: descriptor.slug,
             name: descriptor.name,
-            hash: descriptor.fingerprint,
+            hash: package.record.sha256,
             baseURL: descriptor.baseURL,
-            referer: descriptor.referer
+            referer: descriptor.referer,
+            version: descriptor.version,
+            contractVersion: descriptor.contractVersion.description,
+            adult: descriptor.adultOnly,
+            listURL: package.record.listURL,
+            installedDate: package.record.installedDate,
+            packagePath: Constants.Paths.relative(package.directory)
         )
     }
 }
@@ -85,6 +123,12 @@ extension SourceRecord {
         static let installed = Column(CodingKeys.installed)
         static let hideFromSearch = Column(CodingKeys.hideFromSearch)
         static let requiresFaceId = Column(CodingKeys.requiresFaceId)
+        static let version = Column(CodingKeys.version)
+        static let contractVersion = Column(CodingKeys.contractVersion)
+        static let adult = Column(CodingKeys.adult)
+        static let listURL = Column(CodingKeys.listURL)
+        static let installedDate = Column(CodingKeys.installedDate)
+        static let packagePath = Column(CodingKeys.packagePath)
     }
 
     static func createTable(db: Database) throws {
@@ -101,6 +145,12 @@ extension SourceRecord {
             t.column(Columns.hideFromSearch.name, .text).notNull().defaults(
                 to: SearchVisibility.unset.rawValue)
             t.column(Columns.requiresFaceId.name, .boolean).notNull().defaults(to: false)
+            t.column(Columns.version.name, .text).notNull().defaults(to: "")
+            t.column(Columns.contractVersion.name, .text).notNull().defaults(to: "")
+            t.column(Columns.adult.name, .boolean).notNull().defaults(to: false)
+            t.column(Columns.listURL.name, .text)
+            t.column(Columns.installedDate.name, .datetime)
+            t.column(Columns.packagePath.name, .text)
         }
     }
 
@@ -122,35 +172,5 @@ extension SourceRecord {
 
     var origins: QueryInterfaceRequest<OriginRecord> {
         request(for: SourceRecord.origins)
-    }
-}
-
-extension SourceRecord {
-    static func reconcile(with sources: [SourceRecord], in db: Database) throws {
-        let incoming = Dictionary(uniqueKeysWithValues: sources.map { ($0.slug, $0) })
-        let existing = try SourceRecord.fetchAll(db)
-        let existingBySlug = Dictionary(uniqueKeysWithValues: existing.map { ($0.slug, $0) })
-
-        for row in existing where incoming[row.slug] == nil {
-            guard row.installed else { continue }
-            var uninstalled = row
-            uninstalled.installed = false
-            try uninstalled.update(db)
-        }
-
-        for source in sources {
-            if var current = existingBySlug[source.slug] {
-                _ = try current.updateChanges(db) {
-                    $0.name = source.name
-                    $0.hash = source.hash
-                    $0.baseURL = source.baseURL
-                    $0.referer = source.referer
-                    $0.installed = true
-                }
-            } else {
-                var new = source
-                try new.insert(db)
-            }
-        }
     }
 }

@@ -22,7 +22,6 @@ extension Constants {
         static let requestsPerHost = 3
 
         static let requestsPerHostOverrides: [String: Int] = [
-            "mangaball.net": 1,
             "clients5.google.com": 1,
             "oneshot-free.www.deepl.com": 1,
         ]
