@@ -115,6 +115,7 @@ struct BackupImportScreen: View {
 
                 if case .ready(let backup, let summary) = phase {
                     ExportedRow(backup)
+                    DriftBanner(backup)
                     Manifest(summary)
                     Text(
                         "Your library gets replaced with this backup. Series from installed sources reconnect, the rest come back disconnected."
@@ -280,6 +281,52 @@ struct BackupImportScreen: View {
             "Your library now matches this backup."
         case .failed:
             ""
+        }
+    }
+
+    @ViewBuilder
+    private func DriftBanner(_ backup: LibraryBackup) -> some View {
+        switch drift(backup) {
+        case .same:
+            EmptyView()
+
+        case .older(let written):
+            Banner(
+                title: Text("Written with version \(written)"),
+                message: Text(
+                    "Older data may not restore correctly. Anything backups started saving after that version isn't in this file, so those details won't come back."
+                ),
+                systemImage: "clock.arrow.circlepath",
+                tone: .warning
+            )
+
+        case .newer(let written):
+            Banner(
+                title: Text("Written with version \(written)"),
+                message: Text(
+                    "Some newer data may not restore and anything this version doesn't know gets dropped. Update Aletheia first."
+                ),
+                systemImage: "exclamationmark.triangle.fill",
+                tone: .danger
+            )
+        }
+    }
+
+    private enum Drift {
+        case same
+        case older(String)
+        case newer(String)
+    }
+
+    private func drift(_ backup: LibraryBackup) -> Drift {
+        let written = backup.exportedByAppVersion
+        guard !written.isEmpty else { return .older("an earlier version") }
+
+        let current = Constants.App.version
+        switch written.compare(current, options: .numeric) {
+        case .orderedSame: return .same
+        case .orderedAscending: return .older(written)
+        case .orderedDescending: return .newer(written)
         }
     }
 
