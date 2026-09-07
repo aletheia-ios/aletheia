@@ -214,6 +214,7 @@ enum LibraryBackupRestorer {
                 }
 
                 try writeSeriesState(entry, for: ids.0, in: db)
+                try applyPreferredTitle(entry.preferredTitle, to: ids.0, in: db)
                 return ids
             }
 
@@ -281,17 +282,7 @@ enum LibraryBackupRestorer {
                     try origin.insert(db)
                     guard let newOriginId = origin.id else { throw RecordError.missingIdentifier }
 
-                    let title = try TitleRecord.findOrCreate(
-                        TitleRecord(
-                            id: nil, seriesId: newSeriesId, metadataId: nil,
-                            value: entry.preferredTitle),
-                        in: db
-                    )
-                    _ =
-                        try SeriesRecord
-                        .filter(key: newSeriesId.rawValue)
-                        .updateAll(
-                            db, SeriesRecord.Columns.preferredTitleId.set(to: title.id?.rawValue))
+                    try applyPreferredTitle(entry.preferredTitle, to: newSeriesId, in: db)
 
                     (seriesId, originId) = (newSeriesId, newOriginId)
                 }
@@ -621,6 +612,28 @@ enum LibraryBackupRestorer {
             var join = SeriesCollectionRecord(seriesId: seriesId, collectionId: collectionId)
             try join.insert(db, onConflict: .ignore)
         }
+    }
+
+    private static func applyPreferredTitle(
+        _ value: String,
+        to seriesId: SeriesRecord.ID,
+        in db: Database
+    ) throws {
+        let value = value.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !value.isEmpty else { return }
+
+        var title = try TitleRecord.findOrCreate(
+            TitleRecord(id: nil, seriesId: seriesId, metadataId: nil, value: value), in: db)
+
+        if title.value != value {
+            title.value = value
+            try title.update(db)
+        }
+
+        _ =
+            try SeriesRecord
+            .filter(key: seriesId.rawValue)
+            .updateAll(db, SeriesRecord.Columns.preferredTitleId.set(to: title.id?.rawValue))
     }
 
     private static func writeHistory(
