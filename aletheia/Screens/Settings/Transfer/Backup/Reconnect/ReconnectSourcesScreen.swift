@@ -109,7 +109,7 @@ struct ReconnectSourcesScreen: View {
             Spacer(minLength: 0)
         }
         .padding(dimensions.spacing.space12)
-        .glassEffect(.regular, in: .rect(cornerRadius: dimensions.radius.radius16))
+        .background(Palette.surface, in: .rect(cornerRadius: dimensions.radius.radius16))
         .opacity(isActionable(row.state) ? 1 : 0.6)
         .contentShape(.rect)
         .tappable { open(row) }

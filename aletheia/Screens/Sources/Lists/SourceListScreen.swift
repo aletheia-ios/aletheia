@@ -29,11 +29,9 @@ struct SourceListScreen: View {
                 } else if let vm, filtered(vm).isEmpty {
                     Empty
                 } else if let vm {
-                    GlassEffectContainer(spacing: dimensions.spacing.space4) {
-                        LazyVStack(spacing: dimensions.spacing.space8) {
-                            ForEach(filtered(vm)) { entry in
-                                Row(entry, vm: vm)
-                            }
+                    LazyVStack(spacing: dimensions.spacing.space8) {
+                        ForEach(filtered(vm)) { entry in
+                            Row(entry, vm: vm)
                         }
                     }
 
@@ -126,7 +124,7 @@ struct SourceListScreen: View {
             Action(entry, vm: vm)
         }
         .padding(dimensions.spacing.space12)
-        .glassEffect(.regular, in: .rect(cornerRadius: dimensions.radius.radius16))
+        .background(Palette.surface, in: .rect(cornerRadius: dimensions.radius.radius16))
     }
 
     @ViewBuilder
@@ -201,7 +199,7 @@ struct SourceListScreen: View {
                         Spacer()
                     }
                     .padding(dimensions.spacing.space12)
-                    .glassEffect(.regular, in: .rect(cornerRadius: dimensions.radius.radius16))
+                    .background(Palette.surface, in: .rect(cornerRadius: dimensions.radius.radius16))
                     .opacity(0.5)
                 }
             }

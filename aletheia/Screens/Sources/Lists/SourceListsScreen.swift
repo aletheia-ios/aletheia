@@ -28,11 +28,9 @@ struct SourceListsScreen: View {
                 if let vm, vm.items.isEmpty, !vm.isLoading {
                     Empty
                 } else if let vm {
-                    GlassEffectContainer(spacing: dimensions.spacing.space4) {
-                        LazyVStack(spacing: dimensions.spacing.space8) {
-                            ForEach(vm.items) { list in
-                                Row(list)
-                            }
+                    LazyVStack(spacing: dimensions.spacing.space8) {
+                        ForEach(vm.items) { list in
+                            Row(list)
                         }
                     }
                 }
@@ -134,7 +132,7 @@ struct SourceListsScreen: View {
                 .foregroundStyle(.tertiary)
         }
         .padding(dimensions.spacing.space12)
-        .glassEffect(.regular, in: .rect(cornerRadius: dimensions.radius.radius16))
+        .background(Palette.surface, in: .rect(cornerRadius: dimensions.radius.radius16))
         .contentShape(.rect)
         .tappable { route = list }
         .contextMenu {

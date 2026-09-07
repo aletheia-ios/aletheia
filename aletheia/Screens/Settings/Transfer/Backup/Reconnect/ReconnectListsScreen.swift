@@ -108,7 +108,7 @@ struct ReconnectListsScreen: View {
             }
         }
         .padding(dimensions.spacing.space12)
-        .glassEffect(.regular, in: .rect(cornerRadius: dimensions.radius.radius16))
+        .background(Palette.surface, in: .rect(cornerRadius: dimensions.radius.radius16))
         .contentShape(.rect)
         .tappable { pending = Candidate(url: row.url) }
         .disabled(row.added)

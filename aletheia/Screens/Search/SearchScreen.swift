@@ -304,8 +304,8 @@ struct SearchScreen: View {
         .padding(.horizontal, dimensions.spacing.space16)
         .padding(.vertical, dimensions.spacing.space12)
         .frame(minHeight: dimensions.touchTarget)
-        .glassEffect(
-            .regular.interactive(),
+        .background(
+            Palette.surface,
             in: .rect(cornerRadius: dimensions.radius.radius12, style: .continuous)
         )
         .contentShape(.rect)
