@@ -284,21 +284,23 @@ struct BackupImportScreen: View {
     }
 
     private func ExportedRow(_ backup: LibraryBackup) -> some View {
-        HStack(spacing: dimensions.spacing.space8) {
-            Image(systemName: "clock")
-                .font(.caption)
-                .foregroundStyle(.secondary)
+        let written = backup.exportedByAppVersion
+        let drifted = written != Constants.App.version
 
-            HStack(spacing: dimensions.spacing.space4) {
-                Text("Exported")
-                LiveRelativeText(
-                    date: Date(timeIntervalSince1970: TimeInterval(backup.exportedDate)))
+        return FlowLayout(spacing: dimensions.spacing.space8) {
+            LiveRelative(date: Date(timeIntervalSince1970: TimeInterval(backup.exportedDate))) {
+                Badge(text: $0, systemImage: "clock", tone: .neutral, size: .compact)
             }
-            .font(.caption)
-            .foregroundStyle(.secondary)
 
-            Spacer(minLength: 0)
+            Badge(
+                text: written.isEmpty ? "An older version" : written,
+                systemImage: "shippingbox", tone: drifted ? .warning : .neutral, size: .compact)
+
+            Badge(
+                text: Constants.App.version, systemImage: "app.badge", tone: .neutral,
+                size: .compact)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private func Restoring(_ summary: LibraryBackupSummary, done: Int, total: Int) -> some View {

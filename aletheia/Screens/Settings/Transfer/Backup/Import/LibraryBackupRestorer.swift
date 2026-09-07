@@ -78,7 +78,12 @@ enum LibraryBackupRestorer {
         summary: inout Summary,
         log: AppLog
     ) async -> Set<String> {
-        guard !sources.isEmpty else { return [] }
+        guard !sources.isEmpty else {
+            log.log(
+                "backup restore seeded no sources - the backup names none",
+                level: .warning, category: "backup")
+            return []
+        }
 
         var seeded: Set<String> = []
         var missing: [LibraryBackup.SourceEntry] = []
@@ -127,6 +132,10 @@ enum LibraryBackupRestorer {
         }
 
         await seedClaims(sources, database: database, log: log)
+
+        log.log(
+            "backup restore seeded \(seeded.count) of \(sources.count) source(s), \(missing.count) not installed",
+            category: "backup")
 
         summary.missingSources = missing
         return seeded

@@ -10,13 +10,7 @@ import Foundation
 #if DEBUG
     extension Constants {
         enum Debug {
-            static let wipesLibraryOnLaunch = false
-
-            static let wipesSourcesOnLaunch = false
-
             static let skipsCoverDownloads = false
-
-            static var wipesAnything: Bool { wipesLibraryOnLaunch || wipesSourcesOnLaunch }
         }
     }
 #endif
