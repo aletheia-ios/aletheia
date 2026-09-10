@@ -33,7 +33,6 @@ struct HeroCard: View {
         static let transitOpacity: Double = 0.3
         static let transitOffset: CGFloat = 40
         static let overscan: CGFloat = 0.25
-        static let tallestCover: CGFloat = 3
         static let backdropBlur: CGFloat = 32
         static let backdropDim: Double = 0.35
     }
@@ -91,12 +90,9 @@ extension HeroCard {
                 .blur(radius: Layout.backdropBlur, opaque: true)
                 .overlay(Palette.canvas.opacity(Layout.backdropDim))
                 .overlay(alignment: .top) {
-                    CoverImage(url: entry.cover, contentMode: .fit)
-                        .frame(
-                            width: width,
-                            height: width * Layout.tallestCover,
-                            alignment: .top
-                        )
+                    CoverImage(url: entry.cover)
+                        .frame(width: width, height: geometry.size.height, alignment: .top)
+                        .clipped()
                 }
                 .scrollTransition(.interactive, axis: .horizontal) { content, phase in
                     content.offset(x: phase.value * travel)
