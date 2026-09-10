@@ -198,8 +198,8 @@ struct MigrationsScreen: View {
         }
         .padding(dimensions.spacing.space12)
         .frame(minHeight: dimensions.touchTarget)
-        .glassEffect(
-            .regular.interactive(),
+        .background(
+            Palette.surface,
             in: .rect(cornerRadius: dimensions.radius.radius12, style: .continuous)
         )
         .contentShape(.rect)

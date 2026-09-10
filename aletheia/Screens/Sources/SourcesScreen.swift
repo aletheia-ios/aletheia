@@ -56,6 +56,7 @@ struct SourcesScreen: View {
                             ) {
                                 Rows(pinned, vm: vm)
                             }
+                            .padding(.bottom, dimensions.spacing.space16)
                         }
 
                         Rows(active, vm: vm)
@@ -266,8 +267,7 @@ struct SourcesScreen: View {
 }
 
 private enum SourceRowLayout {
-    static let adultTint: Double = 0.05
-    static let adultBorder: Double = 0.15
+    static let adultTint: Double = 0.12
     static let inactiveOpacity: Double = 0.5
 }
 
@@ -301,18 +301,12 @@ private struct SourceRow<Trailing: View>: View {
         .padding(.horizontal, dimensions.spacing.space12)
         .padding(.vertical, dimensions.spacing.space12)
         .background(
-            Palette.surface, in: .rect(cornerRadius: dimensions.radius.radius16)
-        )
-        .background(
             isAdult ? Palette.danger.opacity(Layout.adultTint) : .clear,
             in: .rect(cornerRadius: dimensions.radius.radius16)
         )
-        .overlay {
-            if isAdult {
-                RoundedRectangle(cornerRadius: dimensions.radius.radius16)
-                    .strokeBorder(.danger.opacity(Layout.adultBorder), lineWidth: 1)
-            }
-        }
+        .background(
+            Palette.surface, in: .rect(cornerRadius: dimensions.radius.radius16)
+        )
         .opacity(state == .available || state == .obsolete ? 1 : Layout.inactiveOpacity)
         .contentShape(.rect)
         .tappable(action: onTap)

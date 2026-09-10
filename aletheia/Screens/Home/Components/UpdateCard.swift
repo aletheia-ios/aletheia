@@ -51,8 +51,8 @@ struct UpdateCard: View {
         }
         .padding(dimensions.spacing.space12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .glassEffect(
-            .regular.interactive(),
+        .background(
+            Palette.surface,
             in: .rect(cornerRadius: dimensions.radius.radius12, style: .continuous)
         )
     }

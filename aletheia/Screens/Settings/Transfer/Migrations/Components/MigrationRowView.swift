@@ -14,6 +14,7 @@ private enum MigrationRowLayout {
     static let carouselVisible = 3
     static let previewCount = 8
     static let tint: Double = 0.25
+    static let actionFill: Double = 0.1
     static let savedCoverWidth: CGFloat = 64
     static let savedCoverAspect: CGFloat = 11 / 16
 }
@@ -102,8 +103,9 @@ struct MigrationRowView<Entry: MigrationEntry>: View {
         .animation(.settle, value: row.outcome)
         .animation(.settle, value: row.saving)
         .padding(dimensions.spacing.space12)
-        .glassEffect(
-            .regular, in: .rect(cornerRadius: dimensions.radius.radius12, style: .continuous)
+        .background(
+            Palette.surface,
+            in: .rect(cornerRadius: dimensions.radius.radius12, style: .continuous)
         )
         .sheet(isPresented: $showingPicker) {
             MigrationCandidatePicker(
@@ -133,10 +135,10 @@ struct MigrationRowView<Entry: MigrationEntry>: View {
         .foregroundStyle(row.canSave ? Palette.brandText : .secondary)
         .padding(.horizontal, dimensions.spacing.space16)
         .padding(.vertical, dimensions.spacing.space8)
-        .glassEffect(
+        .background(
             row.canSave
-                ? .regular.tint(Palette.brand.opacity(MigrationRowLayout.tint)).interactive()
-                : .regular,
+                ? AnyShapeStyle(Palette.brand.opacity(MigrationRowLayout.tint))
+                : AnyShapeStyle(.primary.opacity(MigrationRowLayout.actionFill)),
             in: .capsule
         )
         .contentShape(.capsule)
@@ -155,8 +157,8 @@ struct MigrationRowView<Entry: MigrationEntry>: View {
         .foregroundStyle(.secondary)
         .padding(.horizontal, dimensions.spacing.space16)
         .padding(.vertical, dimensions.spacing.space8)
-        .glassEffect(
-            .regular.tint(Palette.muted.opacity(MigrationRowLayout.tint)).interactive(),
+        .background(
+            .primary.opacity(MigrationRowLayout.actionFill),
             in: .capsule
         )
         .contentShape(.capsule)

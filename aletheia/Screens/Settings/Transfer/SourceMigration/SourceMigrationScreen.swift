@@ -158,12 +158,11 @@ struct SourceMigrationScreen: View {
             }
         }
         .padding(dimensions.spacing.space12)
-        .glassEffect(
-            chosen
-                ? .regular.tint(Palette.brand.opacity(Layout.tint))
-                : .regular.interactive(),
+        .background(
+            chosen ? Palette.brand.opacity(Layout.tint) : .clear,
             in: .rect(cornerRadius: dimensions.radius.radius16)
         )
+        .background(Palette.surface, in: .rect(cornerRadius: dimensions.radius.radius16))
         .contentShape(.rect)
         .tappable { selectedFromSourceSlug = source.descriptor.slug }
         .accessibilityAddTraits(chosen ? .isSelected : [])
@@ -240,12 +239,11 @@ struct SourceMigrationScreen: View {
             }
         }
         .padding(dimensions.spacing.space12)
-        .glassEffect(
-            chosen
-                ? .regular.tint(Palette.brand.opacity(Layout.tint))
-                : .regular.interactive(),
+        .background(
+            chosen ? Palette.brand.opacity(Layout.tint) : .clear,
             in: .rect(cornerRadius: dimensions.radius.radius16)
         )
+        .background(Palette.surface, in: .rect(cornerRadius: dimensions.radius.radius16))
         .contentShape(.rect)
         .tappable { mode = option }
         .accessibilityAddTraits(chosen ? .isSelected : [])
@@ -282,12 +280,11 @@ struct SourceMigrationScreen: View {
             }
         }
         .padding(dimensions.spacing.space12)
-        .glassEffect(
-            selected
-                ? .regular.tint(Palette.brand.opacity(Layout.tint))
-                : .regular.interactive(),
+        .background(
+            selected ? Palette.brand.opacity(Layout.tint) : .clear,
             in: .rect(cornerRadius: dimensions.radius.radius16)
         )
+        .background(Palette.surface, in: .rect(cornerRadius: dimensions.radius.radius16))
         .contentShape(.rect)
         .tappable { composer.toggleSource(source.descriptor.slug) }
         .accessibilityAddTraits(selected ? .isSelected : [])

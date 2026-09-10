@@ -27,6 +27,7 @@ struct TrackerRestoreRowView: View {
         static let carouselVisible = 3
         static let previewCount = 8
         static let tint: Double = 0.25
+        static let actionFill: Double = 0.1
         static let savedCoverWidth: CGFloat = 64
         static let savedCoverAspect: CGFloat = 11 / 16
     }
@@ -107,8 +108,9 @@ struct TrackerRestoreRowView: View {
         .animation(.settle, value: row.outcome)
         .animation(.settle, value: row.saving)
         .padding(dimensions.spacing.space12)
-        .glassEffect(
-            .regular, in: .rect(cornerRadius: dimensions.radius.radius12, style: .continuous)
+        .background(
+            Palette.surface,
+            in: .rect(cornerRadius: dimensions.radius.radius12, style: .continuous)
         )
         .sheet(isPresented: $showingPicker) {
             MigrationCandidatePicker(
@@ -138,10 +140,10 @@ struct TrackerRestoreRowView: View {
         .foregroundStyle(row.canSave ? Palette.brandText : .secondary)
         .padding(.horizontal, dimensions.spacing.space16)
         .padding(.vertical, dimensions.spacing.space8)
-        .glassEffect(
+        .background(
             row.canSave
-                ? .regular.tint(Palette.brand.opacity(Layout.tint)).interactive()
-                : .regular,
+                ? AnyShapeStyle(Palette.brand.opacity(Layout.tint))
+                : AnyShapeStyle(.primary.opacity(Layout.actionFill)),
             in: .capsule
         )
         .contentShape(.capsule)
@@ -160,7 +162,7 @@ struct TrackerRestoreRowView: View {
         .foregroundStyle(.secondary)
         .padding(.horizontal, dimensions.spacing.space16)
         .padding(.vertical, dimensions.spacing.space8)
-        .glassEffect(.regular.tint(Palette.muted.opacity(Layout.tint)).interactive(), in: .capsule)
+        .background(.primary.opacity(Layout.actionFill), in: .capsule)
         .contentShape(.capsule)
         .tappable(action: onSkip)
     }

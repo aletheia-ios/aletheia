@@ -19,13 +19,7 @@ struct SettingsCard: View {
 
     private enum Layout {
         static let glyphWidth: CGFloat = 28
-        static let adultTint: Double = 0.05
-        static let adultBorder: Double = 0.15
-    }
-
-    private var glass: Glass {
-        guard adult else { return .regular.interactive() }
-        return .regular.tint(Palette.danger.opacity(Layout.adultTint)).interactive()
+        static let adultTint: Double = 0.12
     }
 
     var body: some View {
@@ -54,16 +48,14 @@ struct SettingsCard: View {
         }
         .padding(dimensions.spacing.space12)
         .frame(minHeight: dimensions.touchTarget)
-        .glassEffect(
-            glass,
+        .background(
+            adult ? Palette.danger.opacity(Layout.adultTint) : .clear,
             in: .rect(cornerRadius: dimensions.radius.radius12, style: .continuous)
         )
-        .overlay {
-            if adult {
-                RoundedRectangle(cornerRadius: dimensions.radius.radius12, style: .continuous)
-                    .strokeBorder(.danger.opacity(Layout.adultBorder), lineWidth: 1)
-            }
-        }
+        .background(
+            Palette.surface,
+            in: .rect(cornerRadius: dimensions.radius.radius12, style: .continuous)
+        )
         .contentShape(.rect)
         .tappable(action: action)
     }

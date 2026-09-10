@@ -175,6 +175,7 @@ private struct TrackingCard: View {
 
     private enum Layout {
         static let tile: CGFloat = 36
+        static let actionFill: Double = 0.1
     }
 
     private enum Phase: Equatable {
@@ -219,8 +220,8 @@ private struct TrackingCard: View {
         }
         .padding(dimensions.spacing.space12)
         .frame(minHeight: dimensions.touchTarget)
-        .glassEffect(
-            .regular,
+        .background(
+            Palette.surface,
             in: .rect(cornerRadius: dimensions.radius.radius12, style: .continuous)
         )
         .animation(.settle, value: phase)
@@ -279,7 +280,7 @@ private struct TrackingCard: View {
                 .foregroundStyle(.primary)
                 .padding(.horizontal, dimensions.spacing.space16)
                 .frame(height: dimensions.touchTarget)
-                .glassEffect(.regular.interactive(), in: .capsule)
+                .background(.primary.opacity(Layout.actionFill), in: .capsule)
                 .contentShape(.capsule)
                 .tappable(action: onConnect)
                 .accessibilityLabel("Connect \(tracker.name)")
