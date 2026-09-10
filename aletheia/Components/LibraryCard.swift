@@ -14,6 +14,7 @@ struct LibraryCard: View {
     var unreadCount: Int = 0
     var activity: Activity?
     var obscured: Bool = false
+    var zoom: ZoomSource?
 
     enum Activity {
         case queued
@@ -42,6 +43,7 @@ struct LibraryCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: dimensions.spacing.space8) {
             Cover
+                .zoomSource(zoom)
             Title
         }
     }

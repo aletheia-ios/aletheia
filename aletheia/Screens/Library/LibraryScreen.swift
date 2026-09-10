@@ -21,6 +21,8 @@ struct LibraryScreen: View {
     @AppStorage(Preferences.Key.gridColumns) private var gridColumns = Preferences.Default
         .gridColumns
     @State private var vm: LibraryViewModel?
+
+    @Namespace private var zoom
     @State private var showingCollectionForm = false
     @State private var sortingSection: LibraryViewModel.Section?
     @State private var showingFilters = false
@@ -130,6 +132,10 @@ struct LibraryScreen: View {
                 .navigationSubtitle(subtitle)
             .toolbarTitleDisplayMode(.large)
             .navigationDestination(for: SeriesEntry.self) { DetailsScreen(entry: $0) }
+            .navigationDestination(for: LibraryRoute.self) { route in
+                DetailsScreen(entry: .library(route.series))
+                    .navigationTransition(.zoom(sourceID: route.zoomID, in: zoom))
+            }
             .navigationDestination(item: $globalSearch) { search in
                 SearchScreen(query: search.text, embedded: true)
             }
@@ -282,13 +288,18 @@ extension LibraryScreen {
                         } else {
                             LazyVGrid(columns: columns, spacing: dimensions.spacing.space16) {
                                 ForEach(section.entries) { entry in
-                                    NavigationLink(value: SeriesEntry.library(entry.id)) {
+                                    let route = LibraryRoute(
+                                        section: section.id, series: entry.id)
+
+                                    NavigationLink(value: route) {
                                         LibraryCard(
                                             title: entry.title,
                                             cover: entry.cover,
                                             unreadCount: entry.unreadCount,
                                             activity: activity(for: entry.id),
-                                            obscured: vm.blurredSeriesIds.contains(entry.id)
+                                            obscured: vm.blurredSeriesIds.contains(entry.id),
+                                            zoom: ZoomSource(
+                                                id: route.zoomID, namespace: zoom)
                                         )
                                     }
                                     .buttonStyle(.plain)
@@ -421,4 +432,11 @@ extension LibraryScreen {
         .allowsHitTesting(false)
         .accessibilityHidden(true)
     }
+}
+
+struct LibraryRoute: Hashable {
+    let section: LibraryViewModel.SectionID
+    let series: SeriesRecord.ID
+
+    var zoomID: String { "\(section)-\(series)" }
 }

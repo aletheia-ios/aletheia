@@ -14,7 +14,7 @@ struct FailuresScreen: View {
     @Environment(\.dimensions) private var dimensions
 
     @State private var vm: FailuresViewModel?
-    @State private var route: SeriesEntry?
+    @Namespace private var zoom
 
     @State private var grouping: FailuresViewModel.Grouping = .source
 
@@ -62,7 +62,6 @@ struct FailuresScreen: View {
         .animation(.settle, value: phase)
         .navigationTitle("Failures")
         .navigationBarTitleDisplayMode(.inline)
-        .navigationDestination(item: $route) { DetailsScreen(entry: $0) }
         .task {
             guard vm == nil else { return }
             let model = FailuresViewModel(
@@ -131,10 +130,18 @@ extension FailuresScreen {
         -> some View
     {
         if grouping == .series, let entry = section.entries.first {
-            HeaderContent(section, vm: vm)
-                .contentShape(.rect)
-                .tappable { route = SeriesEntry.library(SeriesRecord.ID(rawValue: entry.seriesId)) }
-                .accessibilityHint("Opens the series")
+            NavigationLink {
+                DetailsScreen(entry: .library(SeriesRecord.ID(rawValue: entry.seriesId)))
+                    .navigationTransition(
+                        .zoom(sourceID: "failures-header-\(entry.seriesId)", in: zoom))
+            } label: {
+                HeaderContent(section, vm: vm)
+                    .contentShape(.rect)
+                    .matchedTransitionSource(
+                        id: "failures-header-\(entry.seriesId)", in: zoom)
+            }
+            .buttonStyle(.plain)
+            .accessibilityHint("Opens the series")
         } else {
             HeaderContent(section, vm: vm)
         }
@@ -215,9 +222,16 @@ extension FailuresScreen {
     @ViewBuilder
     fileprivate func Row(_ entry: FailuresViewModel.Entry, vm: FailuresViewModel) -> some View {
         if grouping == .source {
-            RowCard(entry, vm: vm)
-                .contentShape(.rect)
-                .tappable { route = SeriesEntry.library(SeriesRecord.ID(rawValue: entry.seriesId)) }
+            NavigationLink {
+                DetailsScreen(entry: .library(SeriesRecord.ID(rawValue: entry.seriesId)))
+                    .navigationTransition(
+                        .zoom(sourceID: "failures-row-\(entry.seriesId)", in: zoom))
+            } label: {
+                RowCard(entry, vm: vm)
+                    .contentShape(.rect)
+                    .matchedTransitionSource(id: "failures-row-\(entry.seriesId)", in: zoom)
+            }
+            .buttonStyle(.plain)
         } else {
             RowCard(entry, vm: vm)
         }
@@ -388,7 +402,16 @@ extension FailuresScreen {
         -> some View
     {
         HStack(spacing: 0) {
-            TrackingCover(entry)
+            NavigationLink {
+                DetailsScreen(entry: .library(SeriesRecord.ID(rawValue: entry.seriesId)))
+                    .navigationTransition(
+                        .zoom(sourceID: "failures-tracker-\(entry.seriesId)", in: zoom))
+            } label: {
+                TrackingCover(entry)
+                    .matchedTransitionSource(
+                        id: "failures-tracker-\(entry.seriesId)", in: zoom)
+            }
+            .buttonStyle(.plain)
 
             VStack(alignment: .leading, spacing: dimensions.spacing.space8) {
                 HStack(spacing: dimensions.spacing.space12) {
@@ -449,7 +472,6 @@ extension FailuresScreen {
             in: .rect(cornerRadius: dimensions.radius.radius12, style: .continuous)
         )
         .contentShape(.rect)
-        .tappable { route = SeriesEntry.library(SeriesRecord.ID(rawValue: entry.seriesId)) }
     }
 
     fileprivate func TrackingCover(_ entry: FailuresViewModel.TrackerEntry) -> some View {

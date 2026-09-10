@@ -12,6 +12,7 @@ import Tagged
 struct SessionRow: View {
     let session: ReadingSessionEntry
     let open: (SeriesEntry) -> Void
+    var zoom: ZoomSource?
 
     @Environment(\.dimensions) private var dimensions
     @Environment(\.compositor) private var compositor
@@ -36,6 +37,7 @@ struct SessionRow: View {
     private var Row: some View {
         HStack(spacing: dimensions.spacing.space12) {
             Cover
+                .zoomSource(zoom)
 
             VStack(alignment: .leading, spacing: dimensions.spacing.space2) {
                 HStack(alignment: .firstTextBaseline, spacing: dimensions.spacing.space8) {

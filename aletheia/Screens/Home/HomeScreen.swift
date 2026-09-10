@@ -15,6 +15,8 @@ struct HomeScreen: View {
     @Environment(\.router) private var router
 
     @State private var vm: HomeViewModel?
+
+    @Namespace private var zoom
     @State private var path = NavigationPath()
     @State private var panels: PanelBookmarksViewModel?
 
@@ -253,16 +255,21 @@ extension HomeScreen {
             GlassEffectContainer(spacing: dimensions.spacing.space12) {
                 VStack(spacing: dimensions.spacing.space12) {
                     ForEach(updates) { entry in
-                        UpdateCard(
-                            title: entry.title,
-                            cover: entry.cover,
-                            count: entry.count,
-                            latest: entry.latest
-                        )
-                        .contentShape(.rect)
-                        .tappable {
-                            path.append(SeriesEntry.library(entry.id))
+                        NavigationLink {
+                            DetailsScreen(entry: .library(entry.id))
+                                .navigationTransition(
+                                    .zoom(sourceID: "updates-\(entry.id)", in: zoom))
+                        } label: {
+                            UpdateCard(
+                                title: entry.title,
+                                cover: entry.cover,
+                                count: entry.count,
+                                latest: entry.latest,
+                                zoom: ZoomSource(id: "updates-\(entry.id)", namespace: zoom)
+                            )
+                            .contentShape(.rect)
                         }
+                        .buttonStyle(.plain)
                         .contextMenu {
                             Button {
                                 path.append(
@@ -443,12 +450,17 @@ extension HomeScreen {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(alignment: .top, spacing: dimensions.spacing.space12) {
                     ForEach(entries) { entry in
-                        NavigationLink(value: SeriesEntry.library(entry.id)) {
+                        NavigationLink {
+                            DetailsScreen(entry: .library(entry.id))
+                                .navigationTransition(
+                                    .zoom(sourceID: "added-\(entry.id)", in: zoom))
+                        } label: {
                             AddedCard(
                                 title: entry.title,
                                 cover: entry.cover,
                                 unreadCount: entry.unreadCount,
-                                addedDate: entry.addedDate
+                                addedDate: entry.addedDate,
+                                zoom: ZoomSource(id: "added-\(entry.id)", namespace: zoom)
                             )
                             .containerRelativeFrame(
                                 .horizontal,

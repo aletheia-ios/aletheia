@@ -40,6 +40,7 @@ final class LibraryViewModel {
         didSet { invalidate() }
     }
     private(set) var isLoading = false
+    private var hasLoaded = false
     private(set) var isSaving = false
     private(set) var failure: Failure?
 
@@ -191,8 +192,11 @@ final class LibraryViewModel {
     // MARK: Loading
 
     func load() async {
-        isLoading = true
-        defer { isLoading = false }
+        isLoading = !hasLoaded
+        defer {
+            isLoading = false
+            hasLoaded = true
+        }
 
         do {
             let rows = try await database.reader.read { db in

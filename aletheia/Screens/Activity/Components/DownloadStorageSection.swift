@@ -13,6 +13,7 @@ import Tagged
 struct DownloadStorageSection: View {
     @Environment(\.compositor) private var compositor
     @Environment(\.dimensions) private var dimensions
+    @Namespace private var zoom
 
     @State private var vm: DownloadStorageViewModel?
     @State private var selectedContributor: String?
@@ -350,9 +351,14 @@ extension DownloadStorageSection {
         let percent = total > 0 ? Int((Double(item.bytes) / Double(total) * 100).rounded()) : 0
 
         return HStack(spacing: dimensions.spacing.space8) {
-            NavigationLink(value: SeriesEntry.library(item.id)) {
+            NavigationLink {
+                DetailsScreen(entry: .library(item.id))
+                    .navigationTransition(
+                        .zoom(sourceID: "storage-\(item.id)", in: zoom))
+            } label: {
                 HStack(spacing: dimensions.spacing.space12) {
                     Cover(item.cover)
+                        .matchedTransitionSource(id: "storage-\(item.id)", in: zoom)
 
                     VStack(alignment: .leading, spacing: dimensions.spacing.space4) {
                         HStack(alignment: .firstTextBaseline, spacing: dimensions.spacing.space8) {

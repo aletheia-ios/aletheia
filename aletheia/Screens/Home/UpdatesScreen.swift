@@ -15,7 +15,7 @@ struct UpdatesScreen: View {
 
     @State private var vm: UpdatesViewModel?
     @State private var reading: ReadingTarget?
-    @State private var route: SeriesEntry?
+    @Namespace private var zoom
     @State private var selectedDay: Date?
 
     init(vm: UpdatesViewModel? = nil) {
@@ -81,7 +81,6 @@ struct UpdatesScreen: View {
         .animation(.settle, value: phase)
         .navigationTitle("Updates")
         .navigationBarTitleDisplayMode(.inline)
-        .navigationDestination(item: $route) { DetailsScreen(entry: $0) }
         .navigationDestination(item: $reading) { target in
             ReaderScreen(seriesId: target.seriesId, chapterId: target.chapterId)
         }
@@ -124,16 +123,22 @@ extension UpdatesScreen {
                     GlassEffectContainer(spacing: dimensions.spacing.space12) {
                         VStack(spacing: dimensions.spacing.space12) {
                             ForEach(filtered) { entry in
-                                UpdateCard(
-                                    title: entry.title,
-                                    cover: entry.cover,
-                                    count: entry.count,
-                                    latest: entry.latest
-                                )
-                                .contentShape(.rect)
-                                .tappable {
-                                    route = .library(entry.id)
+                                NavigationLink {
+                                    DetailsScreen(entry: .library(entry.id))
+                                        .navigationTransition(
+                                            .zoom(sourceID: "updates-\(entry.id)", in: zoom))
+                                } label: {
+                                    UpdateCard(
+                                        title: entry.title,
+                                        cover: entry.cover,
+                                        count: entry.count,
+                                        latest: entry.latest,
+                                        zoom: ZoomSource(
+                                            id: "updates-\(entry.id)", namespace: zoom)
+                                    )
+                                    .contentShape(.rect)
                                 }
+                                .buttonStyle(.plain)
                                 .contextMenu {
                                     Button {
                                         reading = ReadingTarget(

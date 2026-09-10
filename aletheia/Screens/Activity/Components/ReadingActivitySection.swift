@@ -18,6 +18,9 @@ struct ReadingActivitySection: View {
     @State private var anchor: Date = .now
     @State private var selected: Date?
     @State private var route: SeriesEntry?
+
+    @State private var zoomSource: String?
+    @Namespace private var zoom
     @State private var counted: Double = 0
     @State private var lifted = false
     @State private var rolled = false
@@ -97,7 +100,10 @@ struct ReadingActivitySection: View {
             }
         }
         .animation(.settle, value: phase)
-        .navigationDestination(item: $route) { DetailsScreen(entry: $0) }
+        .navigationDestination(item: $route) { entry in
+            DetailsScreen(entry: entry)
+                .navigationTransition(.zoom(sourceID: zoomSource ?? "", in: zoom))
+        }
         .task {
             guard vm == nil else { return }
             let model = StatsViewModel(database: compositor.database)
@@ -289,7 +295,14 @@ extension ReadingActivitySection {
                     .padding(.vertical, dimensions.spacing.space16)
             } else {
                 ForEach(rows) { session in
-                    SessionRow(session: session) { route = $0 }
+                    SessionRow(
+                        session: session,
+                        open: {
+                            zoomSource = "session-\(session.id)"
+                            route = $0
+                        },
+                        zoom: ZoomSource(id: "session-\(session.id)", namespace: zoom)
+                    )
                 }
             }
         }

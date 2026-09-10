@@ -13,7 +13,7 @@ struct CollectionMembersScreen: View {
 
     @Environment(\.dimensions) private var dimensions
 
-    @State private var route: SeriesEntry?
+    @Namespace private var zoom
     @State private var removing: CollectionSettingsViewModel.Member?
     @State private var query = ""
 
@@ -62,7 +62,6 @@ struct CollectionMembersScreen: View {
         }
         .navigationTitle(collection.name)
         .navigationSubtitle(Text("^[\(vm.members.count) series](inflect: true)"))
-        .navigationDestination(item: $route) { DetailsScreen(entry: $0) }
         .alert(
             "Remove \(removing?.title ?? "")?",
             isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }),
@@ -226,12 +225,26 @@ extension CollectionMembersScreen {
         }
     }
 
+    fileprivate func sourceID(_ member: CollectionSettingsViewModel.Member) -> String {
+        "\(String(describing: collection.id))-\(member.id)"
+    }
+
     fileprivate func MemberRow(_ member: CollectionSettingsViewModel.Member) -> some View {
+        NavigationLink {
+            DetailsScreen(entry: .library(member.id))
+                .navigationTransition(.zoom(sourceID: sourceID(member), in: zoom))
+        } label: {
+            MemberLabel(member)
+        }
+    }
+
+    fileprivate func MemberLabel(_ member: CollectionSettingsViewModel.Member) -> some View {
         HStack(spacing: dimensions.spacing.space12) {
             CoverImage(url: member.cover)
                 .frame(width: Layout.coverWidth, height: Layout.coverHeight)
                 .clipped()
                 .clipShape(.rect(cornerRadius: dimensions.radius.radius8, style: .continuous))
+                .matchedTransitionSource(id: sourceID(member), in: zoom)
 
             VStack(alignment: .leading, spacing: dimensions.spacing.space2) {
                 Text(member.title)
@@ -249,7 +262,6 @@ extension CollectionMembersScreen {
             Spacer(minLength: 0)
         }
         .contentShape(.rect)
-        .tappable { route = .library(member.id) }
     }
 
     fileprivate var MembersSkeleton: some View {

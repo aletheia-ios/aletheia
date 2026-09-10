@@ -15,6 +15,8 @@ struct AddedCard: View {
     let addedDate: Date?
     var obscured: Bool = false
 
+    var zoom: ZoomSource?
+
     @Environment(\.dimensions) private var dimensions
 
     private enum Layout {
@@ -29,6 +31,7 @@ struct AddedCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: dimensions.spacing.space8) {
             Cover
+                .zoomSource(zoom)
             Caption
         }
     }

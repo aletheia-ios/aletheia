@@ -14,6 +14,7 @@ struct UpdateCard: View {
     let count: Int
     let latest: Date
     var obscured: Bool = false
+    var zoom: ZoomSource?
 
     @Environment(\.dimensions) private var dimensions
 
@@ -27,6 +28,7 @@ struct UpdateCard: View {
     var body: some View {
         HStack(spacing: dimensions.spacing.space12) {
             Cover
+                .zoomSource(zoom)
 
             VStack(alignment: .leading, spacing: dimensions.spacing.space4) {
                 Text(title)
