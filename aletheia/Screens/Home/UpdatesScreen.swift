@@ -74,7 +74,7 @@ struct UpdatesScreen: View {
                     .transition(.opacity)
                 }
             default:
-                ProgressView()
+                Skeleton
                     .transition(.opacity)
             }
         }
@@ -100,6 +100,94 @@ struct UpdatesScreen: View {
 // MARK: - Content
 
 extension UpdatesScreen {
+    fileprivate var Skeleton: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: dimensions.spacing.space24) {
+                VStack(alignment: .leading, spacing: dimensions.spacing.space16) {
+                    VStack(alignment: .leading, spacing: dimensions.spacing.space8) {
+                        Bar(Layout.skeletonCaptionWidth, Layout.skeletonCaption)
+
+                        HStack(spacing: dimensions.spacing.space12) {
+                            SkeletonTile
+                            SkeletonTile
+                            SkeletonTile
+                        }
+                    }
+
+                    VStack(alignment: .leading, spacing: dimensions.spacing.space2) {
+                        Bar(Layout.skeletonTitleWidth, Layout.skeletonTitle)
+                        Bar(Layout.skeletonSubtitleWidth, Layout.skeletonCaption)
+                    }
+
+                    RoundedRectangle(
+                        cornerRadius: dimensions.radius.radius12, style: .continuous
+                    )
+                    .fill(.primary.opacity(Layout.fillOpacity))
+                    .frame(height: Layout.chartHeight)
+                }
+
+                Bar(Layout.skeletonHeaderWidth, Layout.skeletonTitle)
+
+                VStack(spacing: dimensions.spacing.space12) {
+                    ForEach(0..<Layout.skeletonCards, id: \.self) { _ in
+                        SkeletonCard
+                    }
+                }
+            }
+            .padding(.horizontal, dimensions.screenMargin)
+            .padding(.vertical, dimensions.spacing.space16)
+        }
+        .scrollDisabled(true)
+        .scrollIndicators(.hidden)
+        .shimmer()
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+
+    fileprivate func Bar(_ width: CGFloat, _ height: CGFloat) -> some View {
+        Capsule()
+            .fill(.primary.opacity(Layout.fillOpacity))
+            .frame(width: width, height: height)
+    }
+
+    fileprivate var SkeletonTile: some View {
+        VStack(spacing: dimensions.spacing.space4) {
+            Bar(Layout.skeletonTileValueWidth, Layout.skeletonTitle)
+            Bar(Layout.skeletonTileLabelWidth, Layout.skeletonCaption)
+
+            Color.clear
+                .frame(height: Layout.trendRowHeight)
+                .padding(.top, dimensions.spacing.space8)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, dimensions.spacing.space12)
+        .padding(.horizontal, dimensions.spacing.space8)
+        .background(
+            .primary.opacity(Layout.fillOpacity),
+            in: .rect(cornerRadius: dimensions.radius.radius12))
+    }
+
+    fileprivate var SkeletonCard: some View {
+        HStack(spacing: dimensions.spacing.space12) {
+            RoundedRectangle(cornerRadius: dimensions.radius.radius8, style: .continuous)
+                .fill(.primary.opacity(Layout.fillOpacity))
+                .aspectRatio(Layout.skeletonCoverAspect, contentMode: .fit)
+                .frame(width: Layout.skeletonCoverWidth)
+
+            VStack(alignment: .leading, spacing: dimensions.spacing.space4) {
+                Bar(Layout.skeletonRowTitleWidth, Layout.skeletonTitle)
+                Bar(Layout.skeletonRowMetaWidth, Layout.skeletonCaption)
+                Bar(Layout.skeletonRowDateWidth, Layout.skeletonCaption)
+            }
+
+            Spacer(minLength: 0)
+        }
+        .padding(dimensions.spacing.space12)
+        .background(
+            Palette.surface,
+            in: .rect(cornerRadius: dimensions.radius.radius12, style: .continuous))
+    }
+
     fileprivate func Content(_ entries: [HomeViewModel.UpdateEntry], activity: [Date]) -> some View {
         let buckets = UpdateBuckets.week(activity)
         let filtered =
@@ -332,6 +420,20 @@ extension UpdatesScreen {
 
     private enum Layout {
         static let fillOpacity = 0.05
+        static let skeletonCards = 5
+        static let skeletonCaption: CGFloat = 12
+        static let skeletonCaptionWidth: CGFloat = 64
+        static let skeletonTitle: CGFloat = 20
+        static let skeletonTitleWidth: CGFloat = 132
+        static let skeletonSubtitleWidth: CGFloat = 216
+        static let skeletonHeaderWidth: CGFloat = 108
+        static let skeletonTileValueWidth: CGFloat = 32
+        static let skeletonTileLabelWidth: CGFloat = 56
+        static let skeletonCoverWidth: CGFloat = 64
+        static let skeletonCoverAspect: CGFloat = 11 / 16
+        static let skeletonRowTitleWidth: CGFloat = 152
+        static let skeletonRowMetaWidth: CGFloat = 96
+        static let skeletonRowDateWidth: CGFloat = 72
         static let chartHeight: CGFloat = 168
         static let barWidth: CGFloat = 34
         static let barRadius: CGFloat = 4
