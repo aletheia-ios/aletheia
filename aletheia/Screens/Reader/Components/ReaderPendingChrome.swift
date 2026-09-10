@@ -20,6 +20,7 @@ struct ReaderPendingChrome: View {
         static let placeholderWidth: CGFloat = 84
         static let placeholderHeight: CGFloat = 12
         static let placeholderFill: Double = 0.12
+        static let controls: CGFloat = 116
     }
 
     private var surface: Glass {
@@ -33,6 +34,8 @@ struct ReaderPendingChrome: View {
             Spacer(minLength: 0)
 
             Satellites
+
+            Controls
         }
         .padding(dimensions.screenMargin)
         .environment(\.colorScheme, .dark)
@@ -79,6 +82,13 @@ extension ReaderPendingChrome {
         }
     }
 
+    fileprivate var Controls: some View {
+        RoundedRectangle(cornerRadius: dimensions.radius.radius28, style: .continuous)
+            .fill(.white.opacity(Layout.placeholderFill))
+            .frame(height: Layout.controls)
+            .shimmer()
+    }
+
     fileprivate func Satellite(
         _ name: String,
         label: String,
@@ -108,3 +118,33 @@ extension ReaderPendingChrome {
         ChromeIcon(name)
     }
 }
+
+#if DEBUG
+    private struct ReaderPendingPreview: View {
+        let hasModel: Bool
+
+        var body: some View {
+            ZStack {
+                Color.black
+                    .ignoresSafeArea()
+
+                ReaderSkeleton()
+
+                ReaderPendingChrome(
+                    hasModel: hasModel,
+                    onInfo: {},
+                    onComments: {},
+                    onDismiss: {}
+                )
+            }
+        }
+    }
+
+    #Preview("Loading") {
+        ReaderPendingPreview(hasModel: true)
+    }
+
+    #Preview("Before the model lands") {
+        ReaderPendingPreview(hasModel: false)
+    }
+#endif
