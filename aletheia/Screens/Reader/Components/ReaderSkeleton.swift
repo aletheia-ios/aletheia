@@ -12,8 +12,6 @@ struct ReaderSkeleton: View {
 
     private enum Layout {
         static let page: CGFloat = 1.435
-        static let control: CGFloat = 44
-        static let identity: CGFloat = 180
         static let card: CGFloat = 116
         static let fill: Double = 0.12
     }
@@ -23,7 +21,6 @@ struct ReaderSkeleton: View {
             Page
 
             VStack {
-                Header
                 Spacer(minLength: 0)
                 Card
             }
@@ -44,24 +41,6 @@ extension ReaderSkeleton {
                 .frame(maxHeight: .infinity, alignment: .top)
         }
         .ignoresSafeArea()
-    }
-
-    fileprivate var Header: some View {
-        HStack(spacing: dimensions.spacing.space8) {
-            Block(cornerRadius: Layout.control / 2)
-                .frame(width: Layout.control, height: Layout.control)
-
-            Block(cornerRadius: Layout.control / 2)
-                .frame(width: Layout.identity, height: Layout.control)
-
-            Spacer(minLength: 0)
-
-            Block(cornerRadius: Layout.control / 2)
-                .frame(width: Layout.control, height: Layout.control)
-
-            Block(cornerRadius: Layout.control / 2)
-                .frame(width: Layout.control, height: Layout.control)
-        }
     }
 
     fileprivate var Card: some View {

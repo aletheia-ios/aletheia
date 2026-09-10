@@ -27,7 +27,6 @@ final class ReaderViewModel {
 
     private(set) var engine: ReaderEngine?
     private(set) var failure: Failure?
-    private(set) var isReady = false
 
     private(set) var slots: [ChapterSlot] = []
     private(set) var isLoadingSlots = false
@@ -240,7 +239,6 @@ final class ReaderViewModel {
             engine.setCompletable(completable)
             engine.setTrackers(trackerRows)
             watchTrackers()
-            isReady = true
             sessionStart = .now
 
             let opening = try await resolve(startingChapter, among: loaded)

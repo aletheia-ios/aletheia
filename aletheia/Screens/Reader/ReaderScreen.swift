@@ -79,6 +79,14 @@ struct ReaderScreen: View {
             default:
                 ReaderSkeleton()
                     .transition(.opacity)
+
+                ReaderPendingChrome(
+                    hasModel: vm != nil,
+                    onInfo: { showingInfo = true },
+                    onComments: { showingComments = true },
+                    onDismiss: { dismiss() }
+                )
+                .transition(.opacity)
             }
         }
         .statusBarHidden(!(vm?.isOverlayVisible ?? true))
@@ -346,7 +354,10 @@ extension ReaderScreen {
                     onSpeedChange: { vm.setAutoScrollSpeed($0) },
                     onIntervalChange: { vm.setAutoAdvanceInterval($0) },
                     onChapters: { showingChapters = true },
-                    onSources: { showingSources = true },
+                    onSources: {
+                        guard engine.current != nil else { return }
+                        showingSources = true
+                    },
                     onSettings: { showingSettings = true },
                     onTapZones: { vm.isShowingTapZones = true },
                     onReload: { confirmingReload = true },
