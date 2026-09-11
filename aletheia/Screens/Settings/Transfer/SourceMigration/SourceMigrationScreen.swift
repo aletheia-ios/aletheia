@@ -28,6 +28,7 @@ struct SourceMigrationScreen: View {
     @State private var mode: OriginMigrationMode = .migrate
     @State private var composer: MigrationComposer<SourceMigrationEntry>?
     @State private var showingQueue = false
+    @State private var counts: [String: Int] = [:]
 
     @Environment(\.compositor) private var compositor
     @Environment(\.dimensions) private var dimensions
@@ -36,6 +37,7 @@ struct SourceMigrationScreen: View {
     private enum Layout {
         static let iconSize: CGFloat = 32
         static let tint: Double = 0.3
+        static let emptyOpacity: Double = 0.5
         static let overlineTracking: CGFloat = 1.2
     }
 
@@ -45,41 +47,7 @@ struct SourceMigrationScreen: View {
 
     var body: some View {
         FromStep
-            .task(id: selectedFromSourceSlug) {
-                guard let selectedFromSourceSlug else {
-                    composer = nil
-                    return
-                }
-                composer = MigrationComposer(
-                    source: SeriesOnSourceMigrationSource(
-                        sourceSlug: selectedFromSourceSlug, database: compositor.database),
-                    searching: LiveMigrationSearcher(),
-                    committing: OriginMigrationCommitter(
-                        database: compositor.database,
-                        registry: compositor.registry,
-                        refresher: compositor.refresh,
-                        mode: mode
-                    ),
-                    registry: compositor.registry,
-                    precheckLabel: "Already Attached"
-                )
-            }
-            .task(id: mode) {
-                guard let selectedFromSourceSlug else { return }
-                composer = MigrationComposer(
-                    source: SeriesOnSourceMigrationSource(
-                        sourceSlug: selectedFromSourceSlug, database: compositor.database),
-                    searching: LiveMigrationSearcher(),
-                    committing: OriginMigrationCommitter(
-                        database: compositor.database,
-                        registry: compositor.registry,
-                        refresher: compositor.refresh,
-                        mode: mode
-                    ),
-                    registry: compositor.registry,
-                    precheckLabel: "Already Attached"
-                )
-            }
+            .task { counts = await SourceSeriesCounts.load(from: compositor.database) }
     }
 
     // MARK: Step 1 - From
@@ -88,22 +56,86 @@ struct SourceMigrationScreen: View {
         FromStepContent
             .modifier(
                 Chrome(
-                    title: "Between Sources",
-                    subtitle: Text("Choose which source to move series off."),
+                    title: "Choose a Source",
+                    subtitle: Text("Which source to move series off"),
                     onClose: onFinish
                 ) {
-                    if let composer {
+                    if selectedFromSourceSlug != nil {
                         NavigationLink {
-                            ToStep(composer)
+                            ModeStep
                         } label: {
                             Step(
-                                overline: "Next", title: "Sources", glyph: "arrow.right",
+                                overline: "Next", title: "How to Move", glyph: "arrow.right",
                                 tone: .brand)
                         }
                         .buttonStyle(SourceMigrationStepButtonStyle())
                     }
                 }
             )
+    }
+
+    // MARK: Step 2 - Mode
+
+    private var ModeStep: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: dimensions.spacing.space12) {
+                ForEach(OriginMigrationMode.allCases) { option in
+                    ModeRow(option)
+                }
+            }
+            .padding(.horizontal, dimensions.screenMargin)
+            .padding(.top, dimensions.spacing.space8)
+            .padding(.bottom, dimensions.spacing.space48)
+            .sensoryFeedback(.selection, trigger: mode)
+        }
+        .modifier(
+            Chrome(
+                title: "How to Move",
+                subtitle: Text(fromSourceName ?? ""),
+                onClose: onFinish
+            ) {
+                NavigationLink {
+                    ToStepLoader
+                } label: {
+                    Step(overline: "Next", title: "Sources", glyph: "arrow.right", tone: .brand)
+                }
+                .buttonStyle(SourceMigrationStepButtonStyle())
+            }
+        )
+    }
+
+    @ViewBuilder
+    private var ToStepLoader: some View {
+        if let composer {
+            ToStep(composer)
+        } else {
+            ProgressView()
+                .task { composer = makeComposer() }
+        }
+    }
+
+    private var fromSourceName: String? {
+        guard let selectedFromSourceSlug else { return nil }
+        return availableSources
+            .first { $0.descriptor.slug == selectedFromSourceSlug }?
+            .descriptor.name
+    }
+
+    private func makeComposer() -> MigrationComposer<SourceMigrationEntry>? {
+        guard let selectedFromSourceSlug else { return nil }
+        return MigrationComposer(
+            source: SeriesOnSourceMigrationSource(
+                sourceSlug: selectedFromSourceSlug, database: compositor.database),
+            searching: LiveMigrationSearcher(),
+            committing: OriginMigrationCommitter(
+                database: compositor.database,
+                registry: compositor.registry,
+                refresher: compositor.refresh,
+                mode: mode
+            ),
+            registry: compositor.registry,
+            precheckLabel: "Already Attached"
+        )
     }
 
     @ViewBuilder
@@ -131,6 +163,7 @@ struct SourceMigrationScreen: View {
 
     private func FromRow(_ source: Source) -> some View {
         let chosen = selectedFromSourceSlug == source.descriptor.slug
+        let count = counts[source.descriptor.slug] ?? 0
 
         return HStack(spacing: dimensions.spacing.space12) {
             SourceIcon(
@@ -141,11 +174,15 @@ struct SourceMigrationScreen: View {
                 Text(source.descriptor.name)
                     .font(.subheadline)
 
-                Text(source.descriptor.baseURL.absoluteString)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-                    .truncationMode(.middle)
+                if count == 0 {
+                    Text("No series")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                } else {
+                    Text("^[\(count) series](inflect: true)")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
             }
 
             Spacer(minLength: 0)
@@ -163,18 +200,18 @@ struct SourceMigrationScreen: View {
             in: .rect(cornerRadius: dimensions.radius.radius16)
         )
         .background(Palette.surface, in: .rect(cornerRadius: dimensions.radius.radius16))
+        .opacity(count == 0 ? Layout.emptyOpacity : 1)
         .contentShape(.rect)
         .tappable { selectedFromSourceSlug = source.descriptor.slug }
+        .disabled(count == 0)
         .accessibilityAddTraits(chosen ? .isSelected : [])
     }
 
-    // MARK: Step 2 - To + Mode
+    // MARK: Step 3 - To
 
     private func ToStep(_ composer: MigrationComposer<SourceMigrationEntry>) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: dimensions.spacing.space12) {
-                ModeSection
-
                 ForEach(composer.availableSources, id: \.descriptor.slug) { source in
                     ToRow(composer, source)
                 }
@@ -205,14 +242,6 @@ struct SourceMigrationScreen: View {
         )
         .navigationDestination(isPresented: $showingQueue) {
             OriginMigrationScreen(composer: composer, onFinish: onFinish)
-        }
-    }
-
-    private var ModeSection: some View {
-        VStack(alignment: .leading, spacing: dimensions.spacing.space8) {
-            ForEach(OriginMigrationMode.allCases) { option in
-                ModeRow(option)
-            }
         }
     }
 

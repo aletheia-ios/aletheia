@@ -17,8 +17,43 @@ struct SourceListScreen: View {
     @State private var vm: SourceListViewModel?
     @State private var searchText = ""
     @State private var pending: SourceIndex.Entry?
+    @State private var removing: SourceIndex.Entry?
+    @State private var confirmingRefresh = false
 
     var body: some View {
+        Prompts
+            .animation(.spring(response: 0.35, dampingFraction: 0.8), value: searchText)
+            .task {
+                let vm =
+                    vm  
+                    ?? SourceListViewModel(
+                        database: database, lists: compositor.lists, list: list,
+                        installer: compositor.installer)
+                self.vm = vm
+                await vm.load()
+            }
+    }
+
+    private var Surface: some View {
+        Content
+            .frame(maxHeight: .infinity, alignment: .top)
+            .wallpaper()
+            .navigationTitle(list.name)
+            .navigationSubtitle(LastChecked)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Check for Updates", systemImage: "arrow.clockwise") {
+                        confirmingRefresh = true
+                    }
+                    .labelStyle(.iconOnly)
+                    .disabled(vm?.isRefreshing ?? true)
+                }
+            }
+            .refreshable { await vm?.refresh() }
+    }
+
+    private var Content: some View {
         ScrollView(.vertical, showsIndicators: false) {
             LazyVStack(spacing: dimensions.spacing.space16) {
                 Searchbar(searchText: $searchText, placeholder: "Search this list")
@@ -41,47 +76,84 @@ struct SourceListScreen: View {
             .padding(.horizontal, dimensions.screenMargin)
             .padding(.bottom, dimensions.screenMargin)
         }
-        .frame(maxHeight: .infinity, alignment: .top)
-        .wallpaper()
-        .navigationTitle(list.name)
-        .navigationBarTitleDisplayMode(.inline)
-        .refreshable { await vm?.refresh() }
-        .sheet(item: $pending) { entry in
-            InstallSourceSheet(
-                entry: entry, listURL: list.record.url, elsewhere: elsewhere(entry)
-            ) {
-                Task { await vm?.reload() }
+    }
+
+    private var Prompts: some View {
+        Reports
+            .alert(
+                vm?.failure?.title ?? "",
+                isPresented: failing,
+                presenting: vm?.failure
+            ) { _ in
+                Button("OK", role: .cancel) {}
+            } message: { failure in
+                Text(failure.sentence)
             }
-        }
-        .alert(
-            list.name,
-            isPresented: Binding(
-                get: { vm?.outcome != nil },
-                set: { if !$0 { vm?.outcome = nil } }),
-            presenting: vm?.outcome
-        ) { _ in
-            Button("OK", role: .cancel) {}
-        } message: { outcome in
-            Text(outcome)
-        }
-        .alert(
-            vm?.failure?.title ?? "",
-            isPresented: Binding(
-                get: { vm?.failure != nil },
-                set: { if !$0 { vm?.failure = nil } }),
-            presenting: vm?.failure
-        ) { _ in
-            Button("OK", role: .cancel) {}
-        } message: { failure in
-            Text(failure.sentence)
-        }
-        .animation(.spring(response: 0.35, dampingFraction: 0.8), value: searchText)
-        .task {
-            let vm =
-                vm ?? SourceListViewModel(database: database, lists: compositor.lists, list: list)
-            self.vm = vm
-            await vm.load()
-        }
+    }
+
+    private var Reports: some View {
+        Removal
+            .alert(list.name, isPresented: reporting, presenting: vm?.outcome) { _ in
+                Button("OK", role: .cancel) {}
+            } message: { outcome in
+                Text(outcome)
+            }
+    }
+
+    private var Removal: some View {
+        Refresh
+            .alert("Remove \(removing?.name ?? "Source")?", isPresented: confirmingRemoval) {
+                Button("Remove", role: .destructive) {
+                    if let entry = removing { Task { await vm?.remove(entry.slug) } }
+                }
+                Button("Cancel", role: .cancel) {}
+            } message: {
+                Text(removalWarning)
+            }
+    }
+
+    private var Refresh: some View {
+        Surface
+            .alert("Check for Updates?", isPresented: $confirmingRefresh) {
+                Button("Check") { Task { await vm?.refresh() } }
+                Button("Cancel", role: .cancel) {}
+            } message: {
+                Text(refreshExplanation)
+            }
+            .sheet(item: $pending) { entry in
+                InstallSourceSheet(
+                    entry: entry, listURL: list.record.url, elsewhere: elsewhere(entry)
+                ) {
+                    Task { await vm?.reload() }
+                }
+            }
+    }
+
+    private var confirmingRemoval: Binding<Bool> {
+        Binding(get: { removing != nil }, set: { if !$0 { removing = nil } })
+    }
+
+    private var reporting: Binding<Bool> {
+        Binding(get: { vm?.outcome != nil }, set: { if !$0 { vm?.outcome = nil } })
+    }
+
+    private var failing: Binding<Bool> {
+        Binding(get: { vm?.failure != nil }, set: { if !$0 { vm?.failure = nil } })
+    }
+
+    private var removalWarning: String {
+        let name = removing?.name ?? "This source"
+        return
+            "\(name) is deleted for good. Your series keep their chapters and reading progress, and show as disconnected until you reconnect them from Settings > Backup & Transfer."
+    }
+
+    private var refreshExplanation: String {
+        "Reloads \(list.name) and reports which of your installed sources have a newer version. Nothing is installed without asking."
+    }
+
+    private var LastChecked: Text {
+        guard let checked = vm?.refreshedDate else { return Text("") }
+        return Text("Checked \(checked, style: .relative) ago")
     }
 
     private var Empty: some View {
@@ -98,70 +170,13 @@ struct SourceListScreen: View {
 
     @ViewBuilder
     private func Row(_ entry: SourceIndex.Entry, vm: SourceListViewModel) -> some View {
-        HStack(spacing: dimensions.spacing.space12) {
-            SourceIcon(
-                entry.iconURL, size: dimensions.size.icon40,
-                cornerRadius: dimensions.radius.radius8)
-
-            VStack(alignment: .leading, spacing: dimensions.spacing.space2) {
-                HStack(spacing: dimensions.spacing.space4) {
-                    Text(entry.name)
-                        .font(.subheadline)
-                        .fontWeight(.medium)
-                        .lineLimit(1)
-
-                    if entry.adult { AdultBadge() }
-                }
-
-                Text(subtitle(entry))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-            }
-
-            Spacer()
-
-            Action(entry, vm: vm)
-        }
-        .padding(dimensions.spacing.space12)
-        .background(Palette.surface, in: .rect(cornerRadius: dimensions.radius.radius16))
-    }
-
-    @ViewBuilder
-    private func Action(_ entry: SourceIndex.Entry, vm: SourceListViewModel) -> some View {
-        switch vm.state(for: entry) {
-        case .install:
-            Pill("Get", tone: .brand) { pending = entry }
-
-        case .update:
-            Pill("Update", tone: .brand) { pending = entry }
-
-        case .installed:
-            Image(systemName: "checkmark.circle.fill")
-                .foregroundStyle(.success)
-                .accessibilityLabel("Installed")
-
-        case .elsewhere:
-            Pill("Get", tone: .warning) { pending = entry }
-
-        case .blocked(let reason):
-            Text(label(for: reason))
-                .font(.caption)
-                .foregroundStyle(.warning)
-                .multilineTextAlignment(.trailing)
-        }
-    }
-
-    private func Pill(
-        _ title: LocalizedStringKey, tone: Palette.Tone, action: @escaping () -> Void
-    ) -> some View {
-        Text(title)
-            .font(.subheadline.weight(.semibold))
-            .foregroundStyle(tone.text)
-            .padding(.horizontal, dimensions.spacing.space12)
-            .padding(.vertical, dimensions.spacing.space8)
-            .background(tone.subtle, in: .capsule)
-            .tappable(action: action)
+        SourceListRow(
+            entry: entry,
+            state: vm.state(for: entry),
+            isRemoving: vm.isRemoving,
+            onAct: { pending = entry },
+            onRemove: { removing = entry }
+        )
     }
 
     @ViewBuilder
@@ -211,18 +226,6 @@ struct SourceListScreen: View {
         return host
     }
 
-    private func label(for blocked: SourceIndex.Entry.Blocked) -> String {
-        switch blocked {
-        case .appTooOld: "Needs a newer Aletheia"
-        case .contractUnsupported: "Not supported"
-        }
-    }
-
-    private func subtitle(_ entry: SourceIndex.Entry) -> String {
-        let flags = entry.languages.map(\.flag).joined()
-        return "\(flags) \(entry.version) · \(entry.size.formatted(.byteCount(style: .file)))"
-    }
-
     private func filtered(_ vm: SourceListViewModel) -> [SourceIndex.Entry] {
         guard !searchText.isEmpty else { return vm.entries }
         return vm.entries.filter {
@@ -231,3 +234,181 @@ struct SourceListScreen: View {
         }
     }
 }
+
+struct SourceListRow: View {
+    let entry: SourceIndex.Entry
+    let state: SourceListViewModel.State
+    var isRemoving: Bool = false
+    var onAct: () -> Void
+    var onRemove: () -> Void
+
+    @Environment(\.dimensions) private var dimensions
+
+    var body: some View {
+        HStack(spacing: dimensions.spacing.space12) {
+            SourceIcon(
+                entry.iconURL, size: dimensions.size.icon40,
+                cornerRadius: dimensions.radius.radius8)
+
+            VStack(alignment: .leading, spacing: dimensions.spacing.space2) {
+                HStack(spacing: dimensions.spacing.space4) {
+                    Text(entry.name)
+                        .font(.subheadline)
+                        .fontWeight(.medium)
+                        .lineLimit(1)
+
+                    if entry.adult { AdultBadge() }
+                }
+
+                Text(subtitle)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+            }
+
+            Spacer()
+
+            Action
+        }
+        .padding(dimensions.spacing.space12)
+        .background(Palette.surface, in: .rect(cornerRadius: dimensions.radius.radius16))
+    }
+
+    @ViewBuilder
+    private var Action: some View {
+        switch state {
+        case .install:
+            Glyph("arrow.down.circle", label: "Install \(entry.name)", tone: .brand, action: onAct)
+
+        case .update:
+            Glyph("arrow.up.circle", label: "Update \(entry.name)", tone: .brand, action: onAct)
+
+        case .installed:
+            HStack(spacing: 0) {
+                Glyph("checkmark.circle.fill", label: "Installed", tone: .success, action: nil)
+
+                Glyph(
+                    "trash", label: "Remove \(entry.name)", tone: .danger,
+                    action: isRemoving ? nil : onRemove)
+            }
+
+        case .elsewhere:
+            Glyph(
+                "arrow.down.circle", label: "Install \(entry.name)", tone: .warning, action: onAct)
+
+        case .blocked(let reason):
+            Text(label(for: reason))
+                .font(.caption)
+                .foregroundStyle(.warning)
+                .multilineTextAlignment(.trailing)
+        }
+    }
+
+    @ViewBuilder
+    private func Glyph(
+        _ systemImage: String,
+        label: String,
+        tone: Palette.Tone,
+        action: (() -> Void)?
+    ) -> some View {
+        let face =
+            Image(systemName: systemImage)
+            .font(.subheadline)
+            .foregroundStyle(tone.text)
+            .contentTransition(.symbolEffect(.replace))
+            .frame(width: dimensions.size.icon20, height: dimensions.size.icon20)
+            .frame(width: dimensions.touchTarget, height: dimensions.touchTarget)
+            .accessibilityLabel(label)
+
+        if let action {
+            face
+                .contentShape(.rect)
+                .tappable(action: action)
+        } else {
+            face
+        }
+    }
+
+    private var subtitle: String {
+        let flags = entry.languages.map(\.flag).joined()
+        return "\(flags) \(entry.version) · \(entry.size.formatted(.byteCount(style: .file)))"
+    }
+
+    private func label(for blocked: SourceIndex.Entry.Blocked) -> String {
+        switch blocked {
+        case .appTooOld: "Needs a newer Aletheia"
+        case .contractUnsupported: "Not supported"
+        }
+    }
+}
+
+#if DEBUG
+    private func previewEntry(
+        _ name: String,
+        adult: Bool = false,
+        languages: [LanguageCode] = [.english],
+        size: Int = 44_000
+    ) -> SourceIndex.Entry {
+        SourceIndex.Entry(
+            slug: name.lowercased(),
+            name: name,
+            version: "1.0.0",
+            minAppVersion: "1.0.0",
+            contractVersion: ContractVersion(major: 1, minor: 0),
+            contentRating: adult ? .adult : .mixed,
+            languages: languages,
+            size: size,
+            sha256: String(repeating: "a", count: 64),
+            updatedDate: .now,
+            downloadURL: URL(string: "https://example.invalid/\(name).althsource")!,
+            iconURL: URL(string: "https://example.invalid/\(name).png")!,
+            replaces: [],
+            builtWith: nil
+        )
+    }
+
+    #Preview("Row states") {
+        ScrollView {
+            VStack(spacing: 8) {
+                SourceListRow(
+                    entry: previewEntry("Not Installed"), state: .install,
+                    onAct: {}, onRemove: {})
+
+                SourceListRow(
+                    entry: previewEntry("Update Ready"), state: .update(from: "0.9.0"),
+                    onAct: {}, onRemove: {})
+
+                SourceListRow(
+                    entry: previewEntry("Installed"), state: .installed,
+                    onAct: {}, onRemove: {})
+
+                SourceListRow(
+                    entry: previewEntry("Removing"), state: .installed, isRemoving: true,
+                    onAct: {}, onRemove: {})
+
+                SourceListRow(
+                    entry: previewEntry("From Another List"),
+                    state: .elsewhere(host: "other.example"),
+                    onAct: {}, onRemove: {})
+
+                SourceListRow(
+                    entry: previewEntry("Needs Newer App"),
+                    state: .blocked(.appTooOld("9.0.0")),
+                    onAct: {}, onRemove: {})
+
+                SourceListRow(
+                    entry: previewEntry("Unsupported Contract"),
+                    state: .blocked(.contractUnsupported(ContractVersion(major: 9, minor: 0))),
+                    onAct: {}, onRemove: {})
+
+                SourceListRow(
+                    entry: previewEntry(
+                        "Adult Multilingual", adult: true,
+                        languages: [.english, .japanese, .korean, .chinese], size: 325_000),
+                    state: .install,
+                    onAct: {}, onRemove: {})
+            }
+            .padding(16)
+        }
+    }
+#endif

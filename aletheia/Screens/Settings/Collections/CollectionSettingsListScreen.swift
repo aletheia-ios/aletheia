@@ -22,7 +22,7 @@ struct CollectionSettingsListScreen: View {
     var body: some View {
         Content
             .navigationTitle("Collections")
-            .navigationSubtitle("Groups of series in your library")
+            .navigationSubtitle("Control and group your library")
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     if let vm, !vm.collections.isEmpty {

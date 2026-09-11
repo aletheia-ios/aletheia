@@ -18,9 +18,18 @@ enum AutoBackupInterval: String, CaseIterable, Identifiable {
     var label: String {
         switch self {
         case .off: "Off"
-        case .daily: "Day"
-        case .weekly: "Week"
-        case .monthly: "Month"
+        case .daily: "Every Day"
+        case .weekly: "Every Week"
+        case .monthly: "Every Month"
+        }
+    }
+
+    var unit: String {
+        switch self {
+        case .off: ""
+        case .daily: "day"
+        case .weekly: "week"
+        case .monthly: "month"
         }
     }
 

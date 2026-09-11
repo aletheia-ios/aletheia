@@ -7,6 +7,7 @@
 
 import Kingfisher
 import SwiftUI
+import Tagged
 
 private enum MigrationRowLayout {
     static let sourceIconSize: CGFloat = 20
@@ -350,3 +351,113 @@ struct MigrationRowView<Entry: MigrationEntry>: View {
         }
     }
 }
+
+#if DEBUG
+    private func previewRow(
+        _ title: String,
+        match: MigrationMatch = .idle,
+        saving: Bool = false,
+        outcome: MigrationOutcome? = nil,
+        precheckMatched: Bool = false
+    ) -> MigrationRow<SourceMigrationEntry> {
+        MigrationRow(
+            entry: SourceMigrationEntry(
+                id: OriginRecord.ID(rawValue: Int64(abs(title.hashValue % 10_000))),
+                seriesId: SeriesRecord.ID(rawValue: 1),
+                title: title,
+                cover: nil
+            ),
+            precheckMatched: precheckMatched,
+            match: match,
+            saving: saving,
+            outcome: outcome
+        )
+    }
+
+    private func previewCandidate(_ title: String, slug: String = "example") -> MigrationCandidate {
+        MigrationCandidate(
+            sourceSlug: slug,
+            stub: SeriesStub(slug: title.lowercased(), title: title, cover: nil)
+        )
+    }
+
+    private struct MigrationRowPreview: View {
+        let row: MigrationRow<SourceMigrationEntry>
+
+        var body: some View {
+            MigrationRowView(
+                row: row,
+                sourcesBySlug: [:],
+                onSelect: { _ in },
+                onSave: {},
+                onSkip: {},
+                onSearch: { _ in }
+            )
+        }
+    }
+
+    #Preview("Match states") {
+        let candidates = [
+            previewCandidate("Vagabond"),
+            previewCandidate("Vagabond Colour Edition", slug: "other"),
+            previewCandidate("Vagabond Omnibus", slug: "third"),
+        ]
+
+        return ScrollView {
+            VStack(spacing: 12) {
+                MigrationRowPreview(row: previewRow("Waiting to search"))
+
+                MigrationRowPreview(row: previewRow("Searching now", match: .searching))
+
+                MigrationRowPreview(
+                    row: previewRow(
+                        "One candidate picked",
+                        match: .found(candidates, selected: candidates[0])))
+
+                MigrationRowPreview(
+                    row: previewRow(
+                        "Found but nothing picked", match: .found(candidates, selected: nil)))
+
+                MigrationRowPreview(row: previewRow("Nothing found", match: .notFound))
+
+                MigrationRowPreview(
+                    row: previewRow(
+                        "Search failed", match: .failed("The source did not answer.")))
+            }
+            .padding(16)
+        }
+    }
+
+    #Preview("Outcomes") {
+        let candidates = [previewCandidate("Vagabond")]
+
+        return ScrollView {
+            VStack(spacing: 12) {
+                MigrationRowPreview(
+                    row: previewRow(
+                        "Saving", match: .found(candidates, selected: candidates[0]),
+                        saving: true))
+
+                MigrationRowPreview(
+                    row: previewRow(
+                        "Moved", match: .found(candidates, selected: candidates[0]),
+                        outcome: .saved))
+
+                MigrationRowPreview(
+                    row: previewRow(
+                        "Save failed", match: .found(candidates, selected: candidates[0]),
+                        outcome: .failed("The source rejected the write.")))
+
+                MigrationRowPreview(
+                    row: previewRow(
+                        "Skipped", match: .notFound, outcome: .skipped("No match on any source.")))
+
+                MigrationRowPreview(
+                    row: previewRow(
+                        "Already attached", match: .found(candidates, selected: candidates[0]),
+                        precheckMatched: true))
+            }
+            .padding(16)
+        }
+    }
+#endif

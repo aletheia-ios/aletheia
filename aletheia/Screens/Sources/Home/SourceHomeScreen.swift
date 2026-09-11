@@ -17,9 +17,6 @@ struct SourceHomeScreen: View {
     @State private var searchPreset: SourcePreset?
     @State private var seriesRoute: SeriesStub?
     @State private var showingSearch = false
-    @State private var showingSettings = false
-    @State private var settingsVM: SourceSettingsViewModel?
-
 
     private var presets: [SourcePreset] {
         source.presets.filter { !$0.hidden }.sorted { $0.order < $1.order }
@@ -74,27 +71,6 @@ struct SourceHomeScreen: View {
                 } label: {
                     Image(systemName: "magnifyingglass")
                 }
-            }
-
-            ToolbarSpacer(.fixed, placement: .topBarTrailing)
-
-            if record != nil {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button {
-                        if settingsVM == nil {
-                            settingsVM = SourceSettingsViewModel(
-                                database: compositor.database, registry: compositor.registry)
-                        }
-                        showingSettings = true
-                    } label: {
-                        Image(systemName: "gearshape")
-                    }
-                }
-            }
-        }
-        .sheet(isPresented: $showingSettings) {
-            if let record, let settingsVM {
-                SourceSettingsSheet(vm: settingsVM, source: record)
             }
         }
         .alert(

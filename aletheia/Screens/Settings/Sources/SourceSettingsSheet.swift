@@ -13,11 +13,26 @@ struct SourceSettingsSheet: View {
 
     @Environment(\.database) private var database
     @Environment(\.compositor) private var compositor
+    @Environment(\.dimensions) private var dimensions
     @Environment(\.dismiss) private var dismiss
 
     @State private var hideFromSearch: SearchVisibility
     @State private var requiresFaceId: Bool
     @State private var options: SourceSettingValues = [:]
+    @State private var confirmingRemoval = false
+
+    private enum Layout {
+        static let unsupportedOpacity: Double = 0.5
+    }
+
+    private var descriptor: SourceDescriptor? {
+        compositor.registry.source(slug: source.slug)?.descriptor
+    }
+
+    private var capabilities: [SourceCapability] {
+        guard let service = compositor.registry.source(slug: source.slug) else { return [] }
+        return SourceCapability.allCases.filter { service.capabilities.contains($0) }
+    }
 
     init(vm: SourceSettingsViewModel, source: SourceRecord) {
         self.vm = vm
@@ -37,6 +52,10 @@ struct SourceSettingsSheet: View {
     var body: some View {
         NavigationStack {
             Form {
+                About
+
+                Capabilities
+
                 if !declared.isEmpty {
                     Section {
                         ForEach(declared) { setting in
@@ -70,6 +89,8 @@ struct SourceSettingsSheet: View {
                         "This source's own screen stays locked until unlocked with Face ID. Unlocking lasts for this app session only."
                     )
                 }
+
+                Removal
             }
             .navigationTitle(source.name)
             .navigationBarTitleDisplayMode(.inline)
@@ -89,10 +110,121 @@ struct SourceSettingsSheet: View {
                 guard let id = source.id else { return }
                 Task { await vm.setRequiresFaceId(value, for: id) }
             }
+            .alert("Remove \(source.name)?", isPresented: $confirmingRemoval) {
+                Button("Remove", role: .destructive) {
+                    Task {
+                        await vm.remove(source)
+                        dismiss()
+                    }
+                }
+                Button("Cancel", role: .cancel) {}
+            } message: {
+                Text(
+                    "\(source.name) is deleted for good. Your series keep their chapters and reading progress, and show as disconnected until you reconnect them from Settings > Backup & Transfer."
+                )
+            }
             .task {
                 let declared = declared
                 guard !declared.isEmpty else { return }
                 options = store.values(for: source.slug, declared: declared)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var About: some View {
+        Section {
+            HStack(alignment: .top, spacing: dimensions.spacing.space12) {
+                SourceIcon(
+                    descriptor?.icon, size: dimensions.size.icon40,
+                    cornerRadius: dimensions.radius.radius8)
+
+                if let description = descriptor?.description, !description.isEmpty {
+                    Text(description)
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+            }
+
+            LabeledContent("Website") {
+                Link(
+                    source.baseURL.host() ?? source.baseURL.absoluteString,
+                    destination: source.baseURL)
+            }
+
+            if !source.version.isEmpty {
+                LabeledContent("Version", value: source.version)
+            }
+
+            if !source.hash.isEmpty {
+                LabeledContent("Package") {
+                    Text(source.hash.prefix(12))
+                        .monospaced()
+                }
+            }
+
+            if !source.contractVersion.isEmpty {
+                LabeledContent("Contract", value: source.contractVersion)
+            }
+
+            if let languages = descriptor?.languages, !languages.isEmpty {
+                LabeledContent(
+                    "Languages", value: languages.map(\.displayName).joined(separator: ", "))
+            }
+
+            LabeledContent("Content", value: source.adult ? "Adult only" : "Not adult only")
+
+            if let list = source.listURL?.host() {
+                LabeledContent("From", value: list)
+            }
+
+            if let installed = source.installedDate {
+                LabeledContent(
+                    "Installed", value: installed.formatted(.relative(presentation: .named)))
+            }
+        } header: {
+            Text("About")
+        }
+    }
+
+    private var Capabilities: some View {
+        let supported = capabilities
+
+        return Section {
+            ForEach(SourceCapability.allCases, id: \.self) { capability in
+                let has = supported.contains(capability)
+
+                VStack(alignment: .leading, spacing: dimensions.spacing.space4) {
+                    Label(capability.title, systemImage: capability.glyph)
+
+                    Text(capability.detail)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                .foregroundStyle(has ? AnyShapeStyle(.primary) : AnyShapeStyle(.tertiary))
+                .opacity(has ? 1 : Layout.unsupportedOpacity)
+                .accessibilityElement(children: .combine)
+                .accessibilityHint(has ? "" : "Not supported by this source")
+            }
+        } header: {
+            Text("Capabilities")
+        }
+    }
+
+    @ViewBuilder
+    private var Removal: some View {
+        if vm.canRemove {
+            Section {
+                Button(role: .destructive) {
+                    confirmingRemoval = true
+                } label: {
+                    Label("Remove Source", systemImage: "trash")
+                        .foregroundStyle(.danger)
+                }
+                .disabled(vm.isRemoving)
+            } footer: {
+                Text("Your series keep their chapters and reading progress.")
             }
         }
     }

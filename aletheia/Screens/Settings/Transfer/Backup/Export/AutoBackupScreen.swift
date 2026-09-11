@@ -47,7 +47,7 @@ struct AutoBackupScreen: View {
             }
 
             Section {
-                Picker("Back Up Every", selection: $interval) {
+                Picker("Automatic Backup", selection: $interval) {
                     ForEach(AutoBackupInterval.allCases) { option in
                         Text(option.label).tag(option)
                     }
@@ -173,6 +173,6 @@ struct AutoBackupScreen: View {
             return "Automatic backups are off. Manual export still works."
         }
 
-        return "Roughly once a \(interval.label.lowercased()), when iOS lets it run. Often overnight, sometimes not till the app is next opened. Backups past the number you keep get deleted."
+        return "Once a \(interval.unit), whenever iOS can run it: usually overnight, sometimes not until you next open the app. Older backups past the number you keep are deleted."
     }
 }

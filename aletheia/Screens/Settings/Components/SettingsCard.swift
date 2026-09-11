@@ -32,12 +32,14 @@ struct SettingsCard: View {
                     .font(.subheadline)
                     .fontWeight(.semibold)
 
-                Text(detail)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-                    .contentTransition(.opacity)
-                    .animation(.settle, value: detail)
+                if !detail.isEmpty {
+                    Text(detail)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                        .contentTransition(.opacity)
+                        .animation(.settle, value: detail)
+                }
             }
 
             Spacer(minLength: 0)

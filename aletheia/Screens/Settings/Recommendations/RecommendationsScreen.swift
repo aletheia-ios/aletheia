@@ -44,7 +44,7 @@ struct RecommendationsScreen: View {
             .padding(.vertical, dimensions.spacing.space16)
         }
         .navigationTitle("Recommendations")
-        .navigationSubtitle("Which model to use, and what came of it")
+        .navigationSubtitle("Series content data-based suggestions")
         .navigationDestination(isPresented: $showingAnalytics) { ImpressionsScreen() }
         .alert(
             "Remove \(removing?.name ?? "")?",

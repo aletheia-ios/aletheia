@@ -12,6 +12,7 @@ struct SourceListsScreen: View {
     @Environment(\.dimensions) private var dimensions
 
     @State private var vm: SourceListsViewModel?
+    @State private var searchText = ""
     @State private var draft = ""
     @State private var isAdding = false
     @State private var pendingTrust: Candidate?
@@ -23,13 +24,87 @@ struct SourceListsScreen: View {
     }
 
     var body: some View {
+        Prompts
+            .task {
+                let vm =
+                    vm
+                    ?? SourceListsViewModel(database: compositor.database, lists: compositor.lists)
+                self.vm = vm
+                vm.start()
+            }
+    }
+
+    private var Prompts: some View {
+        Reports
+            .alert(vm?.failure?.title ?? "", isPresented: failing, presenting: vm?.failure) { _ in
+                Button("OK", role: .cancel) {}
+            } message: { failure in
+                Text(failure.sentence)
+            }
+    }
+
+    private var Reports: some View {
+        Adding
+            .alert("Source Lists", isPresented: reporting, presenting: vm?.outcome) { _ in
+                Button("OK", role: .cancel) {}
+            } message: { outcome in
+                Text(outcome)
+            }
+    }
+
+    private var Adding: some View {
+        Surface
+            .alert("Add Source List", isPresented: $isAdding) {
+                TextField("https://example.com/index.json", text: $draft)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    .keyboardType(.URL)
+
+                Button("Continue") { confirm() }
+                Button("Cancel", role: .cancel) { draft = "" }
+            } message: {
+                Text("Paste the address of a source list.")
+            }
+            .sheet(item: $pendingTrust) { candidate in
+                TrustListSheet(url: candidate.url) { _ in
+                    Task { await vm?.load() }
+                }
+            }
+            .navigationDestination(item: $route) { list in
+                SourceListScreen(list: list)
+            }
+    }
+
+    private var Surface: some View {
+        Content
+            .frame(maxHeight: .infinity, alignment: .top)
+            .wallpaper()
+            .navigationTitle("Source Lists")
+            .navigationSubtitle("Where your sources come from")
+            .toolbarTitleDisplayMode(.large)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Add Source List", systemImage: "plus") { present() }
+                }
+            }
+            .refreshable { await vm?.refresh() }
+            .animation(.spring(response: 0.35, dampingFraction: 0.8), value: searchText)
+    }
+
+    private var Content: some View {
         ScrollView(.vertical, showsIndicators: false) {
-            LazyVStack(spacing: dimensions.spacing.space8) {
+            LazyVStack(spacing: dimensions.spacing.space16) {
+                if let vm, !vm.items.isEmpty {
+                    Searchbar(searchText: $searchText, placeholder: "Search your lists")
+                }
+
                 if let vm, vm.items.isEmpty, !vm.isLoading {
                     Empty
+                } else if let vm, filtered(vm).isEmpty {
+                    NoMatches
                 } else if let vm {
                     LazyVStack(spacing: dimensions.spacing.space8) {
-                        ForEach(vm.items) { list in
+                        ForEach(filtered(vm)) { list in
                             Row(list)
                         }
                     }
@@ -38,63 +113,19 @@ struct SourceListsScreen: View {
             .padding(.horizontal, dimensions.screenMargin)
             .padding(.bottom, dimensions.screenMargin)
         }
-        .frame(maxHeight: .infinity, alignment: .top)
-        .wallpaper()
-        .navigationTitle("Source Lists")
-        .toolbarTitleDisplayMode(.large)
-        .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                Button("Add List", systemImage: "plus") { present() }
-            }
-        }
-        .refreshable { await vm?.refresh() }
-        .alert("Add Source List", isPresented: $isAdding) {
-            TextField("https://example.com/index.json", text: $draft)
-                .textInputAutocapitalization(.never)
-                .autocorrectionDisabled()
-                .keyboardType(.URL)
+    }
 
-            Button("Continue") { confirm() }
-            Button("Cancel", role: .cancel) { draft = "" }
-        } message: {
-            Text("Paste the address of a source list.")
-        }
-        .sheet(item: $pendingTrust) { candidate in
-            TrustListSheet(url: candidate.url) { _ in
-                Task { await vm?.load() }
-            }
-        }
-        .navigationDestination(item: $route) { list in
-            SourceListScreen(list: list)
-        }
-        .alert(
-            "Source Lists",
-            isPresented: Binding(
-                get: { vm?.outcome != nil },
-                set: { if !$0 { vm?.outcome = nil } }),
-            presenting: vm?.outcome
-        ) { _ in
-            Button("OK", role: .cancel) {}
-        } message: { outcome in
-            Text(outcome)
-        }
-        .alert(
-            vm?.failure?.title ?? "",
-            isPresented: Binding(
-                get: { vm?.failure != nil },
-                set: { if !$0 { vm?.failure = nil } }),
-            presenting: vm?.failure
-        ) { _ in
-            Button("OK", role: .cancel) {}
-        } message: { failure in
-            Text(failure.sentence)
-        }
-        .task {
-            let vm =
-                vm ?? SourceListsViewModel(database: compositor.database, lists: compositor.lists)
-            self.vm = vm
-            vm.start()
-        }
+    private var reporting: Binding<Bool> {
+        Binding(get: { vm?.outcome != nil }, set: { if !$0 { vm?.outcome = nil } })
+    }
+
+    private var failing: Binding<Bool> {
+        Binding(get: { vm?.failure != nil }, set: { if !$0 { vm?.failure = nil } })
+    }
+
+    private var NoMatches: some View {
+        ContentUnavailableView.search(text: searchText)
+            .padding(.top, dimensions.spacing.space32)
     }
 
     private var Empty: some View {
@@ -155,6 +186,14 @@ struct SourceListsScreen: View {
             }
         } else {
             Text("\(host) · \(count)")
+        }
+    }
+
+    private func filtered(_ vm: SourceListsViewModel) -> [SourceList] {
+        guard !searchText.isEmpty else { return vm.items }
+        return vm.items.filter {
+            $0.name.localizedCaseInsensitiveContains(searchText)
+                || ($0.record.url.host()?.localizedCaseInsensitiveContains(searchText) ?? false)
         }
     }
 

@@ -16,10 +16,15 @@ import Tagged
 final class SourceSettingsViewModel {
     private let database: DatabaseClient
     private let registry: Compositor.Registry
-
+    private let lists: SourceLists?
+    private let installer: SourceInstaller?
 
     private(set) var all: [SourceRecord] = []
     private(set) var isLoading = false
+    private(set) var isRemoving = false
+    private(set) var successors: [String: String] = [:]
+    private(set) var updates: [SourceLists.Update] = []
+    var failure: Failure?
 
     var sources: [SourceRecord] { all }
 
@@ -27,13 +32,52 @@ final class SourceSettingsViewModel {
     var active: [SourceRecord] { ordered(sources.filter { !$0.pinned && !$0.disabled }) }
     var disabled: [SourceRecord] { ordered(sources.filter(\.disabled)) }
 
-    init(database: DatabaseClient, registry: Compositor.Registry) {
+    init(
+        database: DatabaseClient,
+        registry: Compositor.Registry,
+        lists: SourceLists? = nil,
+        installer: SourceInstaller? = nil
+    ) {
         self.database = database
         self.registry = registry
+        self.lists = lists
+        self.installer = installer
+    }
+
+    var canRemove: Bool { installer != nil }
+
+    func remove(_ record: SourceRecord) async {
+        guard let installer, !isRemoving else { return }
+        isRemoving = true
+        defer { isRemoving = false }
+
+        do {
+            try await installer.uninstall(slug: record.slug)
+            await load()
+        } catch {
+            failure = Failure(presenting: error, fallback: "Couldn't Remove Source")
+            AppLog.shared.log(
+                "uninstall failed for '\(record.slug)' - \(error)", level: .error,
+                category: "sources")
+        }
     }
 
     func icon(for source: SourceRecord) -> URL? {
         registry.source(slug: source.slug)?.descriptor.icon
+    }
+
+    func state(for record: SourceRecord) -> SourceState {
+        SourceState(
+            record: record, source: registry.source(slug: record.slug),
+            obsolete: successors[record.slug] != nil)
+    }
+
+    func hasUpdate(_ record: SourceRecord) -> Bool {
+        updates.contains { $0.entry.slug == record.slug && $0.blocked == nil }
+    }
+
+    func source(for record: SourceRecord) -> Source? {
+        registry.source(slug: record.slug)
     }
 
     func isAdultSource(_ record: SourceRecord) -> Bool {
@@ -58,13 +102,19 @@ final class SourceSettingsViewModel {
         isLoading = true
         defer { isLoading = false }
 
-        all =
-            (try? await database.reader.read { db in
-                try SourceRecord
+        let loaded = try? await database.reader.read { db in
+            (
+                sources: try SourceRecord
                     .filter(SourceRecord.Columns.installed == true)
                     .order(SourceRecord.Columns.name.asc)
-                    .fetchAll(db)
-            }) ?? []
+                    .fetchAll(db),
+                successors: try SourceClaimRecord.successors(in: db)
+            )
+        }
+        all = loaded?.sources ?? []
+        successors = loaded?.successors ?? [:]
+
+        updates = (try? await lists?.updates()) ?? []
     }
 
     func setHideFromSearch(_ value: SearchVisibility, for id: SourceRecord.ID) async {

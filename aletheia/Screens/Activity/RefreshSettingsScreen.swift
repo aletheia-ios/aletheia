@@ -57,6 +57,17 @@ struct RefreshSettingsScreen: View {
             }
 
             Section {
+                Toggle("Check Automatically", isOn: $automatic)
+            } header: {
+                Text("Automatic")
+            } footer: {
+                Text(
+                    automatic
+                        ? "iOS chooses when this runs, usually while the device is idle or charging. If it hasn't run in a while, it runs when you open the app."
+                        : "Your library is only checked when you refresh it yourself.")
+            }
+
+            Section {
                 Banner(
                     "Collections",
                     message:
@@ -67,17 +78,6 @@ struct RefreshSettingsScreen: View {
                 )
                 .listRowInsets(EdgeInsets())
                 .listRowBackground(Color.clear)
-            }
-
-            Section {
-                Toggle("Check Automatically", isOn: $automatic)
-            } header: {
-                Text("Automatic")
-            } footer: {
-                Text(
-                    automatic
-                        ? "iOS chooses when this runs, usually while the device is idle and charging overnight. If it never runs, the check happens next time you open the app."
-                        : "Your library is only checked when you refresh it yourself.")
             }
 
             Section {
@@ -120,7 +120,7 @@ struct RefreshSettingsScreen: View {
             }
         #endif
         .navigationTitle("Chapter Updates")
-        .navigationSubtitle("How often sources are checked for new chapters")
+        .navigationSubtitle("Background refresh chapter management")
         .navigationDestination(isPresented: $showingCollections) {
             CollectionSettingsListScreen()
         }
@@ -188,7 +188,7 @@ struct RefreshSettingsScreen: View {
                         "Scheduled, no wait. iOS still decides when (usually idle and charging). Clears after a run."
                 case .at(let date):
                     return
-                        "A run is armed for \(date.formatted(date: .abbreviated, time: .shortened)) at the earliest. Turn this on to drop that wait."
+                        "A run is scheduled for \(date.formatted(date: .abbreviated, time: .shortened)) at the earliest. Turn this on to drop that wait."
                 }
             #endif
         }
@@ -199,7 +199,7 @@ struct RefreshSettingsScreen: View {
 
         if skipCompleted {
             lines.append(
-                "Finished series are skipped. Their status updates only when you open them, so a series that has resumed may be missed until then."
+                "Finished series are skipped when refreshing library."
             )
         }
         if skipUnread {

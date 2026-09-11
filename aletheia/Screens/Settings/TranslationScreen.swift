@@ -53,7 +53,7 @@ struct TranslationScreen: View {
         }
         .animation(.settle, value: statuses)
         .navigationTitle("Translations")
-        .navigationSubtitle("Languages you can translate from while reading")
+        .navigationSubtitle("Translate speech bubbles while reading")
         .task { await load() }
         .onAppear { detector.watch() }
         .alert("Remove Bubble Detector?", isPresented: $removingDetector) {

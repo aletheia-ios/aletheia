@@ -15,19 +15,45 @@ final class SourceListViewModel {
     private let database: DatabaseClient
     private let lists: SourceLists
     private let list: SourceList
+    private let installer: SourceInstaller?
 
     private(set) var index: SourceIndex?
     private(set) var isLoading = true
+    private(set) var isRemoving = false
+    private(set) var isRefreshing = false
+    private(set) var refreshedDate: Date?
     private var installed: [String: SourceRecord] = [:]
 
     var outcome: String?
     var failure: Failure?
 
-    init(database: DatabaseClient, lists: SourceLists, list: SourceList) {
+    init(
+        database: DatabaseClient,
+        lists: SourceLists,
+        list: SourceList,
+        installer: SourceInstaller? = nil
+    ) {
         self.database = database
         self.lists = lists
         self.list = list
+        self.installer = installer
         self.index = list.index
+        self.refreshedDate = list.record.refreshedDate
+    }
+
+    func remove(_ slug: String) async {
+        guard let installer, !isRemoving else { return }
+        isRemoving = true
+        defer { isRemoving = false }
+
+        do {
+            try await installer.uninstall(slug: slug)
+            await reload()
+        } catch {
+            failure = Failure(presenting: error, fallback: "Couldn't Remove Source")
+            AppLog.shared.log(
+                "uninstall failed for '\(slug)' - \(error)", level: .error, category: "sources")
+        }
     }
 
     enum State: Hashable {
@@ -70,6 +96,7 @@ final class SourceListViewModel {
         do {
             let refreshed = try await lists.refresh(list)
             withAnimation(.smooth) { index = refreshed.index }
+            await reloadRefreshedDate()
         } catch {
             guard index == nil else { return }
             failure = Failure(presenting: error, fallback: "Couldn't Load List")
@@ -77,9 +104,14 @@ final class SourceListViewModel {
     }
 
     func refresh() async {
+        guard !isRefreshing else { return }
+        isRefreshing = true
+        defer { isRefreshing = false }
+
         do {
             let refreshed = try await lists.refresh(list, force: true)
             withAnimation(.smooth) { index = refreshed.index }
+            await reloadRefreshedDate()
             await reloadInstalled()
 
             let updatable = entries.filter {
@@ -106,6 +138,19 @@ final class SourceListViewModel {
 
     func reload() async {
         await reloadInstalled()
+    }
+
+    private func reloadRefreshedDate() async {
+        let url = list.record.url
+        let fetched = try? await database.reader.read { db in
+            try SourceListRecord
+                .filter(SourceListRecord.Columns.url == url)
+                .fetchOne(db)
+        }
+
+        if let record = fetched ?? nil {
+            refreshedDate = record.refreshedDate
+        }
     }
 
     private func reloadInstalled() async {

@@ -11,6 +11,7 @@ struct SourceSettingsListScreen: View {
     @Environment(\.compositor) private var compositor
     @Environment(\.dimensions) private var dimensions
     @State private var vm: SourceSettingsViewModel?
+    @State private var searchText = ""
     @State private var editing: SourceRecord.ID?
 
     var body: some View {
@@ -24,9 +25,20 @@ struct SourceSettingsListScreen: View {
                     )
                 } else {
                     VStack(alignment: .leading, spacing: dimensions.spacing.space24) {
-                        Section("Pinned", vm.pinned, in: vm)
-                        Section("Active", vm.active, in: vm)
-                        Section("Disabled", vm.disabled, in: vm)
+                        Searchbar(searchText: $searchText, placeholder: "Search your sources")
+
+                        let pinned = filtered(vm.pinned, in: vm)
+                        let active = filtered(vm.active, in: vm)
+                        let disabled = filtered(vm.disabled, in: vm)
+
+                        if pinned.isEmpty, active.isEmpty, disabled.isEmpty {
+                            ContentUnavailableView.search(text: searchText)
+                                .padding(.top, dimensions.spacing.space32)
+                        } else {
+                            Section("Pinned", pinned, in: vm)
+                            Section("Active", active, in: vm)
+                            Section("Disabled", disabled, in: vm)
+                        }
                     }
                     .padding(.horizontal, dimensions.screenMargin)
                     .padding(.vertical, dimensions.spacing.space16)
@@ -34,7 +46,8 @@ struct SourceSettingsListScreen: View {
             }
         }
         .navigationTitle("Manage Sources")
-        .navigationSubtitle("Where your series are read from")
+        .navigationSubtitle("Per-source privacy and controls")
+        .animation(.spring(response: 0.35, dampingFraction: 0.8), value: searchText)
         .sheet(
             isPresented: Binding(
                 get: { editing != nil }, set: { if !$0 { editing = nil } })
@@ -46,7 +59,9 @@ struct SourceSettingsListScreen: View {
         .task {
             let model =
                 vm
-                ?? SourceSettingsViewModel(database: compositor.database, registry: compositor.registry)
+                ?? SourceSettingsViewModel(
+                    database: compositor.database, registry: compositor.registry,
+                    lists: compositor.lists, installer: compositor.installer)
             vm = model
             await model.load()
         }
@@ -63,26 +78,43 @@ struct SourceSettingsListScreen: View {
                 SectionHeader(title)
 
                 ForEach(sources, id: \.id) { source in
-                    SettingsCard(
-                        title: source.name,
-                        systemImage: vm.icon(for: source) == nil ? "puzzlepiece.extension" : nil,
-                        icon: vm.icon(for: source),
-                        detail: detail(for: source),
-                        adult: vm.isAdultSource(source)
-                    ) { editing = source.id }
+                    SourceRow(
+                        record: source,
+                        source: vm.source(for: source),
+                        state: vm.state(for: source),
+                        hasUpdate: vm.hasUpdate(source),
+                        badges: { Restrictions(source) },
+                        onTap: { editing = source.id }
+                    )
                 }
             }
         }
     }
 
-    private func detail(for source: SourceRecord) -> String {
-        var parts: [String] = []
-        switch source.hideFromSearch {
-        case .hidden: parts.append("Hidden from search")
-        case .shown: parts.append("Shown in search")
-        case .unset: break
+    private func filtered(_ sources: [SourceRecord], in vm: SourceSettingsViewModel)
+        -> [SourceRecord]
+    {
+        guard !searchText.isEmpty else { return sources }
+        return sources.filter { source in
+            let name = vm.source(for: source)?.descriptor.name ?? source.name
+            return name.localizedCaseInsensitiveContains(searchText)
+                || source.slug.localizedCaseInsensitiveContains(searchText)
         }
-        if source.requiresFaceId { parts.append("Face ID required") }
-        return parts.isEmpty ? "No restrictions" : parts.joined(separator: " · ")
     }
+
+    @ViewBuilder
+    private func Restrictions(_ source: SourceRecord) -> some View {
+        if source.hideFromSearch == .hidden {
+            Badge(systemImage: "eye.slash", tone: .neutral, size: .compact)
+                .fixedSize()
+                .accessibilityLabel("Hidden from search")
+        }
+
+        if source.requiresFaceId {
+            Badge(systemImage: "faceid", tone: .neutral, size: .compact)
+                .fixedSize()
+                .accessibilityLabel("Face ID required")
+        }
+    }
+
 }

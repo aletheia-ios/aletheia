@@ -37,31 +37,31 @@ struct SettingsScreen: View {
                     SettingsCard(
                         title: "Manage Sources",
                         systemImage: "puzzlepiece.extension",
-                        detail: "Pin, disable, and per-source privacy"
+                        detail: "Per-source privacy and controls"
                     ) { showingSourceSettings = true }
 
                     SettingsCard(
                         title: "Source Lists",
                         systemImage: "list.bullet.rectangle",
-                        detail: "Where sources come from, and where updates arrive"
+                        detail: "Manage where sources originate from"
                     ) { showingLists = true }
 
                     SettingsCard(
                         title: "Collections",
                         systemImage: "rectangle.stack.badge.person.crop",
-                        detail: "Group your library, and choose what stays private"
+                        detail: "Control and group your library"
                     ) { showingCollectionSettings = true }
 
                     SettingsCard(
                         title: "Chapter Updates",
                         systemImage: "arrow.clockwise",
-                        detail: "How often sources are checked for new chapters"
+                        detail: "Background refresh chapter management"
                     ) { showingRefresh = true }
 
                     SettingsCard(
                         title: "Detail Updates",
                         systemImage: "text.append",
-                        detail: "When covers, descriptions and status refresh"
+                        detail: "Metadata updates on background refresh"
                     ) { showingMetadataRefresh = true }
 
                     SettingsCard(
@@ -77,19 +77,19 @@ struct SettingsScreen: View {
                     SettingsCard(
                         title: "Tracking",
                         systemImage: "arrow.trianglehead.2.clockwise.rotate.90",
-                        detail: connected ?? "Sign in to sync your progress"
+                        detail: "Sign in to sync your progress"
                     ) { showingTracking = true }
 
                     SettingsCard(
                         title: "Translations",
                         systemImage: "translate",
-                        detail: "Which languages can be translated while reading"
+                        detail: "Language controls while reading"
                     ) { showingTranslation = true }
 
                     SettingsCard(
                         title: "Recommendations",
                         systemImage: "sparkle.magnifyingglass",
-                        detail: "How series get suggested, and what came of it"
+                        detail: "Series content data-based suggestions"
                     ) { showingRecommendations = true }
                 }
 
@@ -99,26 +99,26 @@ struct SettingsScreen: View {
                     SettingsCard(
                         title: "Logs",
                         systemImage: "text.alignleft",
-                        detail: "What the app recorded, including last launch"
+                        detail: ""
                     ) { showingLogs = true }
 
                     SettingsCard(
                         title: "Changelog",
                         systemImage: "sparkles",
-                        detail: "Release notes"
+                        detail: ""
                     ) { showingChangelog = true }
 
                     SettingsCard(
                         title: "Acknowledgements",
                         systemImage: "hands.clap",
-                        detail: "Who supplies the series data you see"
+                        detail: ""
                     ) { showingAcknowledgements = true }
 
                     #if DEBUG
                         SettingsCard(
                             title: "Developer",
                             systemImage: "hammer",
-                            detail: "Install sources from a local index"
+                            detail: ""
                         ) { showingDeveloper = true }
                     #endif
                 }
@@ -129,25 +129,25 @@ struct SettingsScreen: View {
             .padding(.vertical, dimensions.spacing.space16)
         }
         .navigationTitle("Settings")
-        .navigationDestination(isPresented: $showingTracking) { TrackingScreen() }
+        .navigationDestination(isPresented: $showingSourceSettings) { SourceSettingsListScreen() }
+        .navigationDestination(isPresented: $showingLists) { SourceListsScreen() }
+        .navigationDestination(isPresented: $showingCollectionSettings) {
+            CollectionSettingsListScreen()
+        }
         .navigationDestination(isPresented: $showingRefresh) { RefreshSettingsScreen() }
         .navigationDestination(isPresented: $showingMetadataRefresh) {
             MetadataRefreshSettingsScreen()
         }
-        .navigationDestination(isPresented: $showingTranslation) { TranslationScreen() }
         .navigationDestination(isPresented: $showingBackup) { MigrationsScreen() }
-        .navigationDestination(isPresented: $showingLogs) { LogScreen() }
+        .navigationDestination(isPresented: $showingTracking) { TrackingScreen() }
+        .navigationDestination(isPresented: $showingTranslation) { TranslationScreen() }
         .navigationDestination(isPresented: $showingRecommendations) { RecommendationsScreen() }
-        .navigationDestination(isPresented: $showingCollectionSettings) {
-            CollectionSettingsListScreen()
-        }
-        .navigationDestination(isPresented: $showingSourceSettings) { SourceSettingsListScreen() }
-        .navigationDestination(isPresented: $showingLists) { SourceListsScreen() }
+        .navigationDestination(isPresented: $showingLogs) { LogScreen() }
+        .navigationDestination(isPresented: $showingChangelog) { ChangelogScreen() }
+        .navigationDestination(isPresented: $showingAcknowledgements) { AcknowledgementsScreen() }
         #if DEBUG
             .navigationDestination(isPresented: $showingDeveloper) { DeveloperScreen() }
         #endif
-        .navigationDestination(isPresented: $showingChangelog) { ChangelogScreen() }
-        .navigationDestination(isPresented: $showingAcknowledgements) { AcknowledgementsScreen() }
         .task { compositor.trackers.hydrate() }
     }
 

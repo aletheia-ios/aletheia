@@ -171,7 +171,7 @@ struct RecentBackupsScreen: View {
     private var scheduleSummary: String {
         switch interval {
         case .off: "Turn on automatic backups"
-        default: "About once a \(interval.label.lowercased())"
+        default: "About once a \(interval.unit)"
         }
     }
 

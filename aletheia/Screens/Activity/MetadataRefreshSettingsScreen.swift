@@ -37,7 +37,7 @@ struct MetadataRefreshSettingsScreen: View {
     var body: some View {
         Form {
             Section {
-                Picker("Check Every", selection: $interval) {
+                Picker("Automatic Check", selection: $interval) {
                     ForEach(MetadataRefreshInterval.allCases) { option in
                         Text(option.label).tag(option)
                     }
@@ -82,7 +82,7 @@ struct MetadataRefreshSettingsScreen: View {
             }
         #endif
         .navigationTitle("Detail Updates")
-        .navigationSubtitle("When covers, descriptions and status refresh")
+        .navigationSubtitle("Metadata updates on background refresh")
         .onChange(of: interval) { _, _ in
             compositor.metadata.schedule()
 

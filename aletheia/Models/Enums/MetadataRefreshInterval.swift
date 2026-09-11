@@ -18,9 +18,9 @@ enum MetadataRefreshInterval: String, CaseIterable, Identifiable {
     var label: String {
         switch self {
         case .off: "Off"
-        case .weekly: "Week"
+        case .weekly: "Every Week"
         case .biweekly: "Every 2 Weeks"
-        case .monthly: "Month"
+        case .monthly: "Every Month"
         }
     }
 
