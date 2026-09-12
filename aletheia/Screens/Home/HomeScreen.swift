@@ -50,6 +50,7 @@ struct HomeScreen: View {
         static let skeletonDot: CGFloat = 6
         static let skeletonDotsRow: CGFloat = 32
         static let contentOffset: CGFloat = -20
+        static let backupTick: TimeInterval = 60
         static let emptyFillOpacity = 0.05
     }
 
@@ -320,13 +321,28 @@ extension HomeScreen {
         .accessibilityHint("Opens the list of failures")
     }
 
-    @ViewBuilder
     fileprivate var BackupBanner: some View {
+        TimelineView(.periodic(from: .now, by: Layout.backupTick)) { _ in
+            BackupBannerContent
+        }
+    }
+
+    @ViewBuilder
+    fileprivate var BackupBannerContent: some View {
         if compositor.backups.failure != nil || BackupLocation.isUnreachableNow {
             Banner(
                 "Backups aren't running",
                 message: "Your backup folder can't be reached",
                 systemImage: "externaldrive.badge.exclamationmark",
+                action: { path.append(Route.autoBackup) }
+            )
+            .padding(.horizontal, dimensions.screenMargin)
+            .accessibilityHint("Opens automatic backup settings")
+        } else if compositor.backups.isOverdue {
+            Banner(
+                "Backup is overdue",
+                message: "iOS runs it when it can, or when you next open the app",
+                systemImage: "externaldrive.badge.timemachine",
                 action: { path.append(Route.autoBackup) }
             )
             .padding(.horizontal, dimensions.screenMargin)

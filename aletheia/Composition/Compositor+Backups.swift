@@ -19,46 +19,67 @@ extension Compositor {
         private(set) var isRunning = false
         private(set) var failure: String?
 
+        private(set) var interval: AutoBackupInterval
+        private(set) var ranDate: Date?
+        private(set) var hasFolder: Bool
+
         nonisolated init(database: DatabaseClient, log: AppLog = .shared) {
             self.database = database
             self.log = log
+            self.interval = Self.storedInterval
+            self.ranDate = Self.storedRanDate
+            self.hasFolder = BackupLocation.isChosen
         }
 
-        var interval: AutoBackupInterval {
+        func refresh() {
+            interval = Self.storedInterval
+            ranDate = Self.storedRanDate
+            hasFolder = BackupLocation.isChosen
+        }
+
+        nonisolated private static var storedInterval: AutoBackupInterval {
             AutoBackupInterval(
                 rawValue: UserDefaults.standard.string(forKey: Preferences.Key.autoBackupInterval)
                     ?? ""
             ) ?? Preferences.Default.autoBackupInterval
         }
 
-        var ranDate: Date? {
+        nonisolated private static var storedRanDate: Date? {
             UserDefaults.standard.object(forKey: Preferences.Key.autoBackupRanDate) as? Date
         }
 
+        private var anchorDate: Date? {
+            guard interval.step != nil, hasFolder else { return nil }
+            return Calendar.current.startOfDay(for: ranDate ?? .now)
+        }
+
         var dueDate: Date? {
-            guard let step = interval.step, BackupLocation.isChosen else { return nil }
-
-            let calendar = Calendar.current
-            let anchor = calendar.startOfDay(for: ranDate ?? .now)
-            return calendar.date(byAdding: step.component, value: step.value, to: anchor)
+            guard let step = interval.step, let anchor = anchorDate else { return nil }
+            return Calendar.current.date(byAdding: step.component, value: step.value, to: anchor)
         }
 
-        var nextDate: Date? {
-            guard let due = dueDate else { return nil }
-            guard due <= .now else { return due }
-
-            let calendar = Calendar.current
-            return calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: .now))
+        var isOverdue: Bool {
+            guard let due = dueDate else { return false }
+            return due <= .now
         }
+
+        var nextDate: Date? { dueDate }
 
         var progress: Double? {
-            guard let next = nextDate else { return nil }
+            guard let step = interval.progressStep,
+                let anchor = anchorDate,
+                let due = dueDate
+            else { return nil }
 
-            let from = ranDate ?? Calendar.current.startOfDay(for: .now)
-            let span = next.timeIntervalSince(from)
-            guard span > 0 else { return 1 }
+            guard !isOverdue else { return 1 }
 
-            return min(max(Date.now.timeIntervalSince(from) / span, 0), 1)
+            let calendar = Calendar.current
+            let total = calendar.dateComponents([step], from: anchor, to: due).value(for: step) ?? 0
+            guard total > 0 else { return 1 }
+
+            let elapsed =
+                calendar.dateComponents([step], from: anchor, to: .now).value(for: step) ?? 0
+            return min(max(Double(elapsed) / Double(total), 0), 1)
         }
 
         // MARK: Running
@@ -80,6 +101,7 @@ extension Compositor {
                 }
 
                 UserDefaults.standard.set(Date.now, forKey: Preferences.Key.autoBackupRanDate)
+                refresh()
                 failure = nil
                 log.log(
                     debug ? "debug backup written" : "automatic backup written",
@@ -133,6 +155,8 @@ extension Compositor {
         // MARK: Scheduling
 
         func schedule(asap: Bool = false) {
+            refresh()
+
             #if targetEnvironment(simulator)
                 log.log(
                     "scheduled backup skipped (simulator)",

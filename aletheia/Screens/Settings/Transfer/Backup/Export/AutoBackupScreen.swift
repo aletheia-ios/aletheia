@@ -84,7 +84,12 @@ struct AutoBackupScreen: View {
                         LiveRelativeText(date: ran)
                     }
 
-                    if let next = compositor.backups.nextDate {
+                    if compositor.backups.isOverdue {
+                        LabeledContent("Next Backup") {
+                            Text("Overdue")
+                                .foregroundStyle(.warningText)
+                        }
+                    } else if let next = compositor.backups.nextDate {
                         LabeledContent("Next Backup") {
                             LiveRelativeText(date: next)
                         }

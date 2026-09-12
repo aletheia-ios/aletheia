@@ -24,6 +24,14 @@ enum AutoBackupInterval: String, CaseIterable, Identifiable {
         }
     }
 
+    var progressStep: Calendar.Component? {
+        switch self {
+        case .off, .monthly: nil
+        case .daily: .hour
+        case .weekly: .day
+        }
+    }
+
     var unit: String {
         switch self {
         case .off: ""
