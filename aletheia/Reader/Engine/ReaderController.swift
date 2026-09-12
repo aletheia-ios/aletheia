@@ -71,7 +71,7 @@ final class ReaderController: UIViewController {
 
     private var mutations = 0
 
-    var onVisiblePageChanged: ((ReaderPage, Int, Int) -> Void)?
+    var onVisiblePageChanged: ((ReaderPage, Int, Int, Bool) -> Void)?
     var separatorModel: ((ReaderBoundary, ReadingDirection) -> ReaderSeparatorModel)?
     var onSeparatorReached: ((ReaderBoundary, ReadingDirection) -> Void)?
     var onSeparatorRetry: ((ReaderBoundary) -> Void)?
@@ -639,6 +639,7 @@ final class ReaderController: UIViewController {
 
         let after = collectionView.contentSize
         let settled = collectionView.contentOffset
+
         guard abs(after.height - before.height) > 1 || abs(settled.y - offset.y) > 1 else { return }
 
         AppLog.shared.log(
@@ -1004,7 +1005,10 @@ extension ReaderController: UICollectionViewDelegate {
         guard let index = chapterPages.firstIndex(of: page) else { return }
 
         lastReportedPage = page
-        onVisiblePageChanged?(page, index, chapterPages.count)
+        let byHand =
+            collectionView.isDragging || collectionView.isDecelerating || autoScroller != nil
+
+        onVisiblePageChanged?(page, index, chapterPages.count, byHand)
     }
 
     private func centremostPage() -> ReaderPage? {

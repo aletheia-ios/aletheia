@@ -19,16 +19,13 @@ extension Compositor {
         private(set) var isRunning = false
         private(set) var failure: String?
 
-        private(set) var interval: AutoBackupInterval
-        private(set) var ranDate: Date?
-        private(set) var hasFolder: Bool
+        private(set) var interval: AutoBackupInterval = Backups.storedInterval
+        private(set) var ranDate: Date? = Backups.storedRanDate
+        private(set) var hasFolder: Bool = BackupLocation.isChosen
 
         nonisolated init(database: DatabaseClient, log: AppLog = .shared) {
             self.database = database
             self.log = log
-            self.interval = Self.storedInterval
-            self.ranDate = Self.storedRanDate
-            self.hasFolder = BackupLocation.isChosen
         }
 
         func refresh() {

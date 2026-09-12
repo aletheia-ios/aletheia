@@ -101,8 +101,8 @@ final class ReaderEngine {
         self.controller = controller
         controller.setOrder(chapters.map(\.id))
 
-        controller.onVisiblePageChanged = { [weak self] page, index, total in
-            self?.handleVisiblePage(page, index: index, total: total)
+        controller.onVisiblePageChanged = { [weak self] page, index, total, byHand in
+            self?.handleVisiblePage(page, index: index, total: total, byHand: byHand)
         }
         controller.onNeedsChapter = { [weak self] position in
             self?.preload(position)
@@ -331,7 +331,9 @@ final class ReaderEngine {
 
     // MARK: Private
 
-    private func handleVisiblePage(_ visible: ReaderPage, index: Int, total: Int) {
+    private func handleVisiblePage(
+        _ visible: ReaderPage, index: Int, total: Int, byHand: Bool
+    ) {
         guard navigating == 0 else { return }
 
         page = index
@@ -341,6 +343,8 @@ final class ReaderEngine {
         onPageChanged?(chapter, index, total)
 
         guard chapter.id != current?.id else { return }
+        guard byHand else { return }
+
         let hadChapter = current != nil
         current = chapter
 
