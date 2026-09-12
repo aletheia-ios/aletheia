@@ -37,6 +37,15 @@ struct SeriesOnSourceMigrationSource: MigrationSource {
                 .fetchAll(db)
             let bySeriesId = Dictionary(uniqueKeysWithValues: entries.map { ($0.seriesId, $0) })
 
+            let originIds = origins.compactMap(\.id)
+            let counts =
+                try ChapterRecord
+                .filter(originIds.contains(ChapterRecord.Columns.originId))
+                .select(ChapterRecord.Columns.originId)
+                .asRequest(of: OriginRecord.ID.self)
+                .fetchAll(db)
+                .reduce(into: [OriginRecord.ID: Int]()) { tally, id in tally[id, default: 0] += 1 }
+
             return origins.compactMap { origin -> SourceMigrationEntry? in
                 guard let originId = origin.id, let entry = bySeriesId[origin.seriesId.rawValue]
                 else { return nil }
@@ -44,7 +53,8 @@ struct SeriesOnSourceMigrationSource: MigrationSource {
                     id: originId,
                     seriesId: origin.seriesId,
                     title: entry.title,
-                    cover: entry.cover
+                    cover: entry.cover,
+                    chapterCount: counts[originId] ?? 0
                 )
             }
         }

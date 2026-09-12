@@ -22,23 +22,35 @@ struct TrackerRestoreRowView: View {
     @State private var showingPicker = false
 
     private enum Layout {
-        static let sourceIconSize: CGFloat = 20
         static let promptHeight: CGFloat = 64
         static let carouselVisible = 3
-        static let previewCount = 8
         static let tint: Double = 0.25
         static let actionFill: Double = 0.1
         static let savedCoverWidth: CGFloat = 64
         static let savedCoverAspect: CGFloat = 11 / 16
+        static let entryCoverWidth: CGFloat = 40
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: dimensions.spacing.space8) {
-            HStack {
-                Text(row.entry.title)
-                    .font(.subheadline)
-                    .fontWeight(.medium)
-                Spacer()
+            HStack(spacing: dimensions.spacing.space12) {
+                MigrationCover(url: row.entry.cover, width: Layout.entryCoverWidth)
+
+                VStack(alignment: .leading, spacing: dimensions.spacing.space2) {
+                    Text(row.entry.title)
+                        .font(.subheadline)
+                        .fontWeight(.medium)
+                        .lineLimit(2)
+
+                    if let subtitle = row.entry.subtitle {
+                        Text(subtitle)
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+
                 StatusIcon
 
                 if case .found = row.match, row.outcome != .saved {
@@ -69,8 +81,13 @@ struct TrackerRestoreRowView: View {
                             SavedSummary(selected)
                                 .transition(.opacity)
                         } else {
-                            ResultsCarousel(candidates, selected: selected)
-                                .transition(.opacity)
+                            MigrationMatchView(
+                                candidates: candidates,
+                                selected: selected,
+                                sourcesBySlug: sourcesBySlug,
+                                onSelect: onSelect
+                            )
+                            .transition(.opacity)
                         }
 
                     case .notFound:
@@ -327,57 +344,4 @@ struct TrackerRestoreRowView: View {
         Button("Retry") { onSearch(nil) }
     }
 
-    private func ResultsCarousel(_ candidates: [MigrationCandidate], selected: MigrationCandidate?)
-        -> some View
-    {
-        let shown = candidates.prefix(Layout.previewCount)
-
-        return VStack(alignment: .leading, spacing: dimensions.spacing.space8) {
-            Subheadline(candidates, selected: selected)
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
-
-            ScrollView(.horizontal, showsIndicators: false) {
-                LazyHStack(spacing: dimensions.spacing.space8) {
-                    ForEach(Array(shown)) { candidate in
-                        let source = sourcesBySlug[candidate.sourceSlug]
-
-                        SourceCard(
-                            stub: candidate.stub, referer: source?.descriptor.referer,
-                            selected: candidate == selected
-                        )
-                        .animation(.settle, value: candidate == selected)
-                        .overlay(alignment: .topLeading) { Icon(source) }
-                        .containerRelativeFrame(
-                            .horizontal,
-                            count: Layout.carouselVisible,
-                            spacing: dimensions.spacing.space8
-                        )
-                        .contentShape(.rect)
-                        .tappable { onSelect(candidate) }
-                    }
-                }
-            }
-        }
-    }
-
-    @ViewBuilder
-    private func Subheadline(_ candidates: [MigrationCandidate], selected: MigrationCandidate?)
-        -> some View
-    {
-        if let selected {
-            Text(sourcesBySlug[selected.sourceSlug]?.descriptor.name ?? selected.sourceSlug)
-        } else {
-            Text("^[\(candidates.count) match](inflect: true) found")
-        }
-    }
-
-    @ViewBuilder
-    private func Icon(_ source: Source?) -> some View {
-        if let icon = source?.descriptor.icon {
-            SourceIcon(icon, size: Layout.sourceIconSize)
-                .padding(dimensions.spacing.space4)
-        }
-    }
 }

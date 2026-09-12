@@ -17,4 +17,11 @@ struct TrackerImportEntry: MigrationEntry {
     let totalChapters: Int?
 
     var existingSeriesId: SeriesRecord.ID? { nil }
+
+    var subtitle: String? {
+        guard let totalChapters, totalChapters > 0 else {
+            return progress > 0 ? "Chapter \(progress)" : nil
+        }
+        return "Chapter \(progress) of \(totalChapters)"
+    }
 }

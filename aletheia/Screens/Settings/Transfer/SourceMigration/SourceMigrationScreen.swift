@@ -121,6 +121,10 @@ struct SourceMigrationScreen: View {
             .descriptor.name
     }
 
+    private func targets(_ composer: MigrationComposer<SourceMigrationEntry>) -> [Source] {
+        composer.availableSources.filter { $0.descriptor.slug != selectedFromSourceSlug }
+    }
+
     private func makeComposer() -> MigrationComposer<SourceMigrationEntry>? {
         guard let selectedFromSourceSlug else { return nil }
         return MigrationComposer(
@@ -212,7 +216,7 @@ struct SourceMigrationScreen: View {
     private func ToStep(_ composer: MigrationComposer<SourceMigrationEntry>) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: dimensions.spacing.space12) {
-                ForEach(composer.availableSources, id: \.descriptor.slug) { source in
+                ForEach(targets(composer), id: \.descriptor.slug) { source in
                     ToRow(composer, source)
                 }
 

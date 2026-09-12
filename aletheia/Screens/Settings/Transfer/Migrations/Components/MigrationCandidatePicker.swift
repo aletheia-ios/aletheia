@@ -40,10 +40,17 @@ struct MigrationCandidatePicker: View {
         _query = State(initialValue: title)
     }
 
+    @State private var filter: String?
+
     private let columns = [GridItem(.adaptive(minimum: 110), spacing: 12)]
     private enum Layout {
         static let skeletonCount = 6
         static let sourceIconSize: CGFloat = 20
+        static let tileSize: CGFloat = 44
+        static let tileIconSize: CGFloat = 20
+        static let tint: Double = 0.25
+        static let fill: Double = 0.1
+        static let swap: Animation = .spring(response: 0.35, dampingFraction: 0.8)
     }
 
     private var phase: LoadPhase {
@@ -52,12 +59,9 @@ struct MigrationCandidatePicker: View {
 
     var body: some View {
         NavigationStack {
-            VStack(spacing: 0) {
-                Searchbar(searchText: $query, placeholder: title)
-                    .padding(.horizontal, dimensions.screenMargin)
-                    .padding(.top, dimensions.spacing.space8)
-                    .onSubmit { onSearch(query) }
-
+            CollapsingHeader {
+                Header
+            } content: {
                 VStack(spacing: 0) {
                     switch phase {
                     case .pending:
@@ -73,15 +77,8 @@ struct MigrationCandidatePicker: View {
                         .transition(.opacity)
 
                     case .content:
-                        ScrollView {
-                            LazyVGrid(columns: columns, spacing: dimensions.spacing.space12) {
-                                ForEach(candidates) { candidate in
-                                    CandidateCard(candidate)
-                                }
-                            }
-                            .padding(dimensions.screenMargin)
-                        }
-                        .transition(.opacity)
+                        Content
+                            .transition(.opacity)
 
                     case .failed:
                         EmptyView()
@@ -101,15 +98,86 @@ struct MigrationCandidatePicker: View {
         .presentationDetents([.large])
     }
 
-    private var Skeleton: some View {
-        ScrollView {
-            LazyVGrid(columns: columns, spacing: dimensions.spacing.space12) {
-                ForEach(0..<Layout.skeletonCount, id: \.self) { _ in
-                    SourceCard()
+    private var Header: some View {
+        VStack(spacing: dimensions.spacing.space8) {
+            Searchbar(searchText: $query, placeholder: title)
+                .onSubmit { onSearch(query) }
+
+            if phase == .content, candidates.count > 1 {
+                Filters
+                    .transition(.opacity)
+            }
+        }
+        .animation(Layout.swap, value: phase)
+    }
+
+    private var Content: some View {
+        let shown = filter.map { slug in candidates.filter { $0.sourceSlug == slug } } ?? candidates
+
+        return LazyVGrid(columns: columns, spacing: dimensions.spacing.space12) {
+            ForEach(shown) { candidate in
+                CandidateCard(candidate)
+                    .transition(.opacity)
+            }
+        }
+        .padding(.horizontal, dimensions.screenMargin)
+        .padding(.bottom, dimensions.screenMargin)
+        .animation(Layout.swap, value: filter)
+        .animation(Layout.swap, value: selected)
+    }
+
+    private var Filters: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: dimensions.spacing.space8) {
+                FilterTile(slug: nil, count: candidates.count)
+
+                ForEach(MigrationCandidate.grouped(candidates)) { group in
+                    FilterTile(slug: group.slug, count: group.candidates.count)
                 }
             }
-            .padding(dimensions.screenMargin)
         }
+    }
+
+    private func FilterTile(slug: String?, count: Int) -> some View {
+        let active = filter == slug
+
+        return VStack(spacing: dimensions.spacing.space2) {
+            if let slug, let icon = sourcesBySlug[slug]?.descriptor.icon {
+                SourceIcon(icon, size: Layout.tileIconSize)
+            } else {
+                Text(slug == nil ? "All" : "?")
+                    .font(.caption2)
+                    .fontWeight(.semibold)
+                    .frame(height: Layout.tileIconSize)
+            }
+
+            Text("\(count)")
+                .font(.caption2)
+                .fontWeight(.semibold)
+                .monospacedDigit()
+                .foregroundStyle(active ? AnyShapeStyle(Palette.brandText) : AnyShapeStyle(.secondary))
+        }
+        .frame(width: Layout.tileSize, height: Layout.tileSize)
+        .background(
+            active ? Palette.brand.opacity(Layout.tint) : .clear,
+            in: .rect(cornerRadius: dimensions.radius.radius8)
+        )
+        .background(
+            .primary.opacity(Layout.fill),
+            in: .rect(cornerRadius: dimensions.radius.radius8)
+        )
+        .contentShape(.rect)
+        .tappable { filter = slug }
+        .accessibilityAddTraits(active ? .isSelected : [])
+    }
+
+    private var Skeleton: some View {
+        LazyVGrid(columns: columns, spacing: dimensions.spacing.space12) {
+            ForEach(0..<Layout.skeletonCount, id: \.self) { _ in
+                SourceCard()
+            }
+        }
+        .padding(.horizontal, dimensions.screenMargin)
         .shimmer()
         .allowsHitTesting(false)
         .accessibilityHidden(true)

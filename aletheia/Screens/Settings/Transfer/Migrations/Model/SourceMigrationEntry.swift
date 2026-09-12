@@ -13,8 +13,17 @@ struct SourceMigrationEntry: MigrationEntry {
     let seriesId: SeriesRecord.ID
     let title: String
     let cover: URL?
+    var chapterCount: Int = 0
 
     var existingSeriesId: SeriesRecord.ID? { seriesId }
+
+    var subtitle: String? {
+        switch chapterCount {
+        case 0: nil
+        case 1: "1 chapter"
+        default: "\(chapterCount) chapters"
+        }
+    }
 }
 
 enum OriginMigrationMode: String, CaseIterable, Identifiable {
