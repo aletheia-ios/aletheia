@@ -66,6 +66,9 @@ enum ScriptCodec {
         case "notFound": SourceError.notFound
         case "parse": URLError(.cannotParseResponse)
         case "outdated": ScriptError.outdated(message)
+        case "offline": NetworkError.offline
+        case "timedOut": NetworkError.timeout
+        case "network": ScriptError.failed(message)
         case "badResponse":
             NetworkError.badResponse(
                 status: status ?? 0,

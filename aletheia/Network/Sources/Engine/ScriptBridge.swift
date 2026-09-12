@@ -13,6 +13,14 @@ import Synchronization
 final class ScriptBridge: @unchecked Sendable {
     typealias Perform = @Sendable (URLRequest) async throws -> (Data, HTTPURLResponse)
 
+    private static func code(for error: Error) -> String {
+        switch error {
+        case NetworkError.offline: "offline"
+        case NetworkError.timeout: "timedOut"
+        default: "network"
+        }
+    }
+
     private let slug: String
     private let hosts: [String]
     private let network: NetworkConfiguration
@@ -76,7 +84,7 @@ extension ScriptBridge {
             do {
                 request = try HostRequest(descriptor)
             } catch {
-                deferred.reject(code: "parse", message: String(describing: error), queue: queue)
+                deferred.reject(code: "parse", message: "bad request", queue: queue)
                 return deferred.promise
             }
 
@@ -104,8 +112,9 @@ extension ScriptBridge {
                 } catch let error as NetworkError where error.isCancellation {
                     deferred.reject(code: "cancelled", message: "cancelled", queue: queue)
                 } catch {
+                    let failure = Failure(error, fallback: "Couldn't Reach the Server")
                     deferred.reject(
-                        code: "network", message: String(describing: error), queue: queue)
+                        code: Self.code(for: error), message: failure.sentence, queue: queue)
                 }
             }
             register(work, as: id)
