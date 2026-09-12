@@ -2,6 +2,7 @@
   "sourceLanguage" : "en",
   "strings" : {
     "" : {},
+    " " : {},
     "\"%@\" is deleted" : {},
     "\"%@\" is used by the library itself. Pick another name." : {},
     "%@" : {},
@@ -11,6 +12,16 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "%1$@ (%2$lld)"
+          }
+        }
+      }
+    },
+    "%@ - supplies ^[%lld source](inflect: true)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ - supplies ^[%2$lld source](inflect: true)"
           }
         }
       }
@@ -39,8 +50,28 @@
         }
       }
     },
+    "%@ is deleted for good. Your series keep their chapters and reading progress, and show as disconnected until you reconnect them from Settings > Backup & Transfer." : {},
     "%@ isn't downloaded" : {},
-    "%@ will stop answering, but your series keep their chapters and reading progress. Install it again to reconnect them." : {},
+    "%@ · %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ · %2$@"
+          }
+        }
+      }
+    },
+    "%@ · %@ · %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ · %2$@ · %3$@"
+          }
+        }
+      }
+    },
     "%@ · ^[%lld chapter](inflect: true)" : {
       "localizations" : {
         "en" : {
@@ -204,6 +235,26 @@
         }
       }
     },
+    "%lld of ^[%lld series](inflect: true)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld of ^[%2$lld series](inflect: true)"
+          }
+        }
+      }
+    },
+    "%lld of ^[%lld series](inflect: true) move" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld of ^[%2$lld series](inflect: true) move"
+          }
+        }
+      }
+    },
     "%lld read" : {},
     "%lld shown%@ · %@" : {
       "localizations" : {
@@ -230,26 +281,6 @@
     "%lld%% of total" : {},
     "%lld+" : {},
     "%lld+ results" : {},
-    "%lld/%lld" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$lld/%2$lld"
-          }
-        }
-      }
-    },
-    "%lld/%lld  %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$lld/%2$lld  %3$@"
-          }
-        }
-      }
-    },
     "%lldms" : {},
     "%lldpt" : {},
     "*.%@" : {},
@@ -262,14 +293,16 @@
     "A collection can additionally scope the update conditions for a series." : {},
     "A source list decides what code Aletheia runs to read from websites." : {},
     "A source list is where sources come from. Add one to browse and install them." : {},
+    "A source with no list can be added by hand from Sources, using the list's address or a package file." : {},
+    "About" : {},
     "About & Settings" : {},
     "Acknowledgements" : {},
     "Active" : {},
     "Activity" : {},
     "Add" : {},
-    "Add %lld Lists" : {},
     "Add Source" : {},
     "Add Source List" : {},
+    "Add Source Lists" : {},
     "Add a Source List" : {},
     "Add a condition to see the rule written as a sentence." : {},
     "Add a note" : {},
@@ -277,9 +310,9 @@
     "Add as Source List" : {},
     "Add filters to fill this collection automatically." : {},
     "Add languages in the Settings app, under Apps > Translate > Languages." : {},
-    "Add the List" : {},
     "Add this to your library to track it." : {},
     "Add to Library" : {},
+    "Added" : {},
     "Added %@" : {},
     "Added without the trust sheet, and synced on a changed checksum rather than a changed version." : {},
     "Adjust Capitalisation" : {},
@@ -288,6 +321,7 @@
     "All chapters arrived at once" : {},
     "Already Up to Date" : {},
     "Already in your library" : {},
+    "Already installed from %@" : {},
     "Analytics" : {},
     "AniList logins expire after a year, just sign in again." : {},
     "Any" : {},
@@ -295,23 +329,26 @@
     "Apply" : {},
     "Auto Backup" : {},
     "Automatic" : {},
+    "Automatic Backup" : {},
+    "Automatic Check" : {},
     "Automatic backups are off, so nothing has been written to %@ yet." : {},
     "Automatic keeps adult-only sources out of search and includes the rest. Hidden and Shown override that for this source." : {},
     "Automatically adds series where %@." : {},
     "Average" : {},
     "Back" : {},
-    "Back Up Every" : {},
     "Back Up Now" : {},
     "Back Up Your Library" : {},
     "Back to" : {},
     "Back to Chapter %@" : {},
     "Back up, bring in, or move between sources" : {},
     "Background App Refresh is off" : {},
+    "Background refresh chapter management" : {},
     "Backup & Transfer" : {},
     "Backups aren't running" : {},
     "Backups currently in the folder" : {},
     "Both appear on this collection's section header in Library." : {},
     "Brightness" : {},
+    "Browse Source Lists" : {},
     "Browse Sources" : {},
     "Brush Size" : {},
     "Bubble Detector" : {},
@@ -319,6 +356,7 @@
     "Cancel" : {},
     "Cancel All" : {},
     "Cancel library update" : {},
+    "Capabilities" : {},
     "Change Link" : {},
     "Change Priority" : {},
     "Changelog" : {},
@@ -355,15 +393,19 @@
     "Chapters arrive too irregularly to predict" : {},
     "Chapters you download will appear here while they're being saved." : {},
     "Chapters you haven't finished stay downloaded. This can't be undone." : {},
+    "Check" : {},
     "Check Automatically" : {},
-    "Check Every" : {},
+    "Check for Updates" : {},
+    "Check for Updates?" : {},
     "Checked %@" : {},
+    "Checked %@ ago" : {},
     "Checking" : {},
     "Checking your list" : {},
     "Choose a Different File" : {},
     "Choose a Match" : {},
-    "Choose which source to move series off." : {},
     "Choose which tracker to pull your library from" : {},
+    "Claims a name it can't have" : {},
+    "Claims names it can't have" : {},
     "Clear All" : {},
     "Clear Filters" : {},
     "Clear Logs?" : {},
@@ -385,11 +427,14 @@
     "Connect a tracker to restore your library from its list." : {},
     "Connect an Account" : {},
     "Connect an account to sync your reading progress to your lists." : {},
+    "Content" : {},
     "Contents" : {},
     "Continue" : {},
     "Continue Ch %@" : {},
     "Continue Reading" : {},
     "Continue to confirmation" : {},
+    "Contract" : {},
+    "Control and group your library" : {},
     "Copy Code" : {},
     "Copy Link" : {},
     "Copy Title" : {},
@@ -461,13 +506,15 @@
     "Every collection's filters point at something that still exists." : {},
     "Every entry gets searched on these sources." : {},
     "Every language a series is published in is ready to translate." : {},
+    "Every source this backup used is already here." : {},
+    "Everything it held moved across. Keeping it does no harm - it just has nothing left to answer for." : {},
     "Everything this series has moves to the one you pick" : {},
     "Everything with new chapters" : {},
     "Everything's Working" : {},
     "Expected" : {},
     "Explains why these chapters are not here" : {},
     "Export" : {},
-    "Exported" : {},
+    "Face ID required" : {},
     "Failures" : {},
     "Field" : {},
     "Filled by Smart Filters" : {},
@@ -485,6 +532,7 @@
     "Forget This Folder" : {},
     "Frees about 38 MB. The wand won't find bubbles until you get it again. You can still draw them by hand." : {},
     "Frees the space it takes up. Similar Titles falls back to whatever else is downloaded until you get it again." : {},
+    "From" : {},
     "From Another Reader" : {},
     "Gallery Code" : {},
     "Get" : {},
@@ -495,15 +543,14 @@
     "Group by" : {},
     "Group series in your library, and control what shows on Home." : {},
     "Group your series to find them faster" : {},
-    "Groups of series in your library" : {},
     "Hidden" : {},
     "Hidden from Home" : {},
     "Hidden from Home. Locked in Library until you unlock it each session." : {},
+    "Hidden from search" : {},
     "Hide from Home" : {},
     "Higher finds more bubbles but can grab artwork too." : {},
     "History" : {},
     "Home" : {},
-    "How often sources are checked for new chapters" : {},
     "How these conditions combine" : {},
     "How this series is referred to on %@. Paste it into search to open it again." : {},
     "How to Download" : {},
@@ -511,24 +558,26 @@
     "In Search" : {},
     "In step" : {},
     "Increase" : {},
-    "Install" : {},
+    "Install Sources" : {},
     "Install a source before moving series between them." : {},
     "Install a source before reconnecting series to one." : {},
-    "Install from Files..." : {},
     "Installed" : {},
+    "Installing this one replaces it. Updates will come from this source list. Your series stay put." : {},
+    "It says it replaces %@, which belongs to a different publisher. The claim was ignored." : {},
     "It stays in your library." : {},
     "Jump to Collection" : {},
     "Keep" : {},
     "Keep Going" : {},
+    "Keep Installing" : {},
     "Keep Screen On" : {},
     "Language Priority" : {},
     "Language not recognised" : {},
     "Languages" : {},
-    "Languages you can translate from while reading" : {},
     "Last Attempt" : {},
     "Last Backup" : {},
     "Last backed up" : {},
     "Last tried" : {},
+    "Leave for Now" : {},
     "Library" : {},
     "Library filters" : {},
     "Link %@ on %@" : {
@@ -572,6 +621,7 @@
     "Merge Into" : {},
     "Merge into %@?" : {},
     "Merge with selected series" : {},
+    "Metadata updates on background refresh" : {},
     "Metric" : {},
     "Migrating" : {},
     "More actions" : {},
@@ -585,7 +635,6 @@
     "Next chapter" : {},
     "Next chapter around" : {},
     "Next chapter overdue by" : {},
-    "Next: %@" : {},
     "No" : {},
     "No Accounts Connected" : {},
     "No Backup Folder" : {},
@@ -611,6 +660,7 @@
     "No Series Yet" : {},
     "No Similar Titles" : {},
     "No Source Lists Yet" : {},
+    "No Source Lists to Add" : {},
     "No Sources" : {},
     "No Sources Installed" : {},
     "No Sources to Install" : {},
@@ -631,6 +681,7 @@
     "No other source has this chapter. Add another source to the series to read it from elsewhere." : {},
     "No panels saved yet" : {},
     "No reading" : {},
+    "No series" : {},
     "No series updated on this day." : {},
     "No source has chapters for this series." : {},
     "No source has comments for this chapter." : {},
@@ -644,6 +695,7 @@
     "None yet" : {},
     "None: this source works offline." : {},
     "Not Read Lately covers series you're reading but haven't opened in two months." : {},
+    "Not Ready Yet" : {},
     "Not checked yet" : {},
     "Not connected" : {},
     "Not enough separate releases to predict yet" : {},
@@ -651,14 +703,16 @@
     "Not linked" : {},
     "Not on your %@ list yet." : {},
     "Not sent securely" : {},
+    "Not supported by this source" : {},
     "Nothing Here" : {},
+    "Nothing Installed Yet" : {},
+    "Nothing Was Replaced" : {},
     "Nothing changes" : {},
     "Nothing downloaded yet, so Apple can't translate bubbles you draw over." : {},
     "Nothing else in the catalogue matched closely enough." : {},
     "Nothing from %@ matched." : {},
     "Nothing has been recorded since the log was last cleared." : {},
     "Nothing in your library matches." : {},
-    "Nothing links this name to %@. Only allow it if you know they are the same source." : {},
     "Nothing matches these filters yet." : {},
     "Nothing readable was found for this series." : {},
     "Nothing recorded yet" : {},
@@ -669,6 +723,7 @@
     "Numbering" : {},
     "Numbering · %@" : {},
     "OK" : {},
+    "Older data may not restore correctly. Anything backups started saving after that version isn't in this file, so those details won't come back." : {},
     "On hiatus" : {},
     "On hiatus, per %@" : {},
     "One moment." : {},
@@ -693,6 +748,7 @@
     "Options" : {},
     "Order" : {},
     "PUBLISHED BY" : {},
+    "Package" : {},
     "Page %lld of %lld" : {
       "localizations" : {
         "en" : {
@@ -706,10 +762,13 @@
     "Panel" : {},
     "Paste the address of a source list." : {},
     "Paused. Nothing new gets added." : {},
+    "Per-source privacy and controls" : {},
     "Pick one from the reader when translating." : {},
+    "Pick which ones come across" : {},
     "Picking nothing in a group is the same as picking everything in it." : {},
     "Picking the source language works better than guessing it per bubble." : {},
     "Pin" : {},
+    "Pinned" : {},
     "Preload" : {},
     "Preparing" : {},
     "Preview" : {},
@@ -720,6 +779,7 @@
     "Progress is waiting to sync" : {},
     "Queue Is Empty" : {},
     "Queued" : {},
+    "REQUESTS IT CAN MAKE" : {},
     "Ranked %@ above average for this title." : {},
     "Read %@" : {},
     "Read Above" : {},
@@ -737,6 +797,7 @@
     "Recommendation Model Updated" : {},
     "Recommendations" : {},
     "Reconnect %@" : {},
+    "Reconnect Sources" : {},
     "Recording chapter" : {},
     "Refine" : {},
     "Refine, filters applied" : {},
@@ -749,6 +810,7 @@
     "Reload Chapter?" : {},
     "Remove %@" : {},
     "Remove %@?" : {},
+    "Remove %lld Old Sources?" : {},
     "Remove Bubble Detector?" : {},
     "Remove Group" : {},
     "Remove Source" : {},
@@ -759,6 +821,7 @@
     "Removes every line on disk, including the previous launch. This cannot be undone." : {},
     "Removes its chapters too. Progress from other sources stays." : {},
     "Reopen the app if a language doesn't show up here." : {},
+    "Replaced Sources" : {},
     "Require Face ID" : {},
     "Required - half of every pair" : {},
     "Required before this source can be used." : {},
@@ -798,6 +861,8 @@
     "Search your library" : {},
     "Searching" : {},
     "Searching %@" : {},
+    "Select All" : {},
+    "Select None" : {},
     "Sends chapter %lld to every service this series is linked to. You can change their entries back on their own websites." : {},
     "Sensitivity" : {},
     "Series" : {},
@@ -805,10 +870,11 @@
     "Series cancelled, per %@" : {},
     "Series completed" : {},
     "Series completed, per %@" : {},
-    "Series from this source move across." : {},
+    "Series content data-based suggestions" : {},
     "Series in this collection will show up here." : {},
     "Series in this collection won't appear anywhere on Home." : {},
     "Series in your library will appear here when they get new chapters." : {},
+    "Series to Move" : {},
     "Series you add from a source appear here." : {},
     "Series you read and add to your library will appear here." : {},
     "Set" : {},
@@ -819,7 +885,6 @@
     "Show Less" : {},
     "Show More" : {},
     "Show ^[%lld More Chapter](inflect: true)" : {},
-    "Showing %@" : {},
     "Showing %lld of ^[%lld chapter](inflect: true)" : {
       "localizations" : {
         "en" : {
@@ -847,6 +912,7 @@
     "Skip Series with Unread Chapters" : {},
     "Skipped when checking for updates. You can still refresh it here." : {},
     "Smart Filters" : {},
+    "Some newer data may not restore and anything this version doesn't know gets dropped. Update Aletheia first." : {},
     "Something went wrong reading the recommendation data." : {},
     "Sort" : {},
     "Sort %@" : {},
@@ -854,7 +920,9 @@
     "Source Lists" : {},
     "Source Options" : {},
     "Source Priority" : {},
+    "Source lists say where each source's package lives. Add the ones this backup used, then install the sources on the next screen." : {},
     "Sources" : {},
+    "Sources Still Disconnected" : {},
     "Sources come from source lists. Add one to browse and install them." : {},
     "Sources decide how a title is written, and the first one to send it wins. Change the capitalisation here and it stays yours." : {},
     "Sources you install appear here." : {},
@@ -878,6 +946,7 @@
     "Their series aren't getting new chapters" : {},
     "These collections have stopped updating. They keep what they already hold until their filters point at something that exists." : {},
     "These filters match nothing, and the collection is empty." : {},
+    "This backup didn't record a source list for any of its sources." : {},
     "This backup used %lld sources that aren't installed here. Your series are restored and reconnect as soon as they are." : {},
     "This backup used 1 source that isn't installed here. Your series are restored and reconnect as soon as it is." : {},
     "This can't be undone." : {},
@@ -906,6 +975,7 @@
     "Top source wins a chapter more than one carries" : {},
     "Tracking" : {},
     "Translate With" : {},
+    "Translate pages while reading" : {},
     "Translating" : {},
     "Translation" : {},
     "Translation Unavailable" : {},
@@ -935,6 +1005,7 @@
     "Update %lld Sources" : {},
     "Update 1 Source" : {},
     "Update Activity" : {},
+    "Update available" : {},
     "Update to %@" : {},
     "Updated" : {},
     "Updates" : {},
@@ -943,19 +1014,22 @@
     "Use" : {},
     "Value" : {},
     "Verify" : {},
+    "Version" : {},
     "View All Updates" : {},
     "Waiting" : {},
+    "Wants to take over %@" : {},
+    "Website" : {},
     "What to Check" : {},
     "When" : {},
-    "When covers, descriptions and status refresh" : {},
     "Where" : {},
     "Where to Find It" : {},
-    "Where your series are read from" : {},
-    "Which model to use, and what came of it" : {},
+    "Where your sources come from" : {},
+    "Which source to move series off" : {},
     "Who supplies the series data you see" : {},
     "Wipe and Restore" : {},
     "Wipe and Restore Library?" : {},
     "Wipes progress, downloads, reading status and tracker links for this series and takes it out of your library and collections. Then it's re-fetched from the primary source only. This can't be undone." : {},
+    "Written with version %@" : {},
     "Yes" : {},
     "You are at chapter %lld here" : {},
     "You can still link it. Your entry gets pulled in on the next sync" : {},
@@ -967,6 +1041,8 @@
     "Your library will be replaced to match this backup exactly. Series still on an installed source connect automatically; others are added as disconnected and reconnect once their source is installed." : {},
     "Your progress hasn't reached the tracker yet" : {},
     "Your progress isn't syncing until you sign in again" : {},
+    "Your series and reading progress are already restored. Each source below remains disconnected, and its series can't be opened or updated, until its package is installed." : {},
+    "Your series keep their chapters and reading progress." : {},
     "Your trackers are at chapter %lld" : {},
     "^[%lld backup](inflect: true)" : {},
     "^[%lld bubble](inflect: true) on this chapter" : {},
@@ -1061,6 +1137,8 @@
     },
     "^[%lld line](inflect: true)" : {},
     "^[%lld line](inflect: true) recorded, none matching this filter." : {},
+    "^[%lld list](inflect: true) ready to browse. Pick the sources you want." : {},
+    "^[%lld list](inflect: true) still to add. Sources they supply can't be installed until then." : {},
     "^[%lld match](inflect: true) found" : {},
     "^[%lld more match](inflect: true) - narrow your search" : {
       "localizations" : {
@@ -1179,6 +1257,7 @@
       }
     },
     "^[%lld source](inflect: true) selected" : {},
+    "^[%lld source](inflect: true) you installed from this list isn't in it any more. They keep working, but nothing here can update them." : {},
     "^[%lld source](inflect: true) · No chapters" : {},
     "^[%lld source](inflect: true) · ^[%lld chapter](inflect: true)" : {
       "localizations" : {
@@ -1204,7 +1283,7 @@
     "edited" : {},
     "http://mac.local:8080/index.json" : {},
     "https://example.com/index.json" : {},
-    "iOS chooses when this runs, usually while the device is idle and charging overnight. If it never runs, the check happens next time you open the app." : {},
+    "iOS chooses when this runs, usually while the device is idle or charging. If it hasn't run in a while, it runs when you open the app." : {},
     "mb-..." : {},
     "of %lld" : {},
     "of %lld chapters" : {},
