@@ -61,7 +61,7 @@ extension DetailsComposer.Stored {
         guard progress else { return false }
 
         let pools: Bool =
-            lhs.origins.map(\.id) == rhs.origins.map(\.id)
+            lhs.origins == rhs.origins
             && lhs.covers.map(\.id) == rhs.covers.map(\.id)
             && lhs.titles.map(\.id) == rhs.titles.map(\.id)
             && lhs.collections.map(\.id) == rhs.collections.map(\.id)
@@ -87,7 +87,7 @@ extension DetailsComposer.Stored {
 }
 
 extension DetailsComposer.Stored {
-    struct Origin: Decodable, FetchableRecord, Sendable {
+    struct Origin: Decodable, FetchableRecord, Sendable, Equatable {
         let id: Int64
         let slug: String
         let url: String
