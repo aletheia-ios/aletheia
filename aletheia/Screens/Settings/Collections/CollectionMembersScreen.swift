@@ -27,7 +27,7 @@ struct CollectionMembersScreen: View {
 
     private enum Layout {
         static let coverWidth: CGFloat = 58
-        static let coverHeight: CGFloat = 70
+        static let coverAspect: CGFloat = 11 / 16
         static let skeletonRows = 4
         static let skeletonTitleWidths: [CGFloat] = [140, 96, 172, 118]
         static let skeletonBarHeight: CGFloat = 12
@@ -206,6 +206,14 @@ extension CollectionMembersScreen {
                         ForEach(group.members) { member in
                             MemberRow(member)
                                 .id(member.id)
+                                .listRowInsets(
+                                    EdgeInsets(
+                                        top: 0,
+                                        leading: 0,
+                                        bottom: 0,
+                                        trailing: dimensions.spacing.space16
+                                    )
+                                )
                                 .swipeActions(edge: .trailing) {
                                     if !isSmart {
                                         Button(
@@ -239,29 +247,12 @@ extension CollectionMembersScreen {
     }
 
     fileprivate func MemberLabel(_ member: CollectionSettingsViewModel.Member) -> some View {
-        HStack(spacing: dimensions.spacing.space12) {
-            CoverImage(url: member.cover)
-                .frame(width: Layout.coverWidth, height: Layout.coverHeight)
-                .clipped()
-                .clipShape(.rect(cornerRadius: dimensions.radius.radius8, style: .continuous))
-                .matchedTransitionSource(id: sourceID(member), in: zoom)
-
-            VStack(alignment: .leading, spacing: dimensions.spacing.space2) {
-                Text(member.title)
-                    .font(.subheadline)
-                    .fontWeight(.semibold)
-                    .lineLimit(2)
-
-                if !member.inLibrary {
-                    Text("Not in your library")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
-            }
-
-            Spacer(minLength: 0)
-        }
-        .contentShape(.rect)
+        LibrarySeriesRow(
+            title: member.title,
+            detail: member.inLibrary ? nil : Text("Not in your library"),
+            cover: member.cover,
+            zoom: ZoomSource(id: sourceID(member), namespace: zoom)
+        )
     }
 
     fileprivate var MembersSkeleton: some View {
@@ -272,7 +263,8 @@ extension CollectionMembersScreen {
                         cornerRadius: dimensions.radius.radius8, style: .continuous
                     )
                     .fill(.quaternary)
-                    .frame(width: Layout.coverWidth, height: Layout.coverHeight)
+                    .frame(width: Layout.coverWidth)
+                    .aspectRatio(Layout.coverAspect, contentMode: .fit)
 
                     Capsule()
                         .fill(.quaternary)

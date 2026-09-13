@@ -123,6 +123,16 @@
         }
       }
     },
+    "%@, %lld results" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@, %2$lld results"
+          }
+        }
+      }
+    },
     "%@: %@" : {
       "localizations" : {
         "en" : {
@@ -278,7 +288,6 @@
       }
     },
     "%lld%% match" : {},
-    "%lld%% of total" : {},
     "%lld+" : {},
     "%lld+ results" : {},
     "%lldms" : {},
@@ -287,8 +296,14 @@
     "+%lld" : {},
     "0" : {},
     "000" : {},
+    "09:12" : {},
+    "1 finished - 12 pages - 8m" : {},
     "16-week average" : {},
     "18+" : {},
+    "2 finished - 48 pages - 51m" : {},
+    "21:04" : {},
+    "412 MB" : {},
+    "?" : {},
     "@%@" : {},
     "A collection can additionally scope the update conditions for a series." : {},
     "A source list decides what code Aletheia runs to read from websites." : {},
@@ -316,6 +331,7 @@
     "Added %@" : {},
     "Added without the trust sheet, and synced on a changed checksum rather than a changed version." : {},
     "Adjust Capitalisation" : {},
+    "All" : {},
     "All Caught Up" : {},
     "All Set" : {},
     "All chapters arrived at once" : {},
@@ -344,6 +360,7 @@
     "Background App Refresh is off" : {},
     "Background refresh chapter management" : {},
     "Backup & Transfer" : {},
+    "Backup is overdue" : {},
     "Backups aren't running" : {},
     "Backups currently in the folder" : {},
     "Both appear on this collection's section header in Library." : {},
@@ -404,6 +421,16 @@
     "Choose a Different File" : {},
     "Choose a Match" : {},
     "Choose which tracker to pull your library from" : {},
+    "Chosen: %@ on %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Chosen: %1$@ on %2$@"
+          }
+        }
+      }
+    },
     "Claims a name it can't have" : {},
     "Claims names it can't have" : {},
     "Clear All" : {},
@@ -635,6 +662,7 @@
     "Next chapter" : {},
     "Next chapter around" : {},
     "Next chapter overdue by" : {},
+    "Next variation" : {},
     "No" : {},
     "No Accounts Connected" : {},
     "No Backup Folder" : {},
@@ -747,6 +775,7 @@
     "Optional" : {},
     "Options" : {},
     "Order" : {},
+    "Overdue" : {},
     "PUBLISHED BY" : {},
     "Package" : {},
     "Page %lld of %lld" : {
@@ -1056,6 +1085,17 @@
         }
       }
     },
+    "^[%lld chapter](inflect: true) %@ %lld%% of total" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "^[%1$lld chapter](inflect: true) %2$@ %3$lld%% of total"
+          }
+        }
+      }
+    },
+    "^[%lld chapter](inflect: true) - 8%% of total" : {},
     "^[%lld chapter](inflect: true) downloading. Opens the queue." : {},
     "^[%lld chapter](inflect: true) in storage" : {},
     "^[%lld chapter](inflect: true) kept" : {},
@@ -1139,7 +1179,6 @@
     "^[%lld line](inflect: true) recorded, none matching this filter." : {},
     "^[%lld list](inflect: true) ready to browse. Pick the sources you want." : {},
     "^[%lld list](inflect: true) still to add. Sources they supply can't be installed until then." : {},
-    "^[%lld match](inflect: true) found" : {},
     "^[%lld more match](inflect: true) - narrow your search" : {
       "localizations" : {
         "en" : {
@@ -1284,6 +1323,7 @@
     "http://mac.local:8080/index.json" : {},
     "https://example.com/index.json" : {},
     "iOS chooses when this runs, usually while the device is idle or charging. If it hasn't run in a while, it runs when you open the app." : {},
+    "iOS runs it when it can, or when you next open the app" : {},
     "mb-..." : {},
     "of %lld" : {},
     "of %lld chapters" : {},

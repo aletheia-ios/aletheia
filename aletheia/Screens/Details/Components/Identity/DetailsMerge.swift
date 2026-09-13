@@ -121,46 +121,34 @@ extension DetailsMerge {
     }
 
     private func Row(_ candidate: Candidate) -> some View {
-        HStack(alignment: .center, spacing: dimensions.spacing.space12) {
-            MergeCover(url: candidate.cover, referer: candidate.referer, width: Layout.coverWidth)
-
-            VStack(alignment: .leading, spacing: dimensions.spacing.space4) {
-                Text(candidate.title)
-                    .font(.subheadline)
-                    .fontWeight(.semibold)
-                    .lineLimit(Layout.titleLines)
-                    .multilineTextAlignment(.leading)
-
-                HStack(spacing: dimensions.spacing.space4) {
-                    Text(candidate.definite ? "Same series" : "\(candidate.match)% match")
-                        .fontWeight(.semibold)
-                        .foregroundStyle(candidate.definite ? Palette.success : Palette.brandText)
-
-                    Spacer(minLength: 0)
-
-                    Group {
-                        if candidate.total > 0 {
-                            Text("^[\(candidate.total) chapter](inflect: true)")
-                        } else {
-                            Text("No chapters")
-                        }
-                    }
-                    .fontWeight(.medium)
-                    .foregroundStyle(.muted)
-                }
-                .font(.caption)
-            }
-
+        LibrarySeriesRow(
+            title: candidate.title,
+            detail: detail(candidate),
+            cover: candidate.cover,
+            referer: candidate.referer,
+            style: .card,
+            titleLines: Layout.titleLines
+        ) {
             Image(systemName: "chevron.right")
                 .font(.footnote)
                 .fontWeight(.semibold)
                 .foregroundStyle(Palette.muted.opacity(Layout.chevronOpacity))
         }
-        .padding(dimensions.spacing.space12)
-        .background(
-            .surface, in: .rect(cornerRadius: dimensions.radius.radius16, style: .continuous)
-        )
-        .contentShape(.rect)
+    }
+
+    private func detail(_ candidate: Candidate) -> Text {
+        let confidence =
+            Text(candidate.definite ? "Same series" : "\(candidate.match)% match")
+            .fontWeight(.semibold)
+            .foregroundStyle(candidate.definite ? Palette.success : Palette.brandText)
+
+        if candidate.total > 0 {
+            return Text(
+                "\(confidence) \(Text(verbatim: "·").foregroundStyle(.muted)) ^[\(candidate.total) chapter](inflect: true)"
+            )
+        }
+
+        return Text("\(confidence) \(Text(verbatim: "·").foregroundStyle(.muted)) No chapters")
     }
 }
 

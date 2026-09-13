@@ -10,6 +10,7 @@ import SwiftUI
 
 struct CoverImage: View {
     let url: URL?
+    var referer: URL? = nil
     var contentMode: SwiftUI.ContentMode = .fill
 
     @Environment(\.dimensions) private var dimensions
@@ -25,6 +26,7 @@ struct CoverImage: View {
         Group {
             if let url, !failed {
                 KFImage(url)
+                    .requestModifier(AnyModifier.referer(referer))
                     .resizable()
                     .placeholder { Fill.shimmer() }
                     .onFailure { _ in failed = true }

@@ -16,11 +16,6 @@ struct TakeoverCandidatesScreen: View {
 
     @State private var query = ""
 
-    private enum Layout {
-        static let coverWidth: CGFloat = 58
-        static let coverHeight: CGFloat = 70
-    }
-
     private var ids: Set<Int64> { Set(candidates.map(\.seriesId)) }
     private var all: Bool { !ids.isEmpty && migrating.isSuperset(of: ids) }
     private var picked: Int { migrating.intersection(ids).count }
@@ -98,24 +93,15 @@ struct TakeoverCandidatesScreen: View {
     private func Row(_ candidate: SourceInstaller.Staged.Candidate) -> some View {
         let ticked = migrating.contains(candidate.seriesId)
 
-        return HStack(spacing: dimensions.spacing.space12) {
-            CoverImage(url: compositor.assets.local(for: candidate.path) ?? candidate.cover)
-                .frame(width: Layout.coverWidth, height: Layout.coverHeight)
-                .clipped()
-                .clipShape(.rect(cornerRadius: dimensions.radius.radius8, style: .continuous))
-
-            Text(candidate.title)
-                .font(.subheadline)
-                .fontWeight(.semibold)
-                .lineLimit(2)
-
-            Spacer(minLength: 0)
-
+        return LibrarySeriesRow(
+            title: candidate.title,
+            cover: candidate.cover,
+            path: candidate.path
+        ) {
             Image(systemName: ticked ? "checkmark.circle.fill" : "circle")
                 .font(.title3)
                 .foregroundStyle(ticked ? AnyShapeStyle(Color.brand) : AnyShapeStyle(.quaternary))
         }
-        .contentShape(.rect)
         .tappable {
             withAnimation(.smooth(duration: 0.2)) {
                 if ticked {

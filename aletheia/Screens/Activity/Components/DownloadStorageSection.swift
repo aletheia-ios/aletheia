@@ -24,8 +24,7 @@ struct DownloadStorageSection: View {
     }
 
     private enum Layout {
-        static let coverWidth: CGFloat = 44
-        static let coverHeight: CGFloat = 58
+        static let coverHeight: CGFloat = 58 * 16 / 11
         static let fillOpacity = 0.05
         static let skeletonRows = 6
 
@@ -356,40 +355,21 @@ extension DownloadStorageSection {
                     .navigationTransition(
                         .zoom(sourceID: "storage-\(item.id)", in: zoom))
             } label: {
-                HStack(spacing: dimensions.spacing.space12) {
-                    Cover(item.cover)
-                        .matchedTransitionSource(id: "storage-\(item.id)", in: zoom)
-
-                    VStack(alignment: .leading, spacing: dimensions.spacing.space4) {
-                        HStack(alignment: .firstTextBaseline, spacing: dimensions.spacing.space8) {
-                            Text(item.title)
-                                .font(.subheadline)
-                                .fontWeight(.semibold)
-                                .lineLimit(1)
-                                .foregroundStyle(.primary)
-
-                            Spacer(minLength: 0)
-
-                            Text(
-                                ByteCountFormatter.string(
-                                    fromByteCount: item.bytes, countStyle: .file)
-                            )
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                            .layoutPriority(1)
-                        }
-
-                        HStack(spacing: dimensions.spacing.space4) {
-                            Text("^[\(item.chapterCount) chapter](inflect: true)")
-
-                            Text(verbatim: "·")
-                                .foregroundStyle(.tertiary)
-
-                            Text("\(percent)% of total")
-                        }
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                    }
+                LibrarySeriesRow(
+                    title: item.title,
+                    detail: Text(
+                        "^[\(item.chapterCount) chapter](inflect: true) \(Text(verbatim: "·").foregroundStyle(.tertiary)) \(percent)% of total"
+                    ),
+                    cover: item.cover,
+                    zoom: ZoomSource(id: "storage-\(item.id)", namespace: zoom),
+                    titleLines: 1
+                ) {
+                    Text(
+                        ByteCountFormatter.string(fromByteCount: item.bytes, countStyle: .file)
+                    )
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .layoutPriority(1)
                 }
             }
             .buttonStyle(.plain)
@@ -406,32 +386,6 @@ extension DownloadStorageSection {
         .background(
             .primary.opacity(Layout.fillOpacity),
             in: .rect(cornerRadius: dimensions.radius.radius12))
-    }
-
-    fileprivate func Cover(_ url: URL?) -> some View {
-        Color.clear
-            .frame(width: Layout.coverWidth, height: Layout.coverHeight)
-            .overlay {
-                if let url {
-                    KFImage(url)
-                        .resizable()
-                        .placeholder {
-                            Rectangle().fill(.primary.opacity(Layout.fillOpacity)).shimmer()
-                        }
-                        .fade(duration: 0.25)
-                        .scaledToFill()
-                } else {
-                    Rectangle()
-                        .fill(.primary.opacity(Layout.fillOpacity))
-                        .overlay {
-                            Image(systemName: "book.closed")
-                                .font(.caption2)
-                                .foregroundStyle(.tertiary)
-                        }
-                }
-            }
-            .clipped()
-            .clipShape(.rect(cornerRadius: dimensions.radius.radius8))
     }
 
     fileprivate var Skeleton: some View {

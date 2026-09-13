@@ -16,7 +16,7 @@ struct CollectionRebuildScreen: View {
 
     private enum Layout {
         static let coverWidth: CGFloat = 58
-        static let coverHeight: CGFloat = 70
+        static let coverAspect: CGFloat = 11 / 16
         static let strikeOpacity = 0.7
     }
 
@@ -135,7 +135,8 @@ extension CollectionRebuildScreen {
     fileprivate func Row(_ row: CollectionSettingsViewModel.Preview) -> some View {
         HStack(spacing: dimensions.spacing.space12) {
             CoverImage(url: row.member.cover)
-                .frame(width: Layout.coverWidth, height: Layout.coverHeight)
+                .frame(width: Layout.coverWidth)
+                .aspectRatio(Layout.coverAspect, contentMode: .fit)
                 .clipped()
                 .clipShape(.rect(cornerRadius: dimensions.radius.radius8, style: .continuous))
 
