@@ -28,7 +28,7 @@ final class Correlator {
         matches[stub.slug]
     }
 
-    func observe(_ stubs: [SeriesStub]) {
+    func observe(_ stubs: [SeriesStub], immediate: Bool = true) {
         task?.cancel()
 
         guard !stubs.isEmpty else {
@@ -39,10 +39,25 @@ final class Correlator {
 
         task = Task { [weak self] in
             guard let self else { return }
-            for await correlated in stream(for: stubs) {
+            for await correlated in stream(for: stubs, immediate: immediate) {
                 self.matches = correlated
             }
         }
+    }
+
+    func prime(_ stubs: [SeriesStub]) async {
+        guard !stubs.isEmpty else { return }
+
+        let reader = database.reader
+        let sourceSlug = sourceSlug
+
+        guard
+            let matched = try? await reader.read({ db in
+                try SeriesRecord.match(stubs, from: sourceSlug, in: db)
+            })
+        else { return }
+
+        matches.merge(zip(stubs.map(\.slug), matched)) { _, new in new }
     }
 
     func stop() {
@@ -50,7 +65,10 @@ final class Correlator {
         task = nil
     }
 
-    private func stream(for stubs: [SeriesStub]) -> AsyncStream<[String: SeriesMatch]> {
+    private func stream(
+        for stubs: [SeriesStub],
+        immediate: Bool
+    ) -> AsyncStream<[String: SeriesMatch]> {
         let reader = database.reader
         let sourceSlug = sourceSlug
 
@@ -66,12 +84,23 @@ final class Correlator {
                 }
                 .removeDuplicates()
 
-            let cancellable = observation.start(
-                in: reader,
-                scheduling: .immediate,
-                onError: { _ in continuation.finish() },
-                onChange: { continuation.yield($0) }
-            )
+            let cancellable: AnyDatabaseCancellable
+
+            if immediate {
+                cancellable = observation.start(
+                    in: reader,
+                    scheduling: .immediate,
+                    onError: { _ in continuation.finish() },
+                    onChange: { continuation.yield($0) }
+                )
+            } else {
+                cancellable = observation.start(
+                    in: reader,
+                    scheduling: .async(onQueue: .main),
+                    onError: { _ in continuation.finish() },
+                    onChange: { continuation.yield($0) }
+                )
+            }
 
             continuation.onTermination = { _ in cancellable.cancel() }
         }

@@ -25,6 +25,7 @@ final class SearchGridViewModel {
     private let correlator: Correlator
 
     private(set) var entries: [GridEntry] = []
+    private(set) var prefetchIDs: Set<GridEntry.ID> = []
     private(set) var isLoading = false
     private(set) var isLoadingMore = false
     private(set) var hasMore = true
@@ -37,6 +38,7 @@ final class SearchGridViewModel {
     private var cursor: String?
     private var batch = 1
     private let debounce: Duration = .milliseconds(300)
+    private let prefetchDistance = 10
 
     @ObservationIgnored private var searchTask: Task<Void, Never>?
     @ObservationIgnored private var observationTask: Task<Void, Never>?
@@ -324,15 +326,19 @@ final class SearchGridViewModel {
             let arriving = loadingMore ? batch + 1 : 1
             let fetched = result.items.map { GridEntry(stub: $0, page: arriving) }
             if loadingMore {
+                await correlator.prime(fetched.map(\.stub))
+                try Task.checkCancellation()
+
                 entries.append(contentsOf: fetched)
             } else {
                 entries = fetched
             }
+            prefetchIDs = Set(entries.suffix(prefetchDistance).map(\.id))
             batch = arriving
             cursor = result.next
             hasMore = result.next != nil
             failure = nil
-            correlator.observe(entries.map(\.stub))
+            correlator.observe(entries.map(\.stub), immediate: !loadingMore)
         } catch is CancellationError {
         } catch let urlError as URLError where urlError.code == .cancelled {
         } catch {
@@ -349,6 +355,7 @@ final class SearchGridViewModel {
         cursor = nil
         batch = 1
         entries = []
+        prefetchIDs = []
         hasMore = true
         failure = nil
     }

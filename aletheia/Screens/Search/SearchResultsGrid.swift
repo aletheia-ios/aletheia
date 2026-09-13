@@ -203,7 +203,7 @@ private struct PageSection: View, Equatable {
                     )
                     .tappable { onOpen(entry.stub) }
                     .onAppear {
-                        if entry.id == vm.entries.last?.id { vm.loadMore() }
+                        if vm.prefetchIDs.contains(entry.id) { vm.loadMore() }
                     }
                 }
             }

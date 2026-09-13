@@ -28,6 +28,7 @@ struct CollapsingHeader<Header: View, Content: View>: View {
                 .padding(.top, height + dimensions.spacing.space8)
                 .frame(maxWidth: .infinity)
         }
+        .defaultScrollAnchor(.top, for: .sizeChanges)
         .overlay(alignment: .top) { HeaderOverlay }
         .onGeometryChange(for: CGFloat.self) {
             $0.safeAreaInsets.top
