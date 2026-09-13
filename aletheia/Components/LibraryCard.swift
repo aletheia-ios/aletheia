@@ -81,7 +81,7 @@ struct LibraryCard: View {
             }
             .obscured(obscured)
             .overlay { Checking }
-            .clipShape(.rect(cornerRadius: dimensions.radius.radius12))
+            .clipShape(.rect(cornerRadius: dimensions.radius.radius8))
             .overlay(alignment: .topTrailing) { Unread }
             .animation(.settle, value: activity)
     }

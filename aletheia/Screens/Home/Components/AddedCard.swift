@@ -51,7 +51,7 @@ struct AddedCard: View {
                 }
             }
             .obscured(obscured)
-            .clipShape(.rect(cornerRadius: dimensions.radius.radius12))
+            .clipShape(.rect(cornerRadius: dimensions.radius.radius8))
             .overlay(alignment: .topTrailing) { Unread }
     }
 

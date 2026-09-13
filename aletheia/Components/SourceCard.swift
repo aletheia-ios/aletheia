@@ -67,7 +67,7 @@ struct SourceCard: View {
             .obscured(obscured)
             .overlay { Badge }
             .overlay { Selected }
-            .clipShape(.rect(cornerRadius: dimensions.radius.radius12))
+            .clipShape(.rect(cornerRadius: dimensions.radius.radius8))
     }
 
     @ViewBuilder
