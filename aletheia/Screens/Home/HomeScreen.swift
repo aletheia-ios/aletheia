@@ -133,6 +133,7 @@ struct HomeScreen: View {
                 )
                 vm = model
                 model.observe()
+                await model.checkSourceUpdates(lists: compositor.lists)
             }
             .task {
                 guard panels == nil else { return }
@@ -141,7 +142,10 @@ struct HomeScreen: View {
                 panels = model
                 model.observe()
             }
-            .onAppear { vm?.observe() }
+            .onAppear {
+                vm?.observe()
+                Task { await vm?.checkSourceUpdates(lists: compositor.lists) }
+            }
             .onDisappear { vm?.pause() }
         }
     }
@@ -183,6 +187,11 @@ extension HomeScreen {
                     let frozen = compositor.rules.count
                     if frozen > 0 {
                         FrozenBanner(frozen)
+                    }
+
+                    let outdated = vm.sourceUpdates
+                    if outdated > 0 {
+                        SourceUpdatesBanner(outdated)
                     }
 
                     BackupBanner
@@ -359,6 +368,18 @@ extension HomeScreen {
             .padding(.horizontal, dimensions.screenMargin)
             .accessibilityHint("Opens automatic backup settings")
         }
+    }
+
+    fileprivate func SourceUpdatesBanner(_ count: Int) -> some View {
+        Banner(
+            "^[\(count) source](inflect: true) can be updated",
+            message: "Newer versions are in your source lists",
+            systemImage: "arrow.down.circle",
+            tone: .brand,
+            action: { router.tab = .sources }
+        )
+        .padding(.horizontal, dimensions.screenMargin)
+        .accessibilityHint("Opens the Sources tab")
     }
 
     fileprivate func FrozenBanner(_ count: Int) -> some View {

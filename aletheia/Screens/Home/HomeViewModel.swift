@@ -19,6 +19,7 @@ final class HomeViewModel {
 
     private(set) var snapshot: Snapshot?
     private(set) var failure: Failure?
+    private(set) var sourceUpdates = 0
 
     @ObservationIgnored private var stream: Task<Void, Never>?
 
@@ -110,6 +111,12 @@ final class HomeViewModel {
     func pause() {
         stream?.cancel()
         stream = nil
+    }
+
+    func checkSourceUpdates(lists: SourceLists) async {
+        await lists.refreshAll()
+        let found = (try? await lists.updates().filter { $0.blocked == nil }.count) ?? 0
+        sourceUpdates = found
     }
 
     func retry() {
