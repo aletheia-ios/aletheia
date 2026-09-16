@@ -8,10 +8,6 @@
 import SwiftUI
 import Tagged
 
-private enum ScrollAnchor {
-    static let top = "library.top"
-}
-
 struct LibraryScreen: View {
     @Environment(\.database) private var database
     @Environment(\.dimensions) private var dimensions
@@ -26,13 +22,17 @@ struct LibraryScreen: View {
     @State private var showingCollectionForm = false
     @State private var sortingSection: LibraryViewModel.Section?
     @State private var showingFilters = false
-    @State private var activeSectionID: LibraryViewModel.SectionID?
+    @State private var position = ScrollPosition(edge: .top)
     @State private var confirmingLibraryRefresh = false
     @State private var confirmingSectionRefresh: LibraryViewModel.Section?
     @State private var globalSearch: GlobalSearch?
 
     private enum Layout {
         static let placeholderCards = 12
+    }
+
+    private var activeSectionID: LibraryViewModel.SectionID? {
+        position.viewID(type: LibraryViewModel.SectionID.self)
     }
 
     private var columns: [GridItem] {
@@ -44,92 +44,89 @@ struct LibraryScreen: View {
 
     var body: some View {
         NavigationStack {
-            ScrollViewReader { proxy in
-                ScrollView {
-                    VStack(spacing: dimensions.spacing.space16) {
-                        if let vm {
-                            Searchbar(
-                                searchText: Binding(
-                                    get: { vm.searchText }, set: { vm.searchText = $0 }),
-                                placeholder: "Search Your Library",
-                                handoff: .init(
-                                    tint: .brand,
-                                    label: { "Search every source for \"\($0)\"" },
-                                    onSelect: { text in globalSearch = GlobalSearch(text) }
-                                )
+            ScrollView {
+                VStack(spacing: dimensions.spacing.space16) {
+                    if let vm {
+                        Searchbar(
+                            searchText: Binding(
+                                get: { vm.searchText }, set: { vm.searchText = $0 }),
+                            placeholder: "Search Your Library",
+                            handoff: .init(
+                                tint: .brand,
+                                label: { "Search every source for \"\($0)\"" },
+                                onSelect: { text in globalSearch = GlobalSearch(text) }
                             )
-                            .padding(.horizontal, dimensions.screenMargin)
-                        }
-
-                        Content
-                    }
-                    .id(ScrollAnchor.top)
-                    .padding(.top, dimensions.spacing.space8)
-                    .animation(.settle, value: phase)
-                }
-                .wallpaper()
-                .refreshable {
-                    confirmingLibraryRefresh = true
-                }
-                .alert("Refresh Library?", isPresented: $confirmingLibraryRefresh) {
-                    Button("Refresh") { compositor.refresh.start() }
-                    Button("Cancel", role: .cancel) {}
-                } message: {
-                    Text("^[\(vm?.entries.count ?? 0) series](inflect: true) will be refreshed.")
-                }
-                .alert(
-                    "Refresh \(confirmingSectionRefresh?.name ?? "")?",
-                    isPresented: Binding(
-                        get: { confirmingSectionRefresh != nil },
-                        set: { if !$0 { confirmingSectionRefresh = nil } }
-                    ),
-                    presenting: confirmingSectionRefresh
-                ) { section in
-                    Button("Refresh") {
-                        compositor.refresh.start(
-                            series: Set(section.entries.map(\.id)), named: section.name)
-                    }
-                    Button("Cancel", role: .cancel) {}
-                } message: { section in
-                    Text("^[\(section.entries.count) series](inflect: true) in \(section.name) will be refreshed.")
-                }
-                .safeAreaBar(edge: .bottom) {
-                    ZStack(alignment: .bottom) {
-                        if let vm {
-                            LibraryCategoryHopper(
-                                sections: vm.sections,
-                                activeID: activeSectionID,
-                                onJump: { id in
-                                    withAnimation(.smooth) { proxy.scrollTo(id, anchor: .top) }
-                                },
-                                onTop: {
-                                    withAnimation(.smooth) {
-                                        proxy.scrollTo(ScrollAnchor.top, anchor: .top)
-                                    }
-                                },
-                                onCreate: { showingCollectionForm = true },
-                                onReorder: { ids in
-                                    Task { await vm.reorderCollections(ids) }
-                                },
-                                onDelete: { section in
-                                    guard let id = section.collectionId else { return }
-                                    Task { await vm.deleteCollection(id) }
-                                }
-                            )
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                        }
-
-                        LibraryActions(
-                            onFilter: { showingFilters = true },
-                            filtered: vm?.filter.isActive ?? false
                         )
-                        .frame(maxWidth: .infinity, alignment: .trailing)
+                        .padding(.horizontal, dimensions.screenMargin)
                     }
-                    .padding(.horizontal, dimensions.screenMargin)
-                    .padding(.bottom, dimensions.spacing.space16)
+
+                    Content
                 }
-                .navigationTitle("Library")
-                .navigationSubtitle(subtitle)
+                .padding(.top, dimensions.spacing.space8)
+                .animation(.settle, value: phase)
+            }
+            .scrollPosition($position, anchor: .top)
+            .wallpaper()
+            .refreshable {
+                confirmingLibraryRefresh = true
+            }
+            .alert("Refresh Library?", isPresented: $confirmingLibraryRefresh) {
+                Button("Refresh") { compositor.refresh.start() }
+                Button("Cancel", role: .cancel) {}
+            } message: {
+                Text("^[\(vm?.entries.count ?? 0) series](inflect: true) will be refreshed.")
+            }
+            .alert(
+                "Refresh \(confirmingSectionRefresh?.name ?? "")?",
+                isPresented: Binding(
+                    get: { confirmingSectionRefresh != nil },
+                    set: { if !$0 { confirmingSectionRefresh = nil } }
+                ),
+                presenting: confirmingSectionRefresh
+            ) { section in
+                Button("Refresh") {
+                    compositor.refresh.start(
+                        series: Set(section.entries.map(\.id)), named: section.name)
+                }
+                Button("Cancel", role: .cancel) {}
+            } message: { section in
+                Text("^[\(section.entries.count) series](inflect: true) in \(section.name) will be refreshed.")
+            }
+            .safeAreaBar(edge: .bottom) {
+                ZStack(alignment: .bottom) {
+                    if let vm {
+                        LibraryCategoryHopper(
+                            sections: vm.sections,
+                            activeID: activeSectionID,
+                            onJump: { id in
+                                withAnimation(.smooth) { position.scrollTo(id: id, anchor: .top) }
+                            },
+                            onTop: {
+                                withAnimation(.smooth) { position.scrollTo(edge: .top) }
+                            },
+                            onCreate: { showingCollectionForm = true },
+                            onReorder: { ids in
+                                Task { await vm.reorderCollections(ids) }
+                            },
+                            onDelete: { section in
+                                guard let id = section.collectionId else { return }
+                                Task { await vm.deleteCollection(id) }
+                            }
+                        )
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+
+                    LibraryActions(
+                        onFilter: { showingFilters = true },
+                        filtered: vm?.filter.isActive ?? false
+                    )
+                    .frame(maxWidth: .infinity, alignment: .trailing)
+                }
+                .padding(.horizontal, dimensions.screenMargin)
+                .padding(.bottom, dimensions.spacing.space16)
+            }
+            .navigationTitle("Library")
+            .navigationSubtitle(subtitle)
             .toolbarTitleDisplayMode(.large)
             .navigationDestination(for: SeriesEntry.self) { DetailsScreen(entry: $0) }
             .navigationDestination(for: LibraryRoute.self) { route in
@@ -178,7 +175,6 @@ struct LibraryScreen: View {
             }
             .task(id: vm?.searchText) {
                 await vm?.search()
-            }
             }
         }
     }
@@ -303,7 +299,6 @@ extension LibraryScreen {
                                         )
                                     }
                                     .buttonStyle(.plain)
-                                    .transition(.scale(scale: 0.9).combined(with: .opacity))
                                 }
                             }
                             .transition(.opacity)
@@ -311,9 +306,9 @@ extension LibraryScreen {
                     }
                     .animation(.smooth(duration: 0.35), value: section.isLocked)
                     .id(section.id)
-                    .onAppear { activeSectionID = section.id }
                 }
             }
+            .scrollTargetLayout()
             .padding(.horizontal, dimensions.screenMargin)
         }
     }

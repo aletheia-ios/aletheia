@@ -40,7 +40,8 @@ struct LibraryCategoryHopper: View {
     }
 
     private var nextID: LibraryViewModel.SectionID? {
-        guard let activeIndex, activeIndex < sections.count - 1 else { return nil }
+        guard let activeIndex else { return sections.first?.id }
+        guard activeIndex < sections.count - 1 else { return nil }
         return sections[activeIndex + 1].id
     }
 
