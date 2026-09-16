@@ -7,10 +7,6 @@
 
 import SwiftUI
 
-enum AppTab: Hashable {
-    case home, library, search, sources, activity
-}
-
 final class AppDelegate: NSObject, UIApplicationDelegate {
     func application(
         _ application: UIApplication,
@@ -26,12 +22,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
 @main
 struct AletheiaApp: App {
     @UIApplicationDelegateAdaptor(AppDelegate.self) private var delegate
-
     @Environment(\.scenePhase) private var scenePhase
-
-    init() {
-        AppLog.shared.start()
-    }
 
     @State private var bootstrap = Bootstrap()
     @State private var router = Router()
@@ -42,6 +33,10 @@ struct AletheiaApp: App {
     private struct PendingList: Identifiable, Hashable {
         let url: URL
         var id: URL { url }
+    }
+
+    init() {
+        AppLog.shared.start()
     }
 
     private var selection: Binding<AppTab> {
@@ -55,66 +50,53 @@ struct AletheiaApp: App {
 
     var body: some Scene {
         WindowGroup {
-            Group {
-                if let compositor = bootstrap.compositor {
-                    Tabs
-                        .environment(\.compositor, compositor)
-                        .environment(\.database, compositor.database)
-                        .environment(\.router, router)
-                        .authChallenge(from: compositor.presenter)
-                        .task {
-                            for await pending in await compositor.recommendationsService
-                                .pendingRestartUpdates
-                            {
-                                recommenderRestartPending = pending
-                            }
-                        }
-                        .alert(
-                            "Recommendation Model Updated", isPresented: $recommenderRestartPending
-                        ) {
-                            Button("OK", role: .cancel) {}
-                        } message: {
-                            Text(
-                                "Similar Titles uses the new model next time you open \(Constants.App.name)."
-                            )
-                        }
-                        .sheet(item: $pendingList) { list in
-                            TrustListSheet(url: list.url)
-                                .environment(\.compositor, compositor)
-                                .environment(\.database, compositor.database)
-                                .environment(\.router, router)
-                        }
-                } else {
-                    BootstrapScreen(phase: bootstrap.phase) {
-                        Task { await bootstrap.run() }
-                    }
-                }
-            }
-            .task { await bootstrap.run() }
-            .onOpenURL { open($0) }
-            .onChange(of: scenePhase) { _, phase in
-                switch phase {
-                case .active:
+            Root
+                .task { await bootstrap.run() }
+                .onOpenURL { open($0) }
+                .onChange(of: scenePhase) { _, phase in
+                    guard phase == .active else { return }
                     bootstrap.compositor?.refresh.catchUp()
                     bootstrap.compositor?.metadata.catchUp()
                     bootstrap.compositor?.backups.catchUp()
-
-                default:
-                    break
                 }
+        }
+    }
+
+    @ViewBuilder
+    private var Root: some View {
+        if let compositor = bootstrap.compositor {
+            Session(compositor)
+        } else {
+            BootstrapScreen(phase: bootstrap.phase) {
+                Task { await bootstrap.run() }
             }
         }
     }
 
-    private func open(_ url: URL) {
-        guard url.scheme == "aletheia", url.host() == "add-list",
-            let raw = URLComponents(url: url, resolvingAgainstBaseURL: false)?
-                .queryItems?.first(where: { $0.name == "url" })?.value,
-            let list = URL(string: raw), list.scheme == "https" || list.scheme == "http"
-        else { return }
-
-        router.tab = .sources
-        pendingList = PendingList(url: list)
+    private func Session(_ compositor: Compositor) -> some View {
+        Tabs
+            .environment(\.compositor, compositor)
+            .environment(\.database, compositor.database)
+            .environment(\.router, router)
+            .authChallenge(from: compositor.presenter)
+            .task {
+                for await pending in await compositor.recommendationsService.pendingRestartUpdates {
+                    recommenderRestartPending = pending
+                }
+            }
+            .alert("Recommendation Model Updated", isPresented: $recommenderRestartPending) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text(
+                    "Similar Titles uses the new model next time you open \(Constants.App.name)."
+                )
+            }
+            .sheet(item: $pendingList) { list in
+                TrustListSheet(url: list.url)
+                    .environment(\.compositor, compositor)
+                    .environment(\.database, compositor.database)
+                    .environment(\.router, router)
+            }
     }
 
     private var Tabs: some View {
@@ -129,5 +111,16 @@ struct AletheiaApp: App {
                 ActivityScreen()
             }
         }
+    }
+
+    private func open(_ url: URL) {
+        guard url.scheme == Constants.Links.scheme, url.host() == Constants.Links.addListHost,
+            let raw = URLComponents(url: url, resolvingAgainstBaseURL: false)?
+                .queryItems?.first(where: { $0.name == Constants.Links.urlQuery })?.value,
+            let list = URL(string: raw), list.scheme == "https" || list.scheme == "http"
+        else { return }
+
+        router.tab = .sources
+        pendingList = PendingList(url: list)
     }
 }
