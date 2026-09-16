@@ -197,7 +197,6 @@ extension Compositor {
 
         private func report() async {
             guard UIApplication.shared.applicationState != .active else { return }
-
             guard added > 0 || automatic else { return }
 
             await Notifier.refreshed(
