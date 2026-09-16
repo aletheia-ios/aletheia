@@ -165,9 +165,10 @@ final class WebAuthCapturer: NSObject, AuthCapturing {
         withObservationTracking {
             _ = page.url
             _ = page.isLoading
-        } onChange: {
-            Task { @MainActor [weak self] in
-                self?.handleNavigation()
+        } onChange: { [weak self] in
+            guard let self else { return }
+            Task { @MainActor in
+                self.handleNavigation()
             }
         }
     }

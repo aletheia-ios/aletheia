@@ -59,13 +59,14 @@ struct SourceSettingsStore: Sendable {
             }
         }
 
+        let records = plain
         try await database.writer.write { db in
             _ =
                 try SourceSettingRecord
                 .filter(SourceSettingRecord.Columns.sourceSlug == slug)
                 .deleteAll(db)
 
-            for var record in plain { try record.insert(db) }
+            for var record in records { try record.insert(db) }
         }
 
         if secrets.isEmpty {

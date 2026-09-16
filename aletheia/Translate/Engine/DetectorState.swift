@@ -32,7 +32,7 @@ final class DetectorState {
         watcher = Task { [weak self] in
             guard let self else { return }
 
-            try? await AssetPackManager.shared.checkForUpdates()
+            _ = try? await AssetPackManager.shared.checkForUpdates()
 
             if let status = await DetectorPack.status() {
                 self.status = status

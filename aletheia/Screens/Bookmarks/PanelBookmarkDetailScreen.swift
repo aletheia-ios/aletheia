@@ -7,6 +7,7 @@
 
 import Kingfisher
 import SwiftUI
+import Tagged
 
 struct PanelBookmarkDetailScreen: View {
     let bookmark: PanelBookmarkRecord

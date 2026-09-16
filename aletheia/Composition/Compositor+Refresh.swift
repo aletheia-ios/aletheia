@@ -361,7 +361,7 @@ extension Compositor {
         }
 
         func adopt(_ task: BGTask) {
-            task.expirationHandler = { Task { @MainActor [weak self] in self?.cancel() } }
+            task.expirationHandler = { [weak self] in Task { @MainActor in self?.cancel() } }
             hosted = true
             start(automatic: true)
 

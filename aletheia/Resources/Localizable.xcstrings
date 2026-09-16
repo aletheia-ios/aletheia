@@ -2,10 +2,19 @@
   "sourceLanguage" : "en",
   "strings" : {
     "" : {},
-    " " : {},
     "\"%@\" is deleted" : {},
     "\"%@\" is used by the library itself. Pick another name." : {},
     "%@" : {},
+    "%@ %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ %2$@"
+          }
+        }
+      }
+    },
     "%@ %@ No chapters" : {
       "localizations" : {
         "en" : {

@@ -224,7 +224,7 @@ extension Compositor {
         // MARK: The background task
 
         func adopt(_ task: BGTask) {
-            task.expirationHandler = { Task { @MainActor [weak self] in self?.cancel() } }
+            task.expirationHandler = { [weak self] in Task { @MainActor in self?.cancel() } }
             start(automatic: true)
 
             Task { @MainActor [weak self] in

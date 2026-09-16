@@ -36,7 +36,10 @@ enum ZipArchive {
     }
 
     static func extract(_ archive: URL, into directory: URL) throws {
-        guard let zip = try? Archive(url: archive, accessMode: .read) else {
+        let zip: Archive
+        do {
+            zip = try Archive(url: archive, accessMode: .read)
+        } catch {
             throw Failure.notAZip
         }
 

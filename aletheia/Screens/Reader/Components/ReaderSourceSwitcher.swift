@@ -6,6 +6,7 @@
 //
 
 import SwiftUI
+import Tagged
 
 struct ReaderSourceSwitcher: View {
     let slot: ChapterSlot?

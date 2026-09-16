@@ -48,7 +48,7 @@ struct AlphabetIndex: View {
 }
 
 extension AlphabetIndex {
-    static func letter(for title: String) -> String {
+    nonisolated static func letter(for title: String) -> String {
         guard let first = title.trimmingCharacters(in: .whitespaces).first,
             let folded = String(first).folding(
                 options: [.diacriticInsensitive, .caseInsensitive], locale: .current

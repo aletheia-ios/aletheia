@@ -43,12 +43,12 @@ final class ContinuedTask {
             BGTaskScheduler.shared.register(
                 forTaskWithIdentifier: identifier,
                 using: nil
-            ) { task in
-                guard let task = task as? BGContinuedProcessingTask else {
+            ) { [weak self] task in
+                guard let self, let task = task as? BGContinuedProcessingTask else {
                     task.setTaskCompleted(success: false)
                     return
                 }
-                Task { @MainActor [weak self] in self?.adopt(task, onExpire: onExpire) }
+                Task { @MainActor in self.adopt(task, onExpire: onExpire) }
             }
 
             log.log("registered \(identifier)", category: "tasks")

@@ -34,11 +34,11 @@ final class HTMLHandles: @unchecked Sendable {
     }
 
     func attr(_ handle: Int, _ name: String) -> String {
-        (try? element(handle)?.attr(name)) ?? "" ?? ""
+        (try? element(handle)?.attr(name)) ?? ""
     }
 
     func text(_ handle: Int) -> String {
-        (try? element(handle)?.text()) ?? "" ?? ""
+        (try? element(handle)?.text()) ?? ""
     }
 
     func ownText(_ handle: Int) -> String {
@@ -67,7 +67,7 @@ final class HTMLHandles: @unchecked Sendable {
     }
 
     func className(_ handle: Int) -> String {
-        (try? element(handle)?.className()) ?? "" ?? ""
+        (try? element(handle)?.className()) ?? ""
     }
 
     func tagName(_ handle: Int) -> String {

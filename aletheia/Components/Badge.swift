@@ -30,7 +30,7 @@ struct Badge: View {
         size: Size = .standalone
     ) {
         self.label =
-            systemImage.map { Text(Image(systemName: $0)) + Text(" ") + Text(text) } ?? Text(text)
+            systemImage.map { Text("\(Image(systemName: $0)) \(text)") } ?? Text(text)
         self.tone = tone
         self.size = size
     }

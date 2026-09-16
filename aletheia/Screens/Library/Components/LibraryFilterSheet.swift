@@ -6,6 +6,7 @@
 //
 
 import SwiftUI
+import Tagged
 
 struct LibraryFilterSheet: View {
     @Binding var filter: LibraryFilter

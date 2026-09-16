@@ -42,7 +42,7 @@ final class SourceListsViewModel {
         task = nil
     }
 
-    private nonisolated func changes() -> AsyncStream<Void> {
+    private func changes() -> AsyncStream<Void> {
         let reader = database.reader
 
         return AsyncStream { continuation in
