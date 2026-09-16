@@ -4,6 +4,10 @@
 <dict>
 	<key>BAAppGroupID</key>
 	<string>group.moe.aletheia</string>
+	<key>BAEssentialMaxInstallSize</key>
+	<integer>0</integer>
+	<key>BAMaxInstallSize</key>
+	<integer>500000000</integer>
 	<key>BAInitialDownloadRestrictions</key>
 	<dict>
 		<key>BADownloadAllowance</key>
