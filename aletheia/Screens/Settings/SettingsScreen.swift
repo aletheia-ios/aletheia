@@ -99,26 +99,26 @@ struct SettingsScreen: View {
                     SettingsCard(
                         title: "Logs",
                         systemImage: "text.alignleft",
-                        detail: ""
+                        detail: "Recent activity and errors"
                     ) { showingLogs = true }
 
                     SettingsCard(
                         title: "Changelog",
                         systemImage: "sparkles",
-                        detail: ""
+                        detail: "What changed in each release"
                     ) { showingChangelog = true }
 
                     SettingsCard(
                         title: "Acknowledgements",
                         systemImage: "hands.clap",
-                        detail: ""
+                        detail: "Who supplies your series data"
                     ) { showingAcknowledgements = true }
 
                     #if DEBUG
                         SettingsCard(
                             title: "Developer",
                             systemImage: "hammer",
-                            detail: ""
+                            detail: "Install sources from a local index"
                         ) { showingDeveloper = true }
                     #endif
                 }
