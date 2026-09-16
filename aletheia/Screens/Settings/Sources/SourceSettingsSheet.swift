@@ -86,7 +86,7 @@ struct SourceSettingsSheet: View {
                     Toggle("Require Face ID", isOn: $requiresFaceId)
                 } footer: {
                     Text(
-                        "This source's own screen stays locked until unlocked with Face ID. Unlocking lasts for this app session only."
+                        "Browsing this source needs Face ID. Series you already have from it stay in your library and open normally. Unlocking lasts until you quit the app."
                     )
                 }
 

@@ -22,7 +22,85 @@ struct SourceHomeScreen: View {
         source.presets.filter { !$0.hidden }.sorted { $0.order < $1.order }
     }
 
+    private var isLocked: Bool {
+        guard let record, record.requiresFaceId, let id = record.id else { return false }
+        return !compositor.privacy.isUnlocked(id)
+    }
+
     var body: some View {
+        ZStack {
+            if isLocked {
+                Locked
+                    .transition(.opacity)
+            } else {
+                Content
+                    .transition(.opacity)
+            }
+        }
+        .animation(.smooth(duration: 0.35), value: isLocked)
+        .navigationTitle(source.descriptor.name)
+        .navigationBarTitleDisplayMode(.inline)
+        .navigationDestination(item: $searchPreset) { preset in
+            SearchScreen(source: source, preset: preset)
+        }
+        .navigationDestination(item: $seriesRoute) { stub in
+            DetailsScreen(entry: .source(sourceSlug: source.descriptor.slug, stub: stub))
+        }
+        .navigationDestination(isPresented: $showingSearch) {
+            SearchScreen(source: source)
+        }
+        .toolbar {
+            if !isLocked {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button {
+                        showingSearch = true
+                    } label: {
+                        Image(systemName: "magnifyingglass")
+                    }
+                }
+            }
+        }
+        .alert(
+            vm?.failure?.title ?? "",
+            isPresented: Binding(
+                get: { vm?.failure != nil },
+                set: { if !$0 { vm?.failure = nil } }),
+            presenting: vm?.failure
+        ) { _ in
+            Button("OK", role: .cancel) {}
+        } message: { failure in
+            Text(failure.sentence)
+        }
+        .task(id: isLocked) {
+            guard !isLocked else { return }
+            let vm =
+                vm
+                ?? SourceHomeViewModel(
+                    source: source, requester: compositor.requester,
+                    database: compositor.database, installer: compositor.installer,
+                    lists: compositor.lists)
+            self.vm = vm
+            await vm.loadCredential()
+            await vm.loadHero()
+            await vm.loadPackage(listURL: record?.listURL)
+        }
+    }
+
+    private var Locked: some View {
+        ContentUnavailableView {
+            Label("Locked", systemImage: "faceid")
+        } description: {
+            Text("Unlock to browse this source.")
+        } actions: {
+            Button("Unlock") {
+                guard let id = record?.id else { return }
+                Task { _ = await compositor.privacy.unlock(id) }
+            }
+            .buttonStyle(.glassProminent)
+        }
+    }
+
+    private var Content: some View {
         ScrollView(.vertical, showsIndicators: false) {
             LazyVStack(alignment: .leading, spacing: dimensions.spacing.space16) {
                 SourceHero(
@@ -53,49 +131,6 @@ struct SourceHomeScreen: View {
             .padding(.bottom, dimensions.spacing.space24)
         }
         .ignoresSafeArea(.container, edges: .top)
-        .navigationTitle(source.descriptor.name)
-        .navigationBarTitleDisplayMode(.inline)
-        .navigationDestination(item: $searchPreset) { preset in
-            SearchScreen(source: source, preset: preset)
-        }
-        .navigationDestination(item: $seriesRoute) { stub in
-            DetailsScreen(entry: .source(sourceSlug: source.descriptor.slug, stub: stub))
-        }
-        .navigationDestination(isPresented: $showingSearch) {
-            SearchScreen(source: source)
-        }
-        .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                Button {
-                    showingSearch = true
-                } label: {
-                    Image(systemName: "magnifyingglass")
-                }
-            }
-        }
-        .alert(
-            vm?.failure?.title ?? "",
-            isPresented: Binding(
-                get: { vm?.failure != nil },
-                set: { if !$0 { vm?.failure = nil } }),
-            presenting: vm?.failure
-        ) { _ in
-            Button("OK", role: .cancel) {}
-        } message: { failure in
-            Text(failure.sentence)
-        }
-        .task {
-            let vm =
-                vm
-                ?? SourceHomeViewModel(
-                    source: source, requester: compositor.requester,
-                    database: compositor.database, installer: compositor.installer,
-                    lists: compositor.lists)
-            self.vm = vm
-            await vm.loadCredential()
-            await vm.loadHero()
-            await vm.loadPackage(listURL: record?.listURL)
-        }
     }
 
     private func Actions(_ vm: SourceHomeViewModel) -> some View {
