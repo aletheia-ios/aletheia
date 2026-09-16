@@ -171,7 +171,7 @@ extension LibraryCategoryHopper {
         } label: {
             HStack {
                 if section.isLocked {
-                    GlitchText(text: section.name)
+                    BrailleText(text: section.name)
                         .foregroundStyle(.primary)
 
                     Image(systemName: "lock.fill")

@@ -214,7 +214,7 @@ extension CollectionForm {
         VStack(alignment: .leading, spacing: dimensions.spacing.space2) {
             HStack(spacing: dimensions.spacing.space12) {
                 if requiresFaceId {
-                    GlitchText(text: trimmed.isEmpty ? Layout.untitled : trimmed)
+                    BrailleText(text: trimmed.isEmpty ? Layout.untitled : trimmed)
                         .font(.headline)
                         .foregroundStyle(trimmed.isEmpty ? .tertiary : .primary)
                 } else {

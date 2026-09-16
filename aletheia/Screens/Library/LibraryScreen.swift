@@ -338,7 +338,7 @@ extension LibraryScreen {
         VStack(alignment: .leading, spacing: dimensions.spacing.space2) {
             HStack(spacing: dimensions.spacing.space12) {
                 if section.isLocked {
-                    GlitchText(text: section.name)
+                    BrailleText(text: section.name)
                         .font(.headline)
                 } else {
                     Text(section.name)
