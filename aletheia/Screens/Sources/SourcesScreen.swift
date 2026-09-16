@@ -21,6 +21,7 @@ struct SourcesScreen: View {
     @State private var pendingRemoval: SourceRecord?
     @State private var editingSettings: SourceRecord?
     @State private var settingsVM: SourceSettingsViewModel?
+    @State private var pingToken = 0
 
     private struct Route: Identifiable, Hashable {
         let slug: String
@@ -86,6 +87,10 @@ struct SourcesScreen: View {
             }
             .frame(maxHeight: .infinity, alignment: .top)
             .wallpaper()
+            .refreshable {
+                pingToken += 1
+                await vm?.refreshLists()
+            }
             .navigationTitle("Sources")
             .toolbarTitleDisplayMode(.large)
             .toolbar {
@@ -191,6 +196,7 @@ struct SourcesScreen: View {
                     record: record, source: compositor.registry.source(slug: record.slug),
                     state: vm.state(for: record),
                     hasUpdate: vm.hasUpdate(record),
+                    pingToken: pingToken,
                     menu: { Actions(record, vm: vm) }
                 ) {
                     route = Route(slug: record.slug)

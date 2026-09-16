@@ -25,6 +25,7 @@ struct SourceRow<Trailing: View, Badges: View>: View {
     let source: Source?
     let state: SourceState
     var hasUpdate: Bool = false
+    var pingToken: Int = 0
     var accessory: Accessory = .menu
     @ViewBuilder var menu: () -> Trailing
     @ViewBuilder var badges: () -> Badges
@@ -62,7 +63,7 @@ struct SourceRow<Trailing: View, Badges: View>: View {
         .opacity(state == .available || state == .obsolete ? 1 : Layout.inactiveOpacity)
         .contentShape(.rect)
         .tappable(action: onTap)
-        .task {
+        .task(id: pingToken) {
             guard let source, !record.disabled else { return }
             let result = await source.ping(using: compositor.network)
             withAnimation(.smooth) { ping = result }
@@ -184,12 +185,14 @@ extension SourceRow where Badges == EmptyView {
         source: Source?,
         state: SourceState,
         hasUpdate: Bool = false,
+        pingToken: Int = 0,
         @ViewBuilder menu: @escaping () -> Trailing,
         onTap: @escaping () -> Void
     ) {
         self.init(
             record: record, source: source, state: state, hasUpdate: hasUpdate,
-            accessory: .menu, menu: menu, badges: { EmptyView() }, onTap: onTap)
+            pingToken: pingToken, accessory: .menu, menu: menu, badges: { EmptyView() },
+            onTap: onTap)
     }
 }
 
