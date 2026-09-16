@@ -344,7 +344,7 @@ struct DetailsScreen: View {
                         Task { await composer.merge(into: id) }
                     }
                 )
-                .presentationDetents([.medium, .large])
+                .presentationDetents([.large])
                 .presentationDragIndicator(.visible)
             }
         }

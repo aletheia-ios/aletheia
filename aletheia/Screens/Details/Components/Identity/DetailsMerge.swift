@@ -5,7 +5,6 @@
 //  Created by Angelo Carasig on 9/8/2026.
 //
 
-import Kingfisher
 import SwiftUI
 
 struct DetailsMerge: View {
@@ -20,39 +19,52 @@ struct DetailsMerge: View {
     @State private var searchText = ""
 
     private enum Layout {
-        static let coverWidth: CGFloat = 56
-        static let titleLines = 2
-        static let chevronOpacity: Double = 0.3
+        static let skeletonRows = 4
     }
 
     private enum Timing {
         static let debounce: Duration = .milliseconds(250)
     }
 
+    private var phase: LoadPhase {
+        if !candidates.isEmpty { .content } else if isLoading { .pending } else { .empty }
+    }
+
     var body: some View {
         NavigationStack {
-            Content
-                .navigationTitle("Merge Into")
-                .navigationSubtitle("Everything this series has moves to the one you pick")
-                .navigationBarTitleDisplayMode(.inline)
-                .toolbar {
-                    ToolbarItem(placement: .topBarLeading) {
-                        Button {
-                            dismiss()
-                        } label: {
-                            Image(systemName: "xmark")
-                                .fontWeight(.semibold)
-                        }
-                        .accessibilityLabel("Cancel")
+            VStack(spacing: dimensions.spacing.space12) {
+                Searchbar(searchText: $searchText, placeholder: "Search your library")
+                    .padding(.horizontal, dimensions.screenMargin)
+
+                ZStack(alignment: .top) {
+                    switch phase {
+                    case .content:
+                        Results
+                            .transition(.opacity)
+                    case .pending:
+                        Skeleton
+                            .transition(.opacity)
+                    default:
+                        Empty
+                            .transition(.opacity)
                     }
                 }
-                .navigationDestination(for: Candidate.self) { candidate in
-                    MergeComparison(source: source, target: candidate)
+                .frame(maxHeight: .infinity, alignment: .top)
+                .animation(.settle, value: phase)
+            }
+            .padding(.top, dimensions.spacing.space8)
+            .navigationTitle("Merge Into")
+            .navigationSubtitle("Pick the series this one belongs with")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button("Close", systemImage: "xmark") { dismiss() }
                 }
-                .navigationDestination(for: Confirmation.self) { confirmation in
-                    MergeConfirm(source: source, target: confirmation.target, onMerge: onMerge)
-                }
-                .containerBackground(.clear, for: .navigation)
+            }
+            .navigationDestination(for: Candidate.self) { candidate in
+                MergeReview(source: source, target: candidate, onMerge: onMerge)
+            }
+            .containerBackground(.clear, for: .navigation)
         }
         .task(id: searchText) {
             if !searchText.isEmpty {
@@ -65,53 +77,18 @@ struct DetailsMerge: View {
 }
 
 extension DetailsMerge {
-    private var Content: some View {
-        VStack(spacing: dimensions.spacing.space8) {
-            Searchbar(
-                searchText: $searchText,
-                placeholder: "Search your library"
-            )
-            .padding(.horizontal, dimensions.screenMargin)
-
-            Results
-        }
-        .animation(.settle, value: phase)
-    }
-
-    private var phase: LoadPhase {
-        if !candidates.isEmpty { .content } else if isLoading { .pending } else { .empty }
-    }
-
-    @ViewBuilder
-    private var Results: some View {
-        Group {
-            if isLoading && candidates.isEmpty {
-                SheetSkeleton(rows: 5)
-            } else if candidates.isEmpty && !searchText.isEmpty {
-                ContentUnavailableView.search(text: searchText)
-            } else if candidates.isEmpty {
-                ContentUnavailableView {
-                    Label("Search Your Library", systemImage: "magnifyingglass")
-                } description: {
-                    Text("Find the series this one should merge into.")
-                } actions: {
-                    Button("Close") { dismiss() }
-                }
-            } else {
-                Rows
-            }
-        }
-        .transition(.opacity)
-    }
-
-    private var Rows: some View {
+    fileprivate var Results: some View {
         ScrollView {
-            LazyVStack(spacing: dimensions.spacing.space8) {
-                ForEach(candidates) { candidate in
-                    NavigationLink(value: candidate) {
-                        Row(candidate)
+            VStack(alignment: .leading, spacing: dimensions.spacing.space12) {
+                SectionHeader(searchText.isEmpty ? "Same Series" : "Closest Matches")
+
+                LazyVStack(spacing: dimensions.spacing.space8) {
+                    ForEach(candidates) { candidate in
+                        NavigationLink(value: candidate) {
+                            Row(candidate)
+                        }
+                        .buttonStyle(.pressable)
                     }
-                    .buttonStyle(.plain)
                 }
             }
             .padding(.horizontal, dimensions.screenMargin)
@@ -120,234 +97,69 @@ extension DetailsMerge {
         .scrollBounceBehavior(.basedOnSize)
     }
 
-    private func Row(_ candidate: Candidate) -> some View {
+    fileprivate func Row(_ candidate: Candidate) -> some View {
         LibrarySeriesRow(
             title: candidate.title,
-            detail: detail(candidate),
+            detail: Detail(candidate),
             cover: candidate.cover,
             referer: candidate.referer,
-            style: .card,
-            titleLines: Layout.titleLines
+            style: .card
         ) {
-            Image(systemName: "chevron.right")
-                .font(.footnote)
-                .fontWeight(.semibold)
-                .foregroundStyle(Palette.muted.opacity(Layout.chevronOpacity))
+            if !candidate.definite {
+                Text("\(candidate.match)%")
+                    .font(.subheadline)
+                    .fontWeight(.medium)
+                    .monospacedDigit()
+                    .foregroundStyle(.secondary)
+                    .accessibilityLabel("\(candidate.match) percent match")
+            }
         }
     }
 
-    private func detail(_ candidate: Candidate) -> Text {
-        let confidence =
-            Text(candidate.definite ? "Same series" : "\(candidate.match)% match")
-            .fontWeight(.semibold)
-            .foregroundStyle(candidate.definite ? Palette.success : Palette.brandText)
-
+    fileprivate func Detail(_ candidate: Candidate) -> Text {
+        let dot = Text(verbatim: "·").foregroundStyle(.tertiary)
         if candidate.total > 0 {
             return Text(
-                "\(confidence) \(Text(verbatim: "·").foregroundStyle(.muted)) ^[\(candidate.total) chapter](inflect: true)"
+                "^[\(candidate.total) chapter](inflect: true) \(dot) ^[\(candidate.origins) source](inflect: true)"
             )
         }
-
-        return Text("\(confidence) \(Text(verbatim: "·").foregroundStyle(.muted)) No chapters")
-    }
-}
-
-private struct MergeComparison: View {
-    let source: DetailsMerge.Side
-    let target: DetailsMerge.Candidate
-
-    @Environment(\.dimensions) private var dimensions
-
-    private enum Layout {
-        static let coverWidth: CGFloat = 100
-        static let titleLines = 2
-        static let sublabelOpacity: Double = 0.6
-        static let valueLines = 4
-        static let hunkOpacity: Double = 0.25
+        return Text("No chapters \(dot) ^[\(candidate.origins) source](inflect: true)")
     }
 
-    var body: some View {
-        ScrollView {
-            VStack(spacing: dimensions.spacing.space24) {
-                Cards
-
-                Divider()
-
-                Differences
+    @ViewBuilder
+    fileprivate var Empty: some View {
+        if searchText.isEmpty {
+            ContentUnavailableView {
+                Label("No Obvious Match", systemImage: "arrow.triangle.merge")
+            } description: {
+                Text(
+                    "Nothing in your library shares a title or tracker with this series. Search for the one it belongs with."
+                )
             }
-            .padding(.horizontal, dimensions.screenMargin)
-            .padding(.top, dimensions.spacing.space16)
-            .padding(.bottom, dimensions.spacing.space24)
-        }
-        .scrollBounceBehavior(.basedOnSize)
-        .navigationTitle("Review Merge")
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                NavigationLink(value: DetailsMerge.Confirmation(target: target)) {
-                    Image(systemName: "checkmark")
-                        .fontWeight(.semibold)
-                }
-                .accessibilityLabel("Continue to confirmation")
-            }
+        } else {
+            ContentUnavailableView.search(text: searchText)
         }
     }
 
-    private var Cards: some View {
-        HStack(alignment: .top, spacing: dimensions.spacing.space12) {
-            Card(side: source)
-
-            Image(systemName: "arrow.right")
-                .font(.title3)
-                .fontWeight(.semibold)
-                .foregroundStyle(.muted)
-                .frame(maxHeight: .infinity)
-
-            Card(candidate: target)
-        }
-        .fixedSize(horizontal: false, vertical: true)
-    }
-
-    private func Card(side: DetailsMerge.Side) -> some View {
-        Card(
-            title: side.title,
-            cover: side.cover,
-            referer: side.referer,
-            origins: side.origins,
-            read: side.read,
-            total: side.total,
-            badge: "FROM",
-            tone: .danger,
-            sublabel: "Deleted after"
-        )
-    }
-
-    private func Card(candidate: DetailsMerge.Candidate) -> some View {
-        Card(
-            title: candidate.title,
-            cover: candidate.cover,
-            referer: candidate.referer,
-            origins: candidate.origins,
-            read: candidate.read,
-            total: candidate.total,
-            badge: "INTO",
-            tone: .success,
-            sublabel: "Receives everything"
-        )
-    }
-
-    private func Card(
-        title: String,
-        cover: URL?,
-        referer: URL?,
-        origins: Int,
-        read: Int,
-        total: Int,
-        badge: String,
-        tone: Palette.Tone,
-        sublabel: String
-    ) -> some View {
+    fileprivate var Skeleton: some View {
         VStack(spacing: dimensions.spacing.space8) {
-            Badge(text: badge, tone: tone)
-
-            MergeCover(url: cover, referer: referer, width: Layout.coverWidth)
-
-            Text(title)
-                .font(.caption)
-                .fontWeight(.medium)
-                .lineLimit(Layout.titleLines)
-                .multilineTextAlignment(.center)
-
-            VStack(spacing: dimensions.spacing.space2) {
-                Group {
-                    if total > 0 {
-                        Text(
-                            "^[\(origins) source](inflect: true) · ^[\(total) chapter](inflect: true)"
-                        )
-                    } else {
-                        Text("^[\(origins) source](inflect: true) · No chapters")
-                    }
-                }
-                .font(.caption2)
-                .fontWeight(.medium)
-                .foregroundStyle(.muted)
-
-                if read > 0 {
-                    Text("\(read) of \(total) read")
-                        .font(.caption2)
-                        .foregroundStyle(Palette.brandText)
-                }
-
-                Text(sublabel)
-                    .font(.caption2)
-                    .foregroundStyle(Palette.muted.opacity(Layout.sublabelOpacity))
+            ForEach(0..<Layout.skeletonRows, id: \.self) { _ in
+                LibrarySeriesRow(
+                    title: "Placeholder series title",
+                    detail: Text(verbatim: "00 chapters · 0 sources"),
+                    style: .card
+                )
             }
         }
-        .frame(maxWidth: .infinity)
-    }
-
-    private var Differences: some View {
-        VStack(alignment: .leading, spacing: dimensions.spacing.space8) {
-            Difference("Title", from: source.title, into: target.title)
-            Difference("Authors", from: source.authors, into: target.authors)
-            Difference("Status", from: source.status.label, into: target.status.label)
-            Difference(
-                "Publication", from: source.publication?.label, into: target.publication.label)
-            Difference("Synopsis", from: source.synopsis, into: target.synopsis)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    @ViewBuilder
-    private func Difference(_ label: String, from: String?, into: String?) -> some View {
-        let left = from?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-        let right = into?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-
-        if !left.isEmpty || !right.isEmpty {
-            VStack(alignment: .leading, spacing: dimensions.spacing.space4) {
-                Text(label)
-                    .font(.caption)
-                    .fontWeight(.semibold)
-                    .foregroundStyle(.muted)
-
-                Value(left, glyph: "minus.circle.fill", tone: .danger, role: "Merging away")
-                Value(right, glyph: "plus.circle.fill", tone: .success, role: "Receiving")
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(dimensions.spacing.space12)
-            .background(
-                .ultraThinMaterial,
-                in: .rect(cornerRadius: dimensions.radius.radius16, style: .continuous))
-        }
-    }
-
-    @ViewBuilder
-    private func Value(_ text: String, glyph: String, tone: Palette.Tone, role: String) -> some View
-    {
-        HStack(alignment: .firstTextBaseline, spacing: dimensions.spacing.space8) {
-            Image(systemName: glyph)
-                .font(.caption2)
-                .foregroundStyle(tone.text)
-
-            Text(text.isEmpty ? "-" : text)
-                .font(.footnote)
-                .foregroundStyle(text.isEmpty ? Palette.muted : tone.text)
-                .lineLimit(Layout.valueLines)
-                .multilineTextAlignment(.leading)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, dimensions.spacing.space8)
-        .padding(.vertical, dimensions.spacing.space4)
-        .background(
-            tone.subtle.opacity(Layout.hunkOpacity),
-            in: .rect(cornerRadius: dimensions.radius.radius8, style: .continuous)
-        )
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(role): \(text.isEmpty ? "nothing" : text)")
+        .redacted(reason: .placeholder)
+        .padding(.horizontal, dimensions.screenMargin)
+        .shimmer()
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 }
 
-private struct MergeConfirm: View {
+private struct MergeReview: View {
     let source: DetailsMerge.Side
     let target: DetailsMerge.Candidate
     let onMerge: (Int64) -> Void
@@ -357,236 +169,217 @@ private struct MergeConfirm: View {
     @State private var committed = false
 
     private enum Layout {
-        static let coverWidth: CGFloat = 100
-        static let bulletWidth: CGFloat = 24
+        static let coverWidth: CGFloat = 96
+        static let coverAspect: CGFloat = 11 / 16
+        static let glyphWidth: CGFloat = 24
         static let titleLines = 2
-        static let washOpacity: Double = 0.5
+        static let valueLines = 3
     }
 
     var body: some View {
         ScrollView {
-            VStack(spacing: dimensions.spacing.space16) {
+            VStack(alignment: .leading, spacing: dimensions.spacing.space24) {
                 Pair
 
-                OutcomeCard
+                VStack(alignment: .leading, spacing: dimensions.spacing.space12) {
+                    SectionHeader("After Merging")
+                    Outcomes
+                }
 
-                DeletionCard
+                if !differences.isEmpty {
+                    VStack(alignment: .leading, spacing: dimensions.spacing.space12) {
+                        SectionHeader("What Is Kept")
+                        KeptCard
+                    }
+                }
+
+                Label {
+                    Text(
+                        "\"\(source.title)\" stops being its own entry once merged. This can't be undone."
+                    )
+                } icon: {
+                    Image(systemName: "info.circle")
+                }
+                .font(.footnote)
+                .foregroundStyle(.secondary)
             }
             .padding(.horizontal, dimensions.screenMargin)
             .padding(.top, dimensions.spacing.space16)
+            .padding(.bottom, dimensions.spacing.space24)
         }
         .scrollBounceBehavior(.basedOnSize)
-        .navigationTitle("Confirm Merge")
+        .navigationTitle("Review Merge")
         .navigationBarTitleDisplayMode(.inline)
         .safeAreaInset(edge: .bottom) {
-            Commit
-                .padding(.horizontal, dimensions.screenMargin)
-                .padding(.bottom, dimensions.spacing.space8)
+            ActionSlab(icon: "arrow.triangle.merge", label: "Merge Series") {
+                confirming = true
+            }
+            .padding(.horizontal, dimensions.screenMargin)
+            .padding(.bottom, dimensions.spacing.space8)
         }
         .sensoryFeedback(.impact(weight: .heavy), trigger: committed)
-        .alert(
-            "Merge into \(target.title)?",
-            isPresented: $confirming
-        ) {
+        .alert("Merge Into \(target.title)?", isPresented: $confirming) {
             Button("Merge", role: .destructive) {
                 committed = true
                 onMerge(target.id)
             }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("This cannot be undone.")
+            Text("Its sources, chapters and progress move over. This can't be undone.")
         }
     }
+}
 
-    private var Pair: some View {
-        HStack(alignment: .top, spacing: dimensions.spacing.space16) {
-            PairSide(
-                badge: "FROM",
-                tone: .danger,
-                cover: source.cover,
-                referer: source.referer,
-                title: source.title,
-                titleColor: Palette.dangerText,
-                role: "Merging away"
-            )
+extension MergeReview {
+    fileprivate var Pair: some View {
+        HStack(alignment: .top, spacing: dimensions.spacing.space12) {
+            Pane(
+                cover: source.cover, referer: source.referer, title: source.title,
+                caption: "This series")
 
             Image(systemName: "arrow.right")
                 .font(.title3)
                 .fontWeight(.semibold)
-                .foregroundStyle(.muted)
-                .frame(maxHeight: .infinity)
+                .foregroundStyle(.tertiary)
+                .padding(.top, Layout.coverWidth / Layout.coverAspect / 2)
                 .accessibilityHidden(true)
 
-            PairSide(
-                badge: "INTO",
-                tone: .success,
-                cover: target.cover,
-                referer: target.referer,
-                title: target.title,
-                titleColor: Palette.successText,
-                role: "Receiving"
-            )
-        }
-        .multilineTextAlignment(.center)
-        .fixedSize(horizontal: false, vertical: true)
-    }
-
-    private func PairSide(
-        badge: String,
-        tone: Palette.Tone,
-        cover: URL?,
-        referer: URL?,
-        title: String,
-        titleColor: Color,
-        role: String
-    ) -> some View {
-        VStack(spacing: dimensions.spacing.space8) {
-            Badge(text: badge, tone: tone)
-
-            MergeCover(url: cover, referer: referer, width: Layout.coverWidth)
-
-            Text(title)
-                .font(.caption)
-                .fontWeight(.semibold)
-                .foregroundStyle(titleColor)
-                .lineLimit(Layout.titleLines)
+            Pane(
+                cover: target.cover, referer: target.referer, title: target.title,
+                caption: "In your library")
         }
         .frame(maxWidth: .infinity)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(role): \(title)")
     }
 
-    private var OutcomeCard: some View {
-        VStack(alignment: .leading, spacing: 0) {
+    fileprivate func Pane(cover: URL?, referer: URL?, title: String, caption: String)
+        -> some View
+    {
+        VStack(spacing: dimensions.spacing.space8) {
+            Color.clear
+                .aspectRatio(Layout.coverAspect, contentMode: .fit)
+                .frame(width: Layout.coverWidth)
+                .overlay { CoverImage(url: cover, referer: referer) }
+                .clipShape(.rect(cornerRadius: dimensions.radius.radius12, style: .continuous))
+
+            VStack(spacing: dimensions.spacing.space2) {
+                Text(title)
+                    .font(.subheadline)
+                    .fontWeight(.semibold)
+                    .lineLimit(Layout.titleLines)
+
+                Text(caption)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            .multilineTextAlignment(.center)
+        }
+        .frame(maxWidth: .infinity)
+        .accessibilityElement(children: .combine)
+    }
+
+    fileprivate var Outcomes: some View {
+        VStack(spacing: 0) {
             Outcome(
-                icon: "books.vertical",
-                label: "Sources",
-                value: Text("\(target.origins) → \(target.origins + source.origins)")
-            )
-
-            Separator
-
+                "books.vertical", "Sources",
+                value: Text("\(target.origins) → \(target.origins + source.origins)"))
+            Divider().padding(.leading, Layout.glyphWidth + dimensions.spacing.space12)
+            Outcome("list.number", "Chapters", value: Text("Listed together"))
+            Divider().padding(.leading, Layout.glyphWidth + dimensions.spacing.space12)
             Outcome(
-                icon: "book.closed",
-                label: "Chapters",
-                value: Text("+\(source.total)")
-            )
-
-            Separator
-
-            Outcome(
-                icon: "bookmark",
-                label: "Reading progress",
+                "bookmark", "Progress",
                 value: source.read > 0
-                    ? Text("^[\(source.read) chapter](inflect: true) kept") : Text("None yet")
-            )
-
-            Separator
-
-            Outcome(
-                icon: "folder",
-                label: "Collections",
-                value: Text("Combined")
-            )
+                    ? Text("^[\(source.read) chapter](inflect: true) carried over")
+                    : Text("Nothing to carry over"))
+            Divider().padding(.leading, Layout.glyphWidth + dimensions.spacing.space12)
+            Outcome("photo.on.rectangle", "Titles and Covers", value: Text("Added as choices"))
         }
         .padding(.horizontal, dimensions.spacing.space12)
         .background(
-            .ultraThinMaterial,
-            in: .rect(cornerRadius: dimensions.radius.radius16, style: .continuous))
+            Palette.surface,
+            in: .rect(cornerRadius: dimensions.radius.radius12, style: .continuous))
     }
 
-    private var Separator: some View {
-        Divider()
-            .padding(.leading, Layout.bulletWidth + dimensions.spacing.space12)
-    }
-
-    private var DeletionCard: some View {
-        HStack(alignment: .firstTextBaseline, spacing: dimensions.spacing.space12) {
-            Image(systemName: "trash")
-                .font(.footnote)
-                .foregroundStyle(Palette.dangerText)
-                .frame(width: Layout.bulletWidth)
-
-            Text("\"\(source.title)\" is deleted")
+    fileprivate func Outcome(_ glyph: String, _ label: String, value: Text) -> some View {
+        HStack(spacing: dimensions.spacing.space12) {
+            Image(systemName: glyph)
                 .font(.subheadline)
-                .foregroundStyle(Palette.dangerText)
-                .multilineTextAlignment(.leading)
-
-            Spacer(minLength: 0)
-        }
-        .padding(dimensions.spacing.space12)
-        .background(
-            Palette.dangerSubtle.opacity(Layout.washOpacity),
-            in: .rect(cornerRadius: dimensions.radius.radius16, style: .continuous)
-        )
-    }
-
-    private func Outcome(icon: String, label: String, value: Text) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: dimensions.spacing.space12) {
-            Image(systemName: icon)
-                .font(.footnote)
-                .foregroundStyle(Palette.brandText)
-                .frame(width: Layout.bulletWidth)
+                .foregroundStyle(.secondary)
+                .frame(width: Layout.glyphWidth)
 
             Text(label)
                 .font(.subheadline)
-                .foregroundStyle(Palette.textPrimary)
 
             Spacer(minLength: dimensions.spacing.space8)
 
             value
                 .font(.subheadline)
-                .fontWeight(.medium)
-                .foregroundStyle(.muted)
+                .foregroundStyle(.secondary)
                 .monospacedDigit()
                 .multilineTextAlignment(.trailing)
         }
-        .padding(.vertical, dimensions.spacing.space12)
+        .frame(minHeight: dimensions.touchTarget)
+        .accessibilityElement(children: .combine)
     }
 
-    private var Commit: some View {
-        Button {
-            confirming = true
-        } label: {
-            Label("Merge", systemImage: "arrow.triangle.merge")
-                .fontWeight(.medium)
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, dimensions.spacing.space8)
+    fileprivate struct Field: Identifiable {
+        let label: String
+        let kept: String
+        let dropped: String?
+
+        var id: String { label }
+    }
+
+    fileprivate var differences: [Field] {
+        func field(_ label: String, kept: String?, other: String?) -> Field? {
+            let kept = kept?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            let other = other?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            guard !kept.isEmpty || !other.isEmpty, kept != other else { return nil }
+            return Field(
+                label: label, kept: kept.isEmpty ? "None" : kept,
+                dropped: other.isEmpty ? nil : other)
         }
-        .buttonStyle(.glassProminent)
-        .tint(Palette.danger)
-        .buttonBorderShape(.roundedRectangle(radius: dimensions.radius.radius16))
-    }
-}
 
-private struct MergeCover: View {
-    let url: URL?
-    let referer: URL?
-    let width: CGFloat
-
-    @Environment(\.dimensions) private var dimensions
-
-    private enum Layout {
-        static let aspect: CGFloat = 11 / 16
-        static let fillOpacity: Double = 0.1
-        static let fade: TimeInterval = 0.25
+        return [
+            field("Title", kept: target.title, other: source.title),
+            field("Authors", kept: target.authors, other: source.authors),
+            field("Reading Status", kept: target.status.label, other: source.status.label),
+            field(
+                "Publication", kept: target.publication.label, other: source.publication?.label),
+            field("Synopsis", kept: target.synopsis, other: source.synopsis),
+        ].compactMap { $0 }
     }
 
-    var body: some View {
-        Color.clear
-            .aspectRatio(Layout.aspect, contentMode: .fit)
-            .frame(width: width)
-            .overlay {
-                KFImage(url)
-                    .requestModifier(AnyModifier.referer(referer))
-                    .resizable()
-                    .placeholder {
-                        Rectangle().fill(.primary.opacity(Layout.fillOpacity)).shimmer()
+    fileprivate var KeptCard: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            ForEach(Array(differences.enumerated()), id: \.element.id) { index, field in
+                if index > 0 { Divider() }
+
+                VStack(alignment: .leading, spacing: dimensions.spacing.space4) {
+                    Text(field.label)
+                        .font(.caption)
+                        .fontWeight(.semibold)
+                        .foregroundStyle(.secondary)
+
+                    Text(field.kept)
+                        .font(.subheadline)
+                        .lineLimit(Layout.valueLines)
+
+                    if let dropped = field.dropped {
+                        Text("This series: \(dropped)")
+                            .font(.footnote)
+                            .foregroundStyle(.tertiary)
+                            .lineLimit(Layout.valueLines)
                     }
-                    .fade(duration: Layout.fade)
-                    .scaledToFill()
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.vertical, dimensions.spacing.space12)
+                .accessibilityElement(children: .combine)
             }
-            .clipShape(.rect(cornerRadius: dimensions.radius.radius8))
+        }
+        .padding(.horizontal, dimensions.spacing.space12)
+        .background(
+            Palette.surface,
+            in: .rect(cornerRadius: dimensions.radius.radius12, style: .continuous))
     }
 }
 
@@ -605,8 +398,4 @@ extension DetailsMerge {
     }
 
     typealias Candidate = DetailsComposer.Identity.Match
-
-    struct Confirmation: Hashable {
-        let target: Candidate
-    }
 }

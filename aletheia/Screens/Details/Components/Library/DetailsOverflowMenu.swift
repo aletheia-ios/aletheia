@@ -35,7 +35,6 @@ struct DetailsOverflowMenu: View {
         Button(action: onMerge) {
             Label("Merge Into", systemImage: "arrow.triangle.merge")
         }
-        .disabled(!inLibrary)
 
         Divider()
 
