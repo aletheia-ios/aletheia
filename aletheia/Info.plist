@@ -2,10 +2,21 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-	<key>NSPhotoLibraryAddUsageDescription</key>
-	<string>Save covers and pages to your photo library.</string>
-	<key>NSFaceIDUsageDescription</key>
-	<string>Unlock collections and sources you've protected with Face ID.</string>
+	<key>BAAppGroupID</key>
+	<string>group.moe.aletheia</string>
+	<key>BAInitialDownloadRestrictions</key>
+	<dict>
+		<key>BADownloadAllowance</key>
+		<integer>500000000</integer>
+		<key>BADownloadDomainAllowList</key>
+		<array>
+			<string>assets.aletheia.moe</string>
+		</array>
+		<key>BAEssentialDownloadAllowance</key>
+		<integer>0</integer>
+	</dict>
+	<key>BAManifestURL</key>
+	<string>https://assets.aletheia.moe/manifest.json</string>
 	<key>BGTaskSchedulerPermittedIdentifiers</key>
 	<array>
 		<string>moe.aletheia.refresh</string>
@@ -14,52 +25,13 @@
 		<string>moe.aletheia.metadata.scheduled</string>
 		<string>moe.aletheia.backup.scheduled</string>
 	</array>
-	<key>UIBackgroundModes</key>
-	<array>
-		<string>processing</string>
-	</array>
-	<key>BAAppGroupID</key>
-	<string>group.moe.aletheia</string>
-	<key>BAManifestURL</key>
-	<string>https://assets.aletheia.moe/manifest.json</string>
-	<key>BAInitialDownloadRestrictions</key>
-	<dict>
-		<key>BADownloadDomainAllowList</key>
-		<array>
-			<string>assets.aletheia.moe</string>
-		</array>
-		<key>BADownloadAllowance</key>
-		<integer>500000000</integer>
-		<key>BAEssentialDownloadAllowance</key>
-		<integer>0</integer>
-	</dict>
-	<key>UTExportedTypeDeclarations</key>
-	<array>
-		<dict>
-			<key>UTTypeIdentifier</key>
-			<string>moe.aletheia.backup</string>
-			<key>UTTypeConformsTo</key>
-			<array>
-				<string>public.data</string>
-			</array>
-			<key>UTTypeDescription</key>
-			<string>Aletheia Backup</string>
-			<key>UTTypeTagSpecification</key>
-			<dict>
-				<key>public.filename-extension</key>
-				<array>
-					<string>althbackup</string>
-				</array>
-			</dict>
-		</dict>
-	</array>
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>
-			<key>CFBundleURLName</key>
-			<string>moe.aletheia.deeplink</string>
 			<key>CFBundleTypeRole</key>
 			<string>Viewer</string>
+			<key>CFBundleURLName</key>
+			<string>moe.aletheia.deeplink</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
 				<string>aletheia</string>
@@ -71,7 +43,29 @@
 		<key>NSAllowsLocalNetworking</key>
 		<true/>
 	</dict>
-	<key>NSLocalNetworkUsageDescription</key>
-	<string>Aletheia connects to source servers you run on your own network, such as a Komga library or a source list served from your computer.</string>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>processing</string>
+	</array>
+	<key>UTExportedTypeDeclarations</key>
+	<array>
+		<dict>
+			<key>UTTypeConformsTo</key>
+			<array>
+				<string>public.data</string>
+			</array>
+			<key>UTTypeDescription</key>
+			<string>Aletheia Backup</string>
+			<key>UTTypeIdentifier</key>
+			<string>moe.aletheia.backup</string>
+			<key>UTTypeTagSpecification</key>
+			<dict>
+				<key>public.filename-extension</key>
+				<array>
+					<string>althbackup</string>
+				</array>
+			</dict>
+		</dict>
+	</array>
 </dict>
 </plist>

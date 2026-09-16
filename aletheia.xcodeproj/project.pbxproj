@@ -190,7 +190,7 @@
 			attributes = {
 				BuildIndependentTargetsInParallel = 1;
 				LastSwiftUpdateCheck = 2630;
-				LastUpgradeCheck = 2630;
+				LastUpgradeCheck = 2700;
 				TargetAttributes = {
 					84935B9E303736E2005BAF9D = {
 						CreatedOnToolsVersion = 26.3;
@@ -387,6 +387,7 @@
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
 				SDKROOT = iphoneos;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 			};
@@ -446,6 +447,7 @@
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				SDKROOT = iphoneos;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SWIFT_COMPILATION_MODE = wholemodule;
 				VALIDATE_PRODUCT = YES;
 			};
@@ -463,6 +465,9 @@
 				INFOPLIST_FILE = aletheia/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Aletheia;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.books";
+				INFOPLIST_KEY_NSFaceIDUsageDescription = "Unlock collections and sources you've protected with Face ID.";
+				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Aletheia connects to source servers you run on your own network, such as a Komga library or a source list served from your computer.";
+				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "Save covers and pages to your photo library.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -501,6 +506,9 @@
 				INFOPLIST_FILE = aletheia/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Aletheia;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.books";
+				INFOPLIST_KEY_NSFaceIDUsageDescription = "Unlock collections and sources you've protected with Face ID.";
+				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Aletheia connects to source servers you run on your own network, such as a Komga library or a source list served from your computer.";
+				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "Save covers and pages to your photo library.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;

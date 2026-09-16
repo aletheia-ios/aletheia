@@ -6,6 +6,26 @@
     "\"%@\" is deleted" : {},
     "\"%@\" is used by the library itself. Pick another name." : {},
     "%@" : {},
+    "%@ %@ No chapters" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ %2$@ No chapters"
+          }
+        }
+      }
+    },
+    "%@ %@ ^[%lld chapter](inflect: true)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ %2$@ ^[%3$lld chapter](inflect: true)"
+          }
+        }
+      }
+    },
     "%@ (%lld)" : {
       "localizations" : {
         "en" : {
@@ -296,13 +316,8 @@
     "+%lld" : {},
     "0" : {},
     "000" : {},
-    "09:12" : {},
-    "1 finished - 12 pages - 8m" : {},
     "16-week average" : {},
     "18+" : {},
-    "2 finished - 48 pages - 51m" : {},
-    "21:04" : {},
-    "412 MB" : {},
     "?" : {},
     "@%@" : {},
     "A collection can additionally scope the update conditions for a series." : {},
@@ -322,14 +337,12 @@
     "Add a condition to see the rule written as a sentence." : {},
     "Add a note" : {},
     "Add as New Series" : {},
-    "Add as Source List" : {},
     "Add filters to fill this collection automatically." : {},
     "Add languages in the Settings app, under Apps > Translate > Languages." : {},
     "Add this to your library to track it." : {},
     "Add to Library" : {},
     "Added" : {},
     "Added %@" : {},
-    "Added without the trust sheet, and synced on a changed checksum rather than a changed version." : {},
     "Adjust Capitalisation" : {},
     "All" : {},
     "All Caught Up" : {},
@@ -352,7 +365,6 @@
     "Automatically adds series where %@." : {},
     "Average" : {},
     "Back" : {},
-    "Back Up Now" : {},
     "Back Up Your Library" : {},
     "Back to" : {},
     "Back to Chapter %@" : {},
@@ -367,6 +379,7 @@
     "Brightness" : {},
     "Browse Source Lists" : {},
     "Browse Sources" : {},
+    "Browsing this source needs Face ID. Series you already have from it stay in your library and open normally. Unlocking lasts until you quit the app." : {},
     "Brush Size" : {},
     "Bubble Detector" : {},
     "Bubble detector not installed" : {},
@@ -499,7 +512,6 @@
     "Description" : {},
     "Detail Updates" : {},
     "Details" : {},
-    "Developer" : {},
     "Disable" : {},
     "Disconnect" : {},
     "Disconnect %@?" : {},
@@ -628,7 +640,6 @@
     "Loading Chapter %@" : {},
     "Loading chapter" : {},
     "Loading chapters" : {},
-    "Local Index" : {},
     "Locked" : {},
     "Locked in Library until you unlock it. Unlocking lasts until you quit the app." : {},
     "Logs" : {},
@@ -662,7 +673,6 @@
     "Next chapter" : {},
     "Next chapter around" : {},
     "Next chapter overdue by" : {},
-    "Next variation" : {},
     "No" : {},
     "No Accounts Connected" : {},
     "No Backup Folder" : {},
@@ -865,7 +875,6 @@
     "Retry syncing to %@" : {},
     "Revert" : {},
     "Review Merge" : {},
-    "Run at the Next Opportunity" : {},
     "Same series" : {},
     "Save" : {},
     "Save to %@" : {},
@@ -960,7 +969,6 @@
     "Start of series" : {},
     "Stopped" : {},
     "Storage Breakdown" : {},
-    "Sync Now" : {},
     "Synced" : {},
     "Tachiyomi/Mihon import isn't done yet." : {},
     "Tap Zones" : {},
@@ -994,7 +1002,6 @@
     "This series has no covers stored yet" : {},
     "This series hasn't been checked for chapters yet. Pull down to refresh." : {},
     "This series is no longer in your library." : {},
-    "This source's own screen stays locked until unlocked with Face ID. Unlocking lasts for this app session only." : {},
     "Tint" : {},
     "Title" : {},
     "Titles" : {},
@@ -1023,6 +1030,7 @@
     "Unlink from %@?" : {},
     "Unlinking stops syncing and leaves your %@ entry as it is. Deleting removes it from your list entirely, along with its score and dates. That can't be undone." : {},
     "Unlock" : {},
+    "Unlock to browse this source." : {},
     "Unpin" : {},
     "Unrated means no source rated it, not that it's safe." : {},
     "Unread Above" : {},
@@ -1095,7 +1103,6 @@
         }
       }
     },
-    "^[%lld chapter](inflect: true) - 8%% of total" : {},
     "^[%lld chapter](inflect: true) downloading. Opens the queue." : {},
     "^[%lld chapter](inflect: true) in storage" : {},
     "^[%lld chapter](inflect: true) kept" : {},
@@ -1320,7 +1327,6 @@
     },
     "down from" : {},
     "edited" : {},
-    "http://mac.local:8080/index.json" : {},
     "https://example.com/index.json" : {},
     "iOS chooses when this runs, usually while the device is idle or charging. If it hasn't run in a while, it runs when you open the app." : {},
     "iOS runs it when it can, or when you next open the app" : {},
