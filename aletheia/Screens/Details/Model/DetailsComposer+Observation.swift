@@ -197,7 +197,16 @@ extension DetailsComposer {
                     .values(in: database.reader)
                 {
                     guard let self, !Task.isCancelled else { break }
-                    guard let stored else { continue }
+                    guard let stored else {
+                        if self.seriesId == id {
+                            self.failure = Failure(
+                                title: "Series Removed",
+                                message: "This series is no longer on this device.",
+                                isRetryable: false
+                            )
+                        }
+                        continue
+                    }
 
                     self.apply(stored)
                 }

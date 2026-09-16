@@ -66,6 +66,24 @@ extension Compositor {
             }
         }
 
+        func browsedCount() async -> Int {
+            (try? await database.reader.read { db in
+                try SeriesRecord
+                    .filter(SeriesRecord.Columns.inLibrary == false)
+                    .fetchCount(db)
+            }) ?? 0
+        }
+
+        func purge() async throws -> Int {
+            let deleted = try await database.writer.write { db in
+                try SeriesRecord
+                    .filter(SeriesRecord.Columns.inLibrary == false)
+                    .deleteAll(db)
+            }
+            AppLog.shared.log("purged \(deleted) series not in library", category: "clean")
+            return deleted
+        }
+
         func clean() async {
             do {
                 let deleted = try await database.writer.write { db in

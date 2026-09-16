@@ -13,6 +13,7 @@ struct SettingsCard: View {
     var icon: URL? = nil
     let detail: String
     var adult: Bool = false
+    var enabled: Bool = true
     let action: () -> Void
 
     @Environment(\.dimensions) private var dimensions
@@ -59,7 +60,10 @@ struct SettingsCard: View {
             in: .rect(cornerRadius: dimensions.radius.radius12, style: .continuous)
         )
         .contentShape(.rect)
+        .opacity(enabled ? 1 : 0.5)
         .tappable(action: action)
+        .disabled(!enabled)
+        .animation(.settle, value: enabled)
     }
 
     @ViewBuilder

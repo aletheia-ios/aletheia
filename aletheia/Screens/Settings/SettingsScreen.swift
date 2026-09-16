@@ -11,144 +11,204 @@ struct SettingsScreen: View {
     @Environment(\.compositor) private var compositor
     @Environment(\.dimensions) private var dimensions
 
-    @State private var showingTracking = false
-    @State private var showingRefresh = false
-    @State private var showingMetadataRefresh = false
-    @State private var showingTranslation = false
-    @State private var showingBackup = false
-    @State private var showingLogs = false
-    @State private var showingRecommendations = false
-    @State private var showingCollectionSettings = false
-    @State private var showingSourceSettings = false
-    @State private var showingLists = false
-    @State private var showingChangelog = false
-    @State private var showingAcknowledgements = false
+    @State private var route: Door?
+    @State private var query = ""
 
-    #if DEBUG
-        @State private var showingDeveloper = false
-    #endif
+    private enum Area: String, CaseIterable, Identifiable {
+        case reading = "Reading"
+        case sources = "Sources"
+        case library = "Library"
+        case data = "Data"
+        case about = "About"
+
+        var id: Self { self }
+    }
+
+    private enum Door: CaseIterable, Identifiable, Hashable {
+        case tracking, translations, recommendations
+        case manageSources, sourceLists
+        case collections, chapterUpdates, detailUpdates
+        case storage, backup
+        case logs, changelog, acknowledgements
+        #if DEBUG
+            case developer
+        #endif
+
+        var id: Self { self }
+
+        var area: Area {
+            switch self {
+            case .tracking, .translations, .recommendations: .reading
+            case .manageSources, .sourceLists: .sources
+            case .collections, .chapterUpdates, .detailUpdates: .library
+            case .storage, .backup: .data
+            case .logs, .changelog, .acknowledgements: .about
+            #if DEBUG
+                case .developer: .about
+            #endif
+            }
+        }
+
+        var title: String {
+            switch self {
+            case .tracking: "Tracking"
+            case .translations: "Translations"
+            case .recommendations: "Recommendations"
+            case .manageSources: "Manage Sources"
+            case .sourceLists: "Source Lists"
+            case .collections: "Collections"
+            case .chapterUpdates: "Chapter Updates"
+            case .detailUpdates: "Detail Updates"
+            case .storage: "Storage"
+            case .backup: "Backup & Transfer"
+            case .logs: "Logs"
+            case .changelog: "Changelog"
+            case .acknowledgements: "Acknowledgements"
+            #if DEBUG
+                case .developer: "Developer"
+            #endif
+            }
+        }
+
+        var glyph: String {
+            switch self {
+            case .tracking: "arrow.trianglehead.2.clockwise.rotate.90"
+            case .translations: "translate"
+            case .recommendations: "sparkle.magnifyingglass"
+            case .manageSources: "puzzlepiece.extension"
+            case .sourceLists: "list.bullet.rectangle"
+            case .collections: "rectangle.stack.badge.person.crop"
+            case .chapterUpdates: "arrow.clockwise"
+            case .detailUpdates: "text.append"
+            case .storage: "internaldrive"
+            case .backup: "externaldrive.badge.timemachine"
+            case .logs: "text.alignleft"
+            case .changelog: "sparkles"
+            case .acknowledgements: "hands.clap"
+            #if DEBUG
+                case .developer: "hammer"
+            #endif
+            }
+        }
+
+        var detail: String {
+            switch self {
+            case .tracking: "Sign in to sync your progress"
+            case .translations: "Translate speech bubbles while reading"
+            case .recommendations: "Series content data-based suggestions"
+            case .manageSources: "Per-source privacy and controls"
+            case .sourceLists: "Where your sources come from"
+            case .collections: "Control and group your library"
+            case .chapterUpdates: "Background refresh chapter management"
+            case .detailUpdates: "Metadata updates on background refresh"
+            case .storage: "What's on this device, and what to clear"
+            case .backup: "Back up, bring in, or move between sources"
+            case .logs: "Recent activity and errors"
+            case .changelog: "What changed in each release"
+            case .acknowledgements: "Who supplies the series data you see"
+            #if DEBUG
+                case .developer: "Install sources from a local index"
+            #endif
+            }
+        }
+
+        var keywords: String {
+            switch self {
+            case .tracking: "anilist myanimelist mangabaka sync account"
+            case .translations: "translate ocr language deepl google"
+            case .recommendations: "similar suggestions model download"
+            case .manageSources: "face id hide search privacy"
+            case .sourceLists: "repository index install"
+            case .collections: "smart filter rule privacy face id"
+            case .chapterUpdates: "refresh background interval skip"
+            case .detailUpdates: "metadata synopsis cover refresh"
+            case .storage: "space disk downloads clear cache purge delete"
+            case .backup: "export import restore migrate tracker move"
+            case .logs: "debug errors diagnostics"
+            case .changelog: "version release notes"
+            case .acknowledgements: "credits license attribution"
+            #if DEBUG
+                case .developer: "debug local"
+            #endif
+            }
+        }
+
+        func matches(_ query: String) -> Bool {
+            let haystack = "\(area.rawValue) \(title) \(detail) \(keywords)"
+            return query.split(separator: " ").allSatisfy {
+                haystack.localizedCaseInsensitiveContains($0)
+            }
+        }
+    }
+
+    private var trimmed: String {
+        query.trimmingCharacters(in: .whitespaces)
+    }
+
+    private var visible: [Door] {
+        trimmed.isEmpty ? Door.allCases : Door.allCases.filter { $0.matches(trimmed) }
+    }
 
     var body: some View {
-        ScrollView {
+        CollapsingHeader {
+            Searchbar(searchText: $query, placeholder: "Search settings")
+        } content: {
             VStack(alignment: .leading, spacing: dimensions.spacing.space24) {
-                VStack(alignment: .leading, spacing: dimensions.spacing.space12) {
-                    SectionHeader("Library")
+                if visible.isEmpty {
+                    ContentUnavailableView.search(text: trimmed)
+                        .frame(maxWidth: .infinity)
+                        .padding(.top, dimensions.spacing.space32)
+                } else {
+                    ForEach(Area.allCases) { area in
+                        let doors = visible.filter { $0.area == area }
+                        if !doors.isEmpty {
+                            VStack(alignment: .leading, spacing: dimensions.spacing.space12) {
+                                SectionHeader(area.rawValue)
 
-                    SettingsCard(
-                        title: "Manage Sources",
-                        systemImage: "puzzlepiece.extension",
-                        detail: "Per-source privacy and controls"
-                    ) { showingSourceSettings = true }
+                                ForEach(doors) { door in
+                                    SettingsCard(
+                                        title: door.title,
+                                        systemImage: door.glyph,
+                                        detail: door.detail
+                                    ) { route = door }
+                                }
+                            }
+                        }
+                    }
 
-                    SettingsCard(
-                        title: "Source Lists",
-                        systemImage: "list.bullet.rectangle",
-                        detail: "Manage where sources originate from"
-                    ) { showingLists = true }
-
-                    SettingsCard(
-                        title: "Collections",
-                        systemImage: "rectangle.stack.badge.person.crop",
-                        detail: "Control and group your library"
-                    ) { showingCollectionSettings = true }
-
-                    SettingsCard(
-                        title: "Chapter Updates",
-                        systemImage: "arrow.clockwise",
-                        detail: "Background refresh chapter management"
-                    ) { showingRefresh = true }
-
-                    SettingsCard(
-                        title: "Detail Updates",
-                        systemImage: "text.append",
-                        detail: "Metadata updates on background refresh"
-                    ) { showingMetadataRefresh = true }
-
-                    SettingsCard(
-                        title: "Backup & Transfer",
-                        systemImage: "externaldrive.badge.timemachine",
-                        detail: "Back up, bring in, or move between sources"
-                    ) { showingBackup = true }
+                    if trimmed.isEmpty { Footer }
                 }
-
-                VStack(alignment: .leading, spacing: dimensions.spacing.space12) {
-                    SectionHeader("Reading")
-
-                    SettingsCard(
-                        title: "Tracking",
-                        systemImage: "arrow.trianglehead.2.clockwise.rotate.90",
-                        detail: "Sign in to sync your progress"
-                    ) { showingTracking = true }
-
-                    SettingsCard(
-                        title: "Translations",
-                        systemImage: "translate",
-                        detail: "Language controls while reading"
-                    ) { showingTranslation = true }
-
-                    SettingsCard(
-                        title: "Recommendations",
-                        systemImage: "sparkle.magnifyingglass",
-                        detail: "Series content data-based suggestions"
-                    ) { showingRecommendations = true }
-                }
-
-                VStack(alignment: .leading, spacing: dimensions.spacing.space12) {
-                    SectionHeader("About")
-
-                    SettingsCard(
-                        title: "Logs",
-                        systemImage: "text.alignleft",
-                        detail: "Recent activity and errors"
-                    ) { showingLogs = true }
-
-                    SettingsCard(
-                        title: "Changelog",
-                        systemImage: "sparkles",
-                        detail: "What changed in each release"
-                    ) { showingChangelog = true }
-
-                    SettingsCard(
-                        title: "Acknowledgements",
-                        systemImage: "hands.clap",
-                        detail: "Who supplies your series data"
-                    ) { showingAcknowledgements = true }
-
-                    #if DEBUG
-                        SettingsCard(
-                            title: "Developer",
-                            systemImage: "hammer",
-                            detail: "Install sources from a local index"
-                        ) { showingDeveloper = true }
-                    #endif
-                }
-
-                Footer
             }
             .padding(.horizontal, dimensions.screenMargin)
-            .padding(.vertical, dimensions.spacing.space16)
+            .padding(.bottom, dimensions.spacing.space16)
         }
         .navigationTitle("Settings")
-        .navigationDestination(isPresented: $showingSourceSettings) { SourceSettingsListScreen() }
-        .navigationDestination(isPresented: $showingLists) { SourceListsScreen() }
-        .navigationDestination(isPresented: $showingCollectionSettings) {
-            CollectionSettingsListScreen()
-        }
-        .navigationDestination(isPresented: $showingRefresh) { RefreshSettingsScreen() }
-        .navigationDestination(isPresented: $showingMetadataRefresh) {
-            MetadataRefreshSettingsScreen()
-        }
-        .navigationDestination(isPresented: $showingBackup) { MigrationsScreen() }
-        .navigationDestination(isPresented: $showingTracking) { TrackingScreen() }
-        .navigationDestination(isPresented: $showingTranslation) { TranslationScreen() }
-        .navigationDestination(isPresented: $showingRecommendations) { RecommendationsScreen() }
-        .navigationDestination(isPresented: $showingLogs) { LogScreen() }
-        .navigationDestination(isPresented: $showingChangelog) { ChangelogScreen() }
-        .navigationDestination(isPresented: $showingAcknowledgements) { AcknowledgementsScreen() }
-        #if DEBUG
-            .navigationDestination(isPresented: $showingDeveloper) { DeveloperScreen() }
-        #endif
+        .toolbarTitleDisplayMode(.large)
+        .animation(.smooth, value: visible)
+        .navigationDestination(item: $route) { door in Screen(door) }
         .task { compositor.trackers.hydrate() }
+    }
+
+    @ViewBuilder
+    private func Screen(_ door: Door) -> some View {
+        switch door {
+        case .tracking: TrackingScreen()
+        case .translations: TranslationScreen()
+        case .recommendations: RecommendationsScreen()
+        case .manageSources: SourceSettingsListScreen()
+        case .sourceLists: SourceListsScreen()
+        case .collections: CollectionSettingsListScreen()
+        case .chapterUpdates: RefreshSettingsScreen()
+        case .detailUpdates: MetadataRefreshSettingsScreen()
+        case .storage: StorageScreen()
+        case .backup: MigrationsScreen()
+        case .logs: LogScreen()
+        case .changelog: ChangelogScreen()
+        case .acknowledgements: AcknowledgementsScreen()
+        #if DEBUG
+            case .developer: DeveloperScreen()
+        #endif
+        }
     }
 
     private var Footer: some View {
@@ -166,16 +226,7 @@ struct SettingsScreen: View {
         .font(.caption)
         .padding(.top, dimensions.spacing.space8)
         .contentShape(.rect)
-        .tappable { showingChangelog = true }
+        .tappable { route = .changelog }
         .frame(maxWidth: .infinity)
-    }
-
-    private var connected: String? {
-        let accounts = compositor.trackers.accounts.keys
-        guard !accounts.isEmpty else { return nil }
-        return Tracker.allCases
-            .filter { accounts.contains($0) }
-            .map(\.name)
-            .joined(separator: " · ")
     }
 }
