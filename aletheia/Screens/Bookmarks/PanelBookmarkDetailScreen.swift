@@ -14,12 +14,13 @@ struct PanelBookmarkDetailScreen: View {
     let bookmark: PanelBookmarkRecord
     let vm: PanelBookmarksViewModel
 
+    @Environment(\.compositor) private var compositor
     @Environment(\.dimensions) private var dimensions
     @Environment(\.dismiss) private var dismiss
 
+    @Namespace private var zoom
     @State private var note: String
-    @State private var chapterId: ChapterRecord.ID?
-    @State private var isResolving = true
+    @State private var context: PanelBookmarksViewModel.PanelContext?
     @State private var reading: ReadingTarget?
     @State private var isPreviewing = false
     @State private var confirmingDelete = false
@@ -34,37 +35,34 @@ struct PanelBookmarkDetailScreen: View {
         var id: ChapterRecord.ID { chapterId }
     }
 
+    private enum Layout {
+        static let missingImageHeight: CGFloat = 240
+        static let unavailableSeriesHeight: CGFloat = 180
+        static let seriesCoverWidth: CGFloat = 82
+        static let provenanceHeight: CGFloat = 120
+    }
+
     init(bookmark: PanelBookmarkRecord, vm: PanelBookmarksViewModel) {
         self.bookmark = bookmark
         self.vm = vm
         _note = State(initialValue: bookmark.note ?? "")
     }
 
+    private var seriesPhase: LoadPhase {
+        guard let context else { return .pending }
+        return context.series == nil ? .empty : .content
+    }
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: dimensions.spacing.space16) {
                 Cover
-
-                VStack(alignment: .leading, spacing: dimensions.spacing.space4) {
-                    Text(bookmark.seriesTitle)
-                        .font(.title3)
-                        .fontWeight(.semibold)
-
-                    Text(bookmark.chapterTitle)
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-
-                    HStack(spacing: dimensions.spacing.space8) {
-                        Text("Page \(bookmark.index + 1)")
-                        Text("·")
-                        LiveRelativeText(date: bookmark.createdDate)
-                    }
-                    .font(.caption)
-                    .foregroundStyle(.muted)
-                }
+                PanelActions
+                Provenance
 
                 TextField("Add a note", text: $note, axis: .vertical)
                     .font(.subheadline)
+                    .lineLimit(3...5)
                     .padding(dimensions.spacing.space12)
                     .background(Palette.surface, in: .rect(cornerRadius: dimensions.radius.radius12))
                     .onSubmit { saveNote() }
@@ -76,7 +74,6 @@ struct PanelBookmarkDetailScreen: View {
         }
         .navigationTitle("Panel")
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar { Actions }
         .navigationDestination(item: $reading) { target in
             ReaderScreen(
                 seriesId: target.seriesId,
@@ -113,8 +110,7 @@ struct PanelBookmarkDetailScreen: View {
         .sensoryFeedback(.success, trigger: copied)
         .sensoryFeedback(.success, trigger: saved)
         .task {
-            chapterId = await vm.resolveChapter(for: bookmark)
-            isResolving = false
+            context = await vm.resolveContext(for: bookmark)
         }
         .onDisappear { saveNote() }
     }
@@ -141,14 +137,186 @@ struct PanelBookmarkDetailScreen: View {
                 systemImage: "photo.badge.exclamationmark",
                 description: Text("The saved image is no longer on this device.")
             )
-            .frame(maxWidth: .infinity, minHeight: 240)
+            .frame(maxWidth: .infinity, minHeight: Layout.missingImageHeight)
             .background(Palette.surface, in: shape)
         }
     }
 
+    private var PanelActions: some View {
+        GlassEffectContainer(spacing: dimensions.spacing.space8) {
+            HStack(spacing: dimensions.spacing.space8) {
+                Label("Full Screen", systemImage: "arrow.up.left.and.arrow.down.right")
+                    .fontWeight(.medium)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .glassEffect(
+                        panelURL == nil ? .regular : .regular.interactive(),
+                        in: .rect(cornerRadius: dimensions.radius.radius12, style: .continuous)
+                    )
+                    .contentShape(.rect)
+                    .tappable { isPreviewing = true }
+                    .disabled(panelURL == nil)
+
+                if let panelURL {
+                    ShareLink(item: panelURL) {
+                        SquareAction("square.and.arrow.up")
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Share")
+                } else {
+                    SquareAction("square.and.arrow.up", interactive: false)
+                        .opacity(0.3)
+                        .accessibilityHidden(true)
+                }
+
+                Image(systemName: "trash")
+                    .fontWeight(.medium)
+                    .foregroundStyle(.danger)
+                    .frame(width: dimensions.size.controlL, height: dimensions.size.controlL)
+                    .glassEffect(
+                        .regular.interactive(),
+                        in: .rect(cornerRadius: dimensions.radius.radius12, style: .continuous)
+                    )
+                    .contentShape(.rect)
+                    .tappable { confirmingDelete = true }
+                    .accessibilityLabel("Delete Panel")
+            }
+        }
+        .frame(height: dimensions.size.controlL)
+    }
+
+    private var Provenance: some View {
+        ZStack {
+            switch seriesPhase {
+            case .content:
+                if let series = context?.series {
+                    NavigationLink {
+                        DetailsScreen(entry: .library(series.id))
+                            .navigationTransition(.zoom(sourceID: seriesZoomID, in: zoom))
+                    } label: {
+                        ProvenanceCard(
+                            title: series.title,
+                            cover: series.cover,
+                            path: series.path,
+                            publication: series.publication,
+                            classification: series.classification,
+                            zoom: ZoomSource(id: seriesZoomID, namespace: zoom)
+                        )
+                    }
+                    .buttonStyle(.pressable)
+                    .accessibilityHint("Opens series details")
+                    .transition(.opacity)
+                }
+
+            case .empty:
+                ContentUnavailableView(
+                    "Series Unavailable",
+                    systemImage: "books.vertical",
+                    description: Text(
+                        "Series was removed from this device. Panel is still saved."
+                    )
+                )
+                .frame(maxWidth: .infinity, minHeight: Layout.unavailableSeriesHeight)
+                .background(
+                    Palette.surface,
+                    in: .rect(cornerRadius: dimensions.radius.radius12, style: .continuous)
+                )
+                .transition(.opacity)
+
+            default:
+                ProvenanceCard(
+                    title: bookmark.seriesTitle,
+                    publication: .Ongoing,
+                    classification: .Safe
+                )
+                .redacted(reason: .placeholder)
+                .shimmer()
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+                .transition(.opacity)
+            }
+        }
+        .animation(.settle, value: seriesPhase)
+    }
+
+    private func ProvenanceCard(
+        title: String,
+        cover: URL? = nil,
+        path: String? = nil,
+        publication: Publication? = nil,
+        classification: Classification? = nil,
+        zoom: ZoomSource? = nil
+    ) -> some View {
+        HStack(spacing: 0) {
+            CoverImage(
+                url: compositor.assets.local(for: path) ?? cover,
+                downsampleSize: CGSize(
+                    width: Layout.seriesCoverWidth,
+                    height: Layout.provenanceHeight
+                )
+            )
+            .frame(width: Layout.seriesCoverWidth)
+            .frame(maxHeight: .infinity)
+            .clipped()
+            .zoomSource(zoom)
+
+            HStack(alignment: .top, spacing: dimensions.spacing.space8) {
+                VStack(alignment: .leading, spacing: dimensions.spacing.space4) {
+                    Text(title.isEmpty ? bookmark.seriesTitle : title)
+                        .font(.subheadline)
+                        .fontWeight(.semibold)
+                        .foregroundStyle(.primary)
+                        .lineLimit(2)
+
+                    Text(chapterLabel)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+
+                    HStack(spacing: dimensions.spacing.space4) {
+                        Text("Page \(bookmark.index + 1)")
+                        Text("·")
+                        LiveRelativeText(date: bookmark.createdDate)
+                    }
+                    .font(.caption)
+                    .foregroundStyle(.muted)
+
+                    Spacer(minLength: 0)
+
+                    HStack(spacing: dimensions.spacing.space4) {
+                        if let publication, publication != .Unknown {
+                            Badge(text: publication.label, tone: publication.tone, size: .compact)
+                        }
+                        if let classification, classification != .Unknown {
+                            Badge(
+                                text: classification.label,
+                                tone: classification.tone,
+                                size: .compact
+                            )
+                        }
+                    }
+                }
+
+                Spacer(minLength: 0)
+
+                Image(systemName: "chevron.right")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                    .frame(maxHeight: .infinity)
+            }
+            .padding(dimensions.spacing.space12)
+        }
+        .frame(minHeight: Layout.provenanceHeight)
+        .background(
+            Palette.surface,
+            in: .rect(cornerRadius: dimensions.radius.radius12, style: .continuous)
+        )
+        .clipShape(.rect(cornerRadius: dimensions.radius.radius12, style: .continuous))
+        .contentShape(.rect)
+    }
+
     private var OpenChapterButton: some View {
         Button {
-            guard let chapterId else { return }
+            guard let chapterId = context?.chapterId else { return }
             reading = ReadingTarget(
                 seriesId: bookmark.seriesId,
                 chapterId: chapterId,
@@ -157,49 +325,45 @@ struct PanelBookmarkDetailScreen: View {
         } label: {
             HStack {
                 Spacer()
-                if isResolving {
+                if context == nil {
                     ProgressView()
+                } else if context?.chapterId != nil {
+                    Label("Open in Reader", systemImage: "book")
                 } else {
-                    Text(chapterId != nil ? "Open in Reader" : "Chapter Unavailable")
+                    Text("Chapter Unavailable")
                 }
                 Spacer()
             }
             .padding(.vertical, dimensions.spacing.space12)
         }
         .buttonStyle(.glassProminent)
-        .disabled(isResolving || chapterId == nil)
+        .disabled(context?.chapterId == nil)
     }
 
-    @ToolbarContentBuilder
-    private var Actions: some ToolbarContent {
-        if let panelURL {
-            ToolbarItemGroup(placement: .topBarTrailing) {
-                Button("View Full Screen", systemImage: "arrow.up.left.and.arrow.down.right") {
-                    isPreviewing = true
-                }
+    private func SquareAction(
+        _ systemImage: String,
+        interactive: Bool = true
+    ) -> some View {
+        let glass: Glass = interactive ? .regular.interactive() : .regular
 
-                ShareLink(item: panelURL) {
-                    Label("Share", systemImage: "square.and.arrow.up")
-                }
+        return Image(systemName: systemImage)
+            .fontWeight(.medium)
+            .foregroundStyle(.primary)
+            .frame(width: dimensions.size.controlL, height: dimensions.size.controlL)
+            .glassEffect(
+                glass,
+                in: .rect(cornerRadius: dimensions.radius.radius12, style: .continuous)
+            )
+    }
 
-                Menu {
-                    Button("Copy", systemImage: "doc.on.doc", action: copyImage)
-                    Button("Save to Photos", systemImage: "square.and.arrow.down", action: saveImage)
-                    Divider()
-                    Button("Delete", systemImage: "trash", role: .destructive) {
-                        confirmingDelete = true
-                    }
-                } label: {
-                    Label("More", systemImage: "ellipsis")
-                }
-            }
-        } else {
-            ToolbarItem(placement: .topBarTrailing) {
-                Button("Delete", systemImage: "trash", role: .destructive) {
-                    confirmingDelete = true
-                }
-            }
-        }
+    private var chapterLabel: String {
+        let chapter = ReadingFormat.chapter(bookmark.chapterNumber)
+        guard !bookmark.chapterTitle.isEmpty else { return chapter }
+        return "\(chapter) · \(bookmark.chapterTitle)"
+    }
+
+    private var seriesZoomID: String {
+        "panel-\(bookmark.id?.rawValue ?? 0)-series-\(bookmark.seriesId.rawValue)"
     }
 
     private var panelURL: URL? {

@@ -66,6 +66,11 @@ struct PanelBookmarksScreen: View {
         }
     }
 
+    private var subtitle: Text {
+        guard let vm, !vm.isLoading else { return Text("") }
+        return Text("^[\(vm.bookmarks.count) panel](inflect: true) saved")
+    }
+
     var body: some View {
         ZStack {
             switch phase {
@@ -83,8 +88,28 @@ struct PanelBookmarksScreen: View {
         }
         .animation(.settle, value: phase)
         .navigationTitle("Saved Panels")
+        .navigationSubtitle(subtitle)
         .navigationBarTitleDisplayMode(.inline)
-        .searchable(text: $query, prompt: "Search Panels")
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Menu {
+                    Picker("Sort", selection: $sort) {
+                        ForEach(PanelSort.allCases, id: \.self) { option in
+                            Text(option.label).tag(option)
+                        }
+                    }
+                } label: {
+                    Label(sort.label, systemImage: "arrow.up.arrow.down")
+                }
+                .accessibilityLabel("Sort panels")
+                .accessibilityValue(sort.label)
+            }
+        }
+        .searchable(
+            text: $query,
+            placement: .navigationBarDrawer(displayMode: .always),
+            prompt: "Search saved panels"
+        )
         .autocorrectionDisabled()
         .navigationDestination(item: $route) { id in
             if let vm, let bookmark = vm.bookmarks.first(where: { $0.id == id }) {
@@ -112,8 +137,6 @@ struct PanelBookmarksScreen: View {
         let visible = visible(vm.bookmarks)
 
         return VStack(spacing: 0) {
-            Controls(visible: visible.count, total: vm.bookmarks.count)
-
             if visible.isEmpty {
                 ContentUnavailableView {
                     Label("No Matching Panels", systemImage: "line.3.horizontal.decrease")
@@ -134,42 +157,6 @@ struct PanelBookmarksScreen: View {
                 }
             }
         }
-    }
-
-    private func Controls(visible: Int, total: Int) -> some View {
-        HStack(spacing: dimensions.spacing.space12) {
-            Text(query.isEmpty ? "\(total) saved" : "\(visible) of \(total)")
-                .font(.caption)
-                .foregroundStyle(.muted)
-                .contentTransition(.numericText())
-
-            Spacer(minLength: 0)
-
-            Menu {
-                Picker("Sort", selection: $sort) {
-                    ForEach(PanelSort.allCases, id: \.self) { option in
-                        Text(option.label).tag(option)
-                    }
-                }
-            } label: {
-                HStack(spacing: dimensions.spacing.space4) {
-                    Text(sort.label)
-                    Image(systemName: "chevron.up.chevron.down")
-                        .font(.caption2)
-                }
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-                .padding(.horizontal, dimensions.spacing.space12)
-                .frame(height: dimensions.touchTarget)
-                .background(.primary.opacity(Layout.fillOpacity), in: .capsule)
-            }
-            .menuStyle(.button)
-            .buttonStyle(.plain)
-            .accessibilityLabel("Panel sort")
-            .accessibilityValue(sort.label)
-        }
-        .padding(.horizontal, dimensions.screenMargin)
-        .padding(.top, dimensions.spacing.space8)
     }
 
     private func Card(_ bookmark: PanelBookmarkRecord, vm: PanelBookmarksViewModel) -> some View {

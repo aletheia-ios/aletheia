@@ -13,6 +13,20 @@ import Tagged
 @MainActor
 @Observable
 final class PanelBookmarksViewModel {
+    struct PanelContext: Sendable {
+        let chapterId: ChapterRecord.ID?
+        let series: Series?
+    }
+
+    struct Series: Sendable {
+        let id: SeriesRecord.ID
+        let title: String
+        let cover: URL?
+        let path: String?
+        let publication: Publication?
+        let classification: Classification?
+    }
+
     private let database: DatabaseClient
     private let assets: Compositor.Assets
 
@@ -75,15 +89,40 @@ final class PanelBookmarksViewModel {
         observe()
     }
 
-    func resolveChapter(for bookmark: PanelBookmarkRecord) async -> ChapterRecord.ID? {
-        try? await database.reader.read { db in
-            try BestChapterView
-                .filter(Column("seriesId") == bookmark.seriesId.rawValue)
-                .filter(Column("number") == bookmark.chapterNumber)
-                .filter(Column("isVisible") == true)
-                .order(Column("rank").asc)
-                .select(Column("chapterId"), as: ChapterRecord.ID.self)
-                .fetchOne(db)
+    func resolveContext(for bookmark: PanelBookmarkRecord) async -> PanelContext {
+        do {
+            return try await database.reader.read { db in
+                let chapterId =
+                    try BestChapterView
+                    .filter(Column("seriesId") == bookmark.seriesId.rawValue)
+                    .filter(Column("number") == bookmark.chapterNumber)
+                    .filter(Column("isVisible") == true)
+                    .order(Column("rank").asc)
+                    .select(Column("chapterId"), as: ChapterRecord.ID.self)
+                    .fetchOne(db)
+
+                let entry = try EntryView
+                    .filter(EntryView.Columns.seriesId == bookmark.seriesId.rawValue)
+                    .fetchOne(db)
+
+                let series = entry.map {
+                    Series(
+                        id: SeriesRecord.ID(rawValue: $0.seriesId),
+                        title: $0.title,
+                        cover: $0.cover,
+                        path: $0.path,
+                        publication: $0.publication,
+                        classification: $0.classification
+                    )
+                }
+
+                return PanelContext(chapterId: chapterId, series: series)
+            }
+        } catch {
+            AppLog.shared.log(
+                "panel bookmark context lookup failed - \(error)", level: .error,
+                category: "bookmarks")
+            return PanelContext(chapterId: nil, series: nil)
         }
     }
 

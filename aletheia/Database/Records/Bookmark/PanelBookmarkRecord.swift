@@ -81,5 +81,3 @@ extension PanelBookmarkRecord {
         id = ID(rawValue: inserted.rowID)
     }
 }
-
-// MARK: - Intent
