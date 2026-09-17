@@ -18,6 +18,7 @@ final class PanelBookmarksViewModel {
 
     private(set) var bookmarks: [PanelBookmarkRecord] = []
     private(set) var isLoading = false
+    private(set) var failure: Failure?
 
     @ObservationIgnored private var stream: Task<Void, Never>?
 
@@ -37,6 +38,7 @@ final class PanelBookmarksViewModel {
     func observe() {
         guard stream == nil else { return }
         isLoading = true
+        failure = nil
 
         stream = Task { [weak self, database] in
             let observation =
@@ -53,15 +55,24 @@ final class PanelBookmarksViewModel {
                     guard let self, !Task.isCancelled else { break }
                     self.bookmarks = rows
                     self.isLoading = false
+                    self.failure = nil
                 }
             } catch {
-                guard let self else { return }
+                guard let self, !Task.isCancelled else { return }
                 self.isLoading = false
+                self.failure = Failure(error, fallback: "Couldn't Load Panels")
+                self.stream = nil
                 AppLog.shared.log(
                     "panel bookmark observation failed - \(error)", level: .error,
                     category: "bookmarks")
             }
         }
+    }
+
+    func retry() {
+        stream?.cancel()
+        stream = nil
+        observe()
     }
 
     func resolveChapter(for bookmark: PanelBookmarkRecord) async -> ChapterRecord.ID? {

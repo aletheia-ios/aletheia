@@ -16,6 +16,7 @@ import UIKit
 final class ReaderViewModel {
     private let seriesId: SeriesRecord.ID
     private let startingChapter: ChapterRecord.ID
+    private let startingPage: Int?
     private let database: DatabaseClient
     private let registry: Compositor.Registry
     private let trackers: Compositor.Trackers
@@ -120,6 +121,7 @@ final class ReaderViewModel {
     init(
         seriesId: SeriesRecord.ID,
         chapterId: ChapterRecord.ID,
+        startingPage: Int? = nil,
         database: DatabaseClient,
         registry: Compositor.Registry,
         trackers: Compositor.Trackers,
@@ -127,6 +129,7 @@ final class ReaderViewModel {
     ) {
         self.seriesId = seriesId
         self.startingChapter = chapterId
+        self.startingPage = startingPage
         self.database = database
         self.registry = registry
         self.trackers = trackers
@@ -244,7 +247,7 @@ final class ReaderViewModel {
 
             let opening = try await resolve(startingChapter, among: loaded)
             let progress = stored[ChapterRecord.ID(rawValue: opening)]
-            await engine.open(opening, progress: progress)
+            await engine.open(opening, progress: progress, page: startingPage)
         } catch {
             failure = Failure(error, fallback: "Couldn't Open This Series")
             AppLog.shared.log("reader open failed - \(error)", level: .error, category: "reader")
@@ -756,7 +759,7 @@ final class ReaderViewModel {
             let path = try assets.store.storeLocal(
                 data, key: UUID().uuidString, folder: Constants.Paths.panels)
 
-            try await database.writer.write { [seriesId, seriesTitle] db in
+            let bookmarkId = try await database.writer.write { [seriesId, seriesTitle] db in
                 var bookmark = PanelBookmarkRecord(
                     seriesId: seriesId,
                     seriesTitle: seriesTitle,
@@ -766,12 +769,34 @@ final class ReaderViewModel {
                     path: path
                 )
                 try bookmark.insert(db)
+                return bookmark.id
             }
-            bookmarkOutcome = .saved
+            guard let bookmarkId else {
+                bookmarkOutcome = .failed
+                return
+            }
+            bookmarkOutcome = .saved(bookmarkId)
         } catch {
             bookmarkOutcome = .failed
             AppLog.shared.log(
                 "panel bookmark failed - \(error)", level: .error, category: "reader")
+        }
+    }
+
+    func setBookmarkNote(_ note: String, for id: PanelBookmarkRecord.ID) async {
+        let trimmed = note.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return }
+
+        do {
+            try await database.writer.write { db in
+                _ =
+                    try PanelBookmarkRecord
+                    .filter(key: id.rawValue)
+                    .updateAll(db, PanelBookmarkRecord.Columns.note.set(to: trimmed))
+            }
+        } catch {
+            AppLog.shared.log(
+                "panel bookmark note failed - \(error)", level: .error, category: "reader")
         }
     }
 
@@ -1154,7 +1179,7 @@ extension ReaderViewModel {
     }
 
     enum BookmarkOutcome: Equatable {
-        case saved
+        case saved(PanelBookmarkRecord.ID)
         case failed
     }
 }

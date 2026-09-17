@@ -161,7 +161,7 @@ final class ReaderEngine {
         }
     }
 
-    func open(_ chapter: ReaderChapter.ID, progress: Double?) async {
+    func open(_ chapter: ReaderChapter.ID, progress: Double?, page requestedPage: Int? = nil) async {
         guard let target = chapters.first(where: { $0.id == chapter }) else {
             error = .notFound(chapter)
             return
@@ -176,7 +176,8 @@ final class ReaderEngine {
 
             current = target
             pageCount = load.pages.count
-            page = Self.startingPage(progress: progress, of: load.pages.count)
+            page = Self.startingPage(
+                requested: requestedPage, progress: progress, of: load.pages.count)
 
             await controller?.apply(load.pages, for: chapter)
             resident.insert(chapter)
@@ -522,5 +523,10 @@ final class ReaderEngine {
         guard let progress, progress > 0, progress < 1, total > 0 else { return 0 }
         let page = Int((progress * Double(total)).rounded(.down)) - 1
         return min(max(0, page), total - 1)
+    }
+
+    static func startingPage(requested: Int?, progress: Double?, of total: Int) -> Int {
+        guard let requested else { return startingPage(progress: progress, of: total) }
+        return min(max(0, requested), max(0, total - 1))
     }
 }

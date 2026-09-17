@@ -18,6 +18,7 @@ struct HomeScreen: View {
 
     @Namespace private var zoom
     @State private var path = NavigationPath()
+    @State private var deletingPanel: PanelBookmarkRecord?
     @State private var panels: PanelBookmarksViewModel?
 
     init(vm: HomeViewModel? = nil) {
@@ -37,6 +38,7 @@ struct HomeScreen: View {
         case autoBackup
         case settings
         case reading(ReadingTarget)
+        case panels
         case panel(PanelBookmarkRecord.ID)
     }
 
@@ -118,6 +120,8 @@ struct HomeScreen: View {
                 case .settings: SettingsScreen()
                 case .reading(let target):
                     ReaderScreen(seriesId: target.seriesId, chapterId: target.chapterId)
+                case .panels:
+                    if let panels { PanelBookmarksScreen(vm: panels) }
                 case .panel(let id):
                     if let panels, let bookmark = panels.bookmarks.first(where: { $0.id == id }) {
                         PanelBookmarkDetailScreen(bookmark: bookmark, vm: panels)
@@ -147,6 +151,19 @@ struct HomeScreen: View {
                 Task { await vm?.checkSourceUpdates(lists: compositor.lists) }
             }
             .onDisappear { vm?.pause() }
+        }
+        .alert(
+            "Delete Panel?",
+            isPresented: Binding(
+                get: { deletingPanel != nil }, set: { if !$0 { deletingPanel = nil } }),
+            presenting: deletingPanel
+        ) { bookmark in
+            Button("Delete", role: .destructive) {
+                Task { await panels?.delete(bookmark) }
+            }
+            Button("Cancel", role: .cancel) { deletingPanel = nil }
+        } message: { _ in
+            Text("This deletes the saved image and its note. It can't be undone.")
         }
     }
 }
@@ -398,12 +415,11 @@ extension HomeScreen {
 
         return VStack(alignment: .leading, spacing: dimensions.spacing.space12) {
             SectionHeader(title: "Saved Panels") {
-                if panels.bookmarks.count > Layout.panelLimit {
-                    Text("\(panels.bookmarks.count)")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                        .monospacedDigit()
-                }
+                Button("See All") { path.append(Route.panels) }
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .frame(minHeight: dimensions.touchTarget)
+                    .buttonStyle(.plain)
             }
             .padding(.horizontal, dimensions.screenMargin)
 
@@ -423,7 +439,7 @@ extension HomeScreen {
                             }
                             .contextMenu {
                                 Button("Delete", systemImage: "trash", role: .destructive) {
-                                    Task { await panels.delete(bookmark) }
+                                    deletingPanel = bookmark
                                 }
                             }
                     }

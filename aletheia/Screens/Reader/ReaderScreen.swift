@@ -10,6 +10,7 @@ import SwiftUI
 struct ReaderScreen: View {
     let seriesId: SeriesRecord.ID
     let chapterId: ChapterRecord.ID
+    let startingPage: Int?
 
     @Environment(\.compositor) private var compositor
     @Environment(\.dismiss) private var dismiss
@@ -33,6 +34,18 @@ struct ReaderScreen: View {
     @State private var incognitoNotice: IncognitoMode?
     @State private var pendingIncognitoNotice: IncognitoMode?
     @State private var incognitoNoticeTask: Task<Void, Never>?
+    @State private var notingBookmark: PanelBookmarkRecord.ID?
+    @State private var panelNote = ""
+
+    init(
+        seriesId: SeriesRecord.ID,
+        chapterId: ChapterRecord.ID,
+        startingPage: Int? = nil
+    ) {
+        self.seriesId = seriesId
+        self.chapterId = chapterId
+        self.startingPage = startingPage
+    }
 
     private var phase: LoadPhase {
         if vm?.engine != nil { .content } else if vm?.failure != nil { .failed } else { .pending }
@@ -112,6 +125,7 @@ struct ReaderScreen: View {
             let model = ReaderViewModel(
                 seriesId: seriesId,
                 chapterId: chapterId,
+                startingPage: startingPage,
                 database: compositor.database,
                 registry: compositor.registry,
                 trackers: compositor.trackers,
@@ -201,6 +215,41 @@ struct ReaderScreen: View {
             Button("Cancel", role: .cancel) {}
         } message: {
             Text("This loads the chapter again. Your place is kept.")
+        }
+        .alert(
+            "Add a Note",
+            isPresented: Binding(
+                get: { notingBookmark != nil },
+                set: {
+                    if !$0 {
+                        notingBookmark = nil
+                        panelNote = ""
+                    }
+                }
+            )
+        ) {
+            TextField("Note", text: $panelNote)
+            Button("Save") {
+                guard let id = notingBookmark else { return }
+                Task { await vm?.setBookmarkNote(panelNote, for: id) }
+                notingBookmark = nil
+                panelNote = ""
+            }
+            Button("Cancel", role: .cancel) {}
+        }
+        .alert(
+            "Couldn't Save to Panels",
+            isPresented: Binding(
+                get: {
+                    guard case .failed = vm?.bookmarkOutcome else { return false }
+                    return true
+                },
+                set: { if !$0 { vm?.bookmarkOutcome = nil } }
+            )
+        ) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text("The panel wasn't saved. Try again.")
         }
         .sensoryFeedback(trigger: vm?.bookmarkOutcome, bookmarkHaptic)
         .sheet(isPresented: $showingSettings, onDismiss: {
@@ -415,8 +464,31 @@ extension ReaderScreen {
                 .transition(.opacity)
             }
 
+            if case .saved(let id) = vm.bookmarkOutcome {
+                Banner(
+                    "Saved to Panels",
+                    message: "Tap to add a note",
+                    systemImage: "bookmark.fill",
+                    tone: .success,
+                    action: {
+                        vm.bookmarkOutcome = nil
+                        notingBookmark = id
+                    }
+                )
+                .padding(.horizontal, dimensions.screenMargin)
+                .padding(.bottom, dimensions.touchTarget + dimensions.spacing.space24)
+                .frame(maxHeight: .infinity, alignment: .bottom)
+                .transition(.move(edge: .bottom).combined(with: .opacity))
+                .task {
+                    try? await Task.sleep(for: .seconds(4))
+                    guard vm.bookmarkOutcome == .saved(id) else { return }
+                    withAnimation(.settle) { vm.bookmarkOutcome = nil }
+                }
+            }
+
         }
         .animation(.settle, value: vm.chrome)
+        .animation(.settle, value: vm.bookmarkOutcome)
         .onGeometryChange(for: CGRect.self) { proxy in
             proxy.frame(in: .global)
         } action: { frame in

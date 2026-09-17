@@ -212,7 +212,7 @@ extension ActivityNowSection {
                 .foregroundStyle(.secondary)
 
             VStack(alignment: .leading, spacing: dimensions.spacing.space2) {
-                Text("Panels")
+                Text("Saved Panels")
                     .font(.subheadline)
                     .fontWeight(.medium)
 
@@ -232,7 +232,12 @@ extension ActivityNowSection {
         }
         .contentShape(.rect)
         .tappable { onOpenBookmarks() }
-        .accessibilityLabel("Panels")
+        .accessibilityLabel(
+            model.bookmarkedPanels > 0
+                ? "Saved Panels, \(model.bookmarkedPanels) saved"
+                : "Saved Panels, none saved"
+        )
+        .accessibilityHint("Opens all saved panels")
     }
 
     fileprivate var FailingRow: some View {
