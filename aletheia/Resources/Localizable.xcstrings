@@ -2,8 +2,8 @@
   "sourceLanguage" : "en",
   "strings" : {
     "" : {},
-    "\"%@\" is deleted" : {},
     "\"%@\" is used by the library itself. Pick another name." : {},
+    "\"%@\" stops being its own entry once merged. This can't be undone." : {},
     "%@" : {},
     "%@ %@" : {
       "localizations" : {
@@ -11,26 +11,6 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "%1$@ %2$@"
-          }
-        }
-      }
-    },
-    "%@ %@ No chapters" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$@ %2$@ No chapters"
-          }
-        }
-      }
-    },
-    "%@ %@ ^[%lld chapter](inflect: true)" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$@ %2$@ ^[%3$lld chapter](inflect: true)"
           }
         }
       }
@@ -162,16 +142,6 @@
         }
       }
     },
-    "%@: %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$@: %2$@"
-          }
-        }
-      }
-    },
     "%lld" : {},
     "%lld %@ you're partway through will be marked finished, losing your page position." : {
       "localizations" : {
@@ -234,16 +204,6 @@
         }
       }
     },
-    "%lld of %lld read" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$lld of %2$lld read"
-          }
-        }
-      }
-    },
     "%lld of %lld saved" : {
       "localizations" : {
         "en" : {
@@ -294,6 +254,7 @@
         }
       }
     },
+    "%lld percent match" : {},
     "%lld read" : {},
     "%lld shown%@ · %@" : {
       "localizations" : {
@@ -316,13 +277,12 @@
         }
       }
     },
-    "%lld%% match" : {},
+    "%lld%%" : {},
     "%lld+" : {},
     "%lld+ results" : {},
     "%lldms" : {},
     "%lldpt" : {},
     "*.%@" : {},
-    "+%lld" : {},
     "0" : {},
     "000" : {},
     "16-week average" : {},
@@ -352,6 +312,7 @@
     "Add to Library" : {},
     "Added" : {},
     "Added %@" : {},
+    "Added as choices" : {},
     "Adjust Capitalisation" : {},
     "All" : {},
     "All Caught Up" : {},
@@ -462,7 +423,6 @@
     "Clear search" : {},
     "Close" : {},
     "Collections" : {},
-    "Combined" : {},
     "Coming Soon" : {},
     "Coming from" : {},
     "Coming soon" : {},
@@ -470,7 +430,6 @@
     "Comments Unavailable" : {},
     "Comparator" : {},
     "Condition" : {},
-    "Confirm Merge" : {},
     "Connect" : {},
     "Connect %@" : {},
     "Connect %@ to sync your reading progress to your list." : {},
@@ -482,7 +441,6 @@
     "Continue" : {},
     "Continue Ch %@" : {},
     "Continue Reading" : {},
-    "Continue to confirmation" : {},
     "Contract" : {},
     "Control and group your library" : {},
     "Copy Code" : {},
@@ -557,7 +515,6 @@
     "Every language a series is published in is ready to translate." : {},
     "Every source this backup used is already here." : {},
     "Everything it held moved across. Keeping it does no harm - it just has nothing left to answer for." : {},
-    "Everything this series has moves to the one you pick" : {},
     "Everything with new chapters" : {},
     "Everything's Working" : {},
     "Expected" : {},
@@ -570,7 +527,6 @@
     "Filters" : {},
     "Filters Needing Attention" : {},
     "Filters applied" : {},
-    "Find the series this one should merge into." : {},
     "Finds speech bubbles on the page" : {},
     "Finish a chapter and it will be recorded here." : {},
     "Finished" : {},
@@ -614,6 +570,7 @@
     "Installing this one replaces it. Updates will come from this source list. Your series stay put." : {},
     "It says it replaces %@, which belongs to a different publisher. The claim was ignored." : {},
     "It stays in your library." : {},
+    "Its sources, chapters and progress move over. This can't be undone." : {},
     "Jump to Collection" : {},
     "Keep" : {},
     "Keep Going" : {},
@@ -647,10 +604,12 @@
     "Linking adds it with no progress yet." : {},
     "Linking here means both series push their own progress to it" : {},
     "Links and list entries are kept. Syncing stops until you sign in again." : {},
+    "Listed together" : {},
     "Loading Chapter %@" : {},
     "Loading chapter" : {},
     "Loading chapters" : {},
     "Locked" : {},
+    "Locked collection" : {},
     "Locked in Library until you unlock it. Unlocking lasts until you quit the app." : {},
     "Logs" : {},
     "Long-press a page in the reader and choose \"Save Panel\" to save it here." : {},
@@ -667,7 +626,7 @@
     "Menu Darkness" : {},
     "Merge" : {},
     "Merge Into" : {},
-    "Merge into %@?" : {},
+    "Merge Into %@?" : {},
     "Merge with selected series" : {},
     "Metadata updates on background refresh" : {},
     "Metric" : {},
@@ -677,6 +636,7 @@
     "Never" : {},
     "New Collection" : {},
     "New chapters by publish date, last 7 days" : {},
+    "Newer versions are in your source lists" : {},
     "Next" : {},
     "Next Backup" : {},
     "Next backup %@" : {},
@@ -699,6 +659,7 @@
     "No Matching Chapters" : {},
     "No Matching Series" : {},
     "No New Chapters" : {},
+    "No Obvious Match" : {},
     "No Reading Activity Yet" : {},
     "No Recommendation Model" : {},
     "No Results" : {},
@@ -715,6 +676,16 @@
     "No Titles" : {},
     "No Translations Yet" : {},
     "No chapters" : {},
+    "No chapters %@ ^[%lld source](inflect: true)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "No chapters %1$@ ^[%2$lld source](inflect: true)"
+          }
+        }
+      }
+    },
     "No chapters have been fetched for this series yet." : {},
     "No chapters since" : {},
     "No chapters to predict from" : {},
@@ -740,7 +711,6 @@
     "None" : {},
     "None of the selected sources had a result for this title." : {},
     "None of your connected trackers support restoring a library yet." : {},
-    "None yet" : {},
     "None: this source works offline." : {},
     "Not Read Lately covers series you're reading but haven't opened in two months." : {},
     "Not Ready Yet" : {},
@@ -761,12 +731,14 @@
     "Nothing from %@ matched." : {},
     "Nothing has been recorded since the log was last cleared." : {},
     "Nothing in your library matches." : {},
+    "Nothing in your library shares a title or tracker with this series. Search for the one it belongs with." : {},
     "Nothing matches these filters yet." : {},
     "Nothing readable was found for this series." : {},
     "Nothing recorded yet" : {},
     "Nothing to Delete" : {},
     "Nothing to Fix" : {},
     "Nothing to Rebuild" : {},
+    "Nothing to carry over" : {},
     "Nothing yet, check back after the next automatic backup." : {},
     "Numbering" : {},
     "Numbering · %@" : {},
@@ -786,6 +758,7 @@
     "Open your MangaBaka account settings, create a token, and make sure it can write to your library. A read-only token can't record what you finish." : {},
     "Opens automatic backup settings" : {},
     "Opens fullscreen" : {},
+    "Opens the Sources tab" : {},
     "Opens the list of collections needing attention" : {},
     "Opens the list of failures" : {},
     "Opens the list of sources needing attention" : {},
@@ -813,6 +786,7 @@
     "Paused. Nothing new gets added." : {},
     "Per-source privacy and controls" : {},
     "Pick one from the reader when translating." : {},
+    "Pick the series this one belongs with" : {},
     "Pick which ones come across" : {},
     "Picking nothing in a group is the same as picking everything in it." : {},
     "Picking the source language works better than guessing it per bubble." : {},
@@ -886,7 +860,6 @@
     "Retry syncing to %@" : {},
     "Revert" : {},
     "Review Merge" : {},
-    "Same series" : {},
     "Save" : {},
     "Save to %@" : {},
     "Save to Photos" : {},
@@ -907,7 +880,6 @@
     "Search every source for %@" : {},
     "Search every source to find a series." : {},
     "Search logs" : {},
-    "Search your library" : {},
     "Searching" : {},
     "Searching %@" : {},
     "Select All" : {},
@@ -999,7 +971,6 @@
     "This backup used %lld sources that aren't installed here. Your series are restored and reconnect as soon as they are." : {},
     "This backup used 1 source that isn't installed here. Your series are restored and reconnect as soon as it is." : {},
     "This can't be undone." : {},
-    "This cannot be undone." : {},
     "This clears your reading progress on %lld of them. This can't be undone." : {},
     "This collection already holds exactly what the filters match." : {},
     "This collection is hidden from Home, so ^[%lld series](inflect: true) matching these filters will stop appearing there - Continue Reading included." : {},
@@ -1014,6 +985,7 @@
     "This series has no covers stored yet" : {},
     "This series hasn't been checked for chapters yet. Pull down to refresh." : {},
     "This series is no longer in your library." : {},
+    "This series: %@" : {},
     "Tint" : {},
     "Title" : {},
     "Titles" : {},
@@ -1116,9 +1088,19 @@
         }
       }
     },
+    "^[%lld chapter](inflect: true) %@ ^[%lld source](inflect: true)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "^[%1$lld chapter](inflect: true) %2$@ ^[%3$lld source](inflect: true)"
+          }
+        }
+      }
+    },
+    "^[%lld chapter](inflect: true) carried over" : {},
     "^[%lld chapter](inflect: true) downloading. Opens the queue." : {},
     "^[%lld chapter](inflect: true) in storage" : {},
-    "^[%lld chapter](inflect: true) kept" : {},
     "^[%lld chapter](inflect: true) read" : {},
     "^[%lld chapter](inflect: true) · %@" : {
       "localizations" : {
@@ -1303,6 +1285,7 @@
         }
       }
     },
+    "^[%lld source](inflect: true) can be updated" : {},
     "^[%lld source](inflect: true) couldn't update" : {},
     "^[%lld source](inflect: true) failing" : {},
     "^[%lld source](inflect: true) hidden" : {
@@ -1317,17 +1300,6 @@
     },
     "^[%lld source](inflect: true) selected" : {},
     "^[%lld source](inflect: true) you installed from this list isn't in it any more. They keep working, but nothing here can update them." : {},
-    "^[%lld source](inflect: true) · No chapters" : {},
-    "^[%lld source](inflect: true) · ^[%lld chapter](inflect: true)" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "^[%1$lld source](inflect: true) · ^[%2$lld chapter](inflect: true)"
-          }
-        }
-      }
-    },
     "^[%lld title](inflect: true) · ^[%lld source](inflect: true)" : {
       "localizations" : {
         "en" : {

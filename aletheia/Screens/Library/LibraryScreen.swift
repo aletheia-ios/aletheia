@@ -22,17 +22,16 @@ struct LibraryScreen: View {
     @State private var showingCollectionForm = false
     @State private var sortingSection: LibraryViewModel.Section?
     @State private var showingFilters = false
-    @State private var position = ScrollPosition(edge: .top)
+    @State private var grid = LibraryCollection.Proxy()
+    @State private var route: LibraryRoute?
+    @State private var headerHeight: CGFloat = 0
+    @State private var safeTop: CGFloat = 0
     @State private var confirmingLibraryRefresh = false
     @State private var confirmingSectionRefresh: LibraryViewModel.Section?
     @State private var globalSearch: GlobalSearch?
 
     private enum Layout {
         static let placeholderCards = 12
-    }
-
-    private var activeSectionID: LibraryViewModel.SectionID? {
-        position.viewID(type: LibraryViewModel.SectionID.self)
     }
 
     private var columns: [GridItem] {
@@ -44,32 +43,56 @@ struct LibraryScreen: View {
 
     var body: some View {
         NavigationStack {
-            ScrollView {
-                VStack(spacing: dimensions.spacing.space16) {
+            ZStack {
+                switch phase {
+                case .content:
                     if let vm {
-                        Searchbar(
-                            searchText: Binding(
-                                get: { vm.searchText }, set: { vm.searchText = $0 }),
-                            placeholder: "Search Your Library",
-                            handoff: .init(
-                                tint: .brand,
-                                label: { "Search every source for \"\($0)\"" },
-                                onSelect: { text in globalSearch = GlobalSearch(text) }
+                        ZStack(alignment: .top) {
+                            LibraryCollection(
+                                sections: vm.sections,
+                                columns: gridColumns,
+                                blurred: vm.blurredSeriesIds,
+                                zoom: zoom,
+                                proxy: grid,
+                                headerHeight: headerHeight,
+                                activity: activity(for:),
+                                onOpen: { route = $0 },
+                                onSort: { sortingSection = $0 },
+                                onRefreshSection: { confirmingSectionRefresh = $0 },
+                                onRefresh: { confirmingLibraryRefresh = true },
+                                onUnlock: { section in
+                                    guard case .collection(let id) = section.id else { return }
+                                    Task { _ = await compositor.privacy.unlock(id) }
+                                }
                             )
-                        )
-                        .padding(.horizontal, dimensions.screenMargin)
-                    }
+                            .ignoresSafeArea()
 
-                    Content
+                            SearchHeader(vm)
+                                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: {
+                                    headerHeight = $0
+                                }
+                                .offset(y: grid.headerHidden ? -(headerHeight + safeTop) : 0)
+                                .opacity(grid.headerHidden ? 0 : 1)
+                                .allowsHitTesting(!grid.headerHidden)
+                                .animation(.smooth(duration: 0.25), value: grid.headerHidden)
+                        }
+                        .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.top } action: {
+                            safeTop = $0
+                        }
+                        .transition(.opacity)
+                    }
+                default:
+                    ScrollView {
+                        VStack(spacing: dimensions.spacing.space16) {
+                            if let vm { SearchHeader(vm) }
+                            Content
+                        }
+                    }
+                    .transition(.opacity)
                 }
-                .padding(.top, dimensions.spacing.space8)
-                .animation(.settle, value: phase)
             }
-            .scrollPosition($position, anchor: .top)
+            .animation(.settle, value: phase)
             .wallpaper()
-            .refreshable {
-                confirmingLibraryRefresh = true
-            }
             .alert("Refresh Library?", isPresented: $confirmingLibraryRefresh) {
                 Button("Refresh") { compositor.refresh.start() }
                 Button("Cancel", role: .cancel) {}
@@ -97,13 +120,9 @@ struct LibraryScreen: View {
                     if let vm {
                         LibraryCategoryHopper(
                             sections: vm.sections,
-                            activeID: activeSectionID,
-                            onJump: { id in
-                                withAnimation(.smooth) { position.scrollTo(id: id, anchor: .top) }
-                            },
-                            onTop: {
-                                withAnimation(.smooth) { position.scrollTo(edge: .top) }
-                            },
+                            activeID: grid.activeSection,
+                            onJump: { id in grid.jump(to: id) },
+                            onTop: { grid.top() },
                             onCreate: { showingCollectionForm = true },
                             onReorder: { ids in
                                 Task { await vm.reorderCollections(ids) }
@@ -129,7 +148,7 @@ struct LibraryScreen: View {
             .navigationSubtitle(subtitle)
             .toolbarTitleDisplayMode(.large)
             .navigationDestination(for: SeriesEntry.self) { DetailsScreen(entry: $0) }
-            .navigationDestination(for: LibraryRoute.self) { route in
+            .navigationDestination(item: $route) { route in
                 DetailsScreen(entry: .library(route.series))
                     .navigationTransition(.zoom(sourceID: route.zoomID, in: zoom))
             }
@@ -177,6 +196,23 @@ struct LibraryScreen: View {
                 await vm?.search()
             }
         }
+    }
+
+    private func SearchHeader(_ vm: LibraryViewModel) -> some View {
+        Searchbar(
+            searchText: Binding(get: { vm.searchText }, set: { vm.searchText = $0 }),
+            placeholder: "Search Your Library",
+            handoff: .init(
+                tint: .brand,
+                label: { "Search every source for \"\($0)\"" },
+                onSelect: { text in globalSearch = GlobalSearch(text) }
+            )
+        )
+        .padding(.horizontal, dimensions.screenMargin)
+        .padding(.top, dimensions.spacing.space8)
+        .padding(.bottom, dimensions.spacing.space12)
+        .frame(maxWidth: .infinity)
+        .background(Color(.systemBackground))
     }
 
     private var subtitle: Text {
@@ -229,11 +265,8 @@ extension LibraryScreen {
                 Empty(vm)
                     .transition(.opacity)
             }
-        case .content:
-            if let vm {
-                Grid(vm)
-                    .transition(.opacity)
-            }
+        default:
+            EmptyView()
         }
     }
 
@@ -264,143 +297,6 @@ extension LibraryScreen {
         }
     }
 
-
-    @ViewBuilder
-    fileprivate func Grid(_ vm: LibraryViewModel) -> some View {
-        let sections = vm.sections
-
-        if !sections.isEmpty {
-            VStack(alignment: .leading, spacing: dimensions.spacing.space8) {
-                ForEach(sections) { section in
-                    VStack(alignment: .leading, spacing: dimensions.spacing.space8) {
-                        SectionHeader(section)
-
-                        if section.isLocked {
-                            LockedSection(section)
-                                .transition(.opacity)
-                        } else if section.entries.isEmpty {
-                            EmptySection
-                                .transition(.opacity)
-                        } else {
-                            LazyVGrid(columns: columns, spacing: dimensions.spacing.space16) {
-                                ForEach(section.entries) { entry in
-                                    let route = LibraryRoute(
-                                        section: section.id, series: entry.id)
-
-                                    NavigationLink(value: route) {
-                                        LibraryCard(
-                                            title: entry.title,
-                                            cover: entry.cover,
-                                            unreadCount: entry.unreadCount,
-                                            activity: activity(for: entry.id),
-                                            obscured: vm.blurredSeriesIds.contains(entry.id),
-                                            zoom: ZoomSource(
-                                                id: route.zoomID, namespace: zoom)
-                                        )
-                                    }
-                                    .buttonStyle(.plain)
-                                }
-                            }
-                            .transition(.opacity)
-                        }
-                    }
-                    .animation(.smooth(duration: 0.35), value: section.isLocked)
-                    .id(section.id)
-                }
-            }
-            .scrollTargetLayout()
-            .padding(.horizontal, dimensions.screenMargin)
-        }
-    }
-
-    fileprivate func SortControl(_ section: LibraryViewModel.Section) -> some View {
-        HStack(spacing: dimensions.spacing.space4) {
-            Image(systemName: section.ascending ? "arrow.up" : "arrow.down")
-                .font(.caption)
-                .fontWeight(.semibold)
-                .contentTransition(.symbolEffect(.replace))
-
-            Text(section.sort.label)
-                .font(.subheadline)
-                .lineLimit(1)
-                .contentTransition(.opacity)
-        }
-        .foregroundStyle(.secondary)
-        .contentShape(.rect)
-        .tappable { sortingSection = section }
-        .animation(.settle, value: section.sort)
-        .animation(.settle, value: section.ascending)
-        .accessibilityLabel("Sort \(section.name)")
-        .accessibilityValue("\(section.sort.label), \(section.sort.direction(ascending: section.ascending))")
-    }
-
-    fileprivate func SectionHeader(_ section: LibraryViewModel.Section) -> some View {
-        VStack(alignment: .leading, spacing: dimensions.spacing.space2) {
-            HStack(spacing: dimensions.spacing.space12) {
-                if section.isLocked {
-                    BrailleText(text: section.name)
-                        .font(.headline)
-                } else {
-                    Text(section.name)
-                        .font(.headline)
-                }
-
-                Text("\(section.entries.count)")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                    .monospacedDigit()
-
-                Spacer()
-
-                if section.isLocked {
-                    Image(systemName: "lock.fill")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                } else {
-                    SortControl(section)
-
-                    if !section.entries.isEmpty {
-                        Image(systemName: "arrow.clockwise")
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
-                            .tappable { confirmingSectionRefresh = section }
-                    }
-                }
-            }
-
-            if let summary = section.summary, !section.isLocked {
-                Text(summary)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(2)
-            }
-        }
-        .padding(.top, dimensions.spacing.space12)
-        .padding(.bottom, dimensions.spacing.space4)
-        .animation(.smooth(duration: 0.35), value: section.isLocked)
-    }
-
-    fileprivate func LockedSection(_ section: LibraryViewModel.Section) -> some View {
-        ContentUnavailableView {
-            Label("Locked", systemImage: "faceid")
-        } description: {
-            Text("^[\(section.total) series](inflect: true) behind Face ID.")
-        } actions: {
-            Button("Unlock") {
-                guard case .collection(let id) = section.id else { return }
-                Task { _ = await compositor.privacy.unlock(id) }
-            }
-            .buttonStyle(.glassProminent)
-        }
-    }
-
-    fileprivate var EmptySection: some View {
-        ContentUnavailableView {
-            Label("Nothing Here", systemImage: "line.3.horizontal.decrease")
-        } description: {
-            Text("Series in this collection will show up here.")
-        }
-    }
 
     fileprivate func Failed(_ failure: Failure) -> some View {
         ContentUnavailableView {

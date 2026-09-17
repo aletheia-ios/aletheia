@@ -1,0 +1,472 @@
+//
+//  LibraryCollection.swift
+//  aletheia
+//
+//  Created by Angelo Carasig on 17/9/2026.
+//
+
+import SwiftUI
+import UIKit
+
+struct LibraryCollection: UIViewControllerRepresentable {
+    let sections: [LibraryViewModel.Section]
+    let columns: Int
+    let blurred: Set<SeriesRecord.ID>
+    let zoom: Namespace.ID
+    let proxy: Proxy
+    let headerHeight: CGFloat
+    var activity: (SeriesRecord.ID) -> LibraryCard.Activity?
+    var onOpen: (LibraryRoute) -> Void
+    var onSort: (LibraryViewModel.Section) -> Void
+    var onRefreshSection: (LibraryViewModel.Section) -> Void
+    var onRefresh: () -> Void
+    var onUnlock: (LibraryViewModel.Section) -> Void
+
+    @MainActor @Observable
+    final class Proxy {
+        var activeSection: LibraryViewModel.SectionID?
+        var headerHidden = false
+        @ObservationIgnored weak var controller: LibraryCollectionController?
+
+        func jump(to id: LibraryViewModel.SectionID) { controller?.scroll(to: id) }
+        func top() { controller?.scrollToTop() }
+    }
+
+    func makeUIViewController(context: Context) -> LibraryCollectionController {
+        let controller = LibraryCollectionController(proxy: proxy)
+        proxy.controller = controller
+        return controller
+    }
+
+    func updateUIViewController(_ controller: LibraryCollectionController, context: Context) {
+        controller.hooks = Hooks(
+            zoom: zoom,
+            activity: activity,
+            onOpen: onOpen,
+            onSort: onSort,
+            onRefreshSection: onRefreshSection,
+            onRefresh: onRefresh,
+            onUnlock: onUnlock
+        )
+        controller.headerHeight = headerHeight
+        controller.apply(sections: sections, columns: columns, blurred: blurred)
+    }
+
+    struct Hooks {
+        let zoom: Namespace.ID
+        let activity: (SeriesRecord.ID) -> LibraryCard.Activity?
+        let onOpen: (LibraryRoute) -> Void
+        let onSort: (LibraryViewModel.Section) -> Void
+        let onRefreshSection: (LibraryViewModel.Section) -> Void
+        let onRefresh: () -> Void
+        let onUnlock: (LibraryViewModel.Section) -> Void
+    }
+}
+
+final class LibraryCollectionController: UIViewController, UICollectionViewDelegate {
+    typealias SectionID = LibraryViewModel.SectionID
+    typealias DataSource = UICollectionViewDiffableDataSource<SectionID, Item>
+
+    enum Item: Hashable {
+        case entry(LibraryRoute)
+        case locked(SectionID)
+        case empty(SectionID)
+    }
+
+    var hooks: LibraryCollection.Hooks?
+    var headerHeight: CGFloat = 0 {
+        didSet {
+            guard headerHeight != oldValue else { return }
+            collectionView.contentInset.top = headerHeight
+        }
+    }
+
+    private enum Layout {
+        static let headerKind = UICollectionView.elementKindSectionHeader
+        static let estimatedCard: CGFloat = 220
+        static let estimatedBlock: CGFloat = 200
+        static let estimatedHeader: CGFloat = 44
+        static let edgeSlack: CGFloat = 8
+        static let hideThreshold: CGFloat = 6
+        static let glide: TimeInterval = 0.5
+    }
+
+    private let proxy: LibraryCollection.Proxy
+    private let dimensions = Dimensions()
+    private var sections: [LibraryViewModel.Section] = []
+    private var bySection: [SectionID: LibraryViewModel.Section] = [:]
+    private var entries: [LibraryRoute: LibraryViewModel.Entry] = [:]
+    private var blurred: Set<SeriesRecord.ID> = []
+    private var columns = 1
+    private var activeSection: SectionID?
+    private var lastOffset: CGFloat = 0
+    private var applying = false
+
+    init(proxy: LibraryCollection.Proxy) {
+        self.proxy = proxy
+        super.init(nibName: nil, bundle: nil)
+    }
+
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    private lazy var collectionView: UICollectionView = {
+        let view = UICollectionView(frame: .zero, collectionViewLayout: makeLayout())
+        view.backgroundColor = .clear
+        view.contentInsetAdjustmentBehavior = .always
+        view.delegate = self
+        view.alwaysBounceVertical = true
+        view.keyboardDismissMode = .onDrag
+        return view
+    }()
+
+    private lazy var dataSource: DataSource = {
+        let card = UICollectionView.CellRegistration<UICollectionViewCell, Item> {
+            [weak self] cell, _, item in
+            guard let self, let hooks, case .entry(let route) = item,
+                let entry = entries[route]
+            else { return }
+            cell.contentConfiguration = UIHostingConfiguration {
+                LibraryCardCell(
+                    entry: entry,
+                    obscured: self.blurred.contains(entry.id),
+                    zoom: ZoomSource(id: route.zoomID, namespace: hooks.zoom),
+                    activity: hooks.activity
+                )
+            }
+            .margins(.all, 0)
+        }
+
+        let block = UICollectionView.CellRegistration<UICollectionViewCell, Item> {
+            [weak self] cell, _, item in
+            guard let self, let hooks else { return }
+            cell.contentConfiguration = UIHostingConfiguration {
+                switch item {
+                case .locked(let id):
+                    if let section = self.bySection[id] {
+                        LibraryLockedSection(section: section) { hooks.onUnlock(section) }
+                    }
+                case .empty:
+                    LibraryEmptySection()
+                case .entry:
+                    EmptyView()
+                }
+            }
+            .margins(.all, 0)
+        }
+
+        let header = UICollectionView.SupplementaryRegistration<UICollectionViewCell>(
+            elementKind: Layout.headerKind
+        ) { [weak self] view, _, indexPath in
+            guard let self, let hooks, indexPath.section < sections.count else { return }
+            let section = sections[indexPath.section]
+            view.contentConfiguration = UIHostingConfiguration {
+                LibrarySectionHeader(
+                    section: section,
+                    onSort: { hooks.onSort(section) },
+                    onRefresh: { hooks.onRefreshSection(section) }
+                )
+            }
+            .margins(.all, 0)
+        }
+
+        let source = DataSource(collectionView: collectionView) { view, indexPath, item in
+            switch item {
+            case .entry:
+                view.dequeueConfiguredReusableCell(using: card, for: indexPath, item: item)
+            case .locked, .empty:
+                view.dequeueConfiguredReusableCell(using: block, for: indexPath, item: item)
+            }
+        }
+        source.supplementaryViewProvider = { view, _, indexPath in
+            view.dequeueConfiguredReusableSupplementary(using: header, for: indexPath)
+        }
+        return source
+    }()
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        view.backgroundColor = .clear
+        collectionView.frame = view.bounds
+        collectionView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        view.addSubview(collectionView)
+
+        let refresh = UIRefreshControl()
+        refresh.addTarget(self, action: #selector(pulled(_:)), for: .valueChanged)
+        collectionView.refreshControl = refresh
+    }
+
+    @objc private func pulled(_ control: UIRefreshControl) {
+        control.endRefreshing()
+        hooks?.onRefresh()
+    }
+
+    func apply(
+        sections: [LibraryViewModel.Section], columns: Int, blurred: Set<SeriesRecord.ID>
+    ) {
+        applying = true
+        let anchor = anchorBeforeUpdate()
+
+        let columnsChanged = max(1, columns) != self.columns
+        self.sections = sections
+        self.columns = max(1, columns)
+        self.blurred = blurred
+        bySection = Dictionary(sections.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+
+        var snapshot = NSDiffableDataSourceSnapshot<SectionID, Item>()
+        var next: [LibraryRoute: LibraryViewModel.Entry] = [:]
+        for section in sections {
+            snapshot.appendSections([section.id])
+            if section.isLocked {
+                snapshot.appendItems([.locked(section.id)], toSection: section.id)
+            } else if section.entries.isEmpty {
+                snapshot.appendItems([.empty(section.id)], toSection: section.id)
+            } else {
+                let routes = section.entries.map { entry in
+                    let route = LibraryRoute(section: section.id, series: entry.id)
+                    next[route] = entry
+                    return route
+                }
+                snapshot.appendItems(routes.map(Item.entry), toSection: section.id)
+            }
+        }
+
+        let changed = collectionView.indexPathsForVisibleItems.compactMap { path -> Item? in
+            guard let item = dataSource.itemIdentifier(for: path) else { return nil }
+            if case .entry(let route) = item, next[route] != entries[route] { return item }
+            return nil
+        }
+        entries = next
+        snapshot.reconfigureItems(changed.filter { snapshot.indexOfItem($0) != nil })
+
+        dataSource.apply(snapshot, animatingDifferences: false)
+        if columnsChanged { collectionView.collectionViewLayout.invalidateLayout() }
+        restore(anchor)
+        applying = false
+
+        Task { @MainActor [weak self] in self?.reportActiveSection() }
+    }
+
+    private struct Anchor {
+        let section: SectionID
+        let offsetInSection: CGFloat
+    }
+
+    private func anchorBeforeUpdate() -> Anchor? {
+        guard let section = activeSection, let top = headerTop(of: section) else { return nil }
+        return Anchor(section: section, offsetInSection: edge - top)
+    }
+
+    private func restore(_ anchor: Anchor?) {
+        guard let anchor else { return }
+        collectionView.layoutIfNeeded()
+        guard let top = headerTop(of: anchor.section) else { return }
+        let target = top + anchor.offsetInSection - collectionView.adjustedContentInset.top
+        if abs(target - collectionView.contentOffset.y) > 0.5 {
+            collectionView.contentOffset.y = clamped(target)
+        }
+    }
+
+    private var edge: CGFloat {
+        collectionView.contentOffset.y + collectionView.adjustedContentInset.top
+    }
+
+    private func headerTop(of section: SectionID) -> CGFloat? {
+        guard let index = sections.firstIndex(where: { $0.id == section }),
+            index < collectionView.numberOfSections
+        else { return nil }
+        return collectionView.layoutAttributesForSupplementaryElement(
+            ofKind: Layout.headerKind, at: IndexPath(item: 0, section: index)
+        )?.frame.minY
+    }
+
+    private func clamped(_ y: CGFloat) -> CGFloat {
+        let insets = collectionView.adjustedContentInset
+        let lowest = -insets.top
+        let highest = max(
+            lowest, collectionView.contentSize.height - collectionView.bounds.height + insets.bottom)
+        return min(max(y, lowest), highest)
+    }
+
+    func scroll(to section: SectionID) {
+        guard let top = headerTop(of: section) else { return }
+        glide(to: clamped(top - collectionView.adjustedContentInset.top))
+    }
+
+    func scrollToTop() {
+        glide(to: -collectionView.adjustedContentInset.top)
+    }
+
+    private func glide(to y: CGFloat) {
+        glideLink?.isEnabled = false
+        glide = Glide(from: collectionView.contentOffset.y, to: y, start: 0)
+        let link = UIUpdateLink(view: collectionView, actionTarget: self, selector: #selector(step))
+        link.requiresContinuousUpdates = true
+        link.isEnabled = true
+        glideLink = link
+    }
+
+    private struct Glide {
+        let from: CGFloat
+        let to: CGFloat
+        var start: TimeInterval
+    }
+
+    private var glide: Glide?
+    private var glideLink: UIUpdateLink?
+
+    @objc private func step(_ link: UIUpdateLink, _ info: UIUpdateInfo) {
+        guard var glide else { return endGlide() }
+        if glide.start == 0 {
+            glide.start = info.modelTime
+            self.glide = glide
+        }
+        let t = min(1, (info.modelTime - glide.start) / Layout.glide)
+        let eased = 1 - pow(1 - t, 3)
+        collectionView.contentOffset.y = glide.from + (glide.to - glide.from) * eased
+        if t >= 1 { endGlide() }
+    }
+
+    private func endGlide() {
+        glideLink?.isEnabled = false
+        glideLink = nil
+        glide = nil
+    }
+
+    func scrollViewWillBeginDragging(_ scrollView: UIScrollView) {
+        endGlide()
+    }
+
+    private func reportActiveSection() {
+        guard !applying else { return }
+        let edge = edge + Layout.edgeSlack
+        var found: SectionID?
+        for section in sections {
+            guard let top = headerTop(of: section.id), top <= edge else { break }
+            found = section.id
+        }
+        if found != activeSection {
+            activeSection = found
+            proxy.activeSection = found
+        }
+    }
+
+    func scrollViewDidScroll(_ scrollView: UIScrollView) {
+        reportActiveSection()
+        reportHeader()
+    }
+
+    private func reportHeader() {
+        guard !applying else { return }
+        let offset = edge
+        defer { lastOffset = offset }
+
+        var hidden = proxy.headerHidden
+        if offset <= headerHeight {
+            hidden = false
+        } else if abs(offset - lastOffset) > Layout.hideThreshold {
+            hidden = offset > lastOffset
+        }
+        if hidden != proxy.headerHidden { proxy.headerHidden = hidden }
+    }
+
+    func collectionView(_ collectionView: UICollectionView, didSelectItemAt indexPath: IndexPath) {
+        collectionView.deselectItem(at: indexPath, animated: false)
+        guard case .entry(let route) = dataSource.itemIdentifier(for: indexPath) else { return }
+        hooks?.onOpen(route)
+    }
+
+    private func makeLayout() -> UICollectionViewCompositionalLayout {
+        let configuration = UICollectionViewCompositionalLayoutConfiguration()
+        configuration.interSectionSpacing = dimensions.spacing.space16
+
+        return UICollectionViewCompositionalLayout(
+            sectionProvider: { [weak self] index, _ in
+                guard let self, index < sections.count else { return nil }
+                return layout(for: sections[index])
+            },
+            configuration: configuration)
+    }
+
+    private func layout(for section: LibraryViewModel.Section) -> NSCollectionLayoutSection {
+        let margin = dimensions.screenMargin
+        let group: NSCollectionLayoutGroup
+
+        if section.isLocked || section.entries.isEmpty {
+            let size = NSCollectionLayoutSize(
+                widthDimension: .fractionalWidth(1),
+                heightDimension: .estimated(Layout.estimatedBlock))
+            group = .horizontal(layoutSize: size, subitems: [NSCollectionLayoutItem(layoutSize: size)])
+        } else {
+            let item = NSCollectionLayoutItem(
+                layoutSize: NSCollectionLayoutSize(
+                    widthDimension: .fractionalWidth(1 / CGFloat(columns)),
+                    heightDimension: .estimated(Layout.estimatedCard)))
+            group = .horizontal(
+                layoutSize: NSCollectionLayoutSize(
+                    widthDimension: .fractionalWidth(1),
+                    heightDimension: .estimated(Layout.estimatedCard)),
+                repeatingSubitem: item, count: columns)
+            group.interItemSpacing = .fixed(dimensions.spacing.space12)
+        }
+
+        let result = NSCollectionLayoutSection(group: group)
+        result.interGroupSpacing = dimensions.spacing.space16
+        result.contentInsets = NSDirectionalEdgeInsets(
+            top: 0, leading: margin, bottom: 0, trailing: margin)
+        result.boundarySupplementaryItems = [
+            NSCollectionLayoutBoundarySupplementaryItem(
+                layoutSize: NSCollectionLayoutSize(
+                    widthDimension: .fractionalWidth(1),
+                    heightDimension: .estimated(Layout.estimatedHeader)),
+                elementKind: Layout.headerKind,
+                alignment: .top)
+        ]
+        return result
+    }
+}
+
+private struct LibraryCardCell: View {
+    let entry: LibraryViewModel.Entry
+    let obscured: Bool
+    let zoom: ZoomSource
+    let activity: (SeriesRecord.ID) -> LibraryCard.Activity?
+
+    var body: some View {
+        LibraryCard(
+            title: entry.title,
+            cover: entry.cover,
+            unreadCount: entry.unreadCount,
+            activity: activity(entry.id),
+            obscured: obscured,
+            zoom: zoom
+        )
+    }
+}
+
+struct LibraryLockedSection: View {
+    let section: LibraryViewModel.Section
+    var onUnlock: () -> Void
+
+    var body: some View {
+        ContentUnavailableView {
+            Label("Locked", systemImage: "faceid")
+        } description: {
+            Text("^[\(section.total) series](inflect: true) behind Face ID.")
+        } actions: {
+            Button("Unlock", action: onUnlock)
+                .buttonStyle(.glassProminent)
+        }
+    }
+}
+
+struct LibraryEmptySection: View {
+    var body: some View {
+        ContentUnavailableView {
+            Label("Nothing Here", systemImage: "line.3.horizontal.decrease")
+        } description: {
+            Text("Series in this collection will show up here.")
+        }
+    }
+}
