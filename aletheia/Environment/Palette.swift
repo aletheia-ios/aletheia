@@ -29,6 +29,8 @@ enum Palette {
     static let successSubtle = Color("grass4")
     static let successText = Color("grass11")
 
+    static let privacy = Color("appPurple")
+
     enum Tone {
         case brand, success, warning, danger, neutral
 
@@ -81,6 +83,8 @@ extension ShapeStyle where Self == Color {
     static var success: Color { Palette.success }
     static var successSubtle: Color { Palette.successSubtle }
     static var successText: Color { Palette.successText }
+
+    static var privacy: Color { Palette.privacy }
 
     static var textPrimary: Color { Palette.textPrimary }
     static var muted: Color { Palette.muted }

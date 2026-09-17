@@ -29,6 +29,7 @@ struct AletheiaApp: App {
     @State private var retaps: [AppTab: Int] = [:]
     @State private var recommenderRestartPending = false
     @State private var pendingList: PendingList?
+    @AppStorage(ReaderSettings.incognitoModeKey) private var incognitoMode: IncognitoMode = .off
 
     private struct PendingList: Identifiable, Hashable {
         let url: URL
@@ -59,6 +60,8 @@ struct AletheiaApp: App {
                     bootstrap.compositor?.metadata.catchUp()
                     bootstrap.compositor?.backups.catchUp()
                 }
+                .overlay { IncognitoBorder(mode: incognitoMode) }
+                .animation(.settle, value: incognitoMode)
         }
     }
 

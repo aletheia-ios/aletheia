@@ -7,7 +7,52 @@
 
 import Foundation
 
+enum IncognitoMode: String, CaseIterable, Hashable, Identifiable, Sendable {
+    case off
+    case activityOnly
+    case full
+
+    var id: Self { self }
+
+    var label: String {
+        switch self {
+        case .off: "Off"
+        case .activityOnly: "Activity Only"
+        case .full: "Full"
+        }
+    }
+
+    var pickerLabel: String {
+        self == .activityOnly ? "Activity" : label
+    }
+
+    var summary: String {
+        switch self {
+        case .off:
+            "Activity, progress and trackers save as normal."
+        case .activityOnly:
+            "Hides Activity. Progress and trackers still update."
+        case .full:
+            "Hides Activity and pauses progress and tracker updates."
+        }
+    }
+
+    var notice: String {
+        switch self {
+        case .off: "Incognito off"
+        case .activityOnly: "Activity paused"
+        case .full: "Progress and tracking paused"
+        }
+    }
+
+    var recordsActivity: Bool { self == .off }
+    var savesProgress: Bool { self != .full }
+    var updatesTrackers: Bool { self != .full }
+}
+
 enum ReaderSettings {
+    static let incognitoModeKey = "reader.incognitoMode"
+
     private enum Key {
         static let dim = "reader.dim"
         static let grayscale = "reader.grayscale"
@@ -20,6 +65,7 @@ enum ReaderSettings {
         static let prefetchCount = "reader.prefetchCount"
         static let tapZone = "reader.tapZone"
         static let tapZonesReversed = "reader.tapZonesReversed"
+        static let incognitoMode = ReaderSettings.incognitoModeKey
     }
 
     private static let defaults = UserDefaults.standard
@@ -110,5 +156,13 @@ enum ReaderSettings {
     static var tapZonesReversed: Bool {
         get { defaults.bool(forKey: Key.tapZonesReversed) }
         set { defaults.set(newValue, forKey: Key.tapZonesReversed) }
+    }
+
+    static var incognitoMode: IncognitoMode {
+        get {
+            defaults.string(forKey: Key.incognitoMode)
+                .flatMap(IncognitoMode.init(rawValue:)) ?? .off
+        }
+        set { defaults.set(newValue.rawValue, forKey: Key.incognitoMode) }
     }
 }

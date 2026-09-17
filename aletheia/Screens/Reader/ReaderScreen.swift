@@ -30,6 +30,9 @@ struct ReaderScreen: View {
     @State private var showingTranslationMarkers = false
     @State private var confirmingReload = false
     @State private var translationEngine = TranslationConfiguration.engine
+    @State private var incognitoNotice: IncognitoMode?
+    @State private var pendingIncognitoNotice: IncognitoMode?
+    @State private var incognitoNoticeTask: Task<Void, Never>?
 
     private var phase: LoadPhase {
         if vm?.engine != nil { .content } else if vm?.failure != nil { .failed } else { .pending }
@@ -55,6 +58,17 @@ struct ReaderScreen: View {
         case .saved: .success
         case .failed: .error
         case nil: nil
+        }
+    }
+
+    private func showIncognitoNotice(_ mode: IncognitoMode) {
+        incognitoNoticeTask?.cancel()
+        withAnimation(.snappy(duration: 0.25)) { incognitoNotice = mode }
+
+        incognitoNoticeTask = Task { @MainActor in
+            try? await Task.sleep(for: .seconds(1.5))
+            guard !Task.isCancelled else { return }
+            withAnimation(.snappy(duration: 0.25)) { incognitoNotice = nil }
         }
     }
 
@@ -108,6 +122,7 @@ struct ReaderScreen: View {
             model.translation.detectorReady = await DetectorPack.isDownloaded()
 
             await model.load()
+            if model.incognitoMode != .off { showIncognitoNotice(model.incognitoMode) }
             model.flashTapZones()
         }
         .sheet(
@@ -188,10 +203,27 @@ struct ReaderScreen: View {
             Text("This loads the chapter again. Your place is kept.")
         }
         .sensoryFeedback(trigger: vm?.bookmarkOutcome, bookmarkHaptic)
-        .sheet(isPresented: $showingSettings) {
+        .sheet(isPresented: $showingSettings, onDismiss: {
+            guard let mode = pendingIncognitoNotice else { return }
+            pendingIncognitoNotice = nil
+            showIncognitoNotice(mode)
+        }) {
             if let vm, let engine = vm.engine {
                 ReaderSettingsSheet(
                     engine: engine,
+                    incognitoMode: vm.incognitoMode,
+                    onIncognitoMode: { mode in
+                        Task {
+                            await vm.setIncognitoMode(mode)
+                            guard vm.incognitoMode == mode else { return }
+
+                            if showingSettings {
+                                pendingIncognitoNotice = mode
+                            } else {
+                                showIncognitoNotice(mode)
+                            }
+                        }
+                    },
                     onPadding: { vm.setHorizontalPadding($0) },
                     onTint: { vm.setChromeTint($0) },
                     onKeepScreenOn: { vm.setKeepScreenOn($0) },
@@ -247,6 +279,7 @@ struct ReaderScreen: View {
                 vm?.engine?.configuration.keepScreenOn ?? false
         }
         .onDisappear {
+            incognitoNoticeTask?.cancel()
             UIApplication.shared.isIdleTimerDisabled = false
             guard let vm else { return }
             Task { await vm.close() }
@@ -308,6 +341,18 @@ extension ReaderScreen {
                 Failed(error, engine: engine)
             }
 
+            if let incognitoNotice {
+                VStack {
+                    ReaderIncognitoNotice(mode: incognitoNotice)
+                        .padding(.top, dimensions.size.control + dimensions.spacing.space16)
+
+                    Spacer(minLength: 0)
+                }
+                .padding(.horizontal, dimensions.screenMargin)
+                .allowsHitTesting(false)
+                .transition(.move(edge: .top).combined(with: .opacity))
+            }
+
             if vm.chrome == .translating {
                 TranslationBorder(mode: vm.translation.mode)
                     .transition(.opacity)
@@ -318,6 +363,7 @@ extension ReaderScreen {
                     engine: engine,
                     translation: vm.translation,
                     engineChoice: translationEngine,
+                    incognitoMode: vm.incognitoMode,
                     onWand: {
                         guard vm.translation.detectorReady else {
                             showingWandUnavailable = true
@@ -342,6 +388,7 @@ extension ReaderScreen {
                     engine: engine,
                     translation: vm.translation,
                     sourceIcon: vm.sourceIcon(for: engine.current?.id),
+                    incognitoMode: vm.incognitoMode,
                     onPreviousChapter: { Task { await engine.previousChapter() } },
                     onNextChapter: { Task { await engine.nextChapter() } },
                     onSeek: { engine.goToPage($0) },

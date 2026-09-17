@@ -25,7 +25,7 @@ struct SettingsScreen: View {
     }
 
     private enum Door: CaseIterable, Identifiable, Hashable {
-        case tracking, translations, recommendations
+        case reader, tracking, translations, recommendations
         case manageSources, sourceLists
         case collections, chapterUpdates, detailUpdates
         case storage, backup
@@ -38,7 +38,7 @@ struct SettingsScreen: View {
 
         var area: Area {
             switch self {
-            case .tracking, .translations, .recommendations: .reading
+            case .reader, .tracking, .translations, .recommendations: .reading
             case .manageSources, .sourceLists: .sources
             case .collections, .chapterUpdates, .detailUpdates: .library
             case .storage, .backup: .data
@@ -51,6 +51,7 @@ struct SettingsScreen: View {
 
         var title: String {
             switch self {
+            case .reader: "Reader"
             case .tracking: "Tracking"
             case .translations: "Translations"
             case .recommendations: "Recommendations"
@@ -72,6 +73,7 @@ struct SettingsScreen: View {
 
         var glyph: String {
             switch self {
+            case .reader: "book.pages"
             case .tracking: "arrow.trianglehead.2.clockwise.rotate.90"
             case .translations: "translate"
             case .recommendations: "sparkle.magnifyingglass"
@@ -93,6 +95,7 @@ struct SettingsScreen: View {
 
         var detail: String {
             switch self {
+            case .reader: "Reading controls and privacy"
             case .tracking: "Sign in to sync your progress"
             case .translations: "Translate speech bubbles while reading"
             case .recommendations: "Series content data-based suggestions"
@@ -114,6 +117,7 @@ struct SettingsScreen: View {
 
         var keywords: String {
             switch self {
+            case .reader: "reader incognito privacy history trackers"
             case .tracking: "anilist myanimelist mangabaka sync account"
             case .translations: "translate ocr language deepl google"
             case .recommendations: "similar suggestions model download"
@@ -193,6 +197,7 @@ struct SettingsScreen: View {
     @ViewBuilder
     private func Screen(_ door: Door) -> some View {
         switch door {
+        case .reader: ReaderPreferencesScreen()
         case .tracking: TrackingScreen()
         case .translations: TranslationScreen()
         case .recommendations: RecommendationsScreen()

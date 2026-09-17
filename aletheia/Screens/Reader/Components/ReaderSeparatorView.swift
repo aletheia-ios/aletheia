@@ -189,6 +189,10 @@ extension ReaderSeparatorView {
                 Image(systemName: "minus.circle")
                     .transition(reduceMotion ? .opacity : AnyTransition(.symbolEffect(.drawOn)))
 
+            case .paused:
+                Image(systemName: "eye.slash")
+                    .transition(reduceMotion ? .opacity : AnyTransition(.symbolEffect(.drawOn)))
+
             case .errored:
                 Image(systemName: "arrow.clockwise")
                     .fontWeight(.semibold)
@@ -365,6 +369,7 @@ extension ReaderSeparatorModel.Tracker.State {
         case .loading: "Syncing"
         case .tracked: "Synced"
         case .skipped: "Skipped"
+        case .paused: "Paused"
         case .errored(let reason): reason
         case .signedOut: "Signed out"
         }
@@ -374,6 +379,7 @@ extension ReaderSeparatorModel.Tracker.State {
         switch self {
         case .queued, .loading, .tracked: Palette.muted
         case .skipped: Palette.muted
+        case .paused: Palette.privacy
         case .errored, .signedOut: Palette.warningText
         }
     }

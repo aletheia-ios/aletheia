@@ -51,6 +51,7 @@ final class ReaderViewModel {
 
     var pageSave: PageSave?
     var bookmarkOutcome: BookmarkOutcome?
+    private(set) var incognitoMode = ReaderSettings.incognitoMode
 
     @ObservationIgnored private var sourceNames: [String] = []
 
@@ -237,9 +238,9 @@ final class ReaderViewModel {
             bind(engine)
             self.engine = engine
             engine.setCompletable(completable)
-            engine.setTrackers(trackerRows)
+            setTrackerDefaults()
             watchTrackers()
-            sessionStart = .now
+            if incognitoMode != .full { sessionStart = .now }
 
             let opening = try await resolve(startingChapter, among: loaded)
             let progress = stored[ChapterRecord.ID(rawValue: opening)]
@@ -299,7 +300,7 @@ final class ReaderViewModel {
     }
 
     func foreground() {
-        guard engine != nil, sessionStart == nil else { return }
+        guard engine != nil, incognitoMode != .full, sessionStart == nil else { return }
         sessionStart = .now
         entered = reached.mapValues(\.page)
         sessionChaptersRead = 0
@@ -393,6 +394,25 @@ final class ReaderViewModel {
     }
 
     // MARK: Settings
+
+    func setIncognitoMode(_ mode: IncognitoMode) async {
+        guard mode != incognitoMode else { return }
+
+        await work?.value
+        work = nil
+        if incognitoMode.savesProgress { await flush() }
+        await endSession()
+
+        saved = reached.mapValues(\.page)
+        entered = reached.mapValues(\.page)
+        sessionChaptersRead = 0
+        lastSave = nil
+
+        incognitoMode = mode
+        ReaderSettings.incognitoMode = mode
+        setTrackerDefaults()
+        sessionStart = mode == .full ? nil : .now
+    }
 
     func setMode(_ mode: Orientation) {
         guard var configuration = engine?.configuration else { return }
@@ -681,18 +701,27 @@ final class ReaderViewModel {
     }
 
     private func record(_ chapter: ReaderChapter) async {
-        engine?.setEvent(.recording, for: chapter.id)
+        guard incognitoMode.updatesTrackers else {
+            engine?.setEvent(nil, for: chapter.id)
+            pauseTrackers(on: chapter.id)
+            return
+        }
+
+        let recordsActivity = incognitoMode.recordsActivity
+        engine?.setEvent(recordsActivity ? .recording : nil, for: chapter.id)
 
         do {
             let links = try await database.writer.write {
                 [seriesId, seriesTitle] db -> [SeriesTrackerRecord] in
-                var event = ReadingEventRecord(
-                    kind: .chapterCompleted,
-                    seriesId: seriesId,
-                    seriesTitle: seriesTitle,
-                    chapterNumber: chapter.number
-                )
-                try event.insert(db)
+                if recordsActivity {
+                    var event = ReadingEventRecord(
+                        kind: .chapterCompleted,
+                        seriesId: seriesId,
+                        seriesTitle: seriesTitle,
+                        chapterNumber: chapter.number
+                    )
+                    try event.insert(db)
+                }
 
                 try SeriesRecord.markRead(seriesId, at: .now, db: db)
 
@@ -702,12 +731,13 @@ final class ReaderViewModel {
                     .fetchAll(db)
             }
             sessionChaptersRead += 1
-            engine?.setEvent(.recorded, for: chapter.id)
+            engine?.setEvent(recordsActivity ? .recorded : nil, for: chapter.id)
             mark(chapter, links: links)
         } catch {
             engine?.setEvent(nil, for: chapter.id)
             AppLog.shared.log(
-                "failed to record reading event - \(error)", level: .error, category: "reader")
+                "failed to record chapter completion - \(error)", level: .error,
+                category: "reader")
         }
     }
 
@@ -795,7 +825,29 @@ final class ReaderViewModel {
         if waiting { awaitingTrackers.insert(chapter.id) }
     }
 
+    private func pauseTrackers(on chapter: ReaderChapter.ID) {
+        for row in trackerRows {
+            engine?.setTrackerState(.paused, for: chapter, service: row.id)
+        }
+        awaitingTrackers.remove(chapter)
+    }
+
+    private func setTrackerDefaults() {
+        let state: ReaderSeparatorModel.Tracker.State =
+            incognitoMode.updatesTrackers ? .queued : .paused
+        engine?.setTrackers(trackerRows.map { row in
+            var row = row
+            row.state = state
+            return row
+        })
+    }
+
     func retryTracker(_ service: String, on chapter: ReaderChapter.ID) {
+        guard incognitoMode.updatesTrackers else {
+            pauseTrackers(on: chapter)
+            return
+        }
+
         guard let tracker = Tracker(rawValue: service),
             trackerRows.contains(where: { $0.id == service })
         else { return }
@@ -870,18 +922,21 @@ final class ReaderViewModel {
         }
         let chapters = sessionChaptersRead
         guard pages > 0 || chapters > 0 else { return }
+        let recordsActivity = incognitoMode.recordsActivity
 
         do {
             try await database.writer.write { [seriesId, seriesTitle] db in
-                var session = ReadingSessionRecord(
-                    seriesId: seriesId,
-                    seriesTitle: seriesTitle,
-                    pagesRead: pages,
-                    chaptersRead: chapters,
-                    startedDate: start,
-                    endedDate: .now
-                )
-                try session.insert(db)
+                if recordsActivity {
+                    var session = ReadingSessionRecord(
+                        seriesId: seriesId,
+                        seriesTitle: seriesTitle,
+                        pagesRead: pages,
+                        chaptersRead: chapters,
+                        startedDate: start,
+                        endedDate: .now
+                    )
+                    try session.insert(db)
+                }
 
                 try CollectionRules.reconcile(series: seriesId, in: db)
             }
@@ -954,6 +1009,7 @@ final class ReaderViewModel {
     }
 
     private func save(_ id: ChapterRecord.ID, throttled: Bool) async {
+        guard incognitoMode.savesProgress else { return }
         guard let entry = reached[id], entry.total > 0 else { return }
         guard saved[id] != entry.page else { return }
 

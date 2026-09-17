@@ -11,6 +11,7 @@ struct ReaderOverlay: View {
     let engine: ReaderEngine
     let translation: TranslationStore
     let sourceIcon: URL?
+    let incognitoMode: IncognitoMode
 
     var onPreviousChapter: () -> Void
     var onNextChapter: () -> Void
@@ -81,10 +82,18 @@ extension ReaderOverlay {
                 Spacer(minLength: 0)
 
                 Circular("gearshape", action: onSettings)
+                    .accessibilityValue("Incognito: \(incognitoMode.label)")
 
                 Circular("xmark", action: onDismiss)
             }
             .animation(Layout.identity, value: sourceIcon)
+        }
+        .overlay(alignment: .topTrailing) {
+            ReaderIncognitoBadge(mode: incognitoMode)
+                .offset(
+                    x: -(dimensions.size.control + dimensions.spacing.space8) + 4,
+                    y: -4
+                )
         }
     }
 

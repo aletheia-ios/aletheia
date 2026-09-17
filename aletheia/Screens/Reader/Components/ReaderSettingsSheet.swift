@@ -9,7 +9,9 @@ import SwiftUI
 
 struct ReaderSettingsSheet: View {
     let engine: ReaderEngine
+    let incognitoMode: IncognitoMode
 
+    var onIncognitoMode: (IncognitoMode) -> Void
     var onPadding: (CGFloat) -> Void
     var onTint: (Double) -> Void
     var onKeepScreenOn: (Bool) -> Void
@@ -52,6 +54,7 @@ extension ReaderSettingsSheet {
         let configuration = engine.configuration
         return ScrollView {
             VStack(spacing: dimensions.spacing.space8) {
+                IncognitoRow
                 PaddingRow(configuration)
                 TintRow(configuration.chromeTint)
                 PreloadRow(configuration.prefetchCount)
@@ -62,6 +65,42 @@ extension ReaderSettingsSheet {
             .padding(.bottom, dimensions.spacing.space24)
         }
         .scrollContentBackground(.hidden)
+    }
+
+    fileprivate var IncognitoRow: some View {
+        Card {
+            HStack {
+                Text("Incognito Mode")
+                    .font(.subheadline)
+                    .fontWeight(.semibold)
+
+                Spacer(minLength: dimensions.spacing.space8)
+
+                Image(systemName: "eye.slash")
+                    .foregroundStyle(Palette.privacy)
+            }
+
+            Picker(
+                "Incognito Mode",
+                selection: Binding(get: { incognitoMode }, set: onIncognitoMode)
+            ) {
+                ForEach(IncognitoMode.allCases) { mode in
+                    Text(mode.pickerLabel).tag(mode)
+                }
+            }
+            .pickerStyle(.segmented)
+            .tint(Palette.privacy)
+
+            Text(incognitoMode.summary)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+
+            Text("Saved panels and Mark as Completed still save.")
+                .font(.caption2)
+                .foregroundStyle(.tertiary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
     }
 
     fileprivate func PaddingRow(_ configuration: ReaderConfiguration) -> some View {
