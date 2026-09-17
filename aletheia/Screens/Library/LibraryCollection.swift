@@ -6,6 +6,7 @@
 //
 
 import SwiftUI
+import Tagged
 import UIKit
 
 struct LibraryCollection: UIViewControllerRepresentable {
