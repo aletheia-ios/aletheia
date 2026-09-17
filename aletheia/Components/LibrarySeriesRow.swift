@@ -80,12 +80,16 @@ struct LibrarySeriesRow<Trailing: View>: View {
     }
 
     private var Cover: some View {
-        CoverImage(url: compositor.assets.local(for: path) ?? cover, referer: referer)
-            .frame(width: Layout.coverWidth)
-            .frame(maxHeight: .infinity)
-            .clipped()
-            .obscured(obscured)
-            .zoomSource(zoom)
+        CoverImage(
+            url: compositor.assets.local(for: path) ?? cover,
+            referer: referer,
+            downsampleSize: CGSize(width: Layout.coverWidth, height: Layout.minHeight)
+        )
+        .frame(width: Layout.coverWidth)
+        .frame(maxHeight: .infinity)
+        .clipped()
+        .obscured(obscured)
+        .zoomSource(zoom)
     }
 }
 

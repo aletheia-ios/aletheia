@@ -294,15 +294,17 @@ extension ReadingActivitySection {
                     .frame(maxWidth: .infinity, alignment: .center)
                     .padding(.vertical, dimensions.spacing.space16)
             } else {
-                ForEach(rows) { session in
-                    SessionRow(
-                        session: session,
-                        open: {
-                            zoomSource = "session-\(session.id)"
-                            route = $0
-                        },
-                        zoom: ZoomSource(id: "session-\(session.id)", namespace: zoom)
-                    )
+                LazyVStack(spacing: dimensions.spacing.space12) {
+                    ForEach(rows) { session in
+                        SessionRow(
+                            session: session,
+                            open: {
+                                zoomSource = "session-\(session.id)"
+                                route = $0
+                            },
+                            zoom: ZoomSource(id: "session-\(session.id)", namespace: zoom)
+                        )
+                    }
                 }
             }
         }

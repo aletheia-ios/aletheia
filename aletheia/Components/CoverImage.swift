@@ -12,8 +12,10 @@ struct CoverImage: View {
     let url: URL?
     var referer: URL? = nil
     var contentMode: SwiftUI.ContentMode = .fill
+    var downsampleSize: CGSize? = nil
 
     @Environment(\.dimensions) private var dimensions
+    @Environment(\.displayScale) private var displayScale
     @State private var failed = false
 
     private enum Layout {
@@ -23,10 +25,21 @@ struct CoverImage: View {
     }
 
     var body: some View {
+        let processor: any ImageProcessor =
+            if let downsampleSize {
+                DownsamplingImageProcessor(size: downsampleSize)
+            } else {
+                DefaultImageProcessor.default
+            }
+
         Group {
             if let url, !failed {
                 KFImage(url)
                     .requestModifier(AnyModifier.referer(referer))
+                    .setProcessor(processor)
+                    .scaleFactor(displayScale)
+                    .loadDiskFileSynchronously(false)
+                    .backgroundDecode()
                     .resizable()
                     .placeholder { Fill.shimmer() }
                     .onFailure { _ in failed = true }

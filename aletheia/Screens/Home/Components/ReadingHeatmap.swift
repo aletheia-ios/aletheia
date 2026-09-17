@@ -38,32 +38,82 @@ struct ReadingHeatmap: View {
         static let absoluteMid = 60
     }
 
-    private var calendar: Calendar { Calendar.current }
+    private struct RenderData {
+        let dates: [[Date?]]
+        let weekdayLabels: [String]
+        let monthLabels: [String]
+        let peak: Int
+        let lowCap: Int
+        let midCap: Int
+
+        init(heat: [Int: Int], weeks: Int, asOf: Date, calendar: Calendar) {
+            let active = heat.values.filter { $0 > 0 }.sorted()
+            func quantile(_ fraction: Double) -> Int {
+                guard !active.isEmpty else { return 0 }
+                let index = min(
+                    active.count - 1,
+                    Int((Double(active.count - 1) * fraction).rounded())
+                )
+                return max(1, active[index])
+            }
+
+            peak = active.last ?? 0
+            lowCap =
+                active.count >= Layout.sampleMinimum ? quantile(0.5) : Layout.absoluteLow
+            midCap =
+                active.count >= Layout.sampleMinimum ? quantile(0.8) : Layout.absoluteMid
+
+            func date(week: Int, day: Int) -> Date? {
+                guard let thisWeek = calendar.dateInterval(of: .weekOfYear, for: asOf)?.start,
+                    let weekStart = calendar.date(
+                        byAdding: .weekOfYear, value: week - (weeks - 1), to: thisWeek)
+                else { return nil }
+                return calendar.date(byAdding: .day, value: day, to: weekStart)
+            }
+
+            dates = (0..<weeks).map { week in
+                (0..<7).map { day in date(week: week, day: day) }
+            }
+            weekdayLabels = (0..<7).map { day in
+                guard let date = date(week: weeks - 1, day: day) else { return "" }
+                return date.formatted(.dateTime.weekday(.abbreviated))
+            }
+
+            var labelled: Set<Int> = []
+            var last: Int?
+            for week in stride(from: weeks - 1, through: 0, by: -1) {
+                guard let current = date(week: week, day: 0) else { continue }
+                guard let previous = date(week: week - 1, day: 0),
+                    !calendar.isDate(current, equalTo: previous, toGranularity: .month)
+                else {
+                    if week == weeks - 1, last == nil {
+                        labelled.insert(week)
+                        last = week
+                    }
+                    continue
+                }
+
+                if let last, last - week < Layout.monthClearance { continue }
+                labelled.insert(week)
+                last = week
+            }
+            monthLabels = (0..<weeks).map { week in
+                guard labelled.contains(week), let date = date(week: week, day: 0) else {
+                    return ""
+                }
+                return date.formatted(.dateTime.month(.abbreviated))
+            }
+        }
+    }
 
     private func inPeriod(_ date: Date) -> Bool {
         guard let highlight else { return true }
         return date >= highlight.start && date < highlight.end
     }
 
-    private var active: [Int] { heat.values.filter { $0 > 0 }.sorted() }
-
-    private var peak: Int { active.last ?? 0 }
-
-    private var lowCap: Int {
-        active.count >= Layout.sampleMinimum ? quantile(0.5) : Layout.absoluteLow
-    }
-
-    private var midCap: Int {
-        active.count >= Layout.sampleMinimum ? quantile(0.8) : Layout.absoluteMid
-    }
-
-    private func quantile(_ fraction: Double) -> Int {
-        guard !active.isEmpty else { return 0 }
-        let index = min(active.count - 1, Int((Double(active.count - 1) * fraction).rounded()))
-        return max(1, active[index])
-    }
-
     var body: some View {
+        let data = RenderData(heat: heat, weeks: weeks, asOf: asOf, calendar: .current)
+
         VStack(alignment: .leading, spacing: dimensions.spacing.space8) {
             Text(metric.caption)
                 .font(.caption2)
@@ -71,10 +121,10 @@ struct ReadingHeatmap: View {
 
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(alignment: .top, spacing: Layout.spacing) {
-                    Stubs
+                    Stubs(data)
 
                     ForEach(0..<weeks, id: \.self) { week in
-                        WeekColumn(week)
+                        WeekColumn(week, data: data)
                     }
                 }
             }
@@ -82,20 +132,20 @@ struct ReadingHeatmap: View {
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("Reading activity over the last \(weeks) weeks")
 
-            Legend
+            Legend(data)
         }
         .animation(.snappy(duration: 0.28), value: highlight)
     }
 
     @ViewBuilder
-    private var Stubs: some View {
+    private func Stubs(_ data: RenderData) -> some View {
         if dynamicTypeSize < .accessibility1 {
             VStack(spacing: Layout.spacing) {
                 Color.clear
                     .frame(height: Layout.monthHeight)
 
                 ForEach(0..<7, id: \.self) { day in
-                    Text(day.isMultiple(of: 2) ? "" : weekday(day))
+                    Text(day.isMultiple(of: 2) ? "" : data.weekdayLabels[day])
                         .font(.caption2)
                         .foregroundStyle(.muted)
                         .frame(width: Layout.stubWidth, height: Layout.cell, alignment: .leading)
@@ -104,9 +154,9 @@ struct ReadingHeatmap: View {
         }
     }
 
-    private func WeekColumn(_ week: Int) -> some View {
+    private func WeekColumn(_ week: Int, data: RenderData) -> some View {
         VStack(spacing: Layout.spacing) {
-            Text(monthLabel(week))
+            Text(data.monthLabels[week])
                 .font(.caption2)
                 .foregroundStyle(.muted)
                 .fixedSize()
@@ -114,11 +164,11 @@ struct ReadingHeatmap: View {
                 .zIndex(1)
 
             ForEach(0..<7, id: \.self) { day in
-                Cell(for: date(week: week, day: day))
+                Cell(for: data.dates[week][day], data: data)
             }
         }
         .overlay(alignment: .top) {
-            if let run = markedRun(week) {
+            if let run = markedRun(week, data: data) {
                 RoundedRectangle(cornerRadius: dimensions.radius.radius4)
                     .strokeBorder(.primary.opacity(Layout.markOpacity), lineWidth: Layout.markWidth)
                     .frame(width: Layout.cell, height: height(of: run.count))
@@ -128,9 +178,9 @@ struct ReadingHeatmap: View {
         }
     }
 
-    private func markedRun(_ week: Int) -> (start: Int, count: Int)? {
+    private func markedRun(_ week: Int, data: RenderData) -> (start: Int, count: Int)? {
         let marked = (0..<7).filter { day in
-            guard let date = date(week: week, day: day) else { return false }
+            guard let date = data.dates[week][day] else { return false }
             return inPeriod(date)
         }
         guard let first = marked.first, let last = marked.last else { return nil }
@@ -146,10 +196,10 @@ struct ReadingHeatmap: View {
     }
 
     @ViewBuilder
-    private func Cell(for date: Date?) -> some View {
+    private func Cell(for date: Date?, data: RenderData) -> some View {
         if let date, date <= asOf {
             RoundedRectangle(cornerRadius: dimensions.radius.radius4)
-                .fill(fill(for: heat[date.localDayKey] ?? 0))
+                .fill(fill(for: heat[date.localDayKey] ?? 0, data: data))
                 .frame(width: Layout.cell, height: Layout.cell)
                 .opacity(inPeriod(date) ? 1 : Layout.dimmed)
                 .contentShape(.rect)
@@ -160,19 +210,19 @@ struct ReadingHeatmap: View {
         }
     }
 
-    private var Legend: some View {
+    private func Legend(_ data: RenderData) -> some View {
         HStack(spacing: dimensions.spacing.space4) {
             Text("None")
                 .font(.caption2)
                 .foregroundStyle(.secondary)
 
-            ForEach([0, lowCap, midCap, midCap + 1], id: \.self) { count in
+            ForEach([0, data.lowCap, data.midCap, data.midCap + 1], id: \.self) { count in
                 RoundedRectangle(cornerRadius: dimensions.radius.radius4)
-                    .fill(fill(for: count))
+                    .fill(fill(for: count, data: data))
                     .frame(width: Layout.cell, height: Layout.cell)
             }
 
-            Text(peak > 0 ? "\(peak)" : "")
+            Text(data.peak > 0 ? "\(data.peak)" : "")
                 .font(.caption2)
                 .foregroundStyle(.secondary)
         }
@@ -180,54 +230,12 @@ struct ReadingHeatmap: View {
         .accessibilityHidden(true)
     }
 
-    private func fill(for count: Int) -> AnyShapeStyle {
+    private func fill(for count: Int, data: RenderData) -> AnyShapeStyle {
         switch count {
         case 0: AnyShapeStyle(Palette.muted.opacity(Layout.emptyOpacity))
-        case ...lowCap: AnyShapeStyle(Palette.brand.opacity(Layout.lowOpacity))
-        case ...midCap: AnyShapeStyle(Palette.brand.opacity(Layout.midOpacity))
+        case ...data.lowCap: AnyShapeStyle(Palette.brand.opacity(Layout.lowOpacity))
+        case ...data.midCap: AnyShapeStyle(Palette.brand.opacity(Layout.midOpacity))
         default: AnyShapeStyle(Palette.brand)
         }
-    }
-
-    private func weekday(_ day: Int) -> String {
-        guard let date = date(week: weeks - 1, day: day) else { return "" }
-        return date.formatted(.dateTime.weekday(.abbreviated))
-    }
-
-    private var monthColumns: Set<Int> {
-        var labelled: Set<Int> = []
-        var last: Int?
-
-        for week in stride(from: weeks - 1, through: 0, by: -1) {
-            guard let current = date(week: week, day: 0) else { continue }
-            guard let previous = date(week: week - 1, day: 0),
-                !calendar.isDate(current, equalTo: previous, toGranularity: .month)
-            else {
-                if week == weeks - 1, last == nil {
-                    labelled.insert(week)
-                    last = week
-                }
-                continue
-            }
-
-            if let last, last - week < Layout.monthClearance { continue }
-            labelled.insert(week)
-            last = week
-        }
-
-        return labelled
-    }
-
-    private func monthLabel(_ week: Int) -> String {
-        guard monthColumns.contains(week), let current = date(week: week, day: 0) else { return "" }
-        return current.formatted(.dateTime.month(.abbreviated))
-    }
-
-    private func date(week: Int, day: Int) -> Date? {
-        guard let thisWeek = calendar.dateInterval(of: .weekOfYear, for: asOf)?.start,
-            let weekStart = calendar.date(
-                byAdding: .weekOfYear, value: week - (weeks - 1), to: thisWeek)
-        else { return nil }
-        return calendar.date(byAdding: .day, value: day, to: weekStart)
     }
 }

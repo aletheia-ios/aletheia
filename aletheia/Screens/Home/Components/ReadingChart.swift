@@ -54,7 +54,122 @@ struct ReadingChart: View {
         static let keyHeight: CGFloat = 2
     }
 
+    private struct RenderData {
+        let buckets: [ReadingBuckets.Bucket]
+        let previousTotal: Int
+        let total: Int
+        let periodAverage: Int?
+        let lifetimeAverage: Int?
+        let ceiling: Int
+        let domain: ClosedRange<Date>
+        let axisValues: [Date]
+        let selectedBucket: ReadingBuckets.Bucket?
+
+        init(
+            sessions: [ReadingSessionEntry], scope: Scope, metric: ReadingMetric, anchor: Date,
+            highlighted: Date?, calendar: Calendar
+        ) {
+            let buckets: [ReadingBuckets.Bucket]
+            let previousTotal: Int
+            switch scope {
+            case .day:
+                buckets = ReadingBuckets.hourly(sessions, on: anchor, calendar: calendar)
+                if let day = calendar.date(byAdding: .day, value: -1, to: anchor) {
+                    previousTotal = ReadingBuckets.hourly(sessions, on: day, calendar: calendar)
+                        .reduce(0) { $0 + $1.value(metric) }
+                } else {
+                    previousTotal = 0
+                }
+            case .week:
+                buckets = ReadingBuckets.daily(sessions, weekOf: anchor, calendar: calendar)
+                if let week = calendar.date(byAdding: .weekOfYear, value: -1, to: anchor) {
+                    previousTotal = ReadingBuckets.daily(sessions, weekOf: week, calendar: calendar)
+                        .reduce(0) { $0 + $1.value(metric) }
+                } else {
+                    previousTotal = 0
+                }
+            }
+
+            let total = buckets.reduce(0) { $0 + $1.value(metric) }
+            let active = buckets.map { $0.value(metric) }.filter { $0 > 0 }.sorted()
+            let periodAverage: Int?
+            if active.isEmpty {
+                periodAverage = buckets.isEmpty ? nil : 0
+            } else {
+                let middle = active.count / 2
+                periodAverage =
+                    active.count.isMultiple(of: 2)
+                    ? (active[middle - 1] + active[middle]) / 2
+                    : active[middle]
+            }
+            let lifetimeAverage = ReadingBuckets.averageActive(
+                sessions,
+                of: scope == .day ? .hour : .day,
+                metric: metric,
+                calendar: calendar
+            )
+
+            let peak = buckets.map { $0.value(metric) }.max() ?? 0
+            let floor =
+                metric == .pages
+                ? (scope == .day ? Layout.dayFloor : Layout.weekFloor)
+                : (scope == .day ? Layout.dayFloorChapters : Layout.weekFloorChapters)
+            let references = [periodAverage, lifetimeAverage].compactMap { $0 }.max() ?? 0
+            let target = max(peak, floor, references)
+            let step = target <= 100 ? 10 : (target <= 500 ? 50 : 100)
+            let ceiling = ((target + step - 1) / step) * step
+
+            let unit: Calendar.Component = scope == .day ? .hour : .day
+            let domain: ClosedRange<Date>
+            if let first = buckets.first?.start, let last = buckets.last?.start,
+                let end = calendar.date(byAdding: unit, value: 1, to: last)
+            {
+                domain = first...end
+            } else {
+                domain = anchor...anchor
+            }
+
+            let axisValues: [Date]
+            switch scope {
+            case .day:
+                axisValues = buckets.indices.filter { $0.isMultiple(of: Layout.hourTickStride) }
+                    .map { buckets[$0].start }
+            case .week:
+                let starts = buckets.map(\.start)
+                if let last = starts.last,
+                    let end = calendar.date(byAdding: .day, value: 1, to: last)
+                {
+                    axisValues = starts + [end]
+                } else {
+                    axisValues = starts
+                }
+            }
+            let selectedBucket = highlighted.flatMap { highlighted in
+                buckets.last { $0.start <= highlighted }
+            }
+
+            self.buckets = buckets
+            self.previousTotal = previousTotal
+            self.total = total
+            self.periodAverage = periodAverage
+            self.lifetimeAverage = lifetimeAverage
+            self.ceiling = ceiling
+            self.domain = domain
+            self.axisValues = axisValues
+            self.selectedBucket = selectedBucket
+        }
+    }
+
     var body: some View {
+        let data = RenderData(
+            sessions: sessions,
+            scope: scope,
+            metric: metric,
+            anchor: anchor,
+            highlighted: highlighted,
+            calendar: calendar
+        )
+
         VStack(alignment: .leading, spacing: dimensions.spacing.space12) {
             Picker("Scope", selection: $scope) {
                 ForEach(Scope.allCases) { scope in
@@ -65,11 +180,11 @@ struct ReadingChart: View {
 
             Stepper
 
-            Readout
+            Readout(data)
 
-            Chart
+            Chart(data)
 
-            Legend
+            Legend(data)
         }
         .animation(.settle, value: scope)
         .animation(.settle, value: anchor)
@@ -79,7 +194,7 @@ struct ReadingChart: View {
             anchor = asOf
         }
         .onChange(of: metric) { selected = nil }
-        .sensoryFeedback(.selection, trigger: selectedBucket?.start)
+        .sensoryFeedback(.selection, trigger: data.selectedBucket?.start)
     }
 
     // MARK: Period
@@ -170,15 +285,15 @@ struct ReadingChart: View {
 
     // MARK: Readout
 
-    private var Readout: some View {
+    private func Readout(_ data: RenderData) -> some View {
         HStack(alignment: .top) {
             VStack(alignment: .leading, spacing: dimensions.spacing.space2) {
-                Headline
+                Headline(data)
                     .font(.title2)
                     .fontWeight(.bold)
                     .contentTransition(.numericText())
 
-                Detail
+                Detail(data)
                     .font(.caption)
                     .foregroundStyle(.muted)
             }
@@ -210,11 +325,11 @@ struct ReadingChart: View {
         }
         .frame(height: Layout.readoutHeight, alignment: .topLeading)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .animation(.settle, value: selectedBucket)
+        .animation(.settle, value: data.selectedBucket)
     }
 
-    private var Headline: some View {
-        Amount(total)
+    private func Headline(_ data: RenderData) -> some View {
+        Amount(data.total)
     }
 
     @ViewBuilder
@@ -225,28 +340,24 @@ struct ReadingChart: View {
         }
     }
 
-    private var Detail: some View {
-        WindowDetail
+    private func Detail(_ data: RenderData) -> some View {
+        WindowDetail(data)
     }
 
     @ViewBuilder
-    private var WindowDetail: some View {
-        let before = previous.reduce(0) { $0 + $1.value(metric) }
-
-        if before > 0 {
+    private func WindowDetail(_ data: RenderData) -> some View {
+        if data.previousTotal > 0 {
             HStack(spacing: dimensions.spacing.space4) {
-                Text(total >= before ? "up from" : "down from")
-                Amount(before)
+                Text(data.total >= data.previousTotal ? "up from" : "down from")
+                Amount(data.previousTotal)
                 Text("the \(previousName) before")
             }
-        } else if total > 0 {
+        } else if data.total > 0 {
             EmptyView()
         } else {
             Text("No reading")
         }
     }
-
-    private var total: Int { buckets.reduce(0) { $0 + $1.value(metric) } }
 
     private var previousName: String { scope == .day ? "day" : "week" }
 
@@ -258,16 +369,16 @@ struct ReadingChart: View {
     }
 
     @ViewBuilder
-    private var Legend: some View {
-        if periodAverage != nil || lifetimeAverage != nil {
+    private func Legend(_ data: RenderData) -> some View {
+        if data.periodAverage != nil || data.lifetimeAverage != nil {
             VStack(spacing: dimensions.spacing.space4) {
-                if periodAverage != nil {
+                if data.periodAverage != nil {
                     Key(
                         colour: Palette.success,
                         label: scope == .day ? "Daily Average" : "Weekly Average")
                 }
 
-                if lifetimeAverage != nil {
+                if data.lifetimeAverage != nil {
                     Key(colour: Palette.warning, label: "All-Time Average")
                 }
             }
@@ -298,9 +409,9 @@ struct ReadingChart: View {
 
     // MARK: Chart
 
-    private var Chart: some View {
+    private func Chart(_ data: RenderData) -> some View {
         Charts.Chart {
-            ForEach(buckets) { bucket in
+            ForEach(data.buckets) { bucket in
                 if bucket.value(metric) > 0 {
                     BarMark(
                         x: .value("When", bucket.start, unit: unit),
@@ -310,11 +421,11 @@ struct ReadingChart: View {
                     .clipShape(.rect(cornerRadius: Layout.radius))
                     .foregroundStyle(Palette.brand)
                     .opacity(
-                        highlighted == nil || selectedBucket?.id == bucket.id
+                        highlighted == nil || data.selectedBucket?.id == bucket.id
                             ? 1 : Layout.unselectedOpacity
                     )
                     .annotation(position: .top, overflowResolution: .init(x: .fit, y: .disabled)) {
-                        if selectedBucket?.id == bucket.id {
+                        if data.selectedBucket?.id == bucket.id {
                             VStack(spacing: 0) {
                                 Amount(bucket.value(metric))
                                     .font(.caption)
@@ -334,7 +445,7 @@ struct ReadingChart: View {
                 }
             }
 
-            if let periodAverage {
+            if let periodAverage = data.periodAverage {
                 RuleMark(y: .value("Average", periodAverage))
                     .lineStyle(StrokeStyle(lineWidth: 1.5, dash: [5, 3]))
                     .foregroundStyle(Palette.success)
@@ -345,7 +456,7 @@ struct ReadingChart: View {
                     }
             }
 
-            if let lifetimeAverage {
+            if let lifetimeAverage = data.lifetimeAverage {
                 RuleMark(y: .value("16-week average", lifetimeAverage))
                     .lineStyle(StrokeStyle(lineWidth: 1.5, dash: [2, 3]))
                     .foregroundStyle(Palette.warning)
@@ -356,15 +467,15 @@ struct ReadingChart: View {
                     }
             }
         }
-        .chartXScale(domain: domain)
-        .chartYScale(domain: 0...ceiling)
-        .chartXSelection(value: selection)
+        .chartXScale(domain: data.domain)
+        .chartYScale(domain: 0...data.ceiling)
+        .chartXSelection(value: selection(data))
         .chartGesture { proxy in
             SpatialTapGesture()
                 .onEnded { proxy.selectXValue(at: $0.location.x) }
         }
         .chartYAxis {
-            AxisMarks(position: .leading, values: [0, ceiling / 2, ceiling]) {
+            AxisMarks(position: .leading, values: [0, data.ceiling / 2, data.ceiling]) {
                 AxisGridLine().foregroundStyle(.quaternary)
                 AxisValueLabel()
                     .font(.caption2)
@@ -372,9 +483,9 @@ struct ReadingChart: View {
             }
         }
         .chartXAxis {
-            AxisMarks(values: axisValues) { value in
+            AxisMarks(values: data.axisValues) { value in
                 AxisValueLabel(centered: scope == .week) {
-                    if let date = value.as(Date.self), labelled(date) {
+                    if let date = value.as(Date.self), labelled(date, data: data) {
                         Text(axisLabel(date))
                             .font(.caption2)
                             .foregroundStyle(
@@ -391,33 +502,11 @@ struct ReadingChart: View {
                 .frame(height: 1)
         }
         .overlay {
-            if buckets.allSatisfy(\.isEmpty) {
+            if data.buckets.allSatisfy(\.isEmpty) {
                 Text("No reading")
                     .font(.subheadline)
                     .foregroundStyle(.muted)
             }
-        }
-    }
-
-    // MARK: Data
-
-    private var buckets: [ReadingBuckets.Bucket] {
-        switch scope {
-        case .day: ReadingBuckets.hourly(sessions, on: anchor, calendar: calendar)
-        case .week: ReadingBuckets.daily(sessions, weekOf: anchor, calendar: calendar)
-        }
-    }
-
-    private var previous: [ReadingBuckets.Bucket] {
-        switch scope {
-        case .day:
-            guard let day = calendar.date(byAdding: .day, value: -1, to: anchor) else { return [] }
-            return ReadingBuckets.hourly(sessions, on: day, calendar: calendar)
-        case .week:
-            guard let week = calendar.date(byAdding: .weekOfYear, value: -1, to: anchor) else {
-                return []
-            }
-            return ReadingBuckets.daily(sessions, weekOf: week, calendar: calendar)
         }
     }
 
@@ -428,16 +517,11 @@ struct ReadingChart: View {
         }
     }
 
-    private var selectedBucket: ReadingBuckets.Bucket? {
-        guard let highlighted else { return nil }
-        return buckets.last { $0.start <= highlighted }
-    }
-
-    private var selection: Binding<Date?> {
+    private func selection(_ data: RenderData) -> Binding<Date?> {
         Binding(
             get: { highlighted },
             set: { value in
-                guard let value, let bucket = buckets.last(where: { $0.start <= value }) else {
+                guard let value, let bucket = data.buckets.last(where: { $0.start <= value }) else {
                     if scope == .day { selected = nil }
                     return
                 }
@@ -450,71 +534,12 @@ struct ReadingChart: View {
         )
     }
 
-    private var periodAverage: Int? {
-        let active = buckets.map { $0.value(metric) }.filter { $0 > 0 }.sorted()
-
-        guard !active.isEmpty else { return buckets.isEmpty ? nil : 0 }
-
-        let middle = active.count / 2
-        return active.count.isMultiple(of: 2)
-            ? (active[middle - 1] + active[middle]) / 2
-            : active[middle]
-    }
-
-    private var lifetimeAverage: Int? {
-        guard
-            let average = ReadingBuckets.averageActive(
-                sessions,
-                of: scope == .day ? .hour : .day,
-                metric: metric,
-                calendar: calendar
-            )
-        else { return nil }
-
-        return average
-    }
-
-    private var ceiling: Int {
-        let peak = buckets.map { $0.value(metric) }.max() ?? 0
-        let floor =
-            metric == .pages
-            ? (scope == .day ? Layout.dayFloor : Layout.weekFloor)
-            : (scope == .day ? Layout.dayFloorChapters : Layout.weekFloorChapters)
-        let references = [periodAverage, lifetimeAverage].compactMap { $0 }.max() ?? 0
-        let target = max(peak, floor, references)
-        let step = target <= 100 ? 10 : (target <= 500 ? 50 : 100)
-        return ((target + step - 1) / step) * step
-    }
-
-    private var domain: ClosedRange<Date> {
-        guard let first = buckets.first?.start, let last = buckets.last?.start,
-            let end = calendar.date(byAdding: unit, value: 1, to: last)
-        else {
-            return anchor...anchor
-        }
-        return first...end
-    }
-
     private var unit: Calendar.Component { scope == .day ? .hour : .day }
 
     private var barWidth: CGFloat { scope == .day ? Layout.dayBarWidth : Layout.weekBarWidth }
 
-    private var axisValues: [Date] {
-        switch scope {
-        case .day:
-            return buckets.indices.filter { $0.isMultiple(of: Layout.hourTickStride) }
-                .map { buckets[$0].start }
-        case .week:
-            let starts = buckets.map(\.start)
-            guard let last = starts.last,
-                let end = calendar.date(byAdding: .day, value: 1, to: last)
-            else { return starts }
-            return starts + [end]
-        }
-    }
-
-    private func labelled(_ date: Date) -> Bool {
-        scope == .day || buckets.contains { $0.start == date }
+    private func labelled(_ date: Date, data: RenderData) -> Bool {
+        scope == .day || data.buckets.contains { $0.start == date }
     }
 
     private func axisLabel(_ date: Date) -> String {
