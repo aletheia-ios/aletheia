@@ -16,16 +16,18 @@ struct HeroCarousel: View {
 
     @Environment(\.dimensions) private var dimensions
 
-    @State private var slot: Slot? = .real(0)
+    @State private var slot: Slot?
     @State private var advance: Task<Void, Never>?
     @State private var settles = 0
 
     private enum Layout {
+        static let chipFill: Double = 0.14
+        static let chipBorder: Double = 0.22
+        static let hairline: Double = 0.14
+        static let hairlineWidth: CGFloat = 0.5
         static let dot: CGFloat = 4
         static let activeDot: CGFloat = 12
-        static let idleDot: Double = 0.5
-        static let dotsHeight: CGFloat = 12
-        static let dotsOffset: CGFloat = -16
+        static let idleDot: Double = 0.45
     }
 
     private enum Timing {
@@ -62,16 +64,18 @@ struct HeroCarousel: View {
         if entries.isEmpty {
             EmptyView()
         } else {
-            VStack(spacing: 0) {
-                GeometryReader { geometry in
-                    Rail(width: geometry.size.width)
-                }
-                .frame(height: HeroCard.panelHeight + dimensions.spacing.space16)
-
-                Dots
+            GeometryReader { geometry in
+                Rail(width: geometry.size.width)
             }
+            .frame(height: HeroCard.panelHeight)
+            .overlay(alignment: .bottom) { Footer }
             .sensoryFeedback(.selection, trigger: settles)
-            .onAppear { schedule() }
+            .onAppear {
+                var snap = Transaction()
+                snap.disablesAnimations = true
+                withTransaction(snap) { slot = .real(0) }
+                schedule()
+            }
             .onDisappear { advance?.cancel() }
             .onChange(of: entries.count) {
                 slot = .real(0)
@@ -90,8 +94,7 @@ extension HeroCarousel {
                         HeroCard(
                             entry: item.entry,
                             obscured: obscured && item.entry.adult,
-                            onContinue: { onContinue(item.entry) },
-                            onDetails: { onDetails(item.entry) }
+                            onContinue: { onContinue(item.entry) }
                         )
                         .frame(width: width, height: HeroCard.panelHeight)
                     }
@@ -102,7 +105,6 @@ extension HeroCarousel {
                 }
             }
             .scrollTargetLayout()
-            .padding(.bottom, dimensions.spacing.space4)
         }
         .scrollTargetBehavior(.paging)
         .scrollPosition(id: $slot)
@@ -111,27 +113,64 @@ extension HeroCarousel {
         }
     }
 
+}
+
+extension HeroCarousel {
+    fileprivate var Footer: some View {
+        VStack(spacing: dimensions.spacing.space8) {
+            Rectangle()
+                .fill(.primary.opacity(Layout.hairline))
+                .frame(height: Layout.hairlineWidth)
+
+            HStack {
+                Button(action: { onDetails(entries[current]) }) {
+                    HStack(spacing: dimensions.spacing.space8) {
+                        Image(systemName: "info.circle")
+                            .font(.subheadline.weight(.semibold))
+                        Text("Details")
+                            .font(.subheadline.weight(.semibold))
+                        Image(systemName: "chevron.right")
+                            .font(.caption.weight(.bold))
+                    }
+                    .foregroundStyle(.textPrimary)
+                    .lineLimit(1)
+                    .fixedSize()
+                    .padding(.horizontal, dimensions.spacing.space12)
+                    .padding(.vertical, dimensions.spacing.space8)
+                    .background(.primary.opacity(Layout.chipFill), in: .capsule)
+                    .overlay {
+                        Capsule().strokeBorder(
+                            .primary.opacity(Layout.chipBorder), lineWidth: Layout.hairlineWidth)
+                    }
+                    .contentShape(.capsule)
+                }
+                .buttonStyle(.plain)
+
+                Spacer()
+
+                if entries.count > 1 {
+                    Dots
+                }
+            }
+            .frame(height: dimensions.size.control)
+        }
+        .padding(.horizontal, dimensions.spacing.space24)
+    }
+
     fileprivate var Dots: some View {
         HStack(spacing: dimensions.spacing.space4) {
             ForEach(entries.indices, id: \.self) { index in
                 let active = index == current
 
-                Circle()
-                    .fill(active ? Color.white : Color.white.opacity(Layout.idleDot))
-                    .frame(
-                        width: active ? Layout.activeDot : Layout.dot,
-                        height: active ? Layout.activeDot : Layout.dot
-                    )
+                Capsule()
+                    .fill(.primary.opacity(active ? 1 : Layout.idleDot))
+                    .frame(width: active ? Layout.activeDot : Layout.dot, height: Layout.dot)
             }
         }
         .animation(.snappy, value: current)
-        .frame(height: Layout.dotsHeight)
-        .offset(y: Layout.dotsOffset)
         .accessibilityHidden(true)
     }
-}
 
-extension HeroCarousel {
     fileprivate func settle(from old: ScrollPhase, to phase: ScrollPhase) {
         guard phase == .idle else {
             if phase == .tracking || phase == .interacting { advance?.cancel() }

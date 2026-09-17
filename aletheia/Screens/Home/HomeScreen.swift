@@ -48,10 +48,6 @@ struct HomeScreen: View {
         static let panelLimit = 8
         static let panelAspect: CGFloat = 11 / 16
         static let skeletonUpdates = 3
-        static let skeletonDots: CGFloat = 44
-        static let skeletonDot: CGFloat = 6
-        static let skeletonDotsRow: CGFloat = 32
-        static let contentOffset: CGFloat = -20
         static let backupTick: TimeInterval = 60
         static let emptyFillOpacity = 0.05
     }
@@ -173,7 +169,7 @@ struct HomeScreen: View {
 extension HomeScreen {
     fileprivate func Content(_ vm: HomeViewModel) -> some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: dimensions.spacing.space24) {
+            VStack(alignment: .leading, spacing: dimensions.spacing.space16) {
                 let continueReading = vm.continueReading
                 if !continueReading.isEmpty {
                     HeroCarousel(
@@ -211,7 +207,11 @@ extension HomeScreen {
                         SourceUpdatesBanner(outdated)
                     }
 
-                    BackupBanner
+                    if compositor.backups.failure != nil || BackupLocation.isUnreachableNow
+                        || compositor.backups.isOverdue || compositor.backups.nextDate != nil
+                    {
+                        BackupBanner
+                    }
 
                     let added = vm.recentlyAdded
                     let settled = !added.isEmpty
@@ -235,13 +235,14 @@ extension HomeScreen {
                         AddedSection(entries: added)
                     }
                 }
-                .offset(y: hasHero ? Layout.contentOffset : 0)
             }
             .padding(.bottom, dimensions.spacing.space16)
             .padding(.top, hasHero ? 0 : dimensions.spacing.space16)
         }
         .scrollIndicators(.hidden)
         .ignoresSafeArea(.container, edges: hasHero ? .top : [])
+        .scrollEdgeEffectHidden(hasHero, for: .top)
+        .toolbarBackgroundVisibility(hasHero ? .hidden : .automatic, for: .navigationBar)
     }
 
     fileprivate var ContinueEmpty: some View {
@@ -277,7 +278,14 @@ extension HomeScreen {
 
     fileprivate func UpdatesSection(_ updates: [HomeViewModel.UpdateEntry]) -> some View {
         VStack(alignment: .leading, spacing: dimensions.spacing.space12) {
-            SectionHeader("New Chapters")
+            SectionHeader(title: "New Chapters") {
+                Button("See All") { path.append(Route.updates) }
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .frame(minHeight: dimensions.touchTarget)
+                    .buttonStyle(.plain)
+                    .accessibilityHint("Opens the updates screen")
+            }
 
             GlassEffectContainer(spacing: dimensions.spacing.space12) {
                 VStack(spacing: dimensions.spacing.space12) {
@@ -312,15 +320,6 @@ extension HomeScreen {
                     }
                 }
             }
-
-            Banner(
-                "View All Updates",
-                message: "Everything with new chapters",
-                systemImage: "clock.arrow.trianglehead.counterclockwise.rotate.90",
-                tone: .brand,
-                action: { path.append(Route.updates) }
-            )
-            .accessibilityHint("Opens the updates screen")
         }
         .padding(.horizontal, dimensions.screenMargin)
     }
@@ -565,18 +564,9 @@ extension HomeScreen {
     fileprivate var Skeleton: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: dimensions.spacing.space24) {
-                VStack(spacing: 0) {
-                    RoundedRectangle(cornerRadius: dimensions.radius.radius20, style: .continuous)
-                        .fill(.primary.opacity(Layout.emptyFillOpacity))
-                        .frame(height: HeroCard.panelHeight)
-                        .padding(.vertical, dimensions.spacing.space16)
-
-                    Capsule()
-                        .fill(.primary.opacity(Layout.emptyFillOpacity))
-                        .frame(width: Layout.skeletonDots, height: Layout.skeletonDot)
-                        .frame(height: Layout.skeletonDotsRow)
-                        .offset(y: Layout.contentOffset)
-                }
+                RoundedRectangle(cornerRadius: dimensions.radius.radius20, style: .continuous)
+                    .fill(.primary.opacity(Layout.emptyFillOpacity))
+                    .frame(height: HeroCard.panelHeight)
 
                 VStack(alignment: .leading, spacing: dimensions.spacing.space12) {
                     SectionHeader("New Chapters")
