@@ -58,18 +58,27 @@ struct SearchScreen: View {
 
     @ViewBuilder
     private var Global: some View {
+        @Bindable var vm = vm
+
         if embedded {
             GlobalContent
+                .searchable(
+                    text: $vm.query, placement: .navigationBarDrawer, prompt: "Search every source")
+                .autocorrectionDisabled()
+                .textInputAutocapitalization(.never)
                 .navigationTitle(query)
                 .navigationBarTitleDisplayMode(.inline)
                 .modifier(GlobalLifecycle(vm: vm, seed: query, compositor: compositor))
         } else {
             NavigationStack {
                 GlobalContent
-                    .toolbarVisibility(vm.active ? .visible : .hidden, for: .navigationBar)
+                    .navigationTitle("Search")
                     .toolbarTitleDisplayMode(.large)
                     .wallpaper()
             }
+            .searchable(text: $vm.query, prompt: "Search every source")
+            .autocorrectionDisabled()
+            .textInputAutocapitalization(.never)
             .modifier(GlobalLifecycle(vm: vm, seed: query, compositor: compositor))
             .onChange(of: reset) {
                 if seriesRoute != nil || gridRoute != nil {
@@ -85,7 +94,7 @@ struct SearchScreen: View {
     private var GlobalContent: some View {
         @Bindable var vm = vm
 
-        return CollapsingHeader {
+        return ScrollView {
             VStack(spacing: dimensions.spacing.space12) {
                 if !vm.active {
                     Hero
@@ -93,32 +102,29 @@ struct SearchScreen: View {
                         .transition(.replace(reduceMotion: reduceMotion).combined(with: .opacity))
                 }
 
-                Searchbar(
-                    searchText: $vm.query,
-                    placeholder: "Search every source"
-                )
-
                 AdultControls
-            }
-            .animation(.smooth(duration: 0.4), value: vm.active)
-        } content: {
-            Group {
-                if vm.active, vm.allEmpty {
-                    ContentUnavailableView.search(text: vm.submitted)
-                        .padding(.top, dimensions.spacing.space48)
-                        .transition(.replace(reduceMotion: reduceMotion))
-                } else if !vm.active {
-                    Recents
-                        .padding(.horizontal, dimensions.screenMargin)
-                        .transition(.replace(reduceMotion: reduceMotion))
-                } else {
-                    Sections
-                        .padding(.horizontal, dimensions.screenMargin)
-                        .transition(.replace(reduceMotion: reduceMotion))
+                    .padding(.horizontal, dimensions.screenMargin)
+
+                Group {
+                    if vm.active, vm.allEmpty {
+                        ContentUnavailableView.search(text: vm.submitted)
+                            .padding(.top, dimensions.spacing.space48)
+                            .transition(.replace(reduceMotion: reduceMotion))
+                    } else if !vm.active {
+                        Recents
+                            .padding(.horizontal, dimensions.screenMargin)
+                            .transition(.replace(reduceMotion: reduceMotion))
+                    } else {
+                        Sections
+                            .padding(.horizontal, dimensions.screenMargin)
+                            .transition(.replace(reduceMotion: reduceMotion))
+                    }
                 }
+                .animation(.settle, value: vm.stateKey)
             }
             .padding(.bottom, dimensions.screenMargin)
-            .animation(.settle, value: vm.stateKey)
+            .frame(maxWidth: .infinity)
+            .animation(.smooth(duration: 0.4), value: vm.active)
         }
         .scrollDismissesKeyboard(.immediately)
         .background(.canvas)
@@ -199,23 +205,17 @@ struct SearchScreen: View {
     private func FocusedContent(source: Source, gvm: SearchGridViewModel) -> some View {
         @Bindable var gvm = gvm
 
-        CollapsingHeader {
-            VStack(spacing: dimensions.spacing.space12) {
-                if gvm.supportsSearch {
-                    Searchbar(
-                        searchText: $gvm.searchText,
-                        placeholder: "Search \(source.descriptor.name)"
-                    )
-                }
-
-                SearchGridControls(vm: gvm) { showingRefine = true }
+        Group {
+            if gvm.supportsSearch {
+                FocusedResults(source: source, gvm: gvm)
+                    .searchable(
+                        text: $gvm.searchText, placement: .navigationBarDrawer,
+                        prompt: "Search \(source.descriptor.name)")
+                    .autocorrectionDisabled()
+                    .textInputAutocapitalization(.never)
+            } else {
+                FocusedResults(source: source, gvm: gvm)
             }
-        } content: {
-            SearchResultsGrid(vm: gvm) { stub in
-                seriesRoute = SeriesRoute(sourceSlug: source.descriptor.slug, stub: stub)
-            }
-            .padding(.horizontal, dimensions.screenMargin)
-            .padding(.bottom, dimensions.screenMargin)
         }
         .scrollDismissesKeyboard(.immediately)
         .background(.canvas)
@@ -238,6 +238,22 @@ struct SearchScreen: View {
         }
     }
 
+    private func FocusedResults(source: Source, gvm: SearchGridViewModel) -> some View {
+        ScrollView {
+            VStack(spacing: dimensions.spacing.space12) {
+                SearchGridControls(vm: gvm) { showingRefine = true }
+
+                SearchResultsGrid(vm: gvm) { stub in
+                    seriesRoute = SeriesRoute(sourceSlug: source.descriptor.slug, stub: stub)
+                }
+            }
+            .padding(.horizontal, dimensions.screenMargin)
+            .padding(.vertical, dimensions.spacing.space8)
+            .frame(maxWidth: .infinity)
+        }
+        .defaultScrollAnchor(.top, for: .sizeChanges)
+    }
+
     private var Hero: some View {
         VStack(spacing: dimensions.spacing.space16) {
             Image(systemName: "magnifyingglass")
@@ -246,15 +262,9 @@ struct SearchScreen: View {
                 .frame(width: Layout.heroIcon, height: Layout.heroIcon)
                 .glassEffect(.regular, in: .circle)
 
-            VStack(spacing: dimensions.spacing.space4) {
-                Text("Search")
-                    .font(.title2)
-                    .fontWeight(.bold)
-
-                Text("Search every source to find a series.")
-                    .font(.footnote)
-                    .foregroundStyle(.muted)
-            }
+            Text("Search every source to find a series.")
+                .font(.footnote)
+                .foregroundStyle(.muted)
         }
         .padding(.bottom, Layout.heroLift)
     }

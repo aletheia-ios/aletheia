@@ -150,9 +150,7 @@ struct SettingsScreen: View {
     }
 
     var body: some View {
-        CollapsingHeader {
-            Searchbar(searchText: $query, placeholder: "Search settings")
-        } content: {
+        ScrollView {
             VStack(alignment: .leading, spacing: dimensions.spacing.space24) {
                 if visible.isEmpty {
                     ContentUnavailableView.search(text: trimmed)
@@ -180,8 +178,11 @@ struct SettingsScreen: View {
                 }
             }
             .padding(.horizontal, dimensions.screenMargin)
-            .padding(.bottom, dimensions.spacing.space16)
+            .padding(.vertical, dimensions.spacing.space16)
         }
+        .searchable(text: $query, placement: .navigationBarDrawer, prompt: "Search settings")
+        .autocorrectionDisabled()
+        .textInputAutocapitalization(.never)
         .navigationTitle("Settings")
         .toolbarTitleDisplayMode(.large)
         .animation(.smooth, value: visible)

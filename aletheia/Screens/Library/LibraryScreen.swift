@@ -24,8 +24,6 @@ struct LibraryScreen: View {
     @State private var showingFilters = false
     @State private var grid = LibraryCollection.Proxy()
     @State private var route: LibraryRoute?
-    @State private var headerHeight: CGFloat = 0
-    @State private var safeTop: CGFloat = 0
     @State private var confirmingLibraryRefresh = false
     @State private var confirmingSectionRefresh: LibraryViewModel.Section?
     @State private var globalSearch: GlobalSearch?
@@ -47,44 +45,40 @@ struct LibraryScreen: View {
                 switch phase {
                 case .content:
                     if let vm {
-                        ZStack(alignment: .top) {
-                            LibraryCollection(
-                                sections: vm.sections,
-                                columns: gridColumns,
-                                blurred: vm.blurredSeriesIds,
-                                zoom: zoom,
-                                proxy: grid,
-                                headerHeight: headerHeight,
-                                activity: activity(for:),
-                                onOpen: { route = $0 },
-                                onSort: { sortingSection = $0 },
-                                onRefreshSection: { confirmingSectionRefresh = $0 },
-                                onRefresh: { confirmingLibraryRefresh = true },
-                                onUnlock: { section in
-                                    guard case .collection(let id) = section.id else { return }
-                                    Task { _ = await compositor.privacy.unlock(id) }
-                                }
-                            )
-                            .ignoresSafeArea()
-
-                            SearchHeader(vm)
-                                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: {
-                                    headerHeight = $0
-                                }
-                                .offset(y: grid.headerHidden ? -(headerHeight + safeTop) : 0)
-                                .opacity(grid.headerHidden ? 0 : 1)
-                                .allowsHitTesting(!grid.headerHidden)
-                                .animation(.smooth(duration: 0.25), value: grid.headerHidden)
-                        }
-                        .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.top } action: {
-                            safeTop = $0
-                        }
+                        LibraryCollection(
+                            sections: vm.sections,
+                            columns: gridColumns,
+                            blurred: vm.blurredSeriesIds,
+                            zoom: zoom,
+                            proxy: grid,
+                            handoff: vm.searchText.isEmpty
+                                ? nil
+                                : .init(text: vm.searchText) { globalSearch = GlobalSearch($0) },
+                            activity: activity(for:),
+                            onOpen: { route = $0 },
+                            onSort: { sortingSection = $0 },
+                            onRefreshSection: { confirmingSectionRefresh = $0 },
+                            onRefresh: { confirmingLibraryRefresh = true },
+                            onUnlock: { section in
+                                guard case .collection(let id) = section.id else { return }
+                                Task { _ = await compositor.privacy.unlock(id) }
+                            }
+                        )
+                        .ignoresSafeArea()
                         .transition(.opacity)
                     }
                 default:
                     ScrollView {
                         VStack(spacing: dimensions.spacing.space16) {
-                            if let vm { SearchHeader(vm) }
+                            if let vm, !vm.searchText.isEmpty {
+                                SearchHandoff(
+                                    text: vm.searchText,
+                                    tint: .brand,
+                                    label: { "Search every source for \"\($0)\"" },
+                                    onSelect: { globalSearch = GlobalSearch($0) }
+                                )
+                                .padding(.horizontal, dimensions.screenMargin)
+                            }
                             Content
                         }
                     }
@@ -93,6 +87,12 @@ struct LibraryScreen: View {
             }
             .animation(.settle, value: phase)
             .wallpaper()
+            .searchable(
+                text: Binding(get: { vm?.searchText ?? "" }, set: { vm?.searchText = $0 }),
+                prompt: "Search your library"
+            )
+            .autocorrectionDisabled()
+            .textInputAutocapitalization(.never)
             .alert("Refresh Library?", isPresented: $confirmingLibraryRefresh) {
                 Button("Refresh") { compositor.refresh.start() }
                 Button("Cancel", role: .cancel) {}
@@ -113,7 +113,9 @@ struct LibraryScreen: View {
                 }
                 Button("Cancel", role: .cancel) {}
             } message: { section in
-                Text("^[\(section.entries.count) series](inflect: true) in \(section.name) will be refreshed.")
+                Text(
+                    "^[\(section.entries.count) series](inflect: true) in \(section.name) will be refreshed."
+                )
             }
             .safeAreaBar(edge: .bottom) {
                 ZStack(alignment: .bottom) {
@@ -146,7 +148,6 @@ struct LibraryScreen: View {
             }
             .navigationTitle("Library")
             .navigationSubtitle(subtitle)
-            .toolbarTitleDisplayMode(.large)
             .navigationDestination(for: SeriesEntry.self) { DetailsScreen(entry: $0) }
             .navigationDestination(item: $route) { route in
                 DetailsScreen(entry: .library(route.series))
@@ -196,23 +197,6 @@ struct LibraryScreen: View {
                 await vm?.search()
             }
         }
-    }
-
-    private func SearchHeader(_ vm: LibraryViewModel) -> some View {
-        Searchbar(
-            searchText: Binding(get: { vm.searchText }, set: { vm.searchText = $0 }),
-            placeholder: "Search Your Library",
-            handoff: .init(
-                tint: .brand,
-                label: { "Search every source for \"\($0)\"" },
-                onSelect: { text in globalSearch = GlobalSearch(text) }
-            )
-        )
-        .padding(.horizontal, dimensions.screenMargin)
-        .padding(.top, dimensions.spacing.space8)
-        .padding(.bottom, dimensions.spacing.space12)
-        .frame(maxWidth: .infinity)
-        .background(Color(.systemBackground))
     }
 
     private var subtitle: Text {
@@ -296,7 +280,6 @@ extension LibraryScreen {
             }
         }
     }
-
 
     fileprivate func Failed(_ failure: Failure) -> some View {
         ContentUnavailableView {

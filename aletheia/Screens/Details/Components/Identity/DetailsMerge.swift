@@ -32,27 +32,25 @@ struct DetailsMerge: View {
 
     var body: some View {
         NavigationStack {
-            VStack(spacing: dimensions.spacing.space12) {
-                Searchbar(searchText: $searchText, placeholder: "Search your library")
-                    .padding(.horizontal, dimensions.screenMargin)
-
-                ZStack(alignment: .top) {
-                    switch phase {
-                    case .content:
-                        Results
-                            .transition(.opacity)
-                    case .pending:
-                        Skeleton
-                            .transition(.opacity)
-                    default:
-                        Empty
-                            .transition(.opacity)
-                    }
+            ZStack(alignment: .top) {
+                switch phase {
+                case .content:
+                    Results
+                        .transition(.opacity)
+                case .pending:
+                    Skeleton
+                        .transition(.opacity)
+                default:
+                    Empty
+                        .transition(.opacity)
                 }
-                .frame(maxHeight: .infinity, alignment: .top)
-                .animation(.settle, value: phase)
             }
+            .frame(maxHeight: .infinity, alignment: .top)
+            .animation(.settle, value: phase)
             .padding(.top, dimensions.spacing.space8)
+            .searchable(text: $searchText, prompt: "Search your library")
+            .autocorrectionDisabled()
+            .textInputAutocapitalization(.never)
             .navigationTitle("Merge Into")
             .navigationSubtitle("Pick the series this one belongs with")
             .navigationBarTitleDisplayMode(.inline)

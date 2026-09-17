@@ -17,10 +17,6 @@ struct CollectionMembersScreen: View {
     @State private var removing: CollectionSettingsViewModel.Member?
     @State private var query = ""
 
-    @State private var headerHidden = false
-    @State private var headerHeight: CGFloat = 0
-    @State private var safeTop: CGFloat = 0
-
     private var isSmart: Bool {
         collection.rule != nil
     }
@@ -31,8 +27,6 @@ struct CollectionMembersScreen: View {
         static let skeletonRows = 4
         static let skeletonTitleWidths: [CGFloat] = [140, 96, 172, 118]
         static let skeletonBarHeight: CGFloat = 12
-        static let threshold: CGFloat = 6
-        static let settle: Animation = .smooth(duration: 0.25)
     }
 
     var body: some View {
@@ -41,25 +35,13 @@ struct CollectionMembersScreen: View {
                 .listStyle(.insetGrouped)
                 .listSectionSpacing(.compact)
                 .scrollIndicators(.hidden)
-                .contentMargins(.top, headerHeight, for: .scrollContent)
-                .overlay(alignment: .top) { Header }
                 .overlay(alignment: .trailing) { Index(proxy) }
-                .onGeometryChange(for: CGFloat.self) {
-                    $0.safeAreaInsets.top
-                } action: {
-                    safeTop = $0
-                }
-                .onScrollGeometryChange(for: CGFloat.self) {
-                    $0.contentOffset.y
-                } action: { old, new in
-                    if new <= headerHeight {
-                        if headerHidden { headerHidden = false }
-                    } else if abs(new - old) > Layout.threshold {
-                        let downward = new > old
-                        if headerHidden != downward { headerHidden = downward }
-                    }
-                }
         }
+        .searchable(
+            text: $query, placement: .navigationBarDrawer,
+            prompt: "Search \(vm.members.count) series")
+        .autocorrectionDisabled()
+        .textInputAutocapitalization(.never)
         .navigationTitle(collection.name)
         .navigationSubtitle(Text("^[\(vm.members.count) series](inflect: true)"))
         .alert(
@@ -81,24 +63,6 @@ struct CollectionMembersScreen: View {
                 Text("This series is no longer in your library.")
             }
         }
-    }
-
-    private var Header: some View {
-        Searchbar(searchText: $query, placeholder: "Search \(vm.members.count) series")
-            .padding(.horizontal, dimensions.screenMargin)
-            .padding(.top, dimensions.spacing.space8)
-            .padding(.bottom, dimensions.spacing.space12)
-            .frame(maxWidth: .infinity)
-            .background(Color(.systemGroupedBackground))
-            .onGeometryChange(for: CGFloat.self) {
-                $0.size.height
-            } action: {
-                headerHeight = $0
-            }
-            .offset(y: headerHidden ? -(headerHeight + safeTop) : 0)
-            .opacity(headerHidden ? 0 : 1)
-            .allowsHitTesting(!headerHidden)
-            .animation(Layout.settle, value: headerHidden)
     }
 
     @ViewBuilder

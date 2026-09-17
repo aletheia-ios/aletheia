@@ -8,32 +8,11 @@
 import SwiftUI
 
 struct Searchbar: View {
-    struct Handoff {
-        var icon: String
-        var tint: Color?
-        var label: (String) -> String
-        var onSelect: (String) -> Void
-
-        init(
-            icon: String = "globe",
-            tint: Color? = nil,
-            label: @escaping (String) -> String,
-            onSelect: @escaping (String) -> Void
-        ) {
-            self.icon = icon
-            self.tint = tint
-            self.label = label
-            self.onSelect = onSelect
-        }
-    }
-
     @Environment(\.dimensions) private var dimensions
     @FocusState private var focused: Bool
 
     private enum Motion {
         static let settle: Animation = .snappy(duration: 0.3)
-        static let appear: AnyTransition = .scale(scale: 0.94, anchor: .top)
-            .combined(with: .opacity)
         static let reveal: AnyTransition = .scale(scale: 0.6, anchor: .leading)
             .combined(with: .opacity)
     }
@@ -44,40 +23,16 @@ struct Searchbar: View {
     }
 
     @Binding var searchText: String
-    var placeholder: String
-    var style: Style
-    var backgroundColor: Color?
-    var tint: Color?
-    var handoff: Handoff?
-
-    init(
-        searchText: Binding<String>,
-        placeholder: String = "Search",
-        style: Style = .glass,
-        backgroundColor: Color? = nil,
-        tint: Color? = nil,
-        handoff: Handoff? = nil
-    ) {
-        self._searchText = searchText
-        self.placeholder = placeholder
-        self.style = style
-        self.backgroundColor = backgroundColor
-        self.tint = tint
-        self.handoff = handoff
-    }
+    var placeholder: String = "Search"
+    var style: Style = .glass
 
     var body: some View {
-        VStack(spacing: dimensions.spacing.space8) {
+        Group {
             switch style {
             case .glass:
                 GlassEffectContainer(spacing: dimensions.spacing.space4) { Bar }
             case .inline:
                 Bar
-            }
-
-            if let handoff, !searchText.isEmpty {
-                HandoffRow(handoff)
-                    .transition(Motion.appear)
             }
         }
         .animation(Motion.settle, value: searchText.isEmpty)
@@ -104,13 +59,7 @@ extension Searchbar {
         case .inline:
             Input
         case .glass:
-            if let backgroundColor {
-                Input.background(backgroundColor, in: .capsule)
-            } else if let tint {
-                Input.glassEffect(.regular.tint(tint).interactive(), in: .capsule)
-            } else {
-                Input.glassEffect(.regular.interactive(), in: .capsule)
-            }
+            Input.glassEffect(.regular.interactive(), in: .capsule)
         }
     }
 
@@ -143,62 +92,13 @@ extension Searchbar {
                 .tappable { searchText = "" }
                 .accessibilityLabel("Clear search")
         case .glass:
-            if let backgroundColor {
-                ClearGlyph
-                    .background(backgroundColor, in: .circle)
-                    .contentShape(.circle)
-                    .tappable { searchText = "" }
-                    .accessibilityLabel("Clear search")
-            } else {
-                ClearGlyph
-                    .glassEffect(.regular.interactive(), in: .circle)
-                    .contentShape(.circle)
-                    .tappable { searchText = "" }
-                    .accessibilityLabel("Clear search")
-            }
+            Image(systemName: "xmark")
+                .font(.system(size: dimensions.size.icon16, weight: .semibold))
+                .frame(width: dimensions.touchTarget, height: dimensions.touchTarget)
+                .glassEffect(.regular.interactive(), in: .circle)
+                .contentShape(.circle)
+                .tappable { searchText = "" }
+                .accessibilityLabel("Clear search")
         }
-    }
-
-    fileprivate var ClearGlyph: some View {
-        Image(systemName: "xmark")
-            .font(.system(size: dimensions.size.icon16, weight: .semibold))
-            .frame(width: dimensions.touchTarget, height: dimensions.touchTarget)
-    }
-}
-
-// MARK: - Handoff
-
-extension Searchbar {
-    fileprivate func HandoffRow(_ handoff: Handoff) -> some View {
-        HStack(spacing: dimensions.spacing.space12) {
-            Image(systemName: handoff.icon)
-                .font(.subheadline.weight(.semibold))
-
-            Text(handoff.label(searchText))
-                .font(.subheadline)
-                .fontWeight(.medium)
-                .lineLimit(2)
-                .multilineTextAlignment(.leading)
-
-            Spacer(minLength: 0)
-
-            Image(systemName: "chevron.right")
-                .font(.caption.weight(.bold))
-                .foregroundStyle(.secondary)
-        }
-        .padding(.horizontal, dimensions.spacing.space16)
-        .padding(.vertical, dimensions.spacing.space12)
-        .frame(minHeight: dimensions.touchTarget)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .glassEffect(glass(for: handoff), in: .rect(cornerRadius: dimensions.radius.radius16))
-        .contentShape(.rect)
-        .tappable {
-            handoff.onSelect(searchText)
-        }
-    }
-
-    fileprivate func glass(for handoff: Handoff) -> Glass {
-        guard let tint = handoff.tint else { return .regular.interactive() }
-        return .regular.tint(tint).interactive()
     }
 }

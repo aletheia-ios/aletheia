@@ -41,12 +41,9 @@ struct RuleValuePicker: View {
                 }
             }
             .listStyle(.insetGrouped)
-            .safeAreaInset(edge: .top) {
-                Searchbar(searchText: $query, placeholder: "Search \(options.count) \(title.lowercased())")
-                    .padding(.horizontal, dimensions.screenMargin)
-                    .padding(.bottom, dimensions.spacing.space8)
-                    .background(.bar)
-            }
+            .searchable(text: $query, prompt: "Search \(options.count) \(title.lowercased())")
+            .autocorrectionDisabled()
+            .textInputAutocapitalization(.never)
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

@@ -38,6 +38,10 @@ struct SourceListScreen: View {
         Content
             .frame(maxHeight: .infinity, alignment: .top)
             .wallpaper()
+            .searchable(
+                text: $searchText, placement: .navigationBarDrawer, prompt: "Search this source list")
+            .autocorrectionDisabled()
+            .textInputAutocapitalization(.never)
             .navigationTitle(list.name)
             .navigationSubtitle(LastChecked)
             .navigationBarTitleDisplayMode(.inline)
@@ -56,8 +60,6 @@ struct SourceListScreen: View {
     private var Content: some View {
         ScrollView(.vertical, showsIndicators: false) {
             LazyVStack(spacing: dimensions.spacing.space16) {
-                Searchbar(searchText: $searchText, placeholder: "Search this list")
-
                 if let vm, vm.isLoading, vm.entries.isEmpty {
                     ProgressView()
                         .padding(.top, dimensions.spacing.space32)
@@ -74,7 +76,7 @@ struct SourceListScreen: View {
                 }
             }
             .padding(.horizontal, dimensions.screenMargin)
-            .padding(.bottom, dimensions.screenMargin)
+            .padding(.vertical, dimensions.spacing.space8)
         }
     }
 

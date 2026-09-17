@@ -32,15 +32,16 @@ struct SourcesScreen: View {
         NavigationStack {
             ScrollView(.vertical, showsIndicators: false) {
                 LazyVStack(spacing: dimensions.spacing.space16) {
-                    Searchbar(
-                        searchText: $searchText,
-                        placeholder: "Search sources",
-                        handoff: .init(
+                    Searchbar(searchText: $searchText, placeholder: "Search sources")
+
+                    if !searchText.isEmpty {
+                        SearchHandoff(
+                            text: searchText,
                             tint: .brand,
                             label: { "Search every source for \"\($0)\"" },
                             onSelect: { text in globalSearch = GlobalSearch(text) }
                         )
-                    )
+                    }
 
                     if let vm, vm.sources.isEmpty {
                         Empty
@@ -83,7 +84,7 @@ struct SourcesScreen: View {
                     }
                 }
                 .padding(.horizontal, dimensions.screenMargin)
-                .padding(.bottom, dimensions.screenMargin)
+                .padding(.vertical, dimensions.spacing.space8)
             }
             .frame(maxHeight: .infinity, alignment: .top)
             .wallpaper()

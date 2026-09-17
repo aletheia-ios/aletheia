@@ -79,6 +79,10 @@ struct SourceListsScreen: View {
         Content
             .frame(maxHeight: .infinity, alignment: .top)
             .wallpaper()
+            .searchable(
+                text: $searchText, placement: .navigationBarDrawer, prompt: "Search your source lists")
+            .autocorrectionDisabled()
+            .textInputAutocapitalization(.never)
             .navigationTitle("Source Lists")
             .navigationSubtitle("Where your sources come from")
             .toolbarTitleDisplayMode(.large)
@@ -94,10 +98,6 @@ struct SourceListsScreen: View {
     private var Content: some View {
         ScrollView(.vertical, showsIndicators: false) {
             LazyVStack(spacing: dimensions.spacing.space16) {
-                if let vm, !vm.items.isEmpty {
-                    Searchbar(searchText: $searchText, placeholder: "Search your lists")
-                }
-
                 if let vm, vm.items.isEmpty, !vm.isLoading {
                     Empty
                 } else if let vm, filtered(vm).isEmpty {
@@ -111,7 +111,7 @@ struct SourceListsScreen: View {
                 }
             }
             .padding(.horizontal, dimensions.screenMargin)
-            .padding(.bottom, dimensions.screenMargin)
+            .padding(.vertical, dimensions.spacing.space8)
         }
     }
 

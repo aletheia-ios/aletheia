@@ -25,8 +25,6 @@ struct SourceSettingsListScreen: View {
                     )
                 } else {
                     VStack(alignment: .leading, spacing: dimensions.spacing.space24) {
-                        Searchbar(searchText: $searchText, placeholder: "Search your sources")
-
                         let pinned = filtered(vm.pinned, in: vm)
                         let active = filtered(vm.active, in: vm)
                         let disabled = filtered(vm.disabled, in: vm)
@@ -45,6 +43,10 @@ struct SourceSettingsListScreen: View {
                 }
             }
         }
+        .searchable(
+            text: $searchText, placement: .navigationBarDrawer, prompt: "Search your sources")
+        .autocorrectionDisabled()
+        .textInputAutocapitalization(.never)
         .navigationTitle("Manage Sources")
         .navigationSubtitle("Per-source privacy and controls")
         .animation(.spring(response: 0.35, dampingFraction: 0.8), value: searchText)

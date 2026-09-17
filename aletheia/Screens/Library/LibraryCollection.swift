@@ -14,7 +14,7 @@ struct LibraryCollection: UIViewControllerRepresentable {
     let blurred: Set<SeriesRecord.ID>
     let zoom: Namespace.ID
     let proxy: Proxy
-    let headerHeight: CGFloat
+    let handoff: Handoff?
     var activity: (SeriesRecord.ID) -> LibraryCard.Activity?
     var onOpen: (LibraryRoute) -> Void
     var onSort: (LibraryViewModel.Section) -> Void
@@ -25,7 +25,6 @@ struct LibraryCollection: UIViewControllerRepresentable {
     @MainActor @Observable
     final class Proxy {
         var activeSection: LibraryViewModel.SectionID?
-        var headerHidden = false
         @ObservationIgnored weak var controller: LibraryCollectionController?
 
         func jump(to id: LibraryViewModel.SectionID) { controller?.scroll(to: id) }
@@ -48,8 +47,13 @@ struct LibraryCollection: UIViewControllerRepresentable {
             onRefresh: onRefresh,
             onUnlock: onUnlock
         )
-        controller.headerHeight = headerHeight
+        controller.handoff = handoff
         controller.apply(sections: sections, columns: columns, blurred: blurred)
+    }
+
+    struct Handoff {
+        let text: String
+        let onSelect: (String) -> Void
     }
 
     struct Hooks {
@@ -74,20 +78,26 @@ final class LibraryCollectionController: UIViewController, UICollectionViewDeleg
     }
 
     var hooks: LibraryCollection.Hooks?
-    var headerHeight: CGFloat = 0 {
+    var handoff: LibraryCollection.Handoff? {
         didSet {
-            guard headerHeight != oldValue else { return }
-            collectionView.contentInset.top = headerHeight
+            guard handoff?.text != oldValue?.text else { return }
+            if (handoff == nil) != (oldValue == nil) {
+                layout.configuration = makeConfiguration()
+            }
+            for view in collectionView.visibleSupplementaryViews(ofKind: Layout.handoffKind) {
+                (view as? UICollectionViewCell)?.contentConfiguration = handoffConfiguration()
+            }
         }
     }
 
     private enum Layout {
         static let headerKind = UICollectionView.elementKindSectionHeader
+        static let handoffKind = "handoff"
+        static let estimatedHandoff: CGFloat = 64
         static let estimatedCard: CGFloat = 220
         static let estimatedBlock: CGFloat = 200
         static let estimatedHeader: CGFloat = 44
         static let edgeSlack: CGFloat = 8
-        static let hideThreshold: CGFloat = 6
         static let glide: TimeInterval = 0.5
     }
 
@@ -99,7 +109,6 @@ final class LibraryCollectionController: UIViewController, UICollectionViewDeleg
     private var blurred: Set<SeriesRecord.ID> = []
     private var columns = 1
     private var activeSection: SectionID?
-    private var lastOffset: CGFloat = 0
     private var applying = false
 
     init(proxy: LibraryCollection.Proxy) {
@@ -115,6 +124,8 @@ final class LibraryCollectionController: UIViewController, UICollectionViewDeleg
         let view = UICollectionView(frame: .zero, collectionViewLayout: makeLayout())
         view.backgroundColor = .clear
         view.contentInsetAdjustmentBehavior = .always
+        view.topEdgeEffect.style = .soft
+        view.bottomEdgeEffect.style = .soft
         view.delegate = self
         view.alwaysBounceVertical = true
         view.keyboardDismissMode = .onDrag
@@ -171,6 +182,12 @@ final class LibraryCollectionController: UIViewController, UICollectionViewDeleg
             .margins(.all, 0)
         }
 
+        let handoff = UICollectionView.SupplementaryRegistration<UICollectionViewCell>(
+            elementKind: Layout.handoffKind
+        ) { [weak self] view, _, _ in
+            view.contentConfiguration = self?.handoffConfiguration()
+        }
+
         let source = DataSource(collectionView: collectionView) { view, indexPath, item in
             switch item {
             case .entry:
@@ -179,11 +196,28 @@ final class LibraryCollectionController: UIViewController, UICollectionViewDeleg
                 view.dequeueConfiguredReusableCell(using: block, for: indexPath, item: item)
             }
         }
-        source.supplementaryViewProvider = { view, _, indexPath in
-            view.dequeueConfiguredReusableSupplementary(using: header, for: indexPath)
+        source.supplementaryViewProvider = { view, kind, indexPath in
+            kind == Layout.handoffKind
+                ? view.dequeueConfiguredReusableSupplementary(using: handoff, for: indexPath)
+                : view.dequeueConfiguredReusableSupplementary(using: header, for: indexPath)
         }
         return source
     }()
+
+    private func handoffConfiguration() -> (any UIContentConfiguration)? {
+        guard let handoff else { return nil }
+        return UIHostingConfiguration {
+            SearchHandoff(
+                text: handoff.text,
+                tint: .brand,
+                label: { "Search every source for \"\($0)\"" },
+                onSelect: handoff.onSelect
+            )
+            .padding(.horizontal, dimensions.screenMargin)
+            .padding(.bottom, dimensions.spacing.space8)
+        }
+        .margins(.all, 0)
+    }
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -197,6 +231,15 @@ final class LibraryCollectionController: UIViewController, UICollectionViewDeleg
         collectionView.refreshControl = refresh
     }
 
+    override func didMove(toParent parent: UIViewController?) {
+        super.didMove(toParent: parent)
+        var host: UIViewController? = self
+        while let current = host, !(current.parent is UINavigationController) {
+            host = current.parent
+        }
+        host?.setContentScrollView(collectionView, for: .top)
+    }
+
     @objc private func pulled(_ control: UIRefreshControl) {
         control.endRefreshing()
         hooks?.onRefresh()
@@ -205,12 +248,17 @@ final class LibraryCollectionController: UIViewController, UICollectionViewDeleg
     func apply(
         sections: [LibraryViewModel.Section], columns: Int, blurred: Set<SeriesRecord.ID>
     ) {
+        let columns = max(1, columns)
+        guard sections != self.sections || columns != self.columns || blurred != self.blurred
+        else { return }
+
         applying = true
         let anchor = anchorBeforeUpdate()
 
-        let columnsChanged = max(1, columns) != self.columns
+        let columnsChanged = columns != self.columns
+        let changedBlur = blurred.symmetricDifference(self.blurred)
         self.sections = sections
-        self.columns = max(1, columns)
+        self.columns = columns
         self.blurred = blurred
         bySection = Dictionary(sections.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
 
@@ -234,7 +282,9 @@ final class LibraryCollectionController: UIViewController, UICollectionViewDeleg
 
         let changed = collectionView.indexPathsForVisibleItems.compactMap { path -> Item? in
             guard let item = dataSource.itemIdentifier(for: path) else { return nil }
-            if case .entry(let route) = item, next[route] != entries[route] { return item }
+            if case .entry(let route) = item,
+                next[route] != entries[route] || changedBlur.contains(route.series)
+            { return item }
             return nil
         }
         entries = next
@@ -254,6 +304,10 @@ final class LibraryCollectionController: UIViewController, UICollectionViewDeleg
     }
 
     private func anchorBeforeUpdate() -> Anchor? {
+        guard !collectionView.isTracking, !collectionView.isDragging,
+            !collectionView.isDecelerating, collectionView.refreshControl?.isRefreshing != true,
+            collectionView.contentOffset.y == clamped(collectionView.contentOffset.y)
+        else { return nil }
         guard let section = activeSection, let top = headerTop(of: section) else { return nil }
         return Anchor(section: section, offsetInSection: edge - top)
     }
@@ -354,21 +408,6 @@ final class LibraryCollectionController: UIViewController, UICollectionViewDeleg
 
     func scrollViewDidScroll(_ scrollView: UIScrollView) {
         reportActiveSection()
-        reportHeader()
-    }
-
-    private func reportHeader() {
-        guard !applying else { return }
-        let offset = edge
-        defer { lastOffset = offset }
-
-        var hidden = proxy.headerHidden
-        if offset <= headerHeight {
-            hidden = false
-        } else if abs(offset - lastOffset) > Layout.hideThreshold {
-            hidden = offset > lastOffset
-        }
-        if hidden != proxy.headerHidden { proxy.headerHidden = hidden }
     }
 
     func collectionView(_ collectionView: UICollectionView, didSelectItemAt indexPath: IndexPath) {
@@ -377,16 +416,33 @@ final class LibraryCollectionController: UIViewController, UICollectionViewDeleg
         hooks?.onOpen(route)
     }
 
-    private func makeLayout() -> UICollectionViewCompositionalLayout {
-        let configuration = UICollectionViewCompositionalLayoutConfiguration()
-        configuration.interSectionSpacing = dimensions.spacing.space16
+    private var layout: UICollectionViewCompositionalLayout {
+        collectionView.collectionViewLayout as! UICollectionViewCompositionalLayout
+    }
 
-        return UICollectionViewCompositionalLayout(
+    private func makeLayout() -> UICollectionViewCompositionalLayout {
+        UICollectionViewCompositionalLayout(
             sectionProvider: { [weak self] index, _ in
                 guard let self, index < sections.count else { return nil }
                 return layout(for: sections[index])
             },
-            configuration: configuration)
+            configuration: makeConfiguration())
+    }
+
+    private func makeConfiguration() -> UICollectionViewCompositionalLayoutConfiguration {
+        let configuration = UICollectionViewCompositionalLayoutConfiguration()
+        configuration.interSectionSpacing = dimensions.spacing.space16
+        if handoff != nil {
+            configuration.boundarySupplementaryItems = [
+                NSCollectionLayoutBoundarySupplementaryItem(
+                    layoutSize: NSCollectionLayoutSize(
+                        widthDimension: .fractionalWidth(1),
+                        heightDimension: .estimated(Layout.estimatedHandoff)),
+                    elementKind: Layout.handoffKind,
+                    alignment: .top)
+            ]
+        }
+        return configuration
     }
 
     private func layout(for section: LibraryViewModel.Section) -> NSCollectionLayoutSection {

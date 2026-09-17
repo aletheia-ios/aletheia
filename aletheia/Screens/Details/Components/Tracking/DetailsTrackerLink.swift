@@ -55,6 +55,9 @@ struct DetailsTrackerLink: View {
     var body: some View {
         NavigationStack {
             Content
+                .searchable(text: $query, prompt: "Search \(tracker.name)")
+                .autocorrectionDisabled()
+                .textInputAutocapitalization(.never)
                 .navigationTitle(existing == nil ? "Link to \(tracker.name)" : "Change Link")
                 .navigationSubtitle(Text(subtitle))
                 .navigationBarTitleDisplayMode(.inline)
@@ -113,24 +116,19 @@ struct DetailsTrackerLink: View {
     // MARK: Content
 
     private var Content: some View {
-        VStack(spacing: dimensions.spacing.space12) {
-            Searchbar(searchText: $query, placeholder: "Search \(tracker.name)")
-                .padding(.horizontal, dimensions.screenMargin)
-
-            ZStack {
-                switch phase {
-                case .content:
-                    Rows.transition(.opacity)
-                case .empty:
-                    Nothing.transition(.opacity)
-                case .failed:
-                    Unavailable.transition(.opacity)
-                default:
-                    SheetSkeleton(rows: 5).transition(.opacity)
-                }
+        ZStack {
+            switch phase {
+            case .content:
+                Rows.transition(.opacity)
+            case .empty:
+                Nothing.transition(.opacity)
+            case .failed:
+                Unavailable.transition(.opacity)
+            default:
+                SheetSkeleton(rows: 5).transition(.opacity)
             }
-            .animation(.settle, value: phase)
         }
+        .animation(.settle, value: phase)
         .padding(.top, dimensions.spacing.space8)
     }
 

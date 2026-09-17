@@ -28,6 +28,11 @@ struct TakeoverCandidatesScreen: View {
                 .scrollIndicators(.hidden)
                 .overlay(alignment: .trailing) { Index(proxy) }
         }
+        .searchable(
+            text: $query, placement: .navigationBarDrawer,
+            prompt: "Search \(candidates.count) series")
+        .autocorrectionDisabled()
+        .textInputAutocapitalization(.never)
         .navigationTitle("Series to Move")
         .navigationSubtitle(Text("\(picked) of ^[\(candidates.count) series](inflect: true)"))
         .navigationBarTitleDisplayMode(.inline)
@@ -56,15 +61,6 @@ struct TakeoverCandidatesScreen: View {
             }
         } else {
             List {
-                Section {
-                    Searchbar(
-                        searchText: $query,
-                        placeholder: "Search \(candidates.count) series")
-                }
-                .listRowInsets(EdgeInsets())
-                .listRowBackground(Color.clear)
-                .listRowSeparator(.hidden)
-
                 ForEach(groups) { group in
                     Section {
                         ForEach(group.candidates) { candidate in

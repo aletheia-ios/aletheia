@@ -59,10 +59,14 @@ struct MigrationCandidatePicker: View {
 
     var body: some View {
         NavigationStack {
-            CollapsingHeader {
-                Header
-            } content: {
-                VStack(spacing: 0) {
+            ScrollView {
+                VStack(spacing: dimensions.spacing.space12) {
+                    if phase == .content, candidates.count > 1 {
+                        Filters
+                            .padding(.horizontal, dimensions.screenMargin)
+                            .transition(.opacity)
+                    }
+
                     switch phase {
                     case .pending:
                         Skeleton
@@ -84,8 +88,13 @@ struct MigrationCandidatePicker: View {
                         EmptyView()
                     }
                 }
+                .padding(.top, dimensions.spacing.space8)
                 .animation(.settle, value: phase)
             }
+            .searchable(text: $query, prompt: title)
+            .onSubmit(of: .search) { onSearch(query) }
+            .autocorrectionDisabled()
+            .textInputAutocapitalization(.never)
             .navigationTitle("Choose a Match")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -96,19 +105,6 @@ struct MigrationCandidatePicker: View {
             }
         }
         .presentationDetents([.large])
-    }
-
-    private var Header: some View {
-        VStack(spacing: dimensions.spacing.space8) {
-            Searchbar(searchText: $query, placeholder: title)
-                .onSubmit { onSearch(query) }
-
-            if phase == .content, candidates.count > 1 {
-                Filters
-                    .transition(.opacity)
-            }
-        }
-        .animation(Layout.swap, value: phase)
     }
 
     private var Content: some View {

@@ -2,6 +2,7 @@
 /build
 /aletheia/Aletheia.docc/.docc-build
 *.doccarchive
+.DS_Store
 
 # per-user xcode state - breakpoints and scheme ordering, dirties every session
 xcuserdata/
