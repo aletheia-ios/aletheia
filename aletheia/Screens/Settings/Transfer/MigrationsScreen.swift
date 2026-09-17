@@ -15,7 +15,6 @@ struct MigrationsScreen: View {
     @State private var showingTrackerRestore = false
     @State private var showingSourceMigration = false
     @State private var showingDisconnectedMigration = false
-    @State private var showingOtherReaderImport = false
     @State private var showingBackupImport = false
     @State private var showingBackupExport = false
     @State private var showingRecentBackups = false
@@ -64,12 +63,6 @@ struct MigrationsScreen: View {
                         systemImage: "tray.and.arrow.down",
                         detail: "Rebuild your library from a tracker's list"
                     ) { showingTrackerRestore = true }
-
-                    Card(
-                        "From Another Reader",
-                        systemImage: "square.and.arrow.down",
-                        detail: "Bring your library over from Tachiyomi, Mihon, or another reader"
-                    ) { showingOtherReaderImport = true }
                 }
 
                 VStack(alignment: .leading, spacing: dimensions.spacing.space12) {
@@ -109,9 +102,6 @@ struct MigrationsScreen: View {
         .onChange(of: showingDisconnectedMigration) { _, showing in
             guard !showing else { return }
             Task { await refreshDisconnectedCheck() }
-        }
-        .navigationDestination(isPresented: $showingOtherReaderImport) {
-            OtherReaderImportScreen()
         }
         .navigationDestination(isPresented: $showingBackupExport) {
             BackupExportScreen()
