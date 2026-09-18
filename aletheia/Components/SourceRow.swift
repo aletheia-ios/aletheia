@@ -24,7 +24,7 @@ struct SourceRow<Trailing: View, Badges: View>: View {
     let record: SourceRecord
     let source: Source?
     let state: SourceState
-    var hasUpdate: Bool = false
+    var update: String?
     var pingToken: Int = 0
     var accessory: Accessory = .menu
     @ViewBuilder var menu: () -> Trailing
@@ -97,10 +97,10 @@ struct SourceRow<Trailing: View, Badges: View>: View {
                         .accessibilityLabel("Pinned")
                 }
 
-                if hasUpdate {
-                    Badge(systemImage: "arrow.up", tone: .brand, size: .compact)
+                if let update {
+                    Badge(text: update, systemImage: "arrow.up", tone: .brand, size: .compact)
                         .fixedSize()
-                        .accessibilityLabel("Update available")
+                        .accessibilityLabel("Update to \(update) available")
                 }
 
                 if state.isNotable {
@@ -184,13 +184,13 @@ extension SourceRow where Badges == EmptyView {
         record: SourceRecord,
         source: Source?,
         state: SourceState,
-        hasUpdate: Bool = false,
+        update: String? = nil,
         pingToken: Int = 0,
         @ViewBuilder menu: @escaping () -> Trailing,
         onTap: @escaping () -> Void
     ) {
         self.init(
-            record: record, source: source, state: state, hasUpdate: hasUpdate,
+            record: record, source: source, state: state, update: update,
             pingToken: pingToken, accessory: .menu, menu: menu, badges: { EmptyView() },
             onTap: onTap)
     }
@@ -201,12 +201,12 @@ extension SourceRow where Trailing == EmptyView {
         record: SourceRecord,
         source: Source?,
         state: SourceState,
-        hasUpdate: Bool = false,
+        update: String? = nil,
         @ViewBuilder badges: @escaping () -> Badges,
         onTap: @escaping () -> Void
     ) {
         self.init(
-            record: record, source: source, state: state, hasUpdate: hasUpdate,
+            record: record, source: source, state: state, update: update,
             accessory: .chevron, menu: { EmptyView() }, badges: badges, onTap: onTap)
     }
 }

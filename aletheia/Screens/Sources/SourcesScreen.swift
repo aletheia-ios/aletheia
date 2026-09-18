@@ -19,6 +19,7 @@ struct SourcesScreen: View {
     @State private var globalSearch: GlobalSearch?
     @State private var showingLists = false
     @State private var pendingRemoval: SourceRecord?
+    @State private var confirmingUpdate = false
     @State private var editingSettings: SourceRecord?
     @State private var settingsVM: SourceSettingsViewModel?
     @State private var pingToken = 0
@@ -102,7 +103,7 @@ struct SourcesScreen: View {
                                 ? "Update 1 Source" : "Update \(vm.updatable.count) Sources",
                             systemImage: "arrow.down.circle"
                         ) {
-                            Task { await vm.updateAll() }
+                            confirmingUpdate = true
                         }
                         .labelStyle(.iconOnly)
                         .disabled(vm.isUpdating)
@@ -129,6 +130,22 @@ struct SourcesScreen: View {
             } message: { record in
                 Text(
                     "\(record.name) is deleted for good. Your series keep their chapters and reading progress, and show as disconnected until you reconnect them from Settings > Backup & Transfer."
+                )
+            }
+            .alert(
+                vm?.updatable.count == 1
+                    ? "Update 1 Source?" : "Update \(vm?.updatable.count ?? 0) Sources?",
+                isPresented: $confirmingUpdate
+            ) {
+                Button("Update") {
+                    Task { await vm?.updateAll() }
+                }
+                Button("Cancel", role: .cancel) {}
+            } message: {
+                Text(
+                    (vm?.updatable ?? [])
+                        .map { "\($0.entry.name) \($0.installedVersion) → \($0.entry.version)" }
+                        .joined(separator: "\n")
                 )
             }
             .sensoryFeedback(.success, trigger: vm?.sources.count ?? 0)
@@ -196,7 +213,7 @@ struct SourcesScreen: View {
                 SourceRow(
                     record: record, source: compositor.registry.source(slug: record.slug),
                     state: vm.state(for: record),
-                    hasUpdate: vm.hasUpdate(record),
+                    update: vm.update(for: record),
                     pingToken: pingToken,
                     menu: { Actions(record, vm: vm) }
                 ) {

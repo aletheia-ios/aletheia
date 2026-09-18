@@ -72,8 +72,8 @@ final class SourceSettingsViewModel {
             obsolete: successors[record.slug] != nil)
     }
 
-    func hasUpdate(_ record: SourceRecord) -> Bool {
-        updates.contains { $0.entry.slug == record.slug && $0.blocked == nil }
+    func update(for record: SourceRecord) -> String? {
+        updates.first { $0.entry.slug == record.slug && $0.blocked == nil }?.entry.version
     }
 
     func source(for record: SourceRecord) -> Source? {

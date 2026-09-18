@@ -17,6 +17,7 @@ struct SourceHomeScreen: View {
     @State private var searchPreset: SourcePreset?
     @State private var seriesRoute: SeriesStub?
     @State private var showingSearch = false
+    @State private var confirmingRevert = false
 
     private var presets: [SourcePreset] {
         source.presets.filter { !$0.hidden }.sorted { $0.order < $1.order }
@@ -59,6 +60,30 @@ struct SourceHomeScreen: View {
                     }
                 }
             }
+
+            if !isLocked, record != nil, let vm, let previous = vm.previousVersion {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Menu("More", systemImage: "ellipsis") {
+                        Button("Revert to \(previous)", systemImage: "arrow.uturn.backward") {
+                            confirmingRevert = true
+                        }
+                        .disabled(vm.isWorking)
+                    }
+                }
+            }
+        }
+        .alert(
+            "Revert to \(vm?.previousVersion ?? "")?",
+            isPresented: $confirmingRevert
+        ) {
+            Button("Revert") {
+                Task { await vm?.revert() }
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text(
+                "\(source.descriptor.name) goes back to the version you had before. You can update again any time."
+            )
         }
         .alert(
             vm?.failure?.title ?? "",
@@ -113,9 +138,16 @@ struct SourceHomeScreen: View {
                 SourceSummary(source: source, record: record, vm: vm)
                     .padding(.horizontal, dimensions.screenMargin)
 
-                if record != nil, let vm {
-                    Actions(vm)
-                        .padding(.horizontal, dimensions.screenMargin)
+                if record != nil, let vm, let update = vm.update, update.blocked == nil {
+                    Button("Update to \(update.entry.version)") {
+                        Task { await vm.applyUpdate() }
+                    }
+                    .buttonStyle(.glassProminent)
+                    .tint(.brand)
+                    .controlSize(.large)
+                    .frame(maxWidth: .infinity)
+                    .disabled(vm.isWorking)
+                    .padding(.horizontal, dimensions.screenMargin)
                 }
 
                 ForEach(presets) { preset in
@@ -131,26 +163,5 @@ struct SourceHomeScreen: View {
             .padding(.bottom, dimensions.spacing.space24)
         }
         .ignoresSafeArea(.container, edges: .top)
-    }
-
-    private func Actions(_ vm: SourceHomeViewModel) -> some View {
-        HStack(spacing: dimensions.spacing.space8) {
-            if let update = vm.update, update.blocked == nil {
-                Button("Update to \(update.entry.version)") {
-                    Task { await vm.applyUpdate() }
-                }
-                .buttonStyle(.glassProminent)
-                .tint(.brand)
-                .frame(maxWidth: .infinity)
-            }
-
-            if vm.canRevert {
-                Button("Revert") { Task { await vm.revert() } }
-                    .buttonStyle(.glass)
-                    .frame(maxWidth: vm.update == nil ? .infinity : nil)
-            }
-        }
-        .controlSize(.large)
-        .disabled(vm.isWorking)
     }
 }

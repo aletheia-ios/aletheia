@@ -84,7 +84,7 @@ struct SourceSettingsListScreen: View {
                         record: source,
                         source: vm.source(for: source),
                         state: vm.state(for: source),
-                        hasUpdate: vm.hasUpdate(source),
+                        update: vm.update(for: source),
                         badges: { Restrictions(source) },
                         onTap: { editing = source.id }
                     )

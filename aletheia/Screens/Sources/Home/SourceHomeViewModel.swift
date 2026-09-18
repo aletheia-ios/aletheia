@@ -40,7 +40,7 @@ final class SourceHomeViewModel {
     private(set) var provenance: Provenance = .file
 
     private(set) var successor: String?
-    private(set) var canRevert = false
+    private(set) var previousVersion: String?
     private(set) var update: SourceLists.Update?
     private(set) var isWorking = false
     var failure: Failure?
@@ -58,7 +58,7 @@ final class SourceHomeViewModel {
 
     func loadPackage(listURL: URL?) async {
         let slug = source.descriptor.slug
-        canRevert = SourcePackage.previous(slug: slug) != nil
+        previousVersion = SourcePackage.previous(slug: slug)?.manifest.version
         update = try? await lists.updates().first { $0.entry.slug == slug }
 
         successor =
@@ -92,7 +92,7 @@ final class SourceHomeViewModel {
         do {
             try await lists.update(update)
             self.update = nil
-            canRevert = true
+            previousVersion = SourcePackage.previous(slug: source.descriptor.slug)?.manifest.version
         } catch {
             failure = Failure(presenting: error, fallback: "Couldn't Update Source")
         }
@@ -105,7 +105,7 @@ final class SourceHomeViewModel {
 
         do {
             try await installer.revert(slug: source.descriptor.slug)
-            canRevert = SourcePackage.previous(slug: source.descriptor.slug) != nil
+            previousVersion = SourcePackage.previous(slug: source.descriptor.slug)?.manifest.version
         } catch {
             failure = Failure(presenting: error, fallback: "Couldn't Revert Source")
         }
