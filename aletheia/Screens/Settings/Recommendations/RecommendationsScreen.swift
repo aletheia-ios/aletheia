@@ -23,10 +23,6 @@ struct RecommendationsScreen: View {
 
                     ForEach(RecommendationModelOption.all) { option in
                         ModelRow(option)
-                            .task {
-                                vm.configure(service: compositor.recommendationsService)
-                                vm.watch(option)
-                            }
                     }
                 }
 
@@ -46,6 +42,7 @@ struct RecommendationsScreen: View {
         .navigationTitle("Recommendations")
         .navigationSubtitle("Series content data-based suggestions")
         .navigationDestination(isPresented: $showingAnalytics) { ImpressionsScreen() }
+        .task { await vm.observe(service: compositor.recommendationsService) }
         .alert(
             "Remove \(removing?.name ?? "")?",
             isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }),
@@ -55,7 +52,7 @@ struct RecommendationsScreen: View {
             Button("Cancel", role: .cancel) {}
         } message: { _ in
             Text(
-                "Frees the space it takes up. Similar Titles falls back to whatever else is downloaded until you get it again."
+                "Deletes this model and its files. If it's the selected one, pick another model for Similar Titles."
             )
         }
     }
@@ -72,8 +69,8 @@ struct RecommendationsScreen: View {
                             .font(.subheadline)
                             .fontWeight(.semibold)
 
-                        if vm.isActive(option) {
-                            Text("Active")
+                        if vm.isSelected(option) {
+                            Text("Selected")
                                 .font(.caption2)
                                 .fontWeight(.medium)
                                 .foregroundStyle(Palette.Tone.success.text)
@@ -92,6 +89,7 @@ struct RecommendationsScreen: View {
                 Spacer(minLength: 0)
 
                 Action(option, state: state)
+                    .disabled(vm.isBusy)
             }
 
             if let progress = state.progress {
@@ -99,8 +97,8 @@ struct RecommendationsScreen: View {
                     .tint(.brand)
             }
 
-            if let message = state.errorMessage {
-                Text(message)
+            if let failure = state.failure {
+                Text(failure.sentence)
                     .font(.caption2)
                     .foregroundStyle(.danger)
                     .lineLimit(2)
@@ -108,7 +106,8 @@ struct RecommendationsScreen: View {
         }
         .animation(.settle, value: state.progress)
         .animation(.settle, value: state.status)
-        .animation(.settle, value: state.errorMessage)
+        .animation(.settle, value: state.operation)
+        .animation(.settle, value: state.failure)
         .animation(.settle, value: vm.selectedPackId)
         .padding(dimensions.spacing.space12)
         .frame(minHeight: dimensions.touchTarget)
@@ -122,10 +121,14 @@ struct RecommendationsScreen: View {
     private func Action(_ option: RecommendationModelOption, state: RecommendationsViewModel.ModelState)
         -> some View
     {
-        if vm.isDownloading(option) {
+        if let operation = state.operation {
+            ProgressView(operation.label)
+                .font(.caption)
+                .controlSize(.small)
+        } else if vm.isDownloading(option), !vm.isDownloaded(option) {
             ProgressView()
                 .controlSize(.small)
-        } else if vm.isActive(option) {
+        } else if vm.isSelected(option) {
             Button {
                 removing = option
             } label: {

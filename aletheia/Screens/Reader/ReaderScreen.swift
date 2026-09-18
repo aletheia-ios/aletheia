@@ -18,6 +18,7 @@ struct ReaderScreen: View {
     @Environment(\.scenePhase) private var scenePhase
 
     @State private var vm: ReaderViewModel?
+    @State private var detector = DetectorState.shared
     @State private var showingChapters = false
     @State private var showingSources = false
     @State private var showingSettings = false
@@ -87,6 +88,7 @@ struct ReaderScreen: View {
 
     var body: some View {
         let save = vm?.pageSave
+        let wandFailed = vm?.translation.wandFailed ?? false
 
         return ZStack {
             Color.black
@@ -133,11 +135,18 @@ struct ReaderScreen: View {
             )
             vm = model
 
-            model.translation.detectorReady = await DetectorPack.isDownloaded()
+            model.translation.detectorReady = detector.isReady
 
             await model.load()
             if model.incognitoMode != .off { showIncognitoNotice(model.incognitoMode) }
             model.flashTapZones()
+        }
+        .task(id: scenePhase) {
+            guard scenePhase == .active else { return }
+            await detector.observe()
+        }
+        .onChange(of: detector.isReady) { _, ready in
+            vm?.translation.detectorReady = ready
         }
         .sheet(
             isPresented: Binding(
@@ -310,6 +319,21 @@ struct ReaderScreen: View {
         .sheet(isPresented: $showingWandUnavailable) {
             WandUnavailableSheet { showingWandUnavailable = false }
         }
+        .alert(
+            detector.phase == .downloading ? "Bubble Detector Downloading" : "Couldn't Find Bubbles",
+            isPresented: Binding(
+                get: { wandFailed },
+                set: { if !$0 { vm?.translation.wandFailed = false } }
+            )
+        ) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            if detector.phase == .downloading {
+                Text("The wand works again once the download finishes.")
+            } else {
+                Text("Try the wand again. If it keeps failing, remove and download the bubble detector in Settings > Translations.")
+            }
+        }
         .sheet(isPresented: $showingTranslationMarkers) {
             if let vm {
                 TranslationMarkerList(markers: vm.translation.placed()) { vm.show($0) }
@@ -415,10 +439,15 @@ extension ReaderScreen {
                     incognitoMode: vm.incognitoMode,
                     onWand: {
                         guard vm.translation.detectorReady else {
-                            showingWandUnavailable = true
+                            if detector.phase == .missing {
+                                showingWandUnavailable = true
+                            } else {
+                                vm.translation.wandFailed = true
+                            }
                             return
                         }
 
+                        vm.translation.wandFailed = false
                         vm.translation.wand = .init(
                             id: UUID(), pages: engine.visiblePages)
                     },

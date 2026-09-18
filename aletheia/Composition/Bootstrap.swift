@@ -97,6 +97,8 @@ final class Bootstrap {
                     await Task.detached { ModelBundle.probe() }.value
                     await ModelBundle.probe(compositor.recommender)
                 #endif
+
+                await compositor.recommendationsService.followUpdates()
             }
         } catch {
             AppLog.shared.log("bootstrap failed - \(error)", level: .error, category: .app)

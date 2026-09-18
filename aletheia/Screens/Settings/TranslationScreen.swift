@@ -15,7 +15,7 @@ struct TranslationScreen: View {
     @State private var languages: [Locale.Language] = []
     @State private var statuses: [String: Bool] = [:]
     @State private var loading = true
-    @State private var detector = DetectorState()
+    @State private var detector = DetectorState.shared
     @State private var removingDetector = false
     @Namespace private var glass
 
@@ -55,13 +55,16 @@ struct TranslationScreen: View {
         .navigationTitle("Translations")
         .navigationSubtitle("Translate speech bubbles while reading")
         .task { await load() }
-        .onAppear { detector.watch() }
+        .task(id: scenePhase) {
+            guard scenePhase == .active else { return }
+            await detector.observe()
+        }
         .alert("Remove Bubble Detector?", isPresented: $removingDetector) {
             Button("Remove", role: .destructive) { detector.remove() }
             Button("Cancel", role: .cancel) {}
         } message: {
             Text(
-                "Frees about 38 MB. The wand won't find bubbles until you get it again. You can still draw them by hand."
+                "Deletes the model. The wand won't find bubbles until you get it again, but you can still draw them by hand."
             )
         }
         .onChange(of: scenePhase) { _, phase in
@@ -248,32 +251,41 @@ struct TranslationScreen: View {
 
     @ViewBuilder
     private var Detector: some View {
-        if let message = detector.errorMessage {
-            Text(message)
-                .font(.caption)
-                .foregroundStyle(Palette.dangerText)
-                .multilineTextAlignment(.trailing)
-        } else if let progress = detector.progress {
+        if let progress = detector.progress {
             ProgressView(value: progress)
                 .frame(width: Layout.progressWidth)
-        } else if detector.isReady {
-            HStack(spacing: dimensions.spacing.space12) {
-                State(true)
-
-                Image(systemName: "trash")
-                    .font(.caption)
-                    .foregroundStyle(.danger)
-                    .tappable { removingDetector = true }
-                    .accessibilityLabel("Remove bubble detector")
-            }
+        } else if detector.isBusy {
+            ProgressView()
         } else {
-            Text("Get")
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(Palette.brandText)
-                .padding(.horizontal, dimensions.spacing.space12)
-                .padding(.vertical, dimensions.spacing.space8)
-                .background(Palette.Tone.brand.subtle, in: .capsule)
-                .tappable { detector.download() }
+            VStack(alignment: .trailing, spacing: dimensions.spacing.space8) {
+                HStack(spacing: dimensions.spacing.space12) {
+                    if detector.isReady {
+                        State(true)
+                    } else {
+                        Text(detector.errorMessage == nil ? "Get" : "Try Again")
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(Palette.brandText)
+                            .padding(.horizontal, dimensions.spacing.space12)
+                            .padding(.vertical, dimensions.spacing.space8)
+                            .background(Palette.Tone.brand.subtle, in: .capsule)
+                            .tappable { detector.download() }
+                            .disabled(!DetectorPack.isSupported)
+                    }
+                    if detector.isDownloaded {
+                        Image(systemName: "trash")
+                            .font(.caption)
+                            .foregroundStyle(.danger)
+                            .tappable { removingDetector = true }
+                            .accessibilityLabel("Remove bubble detector")
+                    }
+                }
+                if let message = detector.errorMessage {
+                    Text(message)
+                        .font(.caption)
+                        .foregroundStyle(Palette.dangerText)
+                        .multilineTextAlignment(.trailing)
+                }
+            }
         }
     }
 

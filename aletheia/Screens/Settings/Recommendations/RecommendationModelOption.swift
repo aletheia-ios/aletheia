@@ -26,14 +26,14 @@ struct RecommendationModelOption: Identifiable, Sendable {
             packId: "protostar-v1",
             name: "Protostar",
             subtitle: "The current recommendation model",
-            assetRoot: "protostar-v1-2026.08",
+            assetRoot: "protostar-v1",
             adapter: .v01
         ),
         RecommendationModelOption(
             packId: "orihime-v2",
             name: "Orihime",
-            subtitle: "A richer blend - resolved titles only for now",
-            assetRoot: "orihime-v2-2026.08",
+            subtitle: "A richer blend with on-device title matching",
+            assetRoot: "orihime-v2",
             adapter: .orihime
         ),
     ]
