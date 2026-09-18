@@ -11,7 +11,7 @@ switcherprofiles: [device, simulator]
 profiles:
   device:
     platform: device
-    device: "iPhone"
+    device: "REAL PHONE"
 
   simulator:
     platform: sim
