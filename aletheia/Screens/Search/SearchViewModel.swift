@@ -50,9 +50,12 @@ final class SearchViewModel {
 
     @ObservationIgnored private var disabledSlugs: Set<String> = []
 
+    private(set) var lockedSources: [String: SourceRecord.ID] = [:]
+
     private struct Visibility: Equatable {
         var hidden: Set<String> = []
         var disabled: Set<String> = []
+        var locked: [String: SourceRecord.ID] = [:]
     }
 
     var hiddenAdultCount: Int {
@@ -95,6 +98,9 @@ final class SearchViewModel {
             guard let self else { return }
             for await visibility in self.observeHiddenSlugs(sources: sources, database: database) {
                 guard !Task.isCancelled else { return }
+                if visibility.locked != self.lockedSources {
+                    self.lockedSources = visibility.locked
+                }
                 guard
                     visibility.hidden != self.hiddenSlugs
                         || visibility.disabled != self.disabledSlugs
@@ -119,6 +125,7 @@ final class SearchViewModel {
                     guard let source = bySlug[record.slug] else { return }
 
                     if record.disabled { result.disabled.insert(record.slug) }
+                    if record.requiresFaceId, let id = record.id { result.locked[record.slug] = id }
 
                     let adult = source.descriptor.adultOnly
                     if record.hideFromSearch.hides(adultSource: adult) {

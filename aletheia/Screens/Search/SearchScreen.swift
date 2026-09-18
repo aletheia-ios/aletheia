@@ -338,11 +338,33 @@ struct SearchScreen: View {
         .padding(.top, dimensions.spacing.space8)
     }
 
+    private func lockedID(_ section: SearchViewModel.Section) -> SourceRecord.ID? {
+        guard let id = vm.lockedSources[section.id], !compositor.privacy.isUnlocked(id) else {
+            return nil
+        }
+        return id
+    }
+
     private func ResultSection(_ section: SearchViewModel.Section) -> some View {
-        SectionCard {
-            SectionHead(section)
+        let locked = lockedID(section)
+
+        return SectionCard {
+            SectionHead(section, locked: locked != nil)
 
             switch section.phase {
+            case _ where locked != nil:
+                Unavailable {
+                    ContentUnavailableView {
+                        Label("Locked", systemImage: "faceid")
+                    } actions: {
+                        Button("Unlock") {
+                            guard let locked else { return }
+                            Task { _ = await compositor.privacy.unlock(locked) }
+                        }
+                        .buttonStyle(.glassProminent)
+                    }
+                }
+                .transition(.opacity)
             case .searching:
                 SkeletonCarousel
             case .failed:
@@ -365,10 +387,11 @@ struct SearchScreen: View {
                 Carousel(section)
             }
         }
+        .animation(.smooth(duration: 0.35), value: locked)
     }
 
-    private func SectionHead(_ section: SearchViewModel.Section) -> some View {
-        let expandable = section.phase == .loaded && !section.stubs.isEmpty
+    private func SectionHead(_ section: SearchViewModel.Section, locked: Bool) -> some View {
+        let expandable = !locked && section.phase == .loaded && !section.stubs.isEmpty
 
         return HStack(spacing: dimensions.spacing.space12) {
             SourceIcon(
@@ -380,7 +403,7 @@ struct SearchScreen: View {
                     .font(.title2)
                     .fontWeight(.bold)
 
-                Subtitle(section)
+                Subtitle(section, locked: locked)
                     .font(.footnote)
                     .foregroundStyle(.muted)
             }
@@ -401,8 +424,10 @@ struct SearchScreen: View {
     }
 
     @ViewBuilder
-    private func Subtitle(_ section: SearchViewModel.Section) -> some View {
+    private func Subtitle(_ section: SearchViewModel.Section, locked: Bool) -> some View {
         switch section.phase {
+        case _ where locked:
+            Text("Locked")
         case .searching:
             Text("Searching")
         case .failed:
