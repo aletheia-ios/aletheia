@@ -171,6 +171,7 @@ final class HomeViewModel {
         let entry: EntryRow
         let target: ContinueTarget
         var rich: RichDetail?
+        var trackers: Set<Tracker> = []
     }
 
     fileprivate struct RichDetail: Equatable, Sendable, Decodable, FetchableRecord {
@@ -342,9 +343,23 @@ final class HomeViewModel {
             .fetchAll(db)
             .reduce(into: [Int64: RichDetail]()) { $0[$1.seriesId] = $1 }
 
+        let linked =
+            try SeriesTrackerRecord
+            .select(SeriesTrackerRecord.Columns.seriesId, SeriesTrackerRecord.Columns.tracker)
+            .filter(ids.contains(SeriesTrackerRecord.Columns.seriesId))
+            .asRequest(of: Row.self)
+            .fetchAll(db)
+            .reduce(into: [Int64: Set<Tracker>]()) { out, row in
+                let raw: String = row[SeriesTrackerRecord.Columns.tracker]
+                guard let tracker = Tracker(rawValue: raw) else { return }
+                let seriesId: Int64 = row[SeriesTrackerRecord.Columns.seriesId]
+                out[seriesId, default: []].insert(tracker)
+            }
+
         return rail.map { row in
             var row = row
             row.rich = rich[row.entry.seriesId]
+            row.trackers = linked[row.entry.seriesId] ?? []
             return row
         }
     }
@@ -414,7 +429,8 @@ extension HomeViewModel {
                     authors: $0.rich?.authors,
                     publication: $0.entry.publication,
                     totalChapters: $0.rich?.totalChapters ?? 0,
-                    lastReadNumber: $0.rich?.lastReadNumber
+                    lastReadNumber: $0.rich?.lastReadNumber,
+                    trackers: $0.trackers
                 )
             }
             recentlyAdded = stored.addedRows.map {
@@ -442,6 +458,7 @@ extension HomeViewModel {
         var publication: Publication?
         var totalChapters: Int = 0
         var lastReadNumber: Double?
+        var trackers: Set<Tracker> = []
     }
 
     struct UpdateEntry: Identifiable, Hashable {

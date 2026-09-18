@@ -10,30 +10,38 @@ import Tagged
 
 struct HeroCard: View {
     static let panelHeight: CGFloat = 700
-    static let footerHeight: CGFloat = Dimensions.Size.control + Dimensions.Spacing.space8
+    static let footerHeight: CGFloat = Dimensions.Spacing.space48
 
     let entry: HomeViewModel.ContinueEntry
     var obscured: Bool = false
     var onContinue: () -> Void = {}
+    var onDetails: () -> Void = {}
 
     @Environment(\.dimensions) private var dimensions
 
     private enum Layout {
         static let scrimStops: [(opacity: Double, location: Double)] = [
-            (0.0, 0.54),
-            (0.55, 0.71),
-            (0.92, 0.85),
-            (1.0, 1.0),
+            (0.0, 0.4),
+            (0.6, 0.58),
+            (0.9, 0.74),
+            (1.0, 0.86),
         ]
-        static let blurStart: Double = 0.55
-        static let blurEnd: Double = 0.78
+        static let blurStart: Double = scrimStops[0].location
+        static let blurEnd: Double = scrimStops[scrimStops.count - 1].location
         static let overscan: CGFloat = 0.4
-        static let backdropBlur: CGFloat = 22
+        static let backdropBlur: CGFloat = 11
         static let titleLines = 2
         static let authorLines = 1
-        static let ruleHeight: CGFloat = 2
-        static let ruleTrack: Double = 0.18
-        static let headlineScale: CGFloat = 0.7
+        static let authorOpacity: Double = 0.85
+        static let dividerWidth: CGFloat = 1
+        static let dividerHeight: CGFloat = 14
+        static let dividerOpacity: Double = 0.5
+        static let pillMinWidth: CGFloat = 176
+        static let trackerSize: CGFloat = 28
+        static let untrackedOpacity: Double = 0.35
+        static let ringWidth: CGFloat = 2
+        static let ringGap: CGFloat = 3
+        static let ringTrack: Double = 0.2
     }
 
     private var displayNumber: Double { entry.target.number }
@@ -59,8 +67,6 @@ struct HeroCard: View {
             .obscured(obscured)
             .overlay { Scrim }
             .overlay(alignment: .bottom) { Copy }
-            .contentShape(.rect)
-            .modifier(Resume(action: onContinue))
     }
 }
 
@@ -108,88 +114,129 @@ extension HeroCard {
     }
 
     fileprivate var Copy: some View {
-        VStack(alignment: .leading, spacing: dimensions.spacing.space24) {
-            VStack(alignment: .leading, spacing: dimensions.spacing.space12) {
-                Headline
+        VStack(alignment: .leading, spacing: dimensions.spacing.space16) {
+            VStack(alignment: .leading, spacing: dimensions.spacing.space4) {
+                Text(entry.title)
+                    .font(.title.bold())
+                    .foregroundStyle(.textPrimary)
+                    .lineLimit(Layout.titleLines)
+                    .multilineTextAlignment(.leading)
 
-                VStack(alignment: .leading, spacing: dimensions.spacing.space4) {
-                    Text(entry.title)
-                        .font(.body.weight(.semibold))
-                        .foregroundStyle(.textPrimary)
-                        .lineLimit(Layout.titleLines)
-                        .multilineTextAlignment(.leading)
+                if let authors = entry.authors {
+                    Text(authors)
+                        .font(.body)
+                        .foregroundStyle(.textPrimary.opacity(Layout.authorOpacity))
+                        .lineLimit(Layout.authorLines)
+                        .truncationMode(.tail)
+                }
 
-                    if let authors = entry.authors {
-                        Text(authors)
-                            .font(.footnote)
-                            .foregroundStyle(.muted)
-                            .lineLimit(Layout.authorLines)
-                            .truncationMode(.tail)
-                    }
+                HStack(spacing: dimensions.spacing.space12) {
+                    Facts
+                    Spacer(minLength: 0)
+                    Trackers
                 }
             }
 
-            Rule
+            Actions
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, dimensions.spacing.space24)
-        .padding(.bottom, Self.footerHeight + dimensions.spacing.space20)
+        .padding(.horizontal, dimensions.screenMargin)
+        .padding(.bottom, Self.footerHeight)
     }
 
-    fileprivate var Headline: some View {
-        (Text(resuming ? "Continue " : "Start ")
-            .foregroundStyle(.muted)
-            .fontWeight(.semibold)
-            + Text("Chapter \(Self.number(displayNumber))")
-            .foregroundStyle(.textPrimary)
-            .fontWeight(.bold))
-            .font(.largeTitle)
-            .lineLimit(1)
-            .minimumScaleFactor(Layout.headlineScale)
+    fileprivate var Facts: some View {
+        HStack(spacing: dimensions.spacing.space12) {
+            ForEach(facts.indices, id: \.self) { index in
+                if index > 0 {
+                    Rectangle()
+                        .fill(.muted.opacity(Layout.dividerOpacity))
+                        .frame(width: Layout.dividerWidth, height: Layout.dividerHeight)
+                }
+                facts[index]
+            }
+        }
+        .font(.footnote)
+        .foregroundStyle(.muted)
+        .lineLimit(1)
+        .accessibilityElement(children: .combine)
+    }
+
+    private var facts: [Text] {
+        var out: [Text] = []
+        if measurable {
+            if resuming {
+                out.append(Text("Chapter \(Self.number(displayNumber)) of \(entry.totalChapters)"))
+            } else {
+                out.append(Text("^[\(entry.totalChapters) chapter](inflect: true)"))
+            }
+        }
+        if let publication = entry.publication, publication != .Unknown {
+            out.append(Text(publication.rawValue))
+        }
+        return out
+    }
+
+    fileprivate var Trackers: some View {
+        HStack(spacing: dimensions.spacing.space8) {
+            ForEach(Tracker.allCases) { tracker in
+                let linked = entry.trackers.contains(tracker)
+
+                Image(tracker.icon)
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: Layout.trackerSize, height: Layout.trackerSize)
+                    .clipShape(.rect(cornerRadius: dimensions.radius.radius4))
+                    .grayscale(linked ? 0 : 1)
+                    .opacity(linked ? 1 : Layout.untrackedOpacity)
+                    .accessibilityLabel(linked ? "Tracked on \(tracker.name)" : "Not tracked on \(tracker.name)")
+            }
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    fileprivate var Actions: some View {
+        HStack(spacing: dimensions.spacing.space12) {
+            Text("\(resuming ? "Continue" : "Start") Chapter \(Self.number(displayNumber))")
+                .font(.headline)
+                .foregroundStyle(.canvas)
+                .lineLimit(1)
+                .padding(.horizontal, dimensions.spacing.space32)
+                .frame(minWidth: Layout.pillMinWidth)
+                .frame(height: dimensions.size.control)
+                .background(.textPrimary, in: .capsule)
+                .overlay { Progress }
+                .contentShape(.capsule)
+                .tappable(action: onContinue)
+                .accessibilityValue(
+                    resuming ? Text(fraction, format: .percent.precision(.fractionLength(0))) : Text(""))
+
+            Spacer(minLength: 0)
+
+            Image(systemName: "info")
+                .font(.headline)
+                .frame(width: dimensions.size.control, height: dimensions.size.control)
+                .glassEffect(.regular.interactive(), in: .circle)
+                .contentShape(.circle)
+                .tappable(action: onDetails)
+                .accessibilityLabel("Details")
+        }
     }
 
     @ViewBuilder
-    fileprivate var Rule: some View {
-        if measurable {
-            VStack(alignment: .leading, spacing: dimensions.spacing.space8) {
+    fileprivate var Progress: some View {
+        if resuming {
+            let inset = -(Layout.ringGap + Layout.ringWidth / 2)
+
+            ZStack {
                 Capsule()
-                    .fill(.primary.opacity(Layout.ruleTrack))
-                    .frame(height: Layout.ruleHeight)
-                    .overlay(alignment: .leading) {
-                        GeometryReader { geometry in
-                            Capsule()
-                                .fill(.brand)
-                                .frame(width: geometry.size.width * fraction)
-                        }
-                    }
-
-                HStack {
-                    if resuming {
-                        Text("Chapter \(Self.number(displayNumber)) of \(entry.totalChapters)")
-                    } else {
-                        Text("^[\(entry.totalChapters) chapter](inflect: true)")
-                    }
-                    Spacer()
-                    if resuming {
-                        Text(fraction, format: .percent.precision(.fractionLength(0)))
-                            .fontWeight(.semibold)
-                    }
-                }
-                .font(.caption)
-                .foregroundStyle(.muted)
-                .lineLimit(1)
+                    .inset(by: inset)
+                    .stroke(.textPrimary.opacity(Layout.ringTrack), lineWidth: Layout.ringWidth)
+                Capsule()
+                    .inset(by: inset)
+                    .trim(from: 0, to: fraction)
+                    .stroke(.textPrimary, style: StrokeStyle(lineWidth: Layout.ringWidth, lineCap: .round))
             }
-        }
-    }
-
-
-    private struct Resume: ViewModifier {
-        let action: () -> Void
-
-        func body(content: Content) -> some View {
-            Button(action: action) { content }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Continue reading")
+            .allowsHitTesting(false)
         }
     }
 

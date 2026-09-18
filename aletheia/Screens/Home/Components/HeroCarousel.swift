@@ -21,10 +21,6 @@ struct HeroCarousel: View {
     @State private var settles = 0
 
     private enum Layout {
-        static let chipFill: Double = 0.14
-        static let chipBorder: Double = 0.22
-        static let hairline: Double = 0.14
-        static let hairlineWidth: CGFloat = 0.5
         static let dot: CGFloat = 4
         static let activeDot: CGFloat = 12
         static let idleDot: Double = 0.45
@@ -94,7 +90,8 @@ extension HeroCarousel {
                         HeroCard(
                             entry: item.entry,
                             obscured: obscured && item.entry.adult,
-                            onContinue: { onContinue(item.entry) }
+                            onContinue: { onContinue(item.entry) },
+                            onDetails: { onDetails(item.entry) }
                         )
                         .frame(width: width, height: HeroCard.panelHeight)
                     }
@@ -116,45 +113,12 @@ extension HeroCarousel {
 }
 
 extension HeroCarousel {
+    @ViewBuilder
     fileprivate var Footer: some View {
-        VStack(spacing: dimensions.spacing.space8) {
-            Rectangle()
-                .fill(.primary.opacity(Layout.hairline))
-                .frame(height: Layout.hairlineWidth)
-
-            HStack {
-                Button(action: { onDetails(entries[current]) }) {
-                    HStack(spacing: dimensions.spacing.space8) {
-                        Image(systemName: "info.circle")
-                            .font(.subheadline.weight(.semibold))
-                        Text("Details")
-                            .font(.subheadline.weight(.semibold))
-                        Image(systemName: "chevron.right")
-                            .font(.caption.weight(.bold))
-                    }
-                    .foregroundStyle(.textPrimary)
-                    .lineLimit(1)
-                    .fixedSize()
-                    .padding(.horizontal, dimensions.spacing.space12)
-                    .padding(.vertical, dimensions.spacing.space8)
-                    .background(.primary.opacity(Layout.chipFill), in: .capsule)
-                    .overlay {
-                        Capsule().strokeBorder(
-                            .primary.opacity(Layout.chipBorder), lineWidth: Layout.hairlineWidth)
-                    }
-                    .contentShape(.capsule)
-                }
-                .buttonStyle(.plain)
-
-                Spacer()
-
-                if entries.count > 1 {
-                    Dots
-                }
-            }
-            .frame(height: dimensions.size.control)
+        if entries.count > 1 {
+            Dots
+                .frame(height: HeroCard.footerHeight)
         }
-        .padding(.horizontal, dimensions.spacing.space24)
     }
 
     fileprivate var Dots: some View {
