@@ -34,7 +34,7 @@ final class RecommendationsViewModel {
                 try await AssetPackManager.shared.checkForUpdates()
             } catch {
                 AppLog.shared.log(
-                    "manifest refresh failed - \(error)", level: .error, category: "packs")
+                    "manifest refresh failed - \(error)", level: .error, category: .recommendations)
             }
 
             do {
@@ -44,10 +44,10 @@ final class RecommendationsViewModel {
                     seen.isEmpty
                         ? "system knows no packs"
                         : "system knows \(seen.joined(separator: ", "))",
-                    category: "packs")
+                    category: .recommendations)
             } catch {
                 AppLog.shared.log(
-                    "allAssetPacks failed - \(error)", level: .error, category: "packs")
+                    "allAssetPacks failed - \(error)", level: .error, category: .recommendations)
             }
         }
 

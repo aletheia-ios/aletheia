@@ -507,7 +507,7 @@ final class ReaderEngine {
                 AppLog.shared.log(
                     "preload failed for chapter \(target.id) - \(error)",
                     level: .error,
-                    category: "reader"
+                    category: .reader
                 )
             }
         }

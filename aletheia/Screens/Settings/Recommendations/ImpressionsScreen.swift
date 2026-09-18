@@ -278,7 +278,7 @@ extension ImpressionsScreen {
             } catch {
                 AppLog.shared.log(
                     "impression insights unavailable - \(error)",
-                    level: .error, category: "impressions")
+                    level: .error, category: .recommendations)
             }
         }
 

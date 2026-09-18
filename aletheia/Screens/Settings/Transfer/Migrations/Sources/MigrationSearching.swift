@@ -24,6 +24,8 @@ struct LiveMigrationSearcher: MigrationSearching {
 
     func search(title: String, in sources: [Source]) async -> MigrationMatch {
         guard !sources.isEmpty else { return .notFound }
+        let failures = AppLog.Failures()
+        defer { failures.finish(category: .transfer, log: log) }
 
         let query = SearchQuery(text: title, filters: [], sort: nil, cursor: nil)
 
@@ -36,10 +38,10 @@ struct LiveMigrationSearcher: MigrationSearching {
                         }
                         return (source.descriptor.slug, .success(page.items))
                     } catch {
-                        log.log(
+                        failures.record(
                             "migration search timed out or failed for '\(source.descriptor.slug)' - \(error)",
                             level: .error,
-                            category: "migration"
+                            category: .transfer, log: log
                         )
                         return (source.descriptor.slug, .failure(error))
                     }

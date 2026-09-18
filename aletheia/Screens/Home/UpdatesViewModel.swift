@@ -73,7 +73,7 @@ final class UpdatesViewModel {
                 guard let self else { return }
                 self.failure = Failure(error, fallback: "Couldn't Load New Chapters")
                 AppLog.shared.log(
-                    "updates observation failed - \(error)", level: .error, category: "home")
+                    "updates observation failed - \(error)", level: .error, category: .app)
             }
         }
     }

@@ -130,6 +130,7 @@ struct AutoBackupScreen: View {
                 do {
                     try BackupLocation.choose(url)
                 } catch {
+                    AppLog.shared.log("backup folder selection failed - \(error)", category: .backup)
                     failure = Failure(error, fallback: "Couldn't Use That Folder")
                 }
                 health = BackupLocation.health

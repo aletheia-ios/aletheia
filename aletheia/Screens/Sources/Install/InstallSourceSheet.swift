@@ -100,6 +100,7 @@ struct InstallSourceSheet: View {
             staged = try await compositor.installer.stage(
                 download: entry.downloadURL, expectedSHA: entry.sha256)
         } catch {
+            AppLog.shared.log("source package read failed - \(error)", category: .sources)
             failure = Failure(presenting: error, fallback: "Couldn't Load Source")
         }
     }
@@ -116,13 +117,17 @@ struct InstallSourceSheet: View {
             guard !emptied.isEmpty else { return dismiss() }
             vacated = emptied
         } catch {
+            AppLog.shared.log("source installation failed - \(error)", category: .sources)
             failure = Failure(presenting: error, fallback: "Couldn't Install")
         }
     }
 
     private func retire() async {
+        let failures = AppLog.Failures()
+        defer { failures.finish(category: .sources) }
         for slug in vacated {
-            try? await compositor.installer.uninstall(slug: slug)
+            do { try await compositor.installer.uninstall(slug: slug) }
+            catch { failures.record("replaced source removal failed - \(slug), \(error)", category: .sources) }
         }
         vacated = []
         dismiss()

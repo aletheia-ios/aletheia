@@ -72,6 +72,7 @@ struct TrackingScreen: View {
                     try await compositor.trackers.signIn(token: token, for: tracker)
                     return nil
                 } catch {
+                    AppLog.shared.log("tracker sign in failed - \(error)", category: .trackers)
                     return Failure(error, fallback: "Couldn't Connect")
                 }
             }
@@ -153,6 +154,7 @@ struct TrackingScreen: View {
             {
                 return
             } catch {
+                AppLog.shared.log("tracker sign in failed - \(error)", category: .trackers)
                 failure = Failure(error, fallback: "Couldn't Connect")
             }
         }

@@ -213,6 +213,7 @@ struct TrustListSheet: View {
             onAdded(list)
             dismiss()
         } catch {
+            AppLog.shared.log("source list addition failed - \(error)", category: .sources)
             failure = Failure(presenting: error, fallback: "Couldn't Add Source List")
         }
     }

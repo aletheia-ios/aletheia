@@ -55,7 +55,7 @@ final class SourceListsViewModel {
                 onError: { error in
                     AppLog.shared.log(
                         "source list observation stopped - \(error)", level: .error,
-                        category: "sources")
+                        category: .sources)
                     continuation.finish()
                 },
                 onChange: { _ in continuation.yield(()) }
@@ -73,6 +73,7 @@ final class SourceListsViewModel {
             let loaded = try await lists.all()
             withAnimation(.smooth) { items = loaded }
         } catch {
+            AppLog.shared.log("source lists load failed - \(error)", category: .sources)
             failure = Failure(presenting: error, fallback: "Couldn't Load Source Lists")
         }
     }
@@ -118,6 +119,7 @@ final class SourceListsViewModel {
             try await lists.remove(list)
             await load()
         } catch {
+            AppLog.shared.log("source list removal failed - \(error)", category: .sources)
             failure = Failure(presenting: error, fallback: "Couldn't Remove Source List")
         }
     }

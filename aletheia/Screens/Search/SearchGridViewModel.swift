@@ -345,7 +345,7 @@ final class SearchGridViewModel {
             failure = Failure(error, fallback: "Couldn't Load")
             AppLog.shared.log(
                 "search failed for '\(source.descriptor.slug)' - \(error)", level: .error,
-                category: "search")
+                category: .search)
         }
 
         if loadingMore { isLoadingMore = false } else { isLoading = false }

@@ -72,6 +72,7 @@ final class SourcesViewModel {
         do {
             _ = try await lists.updateAll()
         } catch {
+            AppLog.shared.log("source updates failed - \(error)", category: .sources)
             failure = Failure(presenting: error, fallback: "Couldn't Update Sources")
         }
         await reloadUpdates()
@@ -93,7 +94,7 @@ final class SourcesViewModel {
             failure = Failure(presenting: error, fallback: "Couldn't Remove Source")
             AppLog.shared.log(
                 "uninstall failed for '\(record.slug)' - \(error)", level: .error,
-                category: "sources")
+                category: .sources)
         }
     }
 
@@ -169,7 +170,7 @@ final class SourcesViewModel {
                 }
             } catch {
                 AppLog.shared.log(
-                    "source update failed (\(slug)) - \(error)", level: .error, category: "sources")
+                    "source update failed (\(slug)) - \(error)", level: .error, category: .sources)
             }
         }
     }

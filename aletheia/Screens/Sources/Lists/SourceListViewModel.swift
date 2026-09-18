@@ -52,7 +52,7 @@ final class SourceListViewModel {
         } catch {
             failure = Failure(presenting: error, fallback: "Couldn't Remove Source")
             AppLog.shared.log(
-                "uninstall failed for '\(slug)' - \(error)", level: .error, category: "sources")
+                "uninstall failed for '\(slug)' - \(error)", level: .error, category: .sources)
         }
     }
 
@@ -98,6 +98,7 @@ final class SourceListViewModel {
             withAnimation(.smooth) { index = refreshed.index }
             await reloadRefreshedDate()
         } catch {
+            AppLog.shared.log("source list load failed - \(error)", category: .sources)
             guard index == nil else { return }
             failure = Failure(presenting: error, fallback: "Couldn't Load List")
         }
@@ -120,6 +121,7 @@ final class SourceListViewModel {
             }
             outcome = Self.sentence(changed: refreshed.isChanged, updatable: updatable.count)
         } catch {
+            AppLog.shared.log("source list refresh failed - \(error)", category: .sources)
             failure = Failure(presenting: error, fallback: "Couldn't Check for Updates")
         }
     }

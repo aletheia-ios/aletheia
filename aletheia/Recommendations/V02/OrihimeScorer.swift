@@ -133,7 +133,7 @@ struct OrihimeScorer: Sendable {
         guard !candidateRows.isEmpty else {
             AppLog.shared.log(
                 "orihime scorer.score() - 0 candidate rows (ceiling \(ceiling), register \(seed.register))",
-                level: .error, category: "orihime")
+                level: .error, category: .recommendations)
             return Result(scored: [], tagGate: 0, used: 0)
         }
 

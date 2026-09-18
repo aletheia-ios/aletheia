@@ -58,7 +58,7 @@ final class SourceSettingsViewModel {
             failure = Failure(presenting: error, fallback: "Couldn't Remove Source")
             AppLog.shared.log(
                 "uninstall failed for '\(record.slug)' - \(error)", level: .error,
-                category: "sources")
+                category: .sources)
         }
     }
 
@@ -118,11 +118,15 @@ final class SourceSettingsViewModel {
     }
 
     func setHideFromSearch(_ value: SearchVisibility, for id: SourceRecord.ID) async {
-        try? await database.writer.write { db in
-            _ =
-                try SourceRecord
-                .filter(key: id.rawValue)
-                .updateAll(db, SourceRecord.Columns.hideFromSearch.set(to: value.rawValue))
+        do {
+            try await database.writer.write { db in
+                _ = try SourceRecord
+                    .filter(key: id.rawValue)
+                    .updateAll(db, SourceRecord.Columns.hideFromSearch.set(to: value.rawValue))
+            }
+        } catch {
+            AppLog.shared.log("source \(id.rawValue) search setting failed - \(error)", category: .sources)
+            failure = Failure(presenting: error, fallback: "Couldn't Save Source Settings")
         }
         await load()
     }
@@ -142,11 +146,15 @@ final class SourceSettingsViewModel {
     }
 
     func setRequiresFaceId(_ value: Bool, for id: SourceRecord.ID) async {
-        try? await database.writer.write { db in
-            _ =
-                try SourceRecord
-                .filter(key: id.rawValue)
-                .updateAll(db, SourceRecord.Columns.requiresFaceId.set(to: value))
+        do {
+            try await database.writer.write { db in
+                _ = try SourceRecord
+                    .filter(key: id.rawValue)
+                    .updateAll(db, SourceRecord.Columns.requiresFaceId.set(to: value))
+            }
+        } catch {
+            AppLog.shared.log("source \(id.rawValue) privacy setting failed - \(error)", category: .sources)
+            failure = Failure(presenting: error, fallback: "Couldn't Save Source Settings")
         }
         await load()
     }

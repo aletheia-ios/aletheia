@@ -94,6 +94,7 @@ final class SourceHomeViewModel {
             self.update = nil
             previousVersion = SourcePackage.previous(slug: source.descriptor.slug)?.manifest.version
         } catch {
+            AppLog.shared.log("source update failed - \(error)", category: .sources)
             failure = Failure(presenting: error, fallback: "Couldn't Update Source")
         }
     }
@@ -107,6 +108,7 @@ final class SourceHomeViewModel {
             try await installer.revert(slug: source.descriptor.slug)
             previousVersion = SourcePackage.previous(slug: source.descriptor.slug)?.manifest.version
         } catch {
+            AppLog.shared.log("source revert failed - \(error)", category: .sources)
             failure = Failure(presenting: error, fallback: "Couldn't Revert Source")
         }
     }
@@ -128,7 +130,7 @@ final class SourceHomeViewModel {
         } catch {
             AppLog.shared.log(
                 "credential refresh failed for '\(source.descriptor.slug)' - \(error)",
-                level: .error, category: "auth")
+                level: .error, category: .auth)
         }
     }
 

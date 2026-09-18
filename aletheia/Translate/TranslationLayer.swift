@@ -237,16 +237,9 @@ struct TranslationLayer: View {
         do {
             let strokes = try await BubbleFinder.shared.find(in: panel)
 
-            AppLog.shared.log(
-                strokes.isEmpty
-                    ? "wand found nothing on ch\(page.chapter)p\(page.index)"
-                    : "wand found \(strokes.count) bubble(s) on ch\(page.chapter)p\(page.index)",
-                category: "translate"
-            )
-
             return strokes
         } catch {
-            AppLog.shared.log("wand failed - \(error)", level: .error, category: "translate")
+            AppLog.shared.log("wand failed - \(error)", level: .error, category: .translate)
             return []
         }
     }
@@ -266,24 +259,6 @@ struct TranslationLayer: View {
 
             store.endWand()
 
-            AppLog.shared.log(
-                "layer \(Int(size.width))x\(Int(size.height))pt, "
-                    + "panel \(Int(panel.size.width))x\(Int(panel.size.height))pt, "
-                    + "\(strokes.count) stroke(s) -> \(placed.count) droplet(s)",
-                level: .debug,
-                category: "wand"
-            )
-
-            for droplet in placed {
-                let box = bounds(of: droplet, in: size).standardized
-                AppLog.shared.log(
-                    "droplet \(box.isNull || box.isInfinite ? "null" : "\(box)") "
-                        + "from \(droplet.strokes.reduce(0) { $0 + $1.count }) pt(s)",
-                    level: .debug,
-                    category: "wand"
-                )
-            }
-
             await resolve(placed)
         }
     }
@@ -293,6 +268,8 @@ struct TranslationLayer: View {
     }
 
     private func resolve(_ droplets: [Droplet]) async {
+        let failures = AppLog.Failures()
+        defer { failures.finish(category: .translate) }
         guard let panel = panel() else {
             for droplet in droplets {
                 store.update(droplet.id, on: page, to: .failed(.notDrawable))
@@ -301,19 +278,12 @@ struct TranslationLayer: View {
         }
 
         var read: [(id: Droplet.ID, text: String)] = []
-        let clock = ContinuousClock()
-        let opened = clock.now
 
         for droplet in droplets {
-            guard let text = await store.read(droplet, on: page, from: panel) else { continue }
+            guard !Task.isCancelled else { return }
+            guard let text = await store.read(droplet, on: page, from: panel, failures: failures) else { continue }
             read.append((droplet.id, text))
         }
-
-        AppLog.shared.log(
-            "read \(read.count) of \(droplets.count) in \(clock.now - opened)",
-            level: .debug,
-            category: "wand"
-        )
 
         guard !read.isEmpty else { return }
 
@@ -321,7 +291,7 @@ struct TranslationLayer: View {
             let language = TranslationConfiguration.expected
                 ?? TranslationStore.language(of: read.map(\.text).joined(separator: " "))
         else {
-            AppLog.shared.log("no language recognised in the text", category: "translate")
+            AppLog.shared.log("no language recognised", level: .warning, category: .translate)
             for entry in read { store.update(entry.id, on: page, to: .unavailable(nil)) }
             return
         }
@@ -343,7 +313,7 @@ struct TranslationLayer: View {
         let name = TranslationConfiguration.name(of: language)
 
         guard status == .installed else {
-            AppLog.shared.log("no \(name) pack downloaded", category: "translate")
+            AppLog.shared.log("translation unavailable - language pack missing", level: .warning, category: .translate)
             for id in ids { store.update(id, on: page, to: .unavailable(name)) }
             return
         }
@@ -365,7 +335,7 @@ struct TranslationLayer: View {
                 AppLog.shared.log(
                     "\(engine.label) returned \(translated.count) of \(read.count)",
                     level: .error,
-                    category: "translate"
+                    category: .translate
                 )
                 for entry in read {
                     store.update(entry.id, on: page, to: .failed(.untranslatable))
@@ -373,21 +343,16 @@ struct TranslationLayer: View {
                 return
             }
 
-            AppLog.shared.log(
-                "\(engine.label) translated \(read.count) bubble(s) from \(language.minimalIdentifier)",
-                category: "translate"
-            )
-
             for (entry, text) in zip(read, translated) {
                 store.update(entry.id, on: page, to: .done(text))
             }
         } catch let error as TranslationError {
             AppLog.shared.log(
-                "\(engine.label) failed - \(error)", level: .error, category: "translate")
+                "\(engine.label) failed - \(error)", level: .error, category: .translate)
             for entry in read { store.update(entry.id, on: page, to: .failed(error)) }
         } catch {
             AppLog.shared.log(
-                "\(engine.label) failed - \(error)", level: .error, category: "translate")
+                "\(engine.label) failed - \(error)", level: .error, category: .translate)
             for entry in read { store.update(entry.id, on: page, to: .failed(.untranslatable)) }
         }
     }
@@ -405,11 +370,15 @@ struct TranslationLayer: View {
     }
 
     private func translate(with session: TranslationSession) async {
+        let failures = AppLog.Failures()
+        defer { failures.finish(category: .translate) }
         for (id, text) in store.pending(on: page) {
             do {
                 let response = try await session.translate(text)
                 store.update(id, on: page, to: .done(response.targetText))
             } catch {
+                guard !Failure.isCancellation(error) else { return }
+                failures.record("apple translation failed - \(error)", category: .translate)
                 store.update(id, on: page, to: .failed(.untranslatable))
             }
         }

@@ -111,7 +111,7 @@ actor OrihimeRecommender: RecommenderService {
             } catch {
                 AppLog.shared.log(
                     "orihime live-compute text encode failed - \(error)",
-                    level: .error, category: "orihime")
+                    level: .error, category: .recommendations)
             }
         }
 
@@ -126,14 +126,14 @@ actor OrihimeRecommender: RecommenderService {
             } catch {
                 AppLog.shared.log(
                     "orihime live-compute cover encode failed - \(error)",
-                    level: .error, category: "orihime")
+                    level: .error, category: .recommendations)
             }
         }
 
         guard synopsisEmbedding != nil || coverEmbedding != nil || !matchedColumns.isEmpty else {
             AppLog.shared.log(
                 "orihime live-compute refused (thin seed) - synopsis \(payload.synopsis.count) chars, cover \(payload.cover != nil ? "present" : "absent"), \(matchedColumns.count)/\(payload.tags.count) tags matched",
-                category: "orihime")
+                level: .debug, category: .recommendations)
             return RecommendationSet(seed: seed, seedCatalogId: nil, wTagEff: 0, used: 0, results: [])
         }
 
@@ -149,12 +149,12 @@ actor OrihimeRecommender: RecommenderService {
         if result.scored.count != results.count {
             AppLog.shared.log(
                 "orihime projected() - present() dropped \(result.scored.count - results.count) of \(result.scored.count) scored candidates",
-                level: .error, category: "orihime")
+                level: .error, category: .recommendations)
         }
 
         AppLog.shared.log(
             "orihime live-compute - synopsis \(synopsisEmbedding != nil), cover \(coverEmbedding != nil), \(matchedColumns.count)/\(payload.tags.count) tags, used \(String(format: "%.2f", result.used)), \(results.count) results",
-            category: "orihime")
+            level: .debug, category: .recommendations)
 
         return RecommendationSet(
             seed: seed, seedCatalogId: nil, wTagEff: Float(result.tagGate), used: Float(result.used),
@@ -182,7 +182,7 @@ actor OrihimeRecommender: RecommenderService {
 
         AppLog.shared.log(
             "orihime live-compute (resolved row \(row)) - used \(String(format: "%.2f", result.used)), \(results.count) results",
-            category: "orihime")
+            level: .debug, category: .recommendations)
 
         return RecommendationSet(
             seed: seed, seedCatalogId: seedCatalogId, wTagEff: Float(result.tagGate),
@@ -260,21 +260,21 @@ actor OrihimeRecommender: RecommenderService {
             } catch {
                 AppLog.shared.log(
                     "orihime scorer unavailable, live compute disabled - \(error)",
-                    level: .error, category: "orihime")
+                    level: .error, category: .recommendations)
             }
             var coverProjection: OrihimeCoverProjection?
             do {
                 coverProjection = try OrihimeCoverProjection(bundle: bundle)
             } catch {
                 AppLog.shared.log(
-                    "orihime cover projection unavailable - \(error)", level: .error, category: "orihime")
+                    "orihime cover projection unavailable - \(error)", level: .error, category: .recommendations)
             }
             var relations: OrihimeRelations?
             do {
                 relations = try OrihimeRelations(bundle: bundle)
             } catch {
                 AppLog.shared.log(
-                    "orihime relations unavailable - \(error)", level: .error, category: "orihime")
+                    "orihime relations unavailable - \(error)", level: .error, category: .recommendations)
             }
 
             let state = Loaded(

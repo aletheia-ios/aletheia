@@ -103,7 +103,7 @@ final class HomeViewModel {
                 guard let self else { return }
                 self.failure = Failure(error, fallback: "Couldn't Load Home")
                 AppLog.shared.log(
-                    "home observation failed - \(error)", level: .error, category: "home")
+                    "home observation failed - \(error)", level: .error, category: .app)
             }
         }
     }

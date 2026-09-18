@@ -32,12 +32,18 @@ enum LibraryBackupRestorer {
         onProgress: @MainActor (Int, Int) -> Void = { _, _ in }
     ) async -> Summary {
         var summary = Summary()
+        let failures = AppLog.Failures()
+        log.log("backup restore started - \(backup.series.count) series", category: .backup)
+        defer {
+            failures.finish(category: .backup, log: log)
+            log.log("backup restore finished - \(summary.restoredCount) restored, \(summary.disconnectedCount) disconnected, \(failures.count) failed", category: .backup)
+        }
 
         do {
             try await persistence.wipe()
         } catch {
-            log.log("backup restore couldn't wipe the database - \(error)", level: .error,
-                category: "backup")
+            failures.record("backup restore couldn't wipe the database - \(error)", level: .error,
+                category: .backup, log: log)
             return summary
         }
 
@@ -48,7 +54,7 @@ enum LibraryBackupRestorer {
         )
 
         let known = await seedSources(backup.sources, registry: registry, database: database,
-            summary: &summary, log: log)
+            summary: &summary, log: log, failures: failures)
 
         for (index, entry) in backup.series.enumerated() {
             await onProgress(index, backup.series.count)
@@ -60,11 +66,11 @@ enum LibraryBackupRestorer {
             if known.contains(primary.sourceSlug) {
                 await attach(
                     entry, primary, collectionSettings: collectionSettingsByName,
-                    database: database, summary: &summary, log: log)
+                    database: database, summary: &summary, log: log, failures: failures)
             } else {
                 await attachDisconnected(
                     entry, primary, collectionSettings: collectionSettingsByName,
-                    database: database, summary: &summary, log: log)
+                    database: database, summary: &summary, log: log, failures: failures)
             }
         }
 
@@ -76,12 +82,13 @@ enum LibraryBackupRestorer {
         registry: Compositor.Registry,
         database: DatabaseClient,
         summary: inout Summary,
-        log: AppLog
+        log: AppLog,
+        failures: AppLog.Failures
     ) async -> Set<String> {
         guard !sources.isEmpty else {
             log.log(
                 "backup restore seeded no sources - the backup names none",
-                level: .warning, category: "backup")
+                level: .warning, category: .backup)
             return []
         }
 
@@ -95,9 +102,9 @@ enum LibraryBackupRestorer {
             guard let baseURL = URL(string: source.baseURL),
                 let referer = URL(string: source.referer)
             else {
-                log.log(
+                failures.record(
                     "backup restore skipped source '\(source.slug)' - unusable urls",
-                    level: .warning, category: "backup")
+                    level: .warning, category: .backup, log: log)
                 continue
             }
 
@@ -125,17 +132,17 @@ enum LibraryBackupRestorer {
                 }
                 seeded.insert(source.slug)
             } catch {
-                log.log(
+                failures.record(
                     "backup restore couldn't seed source '\(source.slug)' - \(error)",
-                    level: .error, category: "backup")
+                    level: .error, category: .backup, log: log)
             }
         }
 
-        await seedClaims(sources, database: database, log: log)
+        await seedClaims(sources, database: database, log: log, failures: failures)
 
         log.log(
             "backup restore seeded \(seeded.count) of \(sources.count) source(s), \(missing.count) not installed",
-            category: "backup")
+            category: .backup)
 
         summary.missingSources = missing
         return seeded
@@ -144,7 +151,8 @@ enum LibraryBackupRestorer {
     private static func seedClaims(
         _ sources: [LibraryBackup.SourceEntry],
         database: DatabaseClient,
-        log: AppLog
+        log: AppLog,
+        failures: AppLog.Failures
     ) async {
         for source in sources where !source.replacedBy.isEmpty {
             do {
@@ -169,9 +177,9 @@ enum LibraryBackupRestorer {
                     try claim.insert(db)
                 }
             } catch {
-                log.log(
+                failures.record(
                     "backup restore couldn't record '\(source.slug)' -> '\(source.replacedBy)' - \(error)",
-                    level: .warning, category: "backup")
+                    level: .warning, category: .backup, log: log)
             }
         }
     }
@@ -184,7 +192,8 @@ enum LibraryBackupRestorer {
         collectionSettings: [String: LibraryBackup.CollectionSettings],
         database: DatabaseClient,
         summary: inout Summary,
-        log: AppLog
+        log: AppLog,
+        failures: AppLog.Failures
     ) async {
         do {
             let detail = seriesDetail(entry, primary)
@@ -233,9 +242,9 @@ enum LibraryBackupRestorer {
 
             summary.restoredCount += 1
         } catch {
-            log.log(
+            failures.record(
                 "backup restore failed for '\(entry.preferredTitle)' - \(error)", level: .error,
-                category: "backup")
+                category: .backup, log: log)
             summary.failures.append(
                 Summary.Failure(
                     title: entry.preferredTitle,
@@ -251,7 +260,8 @@ enum LibraryBackupRestorer {
         collectionSettings: [String: LibraryBackup.CollectionSettings],
         database: DatabaseClient,
         summary: inout Summary,
-        log: AppLog
+        log: AppLog,
+        failures: AppLog.Failures
     ) async {
         do {
             try await database.writer.write { db in
@@ -302,9 +312,9 @@ enum LibraryBackupRestorer {
 
             summary.disconnectedCount += 1
         } catch {
-            log.log(
+            failures.record(
                 "backup restore (disconnected) failed for '\(entry.preferredTitle)' - \(error)",
-                level: .error, category: "backup")
+                level: .error, category: .backup, log: log)
             summary.failures.append(
                 Summary.Failure(
                     title: entry.preferredTitle,

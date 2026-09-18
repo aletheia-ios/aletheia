@@ -56,7 +56,7 @@ final class SourcePresetViewModel {
 
             AppLog.shared.log(
                 "preset '\(preset.id)' load failed - \(error)", level: .error,
-                category: "sources")
+                category: .sources)
             phase = .failed(Failure(error, fallback: "Couldn't Load"))
         }
     }

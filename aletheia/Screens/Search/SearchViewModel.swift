@@ -199,6 +199,8 @@ final class SearchViewModel {
             guard !self.sources.isEmpty else { return }
 
             let searching = self.searchable
+            let failures = AppLog.Failures()
+            defer { failures.finish(category: .search) }
 
             self.submitted = trimmed
             RecentSearches.record(trimmed)
@@ -212,7 +214,8 @@ final class SearchViewModel {
                             index: index,
                             source: source,
                             text: trimmed,
-                            generation: expected
+                            generation: expected,
+                            failures: failures
                         )
                     }
                 }
@@ -220,7 +223,8 @@ final class SearchViewModel {
         }
     }
 
-    private func searchSection(index: Int, source: Source, text: String, generation expected: Int)
+    private func searchSection(index: Int, source: Source, text: String, generation expected: Int,
+        failures: AppLog.Failures = AppLog.Failures())
         async
     {
         let query = SearchQuery(text: text, filters: [], sort: nil, cursor: nil)
@@ -237,10 +241,11 @@ final class SearchViewModel {
         } catch let error as URLError where error.code == .cancelled {
         } catch {
             guard generation == expected, sections.indices.contains(index) else { return }
+            guard !Failure.isCancellation(error) else { return }
             sections[index].phase = .failed
-            AppLog.shared.log(
+            failures.record(
                 "global search failed for '\(source.descriptor.slug)' - \(error)", level: .error,
-                category: "search")
+                category: .search)
         }
     }
 }

@@ -271,6 +271,7 @@ struct BackupExportScreen: View {
             UserDefaults.standard.set(now, forKey: Preferences.Key.libraryBackupExportedDate)
             lastBackupDate = now
         } catch {
+            AppLog.shared.log("backup export failed - \(error)", category: .backup)
             phase = .failed(Failure(error, fallback: "Something went wrong while building the backup.").sentence)
         }
     }

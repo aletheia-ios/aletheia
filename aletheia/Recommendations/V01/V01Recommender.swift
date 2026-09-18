@@ -47,13 +47,13 @@ actor V01Recommender: RecommenderService {
     func warm() async {
         let started = Date()
         guard let state = try? state() else {
-            AppLog.shared.log("model not available", category: "recommender")
+            AppLog.shared.log("model not available", category: .recommendations)
             return
         }
         let how = state.scorer.touchPages()
         AppLog.shared.log(
-            String(format: "warmed in %.0fms - %@", Date().timeIntervalSince(started) * 1000, how),
-            category: "recommender")
+            "model warmed - \(Int(Date().timeIntervalSince(started) * 1000))ms, \(how)",
+            level: .debug, category: .recommendations)
     }
 
     func recommend(

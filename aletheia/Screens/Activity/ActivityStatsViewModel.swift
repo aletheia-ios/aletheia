@@ -56,7 +56,7 @@ final class StatsViewModel {
                 guard let self else { return }
                 self.failure = Failure(error, fallback: "Couldn't Load Reading Activity")
                 AppLog.shared.log(
-                    "stats observation failed - \(error)", level: .error, category: "home")
+                    "stats observation failed - \(error)", level: .error, category: .app)
             }
         }
     }

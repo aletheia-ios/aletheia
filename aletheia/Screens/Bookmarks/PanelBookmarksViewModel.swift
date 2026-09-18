@@ -78,7 +78,7 @@ final class PanelBookmarksViewModel {
                 self.stream = nil
                 AppLog.shared.log(
                     "panel bookmark observation failed - \(error)", level: .error,
-                    category: "bookmarks")
+                    category: .reader)
             }
         }
     }
@@ -121,17 +121,20 @@ final class PanelBookmarksViewModel {
         } catch {
             AppLog.shared.log(
                 "panel bookmark context lookup failed - \(error)", level: .error,
-                category: "bookmarks")
+                category: .reader)
             return PanelContext(chapterId: nil, series: nil)
         }
     }
 
     func setNote(_ note: String?, for id: PanelBookmarkRecord.ID) async {
-        try? await database.writer.write { db in
-            _ =
-                try PanelBookmarkRecord
-                .filter(key: id.rawValue)
-                .updateAll(db, PanelBookmarkRecord.Columns.note.set(to: note))
+        do {
+            try await database.writer.write { db in
+                _ = try PanelBookmarkRecord
+                    .filter(key: id.rawValue)
+                    .updateAll(db, PanelBookmarkRecord.Columns.note.set(to: note))
+            }
+        } catch {
+            AppLog.shared.log("panel \(id.rawValue) note save failed - \(error)", category: .reader)
         }
     }
 
@@ -144,12 +147,16 @@ final class PanelBookmarksViewModel {
             } catch {
                 AppLog.shared.log(
                     "panel bookmark file removal failed - \(error)", level: .error,
-                    category: "bookmarks")
+                    category: .reader)
             }
         }
 
-        try? await database.writer.write { db in
-            _ = try PanelBookmarkRecord.deleteOne(db, key: id.rawValue)
+        do {
+            try await database.writer.write { db in
+                _ = try PanelBookmarkRecord.deleteOne(db, key: id.rawValue)
+            }
+        } catch {
+            AppLog.shared.log("panel \(id.rawValue) removal failed - \(error)", category: .reader)
         }
     }
 }

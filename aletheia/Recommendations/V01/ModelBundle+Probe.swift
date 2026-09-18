@@ -68,7 +68,7 @@
         }
 
         static func probe(_ recommender: Recommender) async {
-            let log = { (m: String) in AppLog.shared.log(m, category: "recommender") }
+            let log = { (m: String) in AppLog.shared.log("\(m)", level: .debug, category: .recommendations) }
             let descriptor = await recommender.descriptor
             guard descriptor.titleCount > 0 else {
                 log("recommender has no model")
@@ -117,12 +117,12 @@
                 }
             } catch {
                 AppLog.shared.log(
-                    "recommend FAILED - \(error)", level: .error, category: "recommender")
+                    "recommend probe failed - \(error)", level: .debug, category: .recommendations)
             }
         }
 
         static func probe() {
-            let log = { (m: String) in AppLog.shared.log(m, category: "recommender") }
+            let log = { (m: String) in AppLog.shared.log("\(m)", level: .debug, category: .recommendations) }
             do {
                 let t0 = Date()
                 let bundle = try ModelBundle.load(from: .appBundle())
@@ -318,21 +318,21 @@
                     log("bundle self-check passed")
                 } else {
                     AppLog.shared.log(
-                        "bundle self-check FAILED - \(problems.joined(separator: ", "))",
-                        level: .error, category: "recommender")
+                        "bundle self-check failed - \(problems.joined(separator: ", "))",
+                        level: .debug, category: .recommendations)
                 }
             } catch let error as RecommenderError {
                 if case .unavailable = error {
                     log("no model in this build")
                 } else {
                     AppLog.shared.log(
-                        "model load FAILED - \(error.detail)",
-                        level: .error, category: "recommender")
+                        "model probe failed - \(error)",
+                        level: .debug, category: .recommendations)
                 }
             } catch {
                 AppLog.shared.log(
-                    "model load FAILED - \(error)",
-                    level: .error, category: "recommender")
+                    "model probe failed - \(error)",
+                    level: .debug, category: .recommendations)
             }
         }
     }

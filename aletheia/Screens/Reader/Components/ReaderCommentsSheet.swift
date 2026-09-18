@@ -112,6 +112,7 @@ struct ReaderCommentsSheet: View {
             threadURL = page.threadURL
             loaded = selected.id
         } catch {
+            AppLog.shared.log("chapter comments load failed - \(error)", category: .reader)
             failure = Failure(error, fallback: "Couldn't Load Comments")
         }
     }
@@ -124,8 +125,10 @@ struct ReaderCommentsSheet: View {
         expanding.insert(commentId)
         defer { expanding.remove(commentId) }
 
-        if let replies = try? await fetchReplies(selected.option, commentId) {
-            expanded[commentId] = replies
+        do {
+            expanded[commentId] = try await fetchReplies(selected.option, commentId)
+        } catch {
+            AppLog.shared.log("comment replies load failed - \(error)", category: .reader)
         }
     }
 

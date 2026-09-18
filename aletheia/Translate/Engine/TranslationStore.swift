@@ -11,15 +11,7 @@ import SwiftUI
 @MainActor
 @Observable
 final class TranslationStore {
-    var mode: TranslationMode = .off {
-        didSet {
-            guard mode != oldValue else { return }
-            AppLog.shared.log(
-                "translating \(mode) - \(TranslationConfiguration.engine.label)",
-                category: "translate"
-            )
-        }
-    }
+    var mode: TranslationMode = .off
 
     var drawing = false
 
@@ -128,14 +120,9 @@ final class TranslationStore {
     private(set) var generation = 0
 
     func clear() {
-        let count = droplets.values.reduce(0) { $0 + $1.count }
-
         droplets = [:]
         history = []
         generation += 1
-
-        guard count > 0 else { return }
-        AppLog.shared.log("cleared \(count) mark(s) on chapter change", category: "translate")
     }
 
     @discardableResult
@@ -186,7 +173,8 @@ final class TranslationStore {
     }
 
     @discardableResult
-    func read(_ droplet: Droplet, on page: ReaderPage, from panel: UIImage) async -> String? {
+    func read(_ droplet: Droplet, on page: ReaderPage, from panel: UIImage,
+        failures: AppLog.Failures) async -> String? {
         do {
             let text = try await PanelReader.read(
                 panel,
@@ -196,9 +184,6 @@ final class TranslationStore {
             )
 
             guard Self.isMeaningful(text) else {
-                AppLog.shared.log(
-                    "read nothing usable on ch\(page.chapter)p\(page.index)", category: "translate")
-
                 switch droplet.origin {
                 case .drawn: update(droplet.id, on: page, to: .blank)
                 case .found: discard(droplet.id, on: page)
@@ -207,19 +192,15 @@ final class TranslationStore {
                 return nil
             }
 
-            AppLog.shared.log(
-                "read \(text.count) char(s) on ch\(page.chapter)p\(page.index)",
-                category: "translate"
-            )
-
             update(droplet.id, on: page, to: .translating(text))
             return text
         } catch let error as TranslationError {
-            AppLog.shared.log("read failed - \(error)", level: .error, category: "translate")
+            failures.record("read failed - \(error)", category: .translate)
             update(droplet.id, on: page, to: .failed(error))
             return nil
         } catch {
-            AppLog.shared.log("read failed - \(error)", level: .error, category: "translate")
+            guard !Failure.isCancellation(error) else { return nil }
+            failures.record("read failed - \(error)", category: .translate)
             update(droplet.id, on: page, to: .failed(.unreadable))
             return nil
         }

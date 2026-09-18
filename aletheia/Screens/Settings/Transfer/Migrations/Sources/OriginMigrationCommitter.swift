@@ -73,7 +73,7 @@ struct OriginMigrationCommitter: MigrationCommitting {
         } catch {
             log.log(
                 "migration commit could not attach '\(candidate.title)' - \(error)", level: .error,
-                category: "migration")
+                category: .transfer)
             return .failed(Failure(error, fallback: "Couldn't attach the new source").sentence)
         }
 
@@ -99,7 +99,7 @@ struct OriginMigrationCommitter: MigrationCommitting {
         } catch {
             log.log(
                 "migration commit could not finish '\(candidate.title)' - \(error)", level: .error,
-                category: "migration")
+                category: .transfer)
             return .failed(
                 Failure(error, fallback: "Source attached, but chapters or progress failed")
                     .sentence)

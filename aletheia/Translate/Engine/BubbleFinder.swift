@@ -13,8 +13,6 @@ actor BubbleFinder {
     static let shared = BubbleFinder()
 
     private enum Detection {
-        static let trace = true
-
         static let queries = 300
         static let classes = 3
 
@@ -33,11 +31,7 @@ actor BubbleFinder {
     func find(in page: UIImage) async throws -> [[CGPoint]] {
         guard let image = page.cgImage else { throw TranslationError.notDrawable }
 
-        let clock = ContinuousClock()
-        let opened = clock.now
-
         let (model, constraint) = try await prepared()
-        let ready = clock.now
 
         let feature = try MLFeatureValue(
             cgImage: image,
@@ -52,8 +46,6 @@ actor BubbleFinder {
             let logits = output.featureValue(for: "logits")?.multiArrayValue,
             let boxes = output.featureValue(for: "boxes")?.multiArrayValue
         else {
-            AppLog.shared.log(
-                "detector returned no logits or boxes", level: .error, category: "wand")
             throw TranslationError.undetectable
         }
 
@@ -67,31 +59,9 @@ actor BubbleFinder {
         case (.float32, .float32):
             candidates = decode(logits, boxes, as: Float.self, above: confidence)
         default:
-            AppLog.shared.log(
-                "detector output is \(logits.dataType.rawValue)/\(boxes.dataType.rawValue), "
-                    + "expected fp16 or fp32",
-                level: .error,
-                category: "wand"
-            )
             throw TranslationError.undetectable
         }
         let kept = resolved(candidates)
-
-        trace("logits \(logits.shape) strides \(logits.strides)")
-
-        trace(
-            "\(page.size.width)x\(page.size.height)pt, threshold "
-                + String(format: "%.2f", confidence)
-                + " - \(candidates.count) over threshold, \(kept.count) after resolving"
-                + " (load \(ms(ready - opened))ms, total \(ms(clock.now - opened))ms)"
-                + (Thread.isMainThread ? " ON MAIN THREAD" : " off main")
-        )
-
-        for candidate in kept {
-            trace(
-                "+ \(candidate.name) \(String(format: "%.2f", candidate.score)) "
-                    + rect(candidate.box))
-        }
 
         return ordered(kept).map {
             stroke(for: $0.box, rounded: $0.kind == Detection.bubble)
@@ -119,8 +89,7 @@ actor BubbleFinder {
 
             return (loaded, imageConstraint)
         } catch {
-            AppLog.shared.log(
-                "detector unavailable - \(error)", level: .error, category: "wand")
+            if Failure.isCancellation(error) { throw error }
             throw TranslationError.undetectable
         }
     }
@@ -129,14 +98,6 @@ actor BubbleFinder {
         let kind: Int
         let score: Double
         let box: CGRect
-
-        var name: String {
-            switch kind {
-            case Detection.bubble: "bubble"
-            case Detection.textBubble: "text_bubble"
-            default: "text_free"
-            }
-        }
     }
 
     private func decode<Scalar: BinaryFloatingPoint & MLShapedArrayScalar>(
@@ -262,20 +223,5 @@ actor BubbleFinder {
         candidates.sorted {
             $0.box.minY == $1.box.minY ? $0.box.minX < $1.box.minX : $0.box.minY < $1.box.minY
         }
-    }
-
-    private func trace(_ message: @autoclosure () -> String) {
-        guard Detection.trace else { return }
-        AppLog.shared.log(message(), level: .debug, category: "wand")
-    }
-
-    private func ms(_ duration: Duration) -> Int {
-        Int(duration.components.seconds) * 1000
-            + Int(Double(duration.components.attoseconds) / 1e15)
-    }
-
-    private func rect(_ box: CGRect) -> String {
-        String(
-            format: "box(%.3f,%.3f %.3fx%.3f)", box.minX, box.minY, box.width, box.height)
     }
 }

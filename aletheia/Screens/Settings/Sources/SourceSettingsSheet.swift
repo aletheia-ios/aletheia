@@ -242,7 +242,7 @@ struct SourceSettingsSheet: View {
         } catch {
             AppLog.shared.log(
                 "settings save failed for '\(source.slug)' - \(error)", level: .error,
-                category: "sources")
+                category: .sources)
         }
     }
 

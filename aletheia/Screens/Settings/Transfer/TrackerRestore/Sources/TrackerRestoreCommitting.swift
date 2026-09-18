@@ -83,7 +83,7 @@ struct LiveTrackerRestoreCommitter: MigrationCommitting {
         } catch {
             log.log(
                 "restore commit could not create '\(candidate.title)' - \(error)", level: .error,
-                category: "restore")
+                category: .transfer)
             return .failed(Failure(error, fallback: "Couldn't create this series").sentence)
         }
 
@@ -128,7 +128,7 @@ struct LiveTrackerRestoreCommitter: MigrationCommitting {
         } catch {
             log.log(
                 "restore commit could not finish '\(candidate.title)' - \(error)", level: .error,
-                category: "restore")
+                category: .transfer)
             return .failed(
                 Failure(error, fallback: "Series was created, but chapters or tracking failed")
                     .sentence)

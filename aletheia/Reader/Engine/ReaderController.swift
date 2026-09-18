@@ -154,13 +154,6 @@ final class ReaderController: UIViewController {
 
         await applySnapshot(animated: false)
 
-        AppLog.shared.log(
-            "insert ch\(chapter) at slot \(slot): \(chapterPages.count) pages, "
-                + "\(chapterPages.filter { sizes[$0] != nil }.count) measured",
-            level: .debug,
-            category: "reader.layout"
-        )
-
         resetPreloadRequests()
     }
 
@@ -178,8 +171,6 @@ final class ReaderController: UIViewController {
         refreshSeparatorExtents()
 
         await applySnapshot(animated: false)
-
-        AppLog.shared.log("evict ch\(chapter)", level: .debug, category: "reader.layout")
     }
 
     func clear() async {
@@ -300,7 +291,6 @@ final class ReaderController: UIViewController {
                 self?.onAutoAdvanceProgress?(progress)
             }
             advancer.onReachedEnd = { [weak self] in
-                AppLog.shared.log("auto-advance ended: nothing after this page", category: "reader")
                 self?.stopAutoScroll()
                 self?.onAutoScrollEnded?()
             }
@@ -399,12 +389,6 @@ final class ReaderController: UIViewController {
                 }
                 cell.onSized = { [weak self] page, size in
                     self?.record(size: size, for: page)
-                }
-                cell.onRetry = { page in
-                    AppLog.shared.log(
-                        "retrying ch\(page.chapter) p\(page.index)",
-                        category: "reader"
-                    )
                 }
                 cell.onShare = { [weak self] image, page in
                     self?.share(image, page: page)
@@ -535,24 +519,12 @@ final class ReaderController: UIViewController {
         let target = collectionView.contentOffset.y + pendingOffsetAdjustment
         let held = anchor(at: target, in: flat, width: width)
 
-        let estimated = extent(of: .page(page), width: width)
         sizes[page] = size
         learn(ratio: size.height / size.width, for: page.chapter)
-        let actual = extent(of: .page(page), width: width)
 
         if let held {
             let moved = position(of: held, in: flat, width: width) - target
             pendingOffsetAdjustment += moved
-
-            if abs(actual - estimated) > 1 || abs(moved) > 1 {
-                AppLog.shared.log(
-                    "resize ch\(page.chapter) p\(page.index): \(Int(estimated)) to \(Int(actual)) "
-                        + "(diff \(Int(actual - estimated))), anchor moved \(Int(moved)), "
-                        + "pending \(Int(pendingOffsetAdjustment))",
-                    level: .debug,
-                    category: "reader.layout"
-                )
-            }
         }
 
         scheduleInvalidation()
@@ -575,29 +547,11 @@ final class ReaderController: UIViewController {
         let adjustment = pendingOffsetAdjustment
         pendingOffsetAdjustment = 0
 
-        let before = collectionView.contentSize
-        let offset = collectionView.contentOffset
-
         let layout = collectionView.collectionViewLayout
         let context = FullInvalidationContext()
         context.contentOffsetAdjustment = CGPoint(x: 0, y: adjustment)
         layout.invalidateLayout(with: context)
         collectionView.layoutIfNeeded()
-
-        let residual = (offset.y + adjustment) - collectionView.contentOffset.y
-
-        let after = collectionView.contentSize
-        let settled = collectionView.contentOffset
-
-        guard abs(after.height - before.height) > 1 || abs(settled.y - offset.y) > 1 else { return }
-
-        AppLog.shared.log(
-            "invalidate size \(Int(before.height)) -> \(Int(after.height)), "
-                + "offset \(Int(offset.y)) -> \(Int(settled.y)), "
-                + "adjust \(Int(adjustment)), residual \(Int(residual))",
-            level: .debug,
-            category: "reader.layout"
-        )
     }
 
     private func refreshSeparatorExtents() {
@@ -781,7 +735,7 @@ final class ReaderController: UIViewController {
                 onSaved?(.success(()))
             } catch {
                 AppLog.shared.log(
-                    "saving a page failed - \(error)", level: .error, category: "reader")
+                    "saving a page failed - \(error)", level: .error, category: .reader)
                 onSaved?(.failure(error))
             }
         }
@@ -881,25 +835,7 @@ final class ReaderController: UIViewController {
                 if vertical { point.y = target } else { point.x = target }
                 setOffsetWithoutAnimation(point)
             }
-
-            let size = collectionView.contentSize
-            AppLog.shared.log(
-                "settle: held \(hold.map { label(for: $0.item) } ?? "-") "
-                    + "at \(String(format: "%.3f", hold?.fraction ?? 0)), "
-                    + "offset \(Int(offset))→\(Int(axis())), adjust \(Int(adjustment)), "
-                    + "size \(Int(vertical ? size.height : size.width))",
-                level: .debug,
-                category: "reader.layout"
-            )
         } while pendingInvalidation
-    }
-
-    private func label(for item: ReaderItem) -> String {
-        switch item {
-        case .page(let page): "ch\(page.chapter) p\(page.index)"
-        case .separator(.start): "separator start"
-        case .separator(.after(let chapter)): "separator after ch\(chapter)"
-        }
     }
 
     private func resetPreloadRequests() {

@@ -55,7 +55,7 @@ final class DownloadStorageViewModel {
                 self.failure = Failure(error, fallback: "Couldn't Load Storage")
                 AppLog.shared.log(
                     "download storage observation failed - \(error)", level: .error,
-                    category: "downloads")
+                    category: .downloads)
             }
         }
     }

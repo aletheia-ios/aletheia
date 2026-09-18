@@ -501,6 +501,7 @@ struct BackupImportScreen: View {
         } catch let error as LibraryBackupEnvelope.EnvelopeError {
             phase = .failed(envelopeMessage(error))
         } catch {
+            AppLog.shared.log("backup import read failed - \(error)", category: .backup)
             phase = .failed(Failure(error, fallback: "Something went wrong while reading that file.").sentence)
         }
     }

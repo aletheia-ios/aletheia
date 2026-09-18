@@ -250,7 +250,7 @@ final class ReaderViewModel {
             await engine.open(opening, progress: progress, page: startingPage)
         } catch {
             failure = Failure(error, fallback: "Couldn't Open This Series")
-            AppLog.shared.log("reader open failed - \(error)", level: .error, category: "reader")
+            AppLog.shared.log("reader open failed - \(error)", level: .error, category: .reader)
         }
     }
 
@@ -392,7 +392,7 @@ final class ReaderViewModel {
             }
         } catch {
             AppLog.shared.log(
-                "failed to load chapter list - \(error)", level: .error, category: "reader")
+                "failed to load chapter list - \(error)", level: .error, category: .reader)
         }
     }
 
@@ -432,7 +432,7 @@ final class ReaderViewModel {
                 }
             } catch {
                 AppLog.shared.log(
-                    "failed to persist orientation - \(error)", level: .error, category: "reader")
+                    "failed to persist orientation - \(error)", level: .error, category: .reader)
             }
         }
     }
@@ -636,11 +636,6 @@ final class ReaderViewModel {
             enqueue { [weak self] in await self?.flush() }
 
             self.translation.clear()
-
-            AppLog.shared.log(
-                "chapter changed to \(chapter.number.formatted()) (explicit: \(explicit))",
-                category: "reader"
-            )
         }
 
         engine.onChapterFinished = { [weak self] chapter, pages in
@@ -740,7 +735,7 @@ final class ReaderViewModel {
             engine?.setEvent(nil, for: chapter.id)
             AppLog.shared.log(
                 "failed to record chapter completion - \(error)", level: .error,
-                category: "reader")
+                category: .reader)
         }
     }
 
@@ -779,7 +774,7 @@ final class ReaderViewModel {
         } catch {
             bookmarkOutcome = .failed
             AppLog.shared.log(
-                "panel bookmark failed - \(error)", level: .error, category: "reader")
+                "panel bookmark failed - \(error)", level: .error, category: .reader)
         }
     }
 
@@ -796,7 +791,7 @@ final class ReaderViewModel {
             }
         } catch {
             AppLog.shared.log(
-                "panel bookmark note failed - \(error)", level: .error, category: "reader")
+                "panel bookmark note failed - \(error)", level: .error, category: .reader)
         }
     }
 
@@ -820,7 +815,7 @@ final class ReaderViewModel {
             } catch {
                 AppLog.shared.log(
                     "tracker observation failed: \(error)", level: .error,
-                    category: "reader")
+                    category: .reader)
             }
         }
     }
@@ -967,7 +962,7 @@ final class ReaderViewModel {
             }
         } catch {
             AppLog.shared.log(
-                "failed to record reading session - \(error)", level: .error, category: "reader")
+                "failed to record reading session - \(error)", level: .error, category: .reader)
         }
     }
 
@@ -1029,7 +1024,7 @@ final class ReaderViewModel {
         } catch {
             completable = true
             AppLog.shared.log(
-                "failed to mark series completed - \(error)", level: .error, category: "reader")
+                "failed to mark series completed - \(error)", level: .error, category: .reader)
         }
     }
 
@@ -1064,7 +1059,7 @@ final class ReaderViewModel {
             lastSave = .now
         } catch {
             AppLog.shared.log(
-                "failed to save progress - \(error)", level: .error, category: "reader")
+                "failed to save progress - \(error)", level: .error, category: .reader)
         }
     }
 

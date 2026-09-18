@@ -60,7 +60,7 @@ final class CollectionSettingsViewModel {
         isSaving = true
         defer { isSaving = false }
 
-        try? await database.writer.write { db in
+        await write { db in
             let next =
                 try Int.fetchOne(
                     db,
@@ -123,7 +123,7 @@ final class CollectionSettingsViewModel {
     }
 
     func remove(_ series: SeriesRecord.ID, from collection: CollectionRecord.ID) async {
-        try? await database.writer.write { db in
+        await write { db in
             _ =
                 try SeriesCollectionRecord
                 .filter(SeriesCollectionRecord.Columns.seriesId == series)
@@ -137,7 +137,7 @@ final class CollectionSettingsViewModel {
         isSaving = true
         defer { isSaving = false }
 
-        try? await database.writer.write { db in
+        await write { db in
             _ =
                 try CollectionRecord
                 .filter(key: id.rawValue)
@@ -152,7 +152,7 @@ final class CollectionSettingsViewModel {
     }
 
     func reorder(_ ids: [CollectionRecord.ID]) async {
-        try? await database.writer.write { db in
+        await write { db in
             for (index, id) in ids.enumerated() {
                 _ =
                     try CollectionRecord
@@ -164,14 +164,14 @@ final class CollectionSettingsViewModel {
     }
 
     func delete(_ id: CollectionRecord.ID) async {
-        try? await database.writer.write { db in
+        await write { db in
             _ = try CollectionRecord.deleteOne(db, key: id.rawValue)
         }
         await load()
     }
 
     func setHideFromHome(_ value: Bool, for id: CollectionRecord.ID) async {
-        try? await database.writer.write { db in
+        await write { db in
             _ =
                 try CollectionRecord
                 .filter(key: id.rawValue)
@@ -202,7 +202,7 @@ final class CollectionSettingsViewModel {
 
             rules.replace(frozen)
         } catch {
-            AppLog.shared.log("rule save FAILED - \(error)", level: .error, category: "rules")
+            AppLog.shared.log("rule save failed - \(error)", level: .error, category: .library)
         }
 
         await load()
@@ -292,7 +292,7 @@ final class CollectionSettingsViewModel {
         isSaving = true
         defer { isSaving = false }
 
-        try? await database.writer.write { db in
+        await write { db in
             try CollectionRules.rebuild(id, in: db)
         }
 
@@ -301,7 +301,7 @@ final class CollectionSettingsViewModel {
     }
 
     func setRuleEnabled(_ value: Bool, for id: CollectionRecord.ID) async {
-        let frozen = try? await database.writer.write { db -> Set<CollectionRecord.ID> in
+        let frozen = await write { db -> Set<CollectionRecord.ID> in
             _ =
                 try CollectionRecord
                 .filter(key: id.rawValue)
@@ -364,7 +364,7 @@ final class CollectionSettingsViewModel {
     }
 
     func setSkipChapterUpdates(_ value: Bool, for id: CollectionRecord.ID) async {
-        try? await database.writer.write { db in
+        await write { db in
             _ =
                 try CollectionRecord
                 .filter(key: id.rawValue)
@@ -374,12 +374,25 @@ final class CollectionSettingsViewModel {
     }
 
     func setRequiresFaceId(_ value: Bool, for id: CollectionRecord.ID) async {
-        try? await database.writer.write { db in
+        await write { db in
             _ =
                 try CollectionRecord
                 .filter(key: id.rawValue)
                 .updateAll(db, CollectionRecord.Columns.requiresFaceId.set(to: value))
         }
         await load()
+    }
+
+    @discardableResult
+    private func write<T: Sendable>(
+        _ changes: @Sendable @escaping (Database) throws -> T,
+        operation: StaticString = #function
+    ) async -> T? {
+        do {
+            return try await database.writer.write(changes)
+        } catch {
+            AppLog.shared.log("collection write failed - \(operation), \(error)", category: .library)
+            return nil
+        }
     }
 }

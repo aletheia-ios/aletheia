@@ -148,7 +148,7 @@ final class MigrationComposer<Entry: MigrationEntry> {
             loadFailure = nil
         } catch {
             loadFailure = Failure(error, fallback: "Couldn't load your series").sentence
-            log.log("migration fetch failed - \(error)", level: .error, category: "migration")
+            log.log("migration fetch failed - \(error)", level: .error, category: .transfer)
         }
     }
 

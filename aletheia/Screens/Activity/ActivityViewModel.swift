@@ -44,7 +44,7 @@ final class ActivityViewModel {
                 guard let self else { return }
                 self.failure = Failure(error, fallback: "Couldn't Load Activity")
                 AppLog.shared.log(
-                    "activity observation failed - \(error)", level: .error, category: "activity")
+                    "activity observation failed - \(error)", level: .error, category: .app)
             }
         }
     }
