@@ -12,42 +12,41 @@ import Observation
 @MainActor
 @Observable
 final class DetectorState {
+    enum Phase {
+        case missing
+        case downloading
+        case failed
+        case ready
+    }
+
+    static let shared = DetectorState()
+
     private(set) var status: AssetPack.Status = []
     private(set) var progress: Double?
     private(set) var errorMessage: String?
+    private(set) var phase = Phase.missing
+    private(set) var isBusy = false
 
-    @ObservationIgnored private var watcher: Task<Void, Never>?
+    @ObservationIgnored private var refreshing = false
 
-    var isReady: Bool {
-        status.contains(.downloaded)
-    }
+    var isReady: Bool { phase == .ready }
+    var isDownloaded: Bool { status.contains(.downloaded) }
 
-    var isDownloading: Bool {
-        progress != nil
-    }
+    private init() {}
 
-    func watch() {
-        guard watcher == nil, DetectorPack.isSupported else { return }
-
-        watcher = Task { [weak self] in
-            guard let self else { return }
-
-            _ = try? await AssetPackManager.shared.checkForUpdates()
-
-            if let status = await DetectorPack.status() {
-                self.status = status
-            }
-
-            for await update in AssetPackManager.shared.statusUpdates(
-                forAssetPackWithID: DetectorPack.id)
-            {
-                guard !Task.isCancelled else { return }
-                self.apply(update)
-            }
+    func observe() async {
+        guard DetectorPack.isSupported else { return }
+        let updates = AssetPackManager.shared.statusUpdates(forAssetPackWithID: DetectorPack.id)
+        _ = try? await AssetPackManager.shared.checkForUpdates()
+        guard !Task.isCancelled else { return }
+        await refresh()
+        for await update in updates {
+            guard !Task.isCancelled else { return }
+            await apply(update)
         }
     }
 
-    private func apply(_ update: AssetPackManager.DownloadStatusUpdate) {
+    private func apply(_ update: AssetPackManager.DownloadStatusUpdate) async {
         switch update {
         case .began:
             progress = 0
@@ -58,35 +57,90 @@ final class DetectorState {
             progress = fraction.fractionCompleted
         case .finished:
             progress = nil
-            status = .downloaded
+            await refresh()
         case .failed(_, let error):
             progress = nil
-            errorMessage = error.localizedDescription
+            present(error)
         @unknown default:
             break
         }
     }
 
+    private func refresh() async {
+        guard !isBusy, !refreshing else { return }
+        refreshing = true
+        defer { refreshing = false }
+        status = await DetectorPack.status() ?? []
+        progress = status.contains(.downloading) ? progress ?? 0 : nil
+        guard status.contains(.downloaded) else {
+            phase = status.contains(.downloading) ? .downloading : .missing
+            return
+        }
+        await prepare()
+    }
+
+    private func prepare() async {
+        do {
+            try await BubbleFinder.shared.prepare()
+            phase = .ready
+            errorMessage = nil
+        } catch {
+            guard !status.contains(.downloading) else {
+                phase = .downloading
+                return
+            }
+            phase = .failed
+            present(error)
+        }
+    }
+
+    private func present(_ error: Error) {
+        guard !Failure.isCancellation(error) else { return }
+        AppLog.shared.log("detector failed - \(error)", level: .error, category: .translate)
+        errorMessage = "Couldn't load the bubble detector. Try again or redownload it."
+    }
+
     func download() {
+        guard !isBusy else { return }
+        isBusy = true
+        progress = 0
+        errorMessage = nil
         Task {
+            defer {
+                isBusy = false
+                progress = nil
+            }
             do {
                 try await DetectorPack.download()
                 status = .downloaded
-                errorMessage = nil
+                progress = nil
+                await prepare()
             } catch {
-                errorMessage = error.localizedDescription
+                status = await DetectorPack.status() ?? []
+                phase = status.contains(.downloaded) ? .failed : .missing
+                present(error)
             }
         }
     }
 
     func remove() {
+        guard !isBusy else { return }
+        isBusy = true
+        phase = .missing
+        errorMessage = nil
         Task {
+            defer {
+                isBusy = false
+                progress = nil
+            }
             do {
-                try await DetectorPack.remove()
+                try await BubbleFinder.shared.remove()
                 status = []
                 errorMessage = nil
             } catch {
-                errorMessage = error.localizedDescription
+                status = await DetectorPack.status() ?? []
+                phase = status.contains(.downloaded) ? .failed : .missing
+                present(error)
             }
         }
     }

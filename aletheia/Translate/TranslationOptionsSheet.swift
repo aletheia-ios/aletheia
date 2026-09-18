@@ -17,7 +17,7 @@ struct TranslationOptionsSheet: View {
     @State private var engine = TranslationConfiguration.engine
     @State private var brush = TranslationConfiguration.brushLevel
     @State private var sensitivity = TranslationConfiguration.sensitivityLevel
-    @State private var detector = DetectorState()
+    @State private var detector = DetectorState.shared
     @State private var expected = TranslationConfiguration.expected
     @State private var languages: [TranslationAvailability.Language] = []
 
@@ -68,10 +68,6 @@ struct TranslationOptionsSheet: View {
         .presentationDetents([.large])
         .animation(.settle, value: engine)
         .task { await load() }
-        .onAppear { detector.watch() }
-        .onChange(of: detector.isReady) { _, ready in
-            translation.detectorReady = ready
-        }
         .onChange(of: scenePhase) { _, phase in
             guard phase == .active else { return }
             Task { await load() }
@@ -199,11 +195,22 @@ struct TranslationOptionsSheet: View {
                     .foregroundStyle(.muted)
             } else {
                 Banner(
-                    "Bubble detector not installed",
-                    message: "Get it in Settings > Translations to use the wand.",
+                    detectorBanner.title,
+                    message: detectorBanner.message,
                     systemImage: "wand.and.sparkles"
                 )
             }
+        }
+    }
+
+    private var detectorBanner: (title: LocalizedStringKey, message: LocalizedStringKey) {
+        switch detector.phase {
+        case .downloading:
+            ("Bubble detector downloading", "The wand works once the download finishes.")
+        case .failed:
+            ("Bubble detector unavailable", "Try again in Settings > Translations.")
+        case .missing, .ready:
+            ("Bubble detector not installed", "Get it in Settings > Translations to use the wand.")
         }
     }
 

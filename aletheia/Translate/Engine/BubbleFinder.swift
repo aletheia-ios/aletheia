@@ -27,6 +27,43 @@ actor BubbleFinder {
 
     private var model: MLModel?
     private var constraint: MLImageConstraint?
+    private var revision: URL?
+    private var removing = false
+
+    func prepare() async throws {
+        guard !removing else { throw CancellationError() }
+        let url = try await DetectorPack.shared.compiled()
+        guard !removing else { throw CancellationError() }
+        guard revision != url else { return }
+        model = nil
+        constraint = nil
+        revision = nil
+        let configuration = MLModelConfiguration()
+        configuration.computeUnits = .cpuAndNeuralEngine
+        let loaded = try MLModel(contentsOf: url, configuration: configuration)
+        guard let image = loaded.modelDescription.inputDescriptionsByName["image"]?.imageConstraint,
+              let logits = loaded.modelDescription.outputDescriptionsByName["logits"]?.multiArrayConstraint,
+              let boxes = loaded.modelDescription.outputDescriptionsByName["boxes"]?.multiArrayConstraint,
+              image.pixelsWide == 640, image.pixelsHigh == 640,
+              logits.shape.map(\.intValue) == [1, Detection.queries, Detection.classes],
+              boxes.shape.map(\.intValue) == [1, Detection.queries, 4],
+              logits.dataType == boxes.dataType,
+              logits.dataType == .float16 || logits.dataType == .float32
+        else { throw TranslationError.undetectable }
+        model = loaded
+        constraint = image
+        revision = url
+    }
+
+    func remove() async throws {
+        guard !removing else { throw CancellationError() }
+        removing = true
+        defer { removing = false }
+        model = nil
+        constraint = nil
+        revision = nil
+        try await DetectorPack.shared.remove()
+    }
 
     func find(in page: UIImage) async throws -> [[CGPoint]] {
         guard let image = page.cgImage else { throw TranslationError.notDrawable }
@@ -44,7 +81,9 @@ actor BubbleFinder {
 
         guard
             let logits = output.featureValue(for: "logits")?.multiArrayValue,
-            let boxes = output.featureValue(for: "boxes")?.multiArrayValue
+            let boxes = output.featureValue(for: "boxes")?.multiArrayValue,
+            logits.shape.map(\.intValue) == [1, Detection.queries, Detection.classes],
+            boxes.shape.map(\.intValue) == [1, Detection.queries, 4]
         else {
             throw TranslationError.undetectable
         }
@@ -69,29 +108,11 @@ actor BubbleFinder {
     }
 
     private func prepared() async throws -> (MLModel, MLImageConstraint) {
+        guard !removing else { throw CancellationError() }
         if let model, let constraint { return (model, constraint) }
-
-        do {
-            let url = try await DetectorPack.compiled()
-
-            let configuration = MLModelConfiguration()
-            configuration.computeUnits = .cpuAndNeuralEngine
-
-            let loaded = try MLModel(contentsOf: url, configuration: configuration)
-
-            guard
-                let imageConstraint = loaded.modelDescription
-                    .inputDescriptionsByName["image"]?.imageConstraint
-            else { throw TranslationError.undetectable }
-
-            model = loaded
-            constraint = imageConstraint
-
-            return (loaded, imageConstraint)
-        } catch {
-            if Failure.isCancellation(error) { throw error }
-            throw TranslationError.undetectable
-        }
+        try await prepare()
+        guard let model, let constraint else { throw TranslationError.undetectable }
+        return (model, constraint)
     }
 
     private struct Candidate {

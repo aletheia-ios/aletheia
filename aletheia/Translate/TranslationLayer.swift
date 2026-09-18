@@ -233,15 +233,8 @@ struct TranslationLayer: View {
         resolve(droplet)
     }
 
-    private func found(in panel: UIImage) async -> [[CGPoint]] {
-        do {
-            let strokes = try await BubbleFinder.shared.find(in: panel)
-
-            return strokes
-        } catch {
-            AppLog.shared.log("wand failed - \(error)", level: .error, category: .translate)
-            return []
-        }
+    private func found(in panel: UIImage) async throws -> [[CGPoint]] {
+        try await BubbleFinder.shared.find(in: panel)
     }
 
     private func wand(in size: CGSize) {
@@ -251,7 +244,17 @@ struct TranslationLayer: View {
             store.beginWand()
 
             let generation = store.generation
-            let strokes = await found(in: panel)
+            let strokes: [[CGPoint]]
+            do {
+                strokes = try await found(in: panel)
+            } catch {
+                store.endWand()
+                guard store.generation == generation, store.mode.isActive,
+                      !Failure.isCancellation(error) else { return }
+                AppLog.shared.log("wand failed - \(error)", level: .error, category: .translate)
+                store.wandFailed = true
+                return
+            }
 
             let stale = store.generation != generation || !store.mode.isActive
             let placed =

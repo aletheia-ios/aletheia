@@ -23,6 +23,7 @@ final class TranslationStore {
     }
 
     var wand: Wand?
+    var wandFailed = false
 
     private var wands = 0
 
@@ -123,6 +124,7 @@ final class TranslationStore {
         droplets = [:]
         history = []
         generation += 1
+        wandFailed = false
     }
 
     @discardableResult
