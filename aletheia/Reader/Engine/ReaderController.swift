@@ -71,6 +71,15 @@ final class ReaderController: UIViewController {
 
     private var mutations = 0
 
+    private struct Hold {
+        let item: ReaderItem
+        let fraction: CGFloat
+        let position: CGFloat
+        var displaced = false
+    }
+
+    private var held: Hold?
+
     var onVisiblePageChanged: ((ReaderPage, Int, Int, Bool) -> Void)?
     var separatorModel: ((ReaderBoundary, ReadingDirection) -> ReaderSeparatorModel)?
     var onSeparatorReached: ((ReaderBoundary, ReadingDirection) -> Void)?
@@ -131,12 +140,6 @@ final class ReaderController: UIViewController {
         beginMutation()
         defer { endMutation() }
 
-        flushInvalidation()
-
-        let prepending = loaded.contains { existing in
-            (order.firstIndex(of: existing) ?? .max) > slot
-        }
-
         pages[chapter] = chapterPages
         loaded.append(chapter)
         loaded.sort { (order.firstIndex(of: $0) ?? 0) < (order.firstIndex(of: $1) ?? 0) }
@@ -147,58 +150,16 @@ final class ReaderController: UIViewController {
             learn(ratio: size.height / size.width, for: chapter)
         }
 
-        let offset = collectionView.contentOffset
-        let size = collectionView.contentSize
-        let measured = chapterPages.filter { sizes[$0] != nil }.count
-
         refreshSeparatorExtents()
-
-        let inserted = items(for: chapter).reduce(CGFloat.zero) {
-            $0 + extent(of: $1, width: pageWidth)
-        }
 
         await applySnapshot(animated: false)
 
-        if prepending {
-            var restored = offset
-            if configuration.mode.isVertical {
-                restored.y += inserted
-            } else {
-                restored.x += inserted
-            }
-            setOffsetWithoutAnimation(restored)
-
-            let centre = centremostPage()
-            let stale = collectionView.indexPathsForVisibleItems
-                .min { lhs, rhs in
-                    let mid = { (path: IndexPath) -> CGFloat in
-                        self.collectionView.layoutAttributesForItem(at: path)?.frame.midY
-                            ?? .greatestFiniteMagnitude
-                    }
-                    let target = collectionView.contentOffset.y + collectionView.bounds.height / 2
-                    return abs(mid(lhs) - target) < abs(mid(rhs) - target)
-                }
-                .flatMap { dataSource.itemIdentifier(for: $0)?.page }
-
-            AppLog.shared.log(
-                """
-                prepend ch\(chapter): \(chapterPages.count) pages, \(measured) measured - \
-                size \(Int(size.height)) -> \(Int(collectionView.contentSize.height)) \
-                inserted \(Int(inserted)), \
-                offset \(Int(offset.y)) -> \(Int(restored.y)), \
-                settled at \(Int(collectionView.contentOffset.y)), \
-                centre ch\(centre?.chapter.description ?? "-") \
-                (visible set said ch\(stale?.chapter.description ?? "-"))
-                """,
-                category: "reader.layout"
-            )
-        } else {
-            AppLog.shared.log(
-                "append ch\(chapter): \(chapterPages.count) pages, \(measured) measured",
-                level: .debug,
-                category: "reader.layout"
-            )
-        }
+        AppLog.shared.log(
+            "insert ch\(chapter) at slot \(slot): \(chapterPages.count) pages, "
+                + "\(chapterPages.filter { sizes[$0] != nil }.count) measured",
+            level: .debug,
+            category: "reader.layout"
+        )
 
         resetPreloadRequests()
     }
@@ -209,15 +170,6 @@ final class ReaderController: UIViewController {
         beginMutation()
         defer { endMutation() }
 
-        flushInvalidation()
-
-        let width = pageWidth
-        let vertical = configuration.mode.isVertical
-        let before = flatItems()
-        let anchored = vertical ? collectionView.contentOffset.y : collectionView.contentOffset.x
-        let held = anchor(at: anchored, in: before, width: width)
-        let heldItem = held.map { before[$0.index] }
-
         pages[chapter]?.forEach { sizes[$0] = nil }
         pages[chapter] = nil
         loaded.removeAll { $0 == chapter }
@@ -227,48 +179,14 @@ final class ReaderController: UIViewController {
 
         await applySnapshot(animated: false)
 
-        let after = flatItems()
-        guard let held,
-            let heldItem,
-            let index = after.firstIndex(of: heldItem)
-        else {
-            AppLog.shared.log(
-                "evict ch\(chapter): anchor lost, offset untouched",
-                level: .debug,
-                category: "reader.layout"
-            )
-            return
-        }
-
-        let restored = max(
-            0,
-            position(
-                of: Anchor(index: index, fraction: held.fraction),
-                in: after,
-                width: width
-            ))
-
-        var point = collectionView.contentOffset
-        if vertical { point.y = restored } else { point.x = restored }
-        setOffsetWithoutAnimation(point)
-
-        AppLog.shared.log(
-            """
-            evict ch\(chapter): size \(Int(collectionView.contentSize.height)), \
-            offset \(Int(anchored))→\(Int(restored)), \
-            settled at \(Int(vertical ? collectionView.contentOffset.y : collectionView.contentOffset.x))
-            """,
-            level: .debug,
-            category: "reader.layout"
-        )
+        AppLog.shared.log("evict ch\(chapter)", level: .debug, category: "reader.layout")
     }
 
     func clear() async {
         beginMutation()
         defer { endMutation() }
 
-        flushInvalidation()
-        pendingOffsetAdjustment = 0
+        held = nil
 
         pages.removeAll()
         sizes.removeAll()
@@ -285,7 +203,11 @@ final class ReaderController: UIViewController {
     func scroll(to chapter: ReaderChapter.ID, page index: Int, animated: Bool) {
         guard let chapterPages = pages[chapter], !chapterPages.isEmpty else { return }
         let clamped = min(max(0, index), chapterPages.count - 1)
-        guard let path = dataSource.indexPath(for: .page(chapterPages[clamped])) else { return }
+        let item = ReaderItem.page(chapterPages[clamped])
+
+        defer { holdSeek(to: item) }
+
+        guard let path = dataSource.indexPath(for: item) else { return }
 
         collectionView.scrollToItem(
             at: path,
@@ -351,6 +273,12 @@ final class ReaderController: UIViewController {
 
         if let anchor, let path = dataSource.indexPath(for: .page(anchor)) {
             collectionView.scrollToItem(at: path, at: scrollAnchor, animated: false)
+        }
+
+        if let anchor {
+            holdSeek(to: .page(anchor))
+        } else if mutations > 0 {
+            held = nil
         }
     }
 
@@ -533,6 +461,19 @@ final class ReaderController: UIViewController {
         for chapter in loaded {
             snapshot.appendItems(items(for: chapter), toSection: chapter)
         }
+
+        if var hold = held {
+            let vertical = configuration.mode.isVertical
+            let width = pageWidth
+            let total = flatItems().reduce(CGFloat.zero) { $0 + extent(of: $1, width: width) }
+            let viewport = vertical ? collectionView.bounds.height : collectionView.bounds.width
+            let offset = vertical ? collectionView.contentOffset.y : collectionView.contentOffset.x
+            if offset > max(0, total - viewport) + 1 {
+                hold.displaced = true
+                held = hold
+            }
+        }
+
         await dataSource.apply(snapshot, animatingDifferences: animated)
     }
 
@@ -575,6 +516,13 @@ final class ReaderController: UIViewController {
 
         guard pages[page.chapter] != nil else { return }
 
+        guard mutations == 0 else {
+            sizes[page] = size
+            learn(ratio: size.height / size.width, for: page.chapter)
+            pendingInvalidation = true
+            return
+        }
+
         guard configuration.mode.isContinuous else {
             sizes[page] = size
             learn(ratio: size.height / size.width, for: page.chapter)
@@ -615,7 +563,8 @@ final class ReaderController: UIViewController {
         pendingInvalidation = true
 
         Task { @MainActor [weak self] in
-            self?.flushInvalidation()
+            guard let self, self.mutations == 0 else { return }
+            self.flushInvalidation()
         }
     }
 
@@ -854,12 +803,103 @@ final class ReaderController: UIViewController {
 
     private func beginMutation() {
         mutations += 1
+        guard mutations == 1 else { return }
+
+        flushInvalidation()
+
+        let width = pageWidth
+        let flat = flatItems()
+        let axis = configuration.mode.isVertical
+            ? collectionView.contentOffset.y
+            : collectionView.contentOffset.x
+        held = anchor(at: axis, in: flat, width: width).map {
+            Hold(
+                item: flat[$0.index],
+                fraction: $0.fraction,
+                position: position(of: $0, in: flat, width: width)
+            )
+        }
+    }
+
+    private func holdSeek(to item: ReaderItem) {
+        guard mutations > 0 else { return }
+        held = Hold(item: item, fraction: 0, position: 0, displaced: true)
     }
 
     private func endMutation() {
-        mutations = max(0, mutations - 1)
-        guard mutations == 0 else { return }
+        guard mutations == 1 else {
+            mutations = max(0, mutations - 1)
+            return
+        }
+        settle()
+        mutations = 0
         reportVisiblePage()
+    }
+
+    private func settle() {
+        let hold = held
+        held = nil
+
+        let vertical = configuration.mode.isVertical
+        let axis = {
+            vertical ? self.collectionView.contentOffset.y : self.collectionView.contentOffset.x
+        }
+        let viewport = vertical ? collectionView.bounds.height : collectionView.bounds.width
+
+        repeat {
+            collectionView.layoutIfNeeded()
+
+            let width = pageWidth
+            let flat = flatItems()
+
+            var target: CGFloat?
+            if let hold, let index = flat.firstIndex(of: hold.item) {
+                let anchor = Anchor(index: index, fraction: hold.fraction)
+                let walked = position(of: anchor, in: flat, width: width)
+
+                let total = flat.reduce(CGFloat.zero) { $0 + extent(of: $1, width: width) }
+                let restored = min(max(0, walked), max(0, total - viewport))
+
+                let needed = hold.displaced || abs(walked - hold.position) > 1
+                if needed, abs(restored - axis()) > 1 { target = restored }
+            }
+
+            guard target != nil || pendingInvalidation else { return }
+            pendingInvalidation = false
+
+            let offset = axis()
+            let adjustment = target.map { $0 - offset } ?? 0
+
+            let context = FullInvalidationContext()
+            context.contentOffsetAdjustment =
+                vertical ? CGPoint(x: 0, y: adjustment) : CGPoint(x: adjustment, y: 0)
+            collectionView.collectionViewLayout.invalidateLayout(with: context)
+            collectionView.layoutIfNeeded()
+
+            if let target, abs(axis() - target) > 1 {
+                var point = collectionView.contentOffset
+                if vertical { point.y = target } else { point.x = target }
+                setOffsetWithoutAnimation(point)
+            }
+
+            let size = collectionView.contentSize
+            AppLog.shared.log(
+                "settle: held \(hold.map { label(for: $0.item) } ?? "-") "
+                    + "at \(String(format: "%.3f", hold?.fraction ?? 0)), "
+                    + "offset \(Int(offset))→\(Int(axis())), adjust \(Int(adjustment)), "
+                    + "size \(Int(vertical ? size.height : size.width))",
+                level: .debug,
+                category: "reader.layout"
+            )
+        } while pendingInvalidation
+    }
+
+    private func label(for item: ReaderItem) -> String {
+        switch item {
+        case .page(let page): "ch\(page.chapter) p\(page.index)"
+        case .separator(.start): "separator start"
+        case .separator(.after(let chapter)): "separator after ch\(chapter)"
+        }
     }
 
     private func resetPreloadRequests() {
