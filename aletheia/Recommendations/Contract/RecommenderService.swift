@@ -45,6 +45,8 @@ struct RecommenderDescriptor: Sendable, Hashable {
 protocol RecommenderService: Sendable {
     var descriptor: RecommenderDescriptor { get async }
 
+    func prepare() async throws
+
     func warm() async
 
     func recommend(

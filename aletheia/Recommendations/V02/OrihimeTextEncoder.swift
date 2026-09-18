@@ -22,7 +22,7 @@ actor OrihimeTextEncoder {
         if let failure { throw failure }
         do {
             let packageURL = try bundle.modelURL("models/text-e5-small.mlpackage")
-            let compiledURL = try await OrihimeModelCache.compiledModel(
+            let compiledURL = try await OrihimeModelCache.shared.compiledModel(
                 named: "text-e5-small",
                 packId: bundle.packId,
                 builtAt: bundle.manifest.builtAt,

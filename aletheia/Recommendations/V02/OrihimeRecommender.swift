@@ -50,6 +50,16 @@ actor OrihimeRecommender: RecommenderService {
         }
     }
 
+    func prepare() async throws {
+        let state = try state()
+        guard state.scorer != nil, state.relations != nil, state.coverProjection != nil else {
+            throw RecommenderError.malformed(
+                file: "bundle", reason: "live data missing")
+        }
+        try await state.textEncoder.prepare(bundle: state.bundle)
+        try await state.coverEncoder.prepare(bundle: state.bundle)
+    }
+
     func warm() async {
         _ = try? state()
     }

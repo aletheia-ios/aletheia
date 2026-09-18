@@ -5,9 +5,11 @@
 //  Created by Angelo Carasig on 21/8/2026.
 //
 
+import BackgroundAssets
 import Foundation
 
 actor RecommendationsService: RecommenderService {
+    private let options: [RecommendationModelOption]
     private var current: Recommender?
     private(set) var loadedPackId: String?
     private(set) var selectedPackId: String?
@@ -15,6 +17,7 @@ actor RecommendationsService: RecommenderService {
     private var continuation: AsyncStream<Bool>.Continuation?
 
     init(options: [RecommendationModelOption]) {
+        self.options = options
         guard let selected = UserDefaults.standard.string(forKey: Preferences.Key.recommenderPackId)
         else { return }
         selectedPackId = selected
@@ -47,6 +50,35 @@ actor RecommendationsService: RecommenderService {
         await current?.warm()
     }
 
+    func followUpdates() async {
+        guard AssetPacks.isSupported, let packId = loadedPackId else { return }
+        let updates = AssetPackManager.shared.statusUpdates(forAssetPackWithID: packId)
+        do {
+            try await AssetPackManager.shared.checkForUpdates()
+        } catch {
+            AppLog.shared.log(
+                "manifest refresh failed - \(error)", level: .error, category: .recommendations)
+        }
+        for await update in updates {
+            guard case .finished = update, loadedPackId == packId,
+                  let option = options.first(where: { $0.packId == packId })
+            else { continue }
+            AppLog.shared.log("\(packId) update reloaded", category: .recommendations)
+            let rebuilt = Self.build(option)
+            current = rebuilt
+            await rebuilt.warm()
+        }
+    }
+
+    func prepare() async throws {
+        guard let current else { throw RecommenderError.unavailable }
+        try await current.prepare()
+    }
+
+    func prepare(_ option: RecommendationModelOption) async throws {
+        try await Self.build(option).prepare()
+    }
+
     func recommend(
         _ payload: Payload,
         ceiling: ContentCeiling,
@@ -66,9 +98,14 @@ actor RecommendationsService: RecommenderService {
     }
 
     func deselect(_ packId: String) {
-        guard selectedPackId == packId else { return }
-        selectedPackId = nil
-        UserDefaults.standard.removeObject(forKey: Preferences.Key.recommenderPackId)
+        if loadedPackId == packId {
+            current = nil
+            loadedPackId = nil
+        }
+        if selectedPackId == packId {
+            selectedPackId = nil
+            UserDefaults.standard.removeObject(forKey: Preferences.Key.recommenderPackId)
+        }
         continuation?.yield(pendingRestart)
     }
 

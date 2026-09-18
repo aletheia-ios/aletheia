@@ -44,6 +44,10 @@ actor V01Recommender: RecommenderService {
         }
     }
 
+    func prepare() async throws {
+        _ = try state()
+    }
+
     func warm() async {
         let started = Date()
         guard let state = try? state() else {

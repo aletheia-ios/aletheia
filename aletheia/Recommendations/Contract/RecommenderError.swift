@@ -28,7 +28,7 @@ enum RecommenderError: DescribableError {
     var failureReason: String? {
         switch self {
         case .unavailable:
-            return "This build doesn't include the recommendation model."
+            return "Download the recommendation model in Settings."
         case .unsupportedFormat(let found, let supported):
             return
                 "The data is version \(found) and \(Constants.App.name) reads version \(supported)."

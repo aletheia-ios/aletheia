@@ -22,7 +22,7 @@ actor OrihimeCoverEncoder {
         if let failure { throw failure }
         do {
             let packageURL = try bundle.modelURL("models/cover-mobileclip-s0.mlpackage")
-            let compiledURL = try await OrihimeModelCache.compiledModel(
+            let compiledURL = try await OrihimeModelCache.shared.compiledModel(
                 named: "cover-mobileclip-s0",
                 packId: bundle.packId,
                 builtAt: bundle.manifest.builtAt,
