@@ -16,6 +16,7 @@ struct LibraryCollection: UIViewControllerRepresentable {
     let zoom: Namespace.ID
     let proxy: Proxy
     let handoff: Handoff?
+    var bottomInset: CGFloat = 0
     var activity: (SeriesRecord.ID) -> LibraryCard.Activity?
     var onOpen: (LibraryRoute) -> Void
     var onSort: (LibraryViewModel.Section) -> Void
@@ -49,6 +50,7 @@ struct LibraryCollection: UIViewControllerRepresentable {
             onUnlock: onUnlock
         )
         controller.handoff = handoff
+        controller.bottomInset = bottomInset
         controller.apply(sections: sections, columns: columns, blurred: blurred)
     }
 
@@ -88,6 +90,14 @@ final class LibraryCollectionController: UIViewController, UICollectionViewDeleg
             for view in collectionView.visibleSupplementaryViews(ofKind: Layout.handoffKind) {
                 (view as? UICollectionViewCell)?.contentConfiguration = handoffConfiguration()
             }
+        }
+    }
+
+    var bottomInset: CGFloat = 0 {
+        didSet {
+            guard bottomInset != oldValue else { return }
+            collectionView.contentInset.bottom = bottomInset
+            collectionView.verticalScrollIndicatorInsets.bottom = bottomInset
         }
     }
 

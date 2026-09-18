@@ -27,6 +27,7 @@ struct LibraryScreen: View {
     @State private var confirmingLibraryRefresh = false
     @State private var confirmingSectionRefresh: LibraryViewModel.Section?
     @State private var globalSearch: GlobalSearch?
+    @State private var barHeight: CGFloat = 0
 
     private enum Layout {
         static let placeholderCards = 12
@@ -54,6 +55,7 @@ struct LibraryScreen: View {
                             handoff: vm.searchText.isEmpty
                                 ? nil
                                 : .init(text: vm.searchText) { globalSearch = GlobalSearch($0) },
+                            bottomInset: barHeight,
                             activity: activity(for:),
                             onOpen: { route = $0 },
                             onSort: { sortingSection = $0 },
@@ -145,6 +147,9 @@ struct LibraryScreen: View {
                 }
                 .padding(.horizontal, dimensions.screenMargin)
                 .padding(.bottom, dimensions.spacing.space16)
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: {
+                    barHeight = $0
+                }
             }
             .navigationTitle("Library")
             .navigationSubtitle(subtitle)
