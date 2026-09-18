@@ -23,6 +23,7 @@ struct LibraryScreen: View {
     @State private var sortingSection: LibraryViewModel.Section?
     @State private var showingFilters = false
     @State private var grid = LibraryCollection.Proxy()
+    @State private var folded: Set<LibraryViewModel.SectionID> = []
     @State private var route: LibraryRoute?
     @State private var confirmingLibraryRefresh = false
     @State private var confirmingSectionRefresh: LibraryViewModel.Section?
@@ -50,6 +51,7 @@ struct LibraryScreen: View {
                             sections: vm.sections,
                             columns: gridColumns,
                             blurred: vm.blurredSeriesIds,
+                            folded: folded,
                             zoom: zoom,
                             proxy: grid,
                             handoff: vm.searchText.isEmpty
@@ -58,6 +60,7 @@ struct LibraryScreen: View {
                             bottomInset: barHeight,
                             activity: activity(for:),
                             onOpen: { route = $0 },
+                            onFold: { folded.formSymmetricDifference([$0.id]) },
                             onSort: { sortingSection = $0 },
                             onRefreshSection: { confirmingSectionRefresh = $0 },
                             onRefresh: { confirmingLibraryRefresh = true },

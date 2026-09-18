@@ -9,26 +9,21 @@ import SwiftUI
 
 struct LibrarySectionHeader: View {
     let section: LibraryViewModel.Section
+    let folded: Bool
+    var onFold: () -> Void
     var onSort: () -> Void
     var onRefresh: () -> Void
 
     @Environment(\.dimensions) private var dimensions
 
+    private enum Layout {
+        static let foldedRotation: Double = -90
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: dimensions.spacing.space2) {
             HStack(spacing: dimensions.spacing.space12) {
-                if section.isLocked {
-                    BrailleText(text: section.name)
-                        .font(.headline)
-                } else {
-                    Text(section.name)
-                        .font(.headline)
-                }
-
-                Text("\(section.entries.count)")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                    .monospacedDigit()
+                FoldControl
 
                 Spacer()
 
@@ -57,6 +52,34 @@ struct LibrarySectionHeader: View {
         }
         .padding(.top, dimensions.spacing.space12)
         .padding(.bottom, dimensions.spacing.space8)
+    }
+
+    private var FoldControl: some View {
+        HStack(spacing: dimensions.spacing.space12) {
+            Image(systemName: "chevron.down")
+                .font(.caption)
+                .fontWeight(.semibold)
+                .foregroundStyle(.secondary)
+                .rotationEffect(.degrees(folded ? Layout.foldedRotation : 0))
+                .animation(.settle, value: folded)
+
+            if section.isLocked {
+                BrailleText(text: section.name)
+                    .font(.headline)
+            } else {
+                Text(section.name)
+                    .font(.headline)
+            }
+
+            Text("\(section.entries.count)")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .monospacedDigit()
+        }
+        .contentShape(.rect)
+        .tappable(action: onFold)
+        .accessibilityAddTraits(.isHeader)
+        .accessibilityValue(folded ? "Collapsed" : "Expanded")
     }
 
     private var SortControl: some View {

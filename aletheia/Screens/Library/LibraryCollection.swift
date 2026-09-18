@@ -13,12 +13,14 @@ struct LibraryCollection: UIViewControllerRepresentable {
     let sections: [LibraryViewModel.Section]
     let columns: Int
     let blurred: Set<SeriesRecord.ID>
+    let folded: Set<LibraryViewModel.SectionID>
     let zoom: Namespace.ID
     let proxy: Proxy
     let handoff: Handoff?
     var bottomInset: CGFloat = 0
     var activity: (SeriesRecord.ID) -> LibraryCard.Activity?
     var onOpen: (LibraryRoute) -> Void
+    var onFold: (LibraryViewModel.Section) -> Void
     var onSort: (LibraryViewModel.Section) -> Void
     var onRefreshSection: (LibraryViewModel.Section) -> Void
     var onRefresh: () -> Void
@@ -44,6 +46,7 @@ struct LibraryCollection: UIViewControllerRepresentable {
             zoom: zoom,
             activity: activity,
             onOpen: onOpen,
+            onFold: onFold,
             onSort: onSort,
             onRefreshSection: onRefreshSection,
             onRefresh: onRefresh,
@@ -51,7 +54,7 @@ struct LibraryCollection: UIViewControllerRepresentable {
         )
         controller.handoff = handoff
         controller.bottomInset = bottomInset
-        controller.apply(sections: sections, columns: columns, blurred: blurred)
+        controller.apply(sections: sections, columns: columns, blurred: blurred, folded: folded)
     }
 
     struct Handoff {
@@ -63,6 +66,7 @@ struct LibraryCollection: UIViewControllerRepresentable {
         let zoom: Namespace.ID
         let activity: (SeriesRecord.ID) -> LibraryCard.Activity?
         let onOpen: (LibraryRoute) -> Void
+        let onFold: (LibraryViewModel.Section) -> Void
         let onSort: (LibraryViewModel.Section) -> Void
         let onRefreshSection: (LibraryViewModel.Section) -> Void
         let onRefresh: () -> Void
@@ -118,6 +122,7 @@ final class LibraryCollectionController: UIViewController, UICollectionViewDeleg
     private var bySection: [SectionID: LibraryViewModel.Section] = [:]
     private var entries: [LibraryRoute: LibraryViewModel.Entry] = [:]
     private var blurred: Set<SeriesRecord.ID> = []
+    private var folded: Set<SectionID> = []
     private var columns = 1
     private var activeSection: SectionID?
     private var applying = false
@@ -181,16 +186,7 @@ final class LibraryCollectionController: UIViewController, UICollectionViewDeleg
         let header = UICollectionView.SupplementaryRegistration<UICollectionViewCell>(
             elementKind: Layout.headerKind
         ) { [weak self] view, _, indexPath in
-            guard let self, let hooks, indexPath.section < sections.count else { return }
-            let section = sections[indexPath.section]
-            view.contentConfiguration = UIHostingConfiguration {
-                LibrarySectionHeader(
-                    section: section,
-                    onSort: { hooks.onSort(section) },
-                    onRefresh: { hooks.onRefreshSection(section) }
-                )
-            }
-            .margins(.all, 0)
+            view.contentConfiguration = self?.headerConfiguration(at: indexPath.section)
         }
 
         let handoff = UICollectionView.SupplementaryRegistration<UICollectionViewCell>(
@@ -214,6 +210,28 @@ final class LibraryCollectionController: UIViewController, UICollectionViewDeleg
         }
         return source
     }()
+
+    private func headerConfiguration(at index: Int) -> (any UIContentConfiguration)? {
+        guard let hooks, index < sections.count else { return nil }
+        let section = sections[index]
+        return UIHostingConfiguration {
+            LibrarySectionHeader(
+                section: section,
+                folded: folded.contains(section.id),
+                onFold: { hooks.onFold(section) },
+                onSort: { hooks.onSort(section) },
+                onRefresh: { hooks.onRefreshSection(section) }
+            )
+        }
+        .margins(.all, 0)
+    }
+
+    private func reconfigureHeaders() {
+        for path in collectionView.indexPathsForVisibleSupplementaryElements(ofKind: Layout.headerKind) {
+            let view = collectionView.supplementaryView(forElementKind: Layout.headerKind, at: path)
+            (view as? UICollectionViewCell)?.contentConfiguration = headerConfiguration(at: path.section)
+        }
+    }
 
     private func handoffConfiguration() -> (any UIContentConfiguration)? {
         guard let handoff else { return nil }
@@ -257,27 +275,32 @@ final class LibraryCollectionController: UIViewController, UICollectionViewDeleg
     }
 
     func apply(
-        sections: [LibraryViewModel.Section], columns: Int, blurred: Set<SeriesRecord.ID>
+        sections: [LibraryViewModel.Section], columns: Int, blurred: Set<SeriesRecord.ID>,
+        folded: Set<SectionID>
     ) {
         let columns = max(1, columns)
-        guard sections != self.sections || columns != self.columns || blurred != self.blurred
-        else { return }
+        let foldOnly =
+            sections == self.sections && columns == self.columns && blurred == self.blurred
+        guard !foldOnly || folded != self.folded else { return }
 
         applying = true
-        let anchor = anchorBeforeUpdate()
+        let anchor = foldOnly ? nil : anchorBeforeUpdate()
 
         let columnsChanged = columns != self.columns
         let changedBlur = blurred.symmetricDifference(self.blurred)
         self.sections = sections
         self.columns = columns
         self.blurred = blurred
+        self.folded = folded
         bySection = Dictionary(sections.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
 
         var snapshot = NSDiffableDataSourceSnapshot<SectionID, Item>()
         var next: [LibraryRoute: LibraryViewModel.Entry] = [:]
         for section in sections {
             snapshot.appendSections([section.id])
-            if section.isLocked {
+            if folded.contains(section.id) {
+                continue
+            } else if section.isLocked {
                 snapshot.appendItems([.locked(section.id)], toSection: section.id)
             } else if section.entries.isEmpty {
                 snapshot.appendItems([.empty(section.id)], toSection: section.id)
@@ -301,8 +324,9 @@ final class LibraryCollectionController: UIViewController, UICollectionViewDeleg
         entries = next
         snapshot.reconfigureItems(changed.filter { snapshot.indexOfItem($0) != nil })
 
-        dataSource.apply(snapshot, animatingDifferences: false)
+        dataSource.apply(snapshot, animatingDifferences: foldOnly)
         if columnsChanged { collectionView.collectionViewLayout.invalidateLayout() }
+        reconfigureHeaders()
         restore(anchor)
         applying = false
 
