@@ -14,10 +14,11 @@ struct DetailsActions: View {
     let canRefresh: Bool
     let canRefreshMetadata: Bool
     let status: Status
-    let collectionCount: Int
+    let collections: [DetailsComposer.Library.Collection]
     var onToggleLibrary: () -> Void
     var onSetStatus: (Status) -> Void
-    var onManageCollections: () -> Void
+    var onToggleCollection: (Int64) -> Void
+    var onCreateCollection: () -> Void
     var onRefreshChapters: () -> Void
     var onRefreshMetadata: () -> Void
     var onEditDetails: () -> Void
@@ -138,21 +139,44 @@ struct DetailsActions: View {
         Binding(get: { status }, set: onSetStatus)
     }
 
+    private var collectionCount: Int {
+        collections.count(where: \.contains)
+    }
+
     private var CollectionsAction: some View {
-        Image(systemName: collectionCount > 0 ? "rectangle.stack.fill" : "rectangle.stack")
-            .contentTransition(.symbolEffect(.replace))
-            .animation(.settle, value: collectionCount > 0)
-            .modifier(
-                Square(
-                    tint: fill(collectionCount > 0),
-                    label: collectionCount > 0 ? label(true) : nil,
-                    detached: !inLibrary
+        Menu {
+            ForEach(collections) { collection in
+                Toggle(isOn: collectionBinding(collection)) {
+                    Text(collection.name)
+                    Text("^[\(collection.count) series](inflect: true)")
+                }
+            }
+            .menuActionDismissBehavior(.disabled)
+
+            Divider()
+
+            Button("New Collection", systemImage: "plus", action: onCreateCollection)
+        } label: {
+            Image(systemName: collectionCount > 0 ? "rectangle.stack.fill" : "rectangle.stack")
+                .contentTransition(.symbolEffect(.replace))
+                .animation(.settle, value: collectionCount > 0)
+                .modifier(
+                    Square(
+                        tint: fill(collectionCount > 0),
+                        label: collectionCount > 0 ? label(true) : nil,
+                        detached: !inLibrary
+                    )
                 )
-            )
-            .tappable(action: onManageCollections)
-            .disabled(!inLibrary || isSaving)
-            .accessibilityLabel("Collections")
-            .accessibilityValue("^[\(collectionCount) collection](inflect: true) joined")
+        }
+        .menuStyle(.button)
+        .buttonStyle(.plain)
+        .disabled(!inLibrary || isSaving)
+        .accessibilityLabel("Collections")
+        .accessibilityValue("^[\(collectionCount) collection](inflect: true) joined")
+    }
+
+    private func collectionBinding(_ collection: DetailsComposer.Library.Collection) -> Binding<Bool> {
+        Binding(get: { collection.contains }, set: { _ in onToggleCollection(collection.id) })
     }
 
     private var Overflow: some View {

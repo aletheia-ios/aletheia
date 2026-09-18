@@ -40,7 +40,7 @@ private enum Layout {
 struct DetailsSetup<LinkSheet: View>: View {
     let title: String
     let status: Status
-    let collections: [CollectionPicker.Item]
+    let collections: [DetailsComposer.Library.Collection]
     let isSaving: Bool
     let accounts: [Tracker]
     let links: [DetailsTracking.Link]
@@ -70,7 +70,7 @@ struct DetailsSetup<LinkSheet: View>: View {
 
     private var shownStatus: Status { stagedStatus ?? status }
 
-    private func joined(_ collection: CollectionPicker.Item) -> Bool {
+    private func joined(_ collection: DetailsComposer.Library.Collection) -> Bool {
         stagedCollections.contains(collection.id) ? !collection.contains : collection.contains
     }
 

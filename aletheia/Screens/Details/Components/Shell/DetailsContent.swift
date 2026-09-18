@@ -40,7 +40,7 @@ extension DetailsContent {
         var openCovers: () -> Void
         var openTitles: () -> Void
         var searchAll: () -> Void
-        var openCollections: () -> Void
+        var createCollection: () -> Void
         var openSetup: (Bool) -> Void
         var openEdit: () -> Void
         var openMerge: () -> Void
@@ -98,7 +98,7 @@ private struct ActionsSection: View {
                     canRefresh: composer.refresh.canStart,
                     canRefreshMetadata: composer.refresh.canRefreshMetadata,
                     status: library.status,
-                    collectionCount: library.joined.count,
+                    collections: library.collections,
                     onToggleLibrary: {
                         Task {
                             let adding = !library.inLibrary
@@ -107,7 +107,8 @@ private struct ActionsSection: View {
                         }
                     },
                     onSetStatus: { status in Task { await library.set(status: status) } },
-                    onManageCollections: actions.openCollections,
+                    onToggleCollection: { id in Task { await library.toggle(collection: id) } },
+                    onCreateCollection: actions.createCollection,
                     onRefreshChapters: { Task { await composer.refreshChapters() } },
                     onRefreshMetadata: { Task { await composer.refreshMetadata() } },
                     onEditDetails: actions.openEdit,

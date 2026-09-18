@@ -26,7 +26,7 @@ struct DetailsScreen: View {
     @State private var searchingAll: GlobalSearch?
     @State private var showingEdit = false
     @State private var showingMerge = false
-    @State private var showingCollections = false
+    @State private var creatingCollection = false
     @State private var showingSetup = false
     @State private var removing: DetailsComposer.Sources.Origin?
     @State private var linking: Tracker?
@@ -260,19 +260,12 @@ struct DetailsScreen: View {
         } message: {
             Text(nothingToDelete ?? "")
         }
-        .sheet(isPresented: $showingCollections) {
+        .sheet(isPresented: $creatingCollection) {
             if let composer {
                 let library = composer.library
 
-                Busy(saving: library.saving) { busy in
-                    CollectionPicker(
-                        collections: library.collections,
-                        isSaving: busy,
-                        onToggle: { id in Task { await library.toggle(collection: id) } },
-                        onCreate: { draft in
-                            Task { await library.create(collection: draft, joining: true) }
-                        }
-                    )
+                CollectionForm(isSaving: library.saving) { draft in
+                    Task { await library.create(collection: draft, joining: true) }
                 }
             }
         }
@@ -586,7 +579,7 @@ struct DetailsScreen: View {
             openCovers: { probe("openCovers"); showingCovers = true },
             openTitles: { probe("openTitles"); showingTitles = true },
             searchAll: { searchingAll = GlobalSearch(composer.series.title) },
-            openCollections: { probe("openCollections"); showingCollections = true },
+            createCollection: { probe("createCollection"); creatingCollection = true },
             openSetup: { showingSetup = $0 },
             openEdit: { probe("openEdit"); showingEdit = true },
             openMerge: { showingMerge = true },

@@ -46,10 +46,6 @@ extension DetailsComposer {
             failure = nil
         }
 
-        var joined: [Collection] {
-            collections.filter(\.contains)
-        }
-
         var canToggle: Bool {
             seriesId != nil && !saving
         }
