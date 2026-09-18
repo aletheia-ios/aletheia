@@ -127,6 +127,20 @@ final class SourceSettingsViewModel {
         await load()
     }
 
+    func isSearched(_ record: SourceRecord) -> Bool {
+        !record.hideFromSearch.hides(adultSource: isAdult(record))
+    }
+
+    func setSearched(_ searched: Bool, for record: SourceRecord) async {
+        guard let id = record.id else { return }
+        let value: SearchVisibility = searched ? .shown : .hidden
+
+        if let index = all.firstIndex(where: { $0.id == id }) {
+            all[index].hideFromSearch = value
+        }
+        await setHideFromSearch(value, for: id)
+    }
+
     func setRequiresFaceId(_ value: Bool, for id: SourceRecord.ID) async {
         try? await database.writer.write { db in
             _ =

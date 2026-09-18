@@ -23,7 +23,7 @@ struct SearchScreen: View {
     @State private var gvm: SearchGridViewModel?
     @State private var observing = false
     @State private var showingRefine = false
-    @State private var showingSourceSettings = false
+    @State private var showingSettings = false
     @State private var recents: [String] = []
 
     private enum Layout {
@@ -131,10 +131,11 @@ struct SearchScreen: View {
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Image(systemName: "gearshape")
-                    .tappable { showingSourceSettings = true }
+                    .tappable { showingSettings = true }
             }
         }
         .task(id: vm.active) { recents = RecentSearches.entries }
+        .onChange(of: showingSettings) { recents = RecentSearches.entries }
         .navigationDestination(item: $seriesRoute) { route in
             DetailsScreen(entry: .source(sourceSlug: route.sourceSlug, stub: route.stub))
         }
@@ -143,7 +144,7 @@ struct SearchScreen: View {
                 SearchScreen(source: source, query: route.query)
             }
         }
-        .navigationDestination(isPresented: $showingSourceSettings) { SourceSettingsListScreen() }
+        .navigationDestination(isPresented: $showingSettings) { SearchSettingsScreen() }
     }
 
     private struct GlobalLifecycle: ViewModifier {
