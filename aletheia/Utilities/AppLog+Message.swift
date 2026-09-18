@@ -1,0 +1,159 @@
+//
+//  AppLog+Message.swift
+//  aletheia
+//
+//  Created by Angelo Carasig on 19/9/2026.
+//
+
+import BackgroundTasks
+import Foundation
+import Synchronization
+
+extension AppLog {
+    struct Message: ExpressibleByStringLiteral, ExpressibleByStringInterpolation, Sendable {
+        let value: String
+        let failureLevel: Level?
+        let cancelled: Bool
+
+        init(stringLiteral value: String) {
+            self.value = Self.clean(value)
+            failureLevel = nil
+            cancelled = false
+        }
+
+        init(stringInterpolation: StringInterpolation) {
+            value = Self.clean(stringInterpolation.value)
+            failureLevel = stringInterpolation.failureLevel
+            cancelled = stringInterpolation.cancelled
+        }
+
+        struct StringInterpolation: StringInterpolationProtocol {
+            var value = ""
+            var failureLevel: Level?
+            var cancelled = false
+
+            init(literalCapacity: Int, interpolationCount: Int) {
+                value.reserveCapacity(literalCapacity)
+            }
+
+            mutating func appendLiteral(_ literal: String) { value += literal }
+
+            mutating func appendInterpolation<T>(_ item: T) {
+                if let error = item as? Error {
+                    value += AppLog.describe(error)
+                    failureLevel = AppLog.level(for: error)
+                    cancelled = cancelled || Failure.isCancellation(error)
+                } else if let url = item as? URL {
+                    value += url.isFileURL ? "[file]" : (url.host() ?? "[url]")
+                } else {
+                    value += String(describing: item)
+                }
+            }
+        }
+
+        private static func clean(_ value: String) -> String {
+            let scalars = value.unicodeScalars.map { scalar in
+                CharacterSet.controlCharacters.contains(scalar) ? " " : String(scalar)
+            }
+            return String(scalars.joined().prefix(2_048))
+        }
+    }
+
+    nonisolated static func describe(_ error: Error) -> String {
+        switch error {
+        case let network as NetworkError:
+            switch network {
+            case .cancelled: return "network cancelled"
+            case .offline: return "network offline"
+            case .timeout: return "network timed out"
+            case .badResponse(let status, _): return "http \(status)"
+            case .encoding: return "request encoding failed"
+            case .decoding: return "response decoding failed"
+            case .failed(let underlying): return "url error \(underlying.code.rawValue)"
+            }
+        case let tracker as TrackerError:
+            switch tracker {
+            case .notConfigured: return "tracker not configured"
+            case .signedOut: return "tracker signed out"
+            case .reauthenticationRequired: return "tracker reauthentication required"
+            case .throttled: return "tracker throttled"
+            case .cancelled: return "tracker cancelled"
+            case .rejected: return "tracker rejected request"
+            case .notFound: return "tracker entry missing"
+            case .unavailable: return "tracker unavailable"
+            case .offline: return "tracker offline"
+            }
+        case let script as ScriptError:
+            switch script {
+            case .timedOut: return "script timed out"
+            case .forbiddenHost: return "script host forbidden"
+            case .missingExport: return "script export missing"
+            case .badResult: return "script result invalid"
+            case .settingsIncomplete: return "script settings incomplete"
+            case .contractUnsupported: return "script contract unsupported"
+            case .outdated: return "script outdated"
+            case .failed: return "script failed"
+            }
+        case is DecodingError: return "response decoding failed"
+        case is EncodingError: return "encoding failed"
+        default:
+            let bridged = error as NSError
+            return "\(String(reflecting: type(of: error))) code \(bridged.code)"
+        }
+    }
+
+    nonisolated static func level(for error: Error) -> Level {
+        if error is BGTaskScheduler.Error { return .info }
+        if error is PackageError || error is SourceLists.ListError || error is SourceInstaller.InstallError {
+            return .warning
+        }
+        if error is CaptureFailure { return .warning }
+        if let translation = error as? TranslationError {
+            switch translation {
+            case .offline, .throttled, .quotaExhausted, .tooLong, .unreadable, .outsidePanel: return .warning
+            default: return .error
+            }
+        }
+        if error is URLError || error is TrackerError || error is SourceError { return .warning }
+        if let network = error as? NetworkError {
+            if case .encoding = network { return .error }
+            return .warning
+        }
+        if let script = error as? ScriptError {
+            switch script {
+            case .timedOut, .settingsIncomplete, .contractUnsupported, .outdated: return .warning
+            default: return .error
+            }
+        }
+        if let cocoa = error as? CocoaError {
+            switch cocoa.code {
+            case .fileWriteOutOfSpace, .fileWriteNoPermission, .fileReadNoPermission, .fileReadNoSuchFile:
+                return .warning
+            default: break
+            }
+        }
+        return .error
+    }
+
+    final class Failures: Sendable {
+        private let total = Mutex(0)
+        private let limit = 10
+
+        var count: Int { total.withLock { $0 } }
+
+        func record(_ message: Message, level: Level = .error, category: Category, log: AppLog = .shared) {
+            guard !message.cancelled else { return }
+            let count = total.withLock { count in
+                count += 1
+                return count
+            }
+            if count <= limit { log.log(message, level: level, category: category) }
+        }
+
+        func finish(category: Category, log: AppLog = .shared) {
+            if count > limit {
+                log.log("\(count - limit) more failures not logged", category: category)
+            }
+        }
+    }
+}

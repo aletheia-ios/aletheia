@@ -10,20 +10,14 @@ import os
 
 actor AppLog {
     nonisolated static let shared = AppLog()
+    nonisolated static let screenLimit = 2_000
 
-    struct Entry: Identifiable, Sendable {
-        let id = UUID()
-        let date: Date
-        let level: Level
-        let category: String
-        let message: String
-
-        var line: String {
-            "\(date.formatted(.iso8601.time(includingFractionalSeconds: true))) [\(level.mark)] [\(category)] \(message)"
-        }
+    enum Category: String, Codable, Sendable, CaseIterable {
+        case app, library, details, reader, refresh, metadata, downloads, assets
+        case backup, transfer, sources, auth, trackers, search, network, recommendations, translate
     }
 
-    enum Level: String, Sendable, CaseIterable {
+    enum Level: String, Codable, Sendable, CaseIterable {
         case debug, info, warning, error
 
         var mark: String {
@@ -36,31 +30,54 @@ actor AppLog {
         }
     }
 
-    private nonisolated let intake: AsyncStream<Entry>
-    private nonisolated let feed: AsyncStream<Entry>.Continuation
+    struct Entry: Identifiable, Codable, Sendable {
+        let id: UUID
+        let date: Date
+        let level: Level
+        let category: Category
+        let message: String
 
-    private var readers: [UUID: AsyncStream<Entry>.Continuation] = [:]
+        var line: String {
+            "\(date.formatted(.iso8601)) [\(level.mark)] [\(category.rawValue)] \(message)"
+        }
+    }
 
-    private var handle: FileHandle?
+    struct Snapshot: Sendable {
+        let entries: [Entry]
+        let storageFailure: String?
+    }
 
-    private let mirror = Logger(
-        subsystem: Bundle.main.bundleIdentifier ?? Constants.App.identifier,
-        category: "app"
-    )
+    struct Subscription: Sendable {
+        let snapshot: Snapshot
+        let updates: AsyncStream<Void>
+    }
 
-    private enum Rotation {
+    private enum Command: Sendable {
+        case entry(Entry)
+        case flush(CheckedContinuation<Void, Never>)
+    }
+
+    private enum Storage {
         static let limit: UInt64 = 5 * 1024 * 1024
-        static let current = "aletheia.log"
-        static let previous = "aletheia.1.log"
+        static let current = "support.jsonl"
+        static let previous = "support.1.jsonl"
     }
 
-    private nonisolated var current: URL { Constants.Paths.logs.appending(path: Rotation.current) }
-    private nonisolated var previous: URL {
-        Constants.Paths.logs.appending(path: Rotation.previous)
-    }
+    private nonisolated let intake: AsyncStream<Command>
+    private nonisolated let feed: AsyncStream<Command>.Continuation
+    private nonisolated let mirror = Logger(subsystem: Constants.App.identifier, category: "app")
+    private var readers: [UUID: AsyncStream<Void>.Continuation] = [:]
+    private var handle: FileHandle?
+    private var started = false
+    private var storageFailure: String?
+    private var lostEntries = 0
+    private var recent: [Entry]?
+
+    private var current: URL { Constants.Paths.logs.appending(path: Storage.current) }
+    private var previous: URL { Constants.Paths.logs.appending(path: Storage.previous) }
 
     private init() {
-        (intake, feed) = AsyncStream.makeStream(of: Entry.self, bufferingPolicy: .unbounded)
+        (intake, feed) = AsyncStream.makeStream(of: Command.self)
     }
 
     nonisolated func start() {
@@ -69,106 +86,175 @@ actor AppLog {
 
     // MARK: Writing
 
-    nonisolated func log(_ message: String, level: Level = .info, category: String = "app") {
-        feed.yield(Entry(date: .now, level: level, category: category, message: message))
+    nonisolated func log(_ message: Message, level: Level? = nil, category: Category = .app) {
+        guard !message.cancelled else { return }
+        let entry = Entry(
+            id: UUID(), date: .now,
+            level: level == .debug ? .debug : message.failureLevel ?? level ?? .info,
+            category: category, message: message.value)
+        echo(entry)
+        guard entry.level != .debug else { return }
+        feed.yield(.entry(entry))
     }
 
     private func drain() async {
-        open()
-
-        for await entry in intake {
-            append(entry)
-            for reader in readers.values { reader.yield(entry) }
-            echo(entry)
+        guard !started else { return }
+        started = true
+        for await command in intake {
+            switch command {
+            case .entry(let entry):
+                do {
+                    if lostEntries > 0 {
+                        let recovered = Entry(
+                            id: UUID(), date: .now, level: .warning, category: .app,
+                            message: "log storage back, lost \(lostEntries) entries")
+                        try append(recovered)
+                        echo(recovered)
+                        recent?.append(recovered)
+                        lostEntries = 0
+                    }
+                    try append(entry)
+                    storageFailure = nil
+                } catch {
+                    lostEntries += 1
+                    try? handle?.close()
+                    handle = nil
+                    report(error)
+                }
+                if recent != nil {
+                    recent?.append(entry)
+                    if let count = recent?.count, count > Self.screenLimit {
+                        recent?.removeFirst(count - Self.screenLimit)
+                    }
+                }
+                changed()
+            case .flush(let continuation):
+                continuation.resume()
+            }
         }
     }
 
-    private func open() {
-        let manager = FileManager.default
-        let path = current.path(percentEncoded: false)
-
-        if !manager.fileExists(atPath: path) {
-            manager.createFile(atPath: path, contents: nil)
+    private func flush() async {
+        start()
+        await withCheckedContinuation { continuation in
+            _ = feed.yield(.flush(continuation))
         }
-
-        handle = try? FileHandle(forWritingTo: current)
-        _ = try? handle?.seekToEnd()
     }
 
-    private func append(_ entry: Entry) {
-        rotate()
-        try? handle?.write(contentsOf: Data((entry.line + "\n").utf8))
+    private func open() throws {
+        guard handle == nil else { return }
+        if !FileManager.default.fileExists(atPath: current.path()) {
+            try Data().write(to: current, options: .atomic)
+        }
+        let opened = try FileHandle(forWritingTo: current)
+        _ = try opened.seekToEnd()
+        handle = opened
     }
 
-    private func rotate() {
-        guard let size = try? handle?.offset(), size > Rotation.limit else { return }
-
-        try? handle?.close()
-        handle = nil
-
-        let manager = FileManager.default
-        try? manager.removeItem(at: previous)
-        try? manager.moveItem(at: current, to: previous)
-
-        open()
+    private func append(_ entry: Entry) throws {
+        try open()
+        guard let handle else { throw CocoaError(.fileWriteUnknown) }
+        var data = try JSONEncoder().encode(entry)
+        data.append(0x0A)
+        if try handle.offset() + UInt64(data.count) > Storage.limit {
+            try handle.close()
+            self.handle = nil
+            let manager = FileManager.default
+            if manager.fileExists(atPath: previous.path()) { try manager.removeItem(at: previous) }
+            try manager.moveItem(at: current, to: previous)
+            try open()
+        }
+        guard let writer = self.handle else { throw CocoaError(.fileWriteUnknown) }
+        try writer.write(contentsOf: data)
     }
 
-    private func echo(_ entry: Entry) {
+    private func report(_ error: Error) {
+        let detail = Self.describe(error)
+        if storageFailure != detail {
+            mirror.error("log storage failed - \(detail, privacy: .public)")
+        }
+        storageFailure = detail
+    }
+
+    private nonisolated func echo(_ entry: Entry) {
+        let category = entry.category.rawValue
         switch entry.level {
-        case .debug:
-            mirror.debug("[\(entry.category, privacy: .public)] \(entry.message, privacy: .public)")
-        case .info:
-            mirror.info("[\(entry.category, privacy: .public)] \(entry.message, privacy: .public)")
-        case .warning:
-            mirror.warning(
-                "[\(entry.category, privacy: .public)] \(entry.message, privacy: .public)")
-        case .error:
-            mirror.error("[\(entry.category, privacy: .public)] \(entry.message, privacy: .public)")
+        case .debug: mirror.debug("[\(category, privacy: .public)] \(entry.message, privacy: .public)")
+        case .info: mirror.info("[\(category, privacy: .public)] \(entry.message, privacy: .public)")
+        case .warning: mirror.warning("[\(category, privacy: .public)] \(entry.message, privacy: .public)")
+        case .error: mirror.error("[\(category, privacy: .public)] \(entry.message, privacy: .public)")
         }
     }
 
     // MARK: Reading
 
-    func history() -> [String] {
-        [previous, current]
-            .compactMap { try? String(contentsOf: $0, encoding: .utf8) }
-            .flatMap { $0.split(separator: "\n", omittingEmptySubsequences: true) }
-            .map(String.init)
+    private func history() throws -> [Entry] {
+        let decoder = JSONDecoder()
+        var entries: [Entry] = []
+        for url in [previous, current] where FileManager.default.fileExists(atPath: url.path()) {
+            let data = try Data(contentsOf: url)
+            for line in data.split(separator: 0x0A) {
+                entries.append(try decoder.decode(Entry.self, from: Data(line)))
+            }
+        }
+        return entries
     }
 
-    func live() -> AsyncStream<Entry> {
-        let id = UUID()
-        let (stream, continuation) = AsyncStream.makeStream(
-            of: Entry.self, bufferingPolicy: .unbounded)
+    func snapshot() async throws -> Snapshot {
+        await flush()
+        return try makeSnapshot()
+    }
 
+    private func makeSnapshot() throws -> Snapshot {
+        if recent == nil { recent = Array(try history().suffix(Self.screenLimit)) }
+        return Snapshot(entries: recent ?? [], storageFailure: storageFailure)
+    }
+
+    func subscribe() async throws -> Subscription {
+        await flush()
+        let snapshot = try makeSnapshot()
+        let id = UUID()
+        let (stream, continuation) = AsyncStream.makeStream(of: Void.self, bufferingPolicy: .bufferingNewest(1))
         readers[id] = continuation
         continuation.onTermination = { [weak self] _ in
             Task { await self?.release(id) }
         }
-
-        return stream
+        return Subscription(snapshot: snapshot, updates: stream)
     }
 
-    private func release(_ id: UUID) {
-        readers[id] = nil
+    private func release(_ id: UUID) { readers[id] = nil }
+
+    private func changed() {
+        for reader in readers.values { reader.yield(()) }
     }
 
     // MARK: Export
 
-    nonisolated func files() -> [URL] {
-        [previous, current].filter {
-            FileManager.default.fileExists(atPath: $0.path(percentEncoded: false))
-        }
+    func export() async throws -> String {
+        await flush()
+        if storageFailure != nil { throw CocoaError(.fileWriteUnknown) }
+        return try history().map(\.line).joined(separator: "\n")
     }
 
-    func clear() {
-        try? handle?.close()
-        handle = nil
-
-        let manager = FileManager.default
-        try? manager.removeItem(at: current)
-        try? manager.removeItem(at: previous)
-
-        open()
+    func clear() async throws {
+        await flush()
+        do {
+            try handle?.close()
+            handle = nil
+            let manager = FileManager.default
+            for url in [previous, current] where manager.fileExists(atPath: url.path()) {
+                try manager.removeItem(at: url)
+            }
+            try open()
+            recent = []
+            storageFailure = nil
+            lostEntries = 0
+            changed()
+        } catch {
+            recent = nil
+            report(error)
+            changed()
+            throw error
+        }
     }
 }

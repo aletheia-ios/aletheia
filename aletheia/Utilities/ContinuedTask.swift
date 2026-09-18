@@ -40,7 +40,7 @@ final class ContinuedTask {
 
     nonisolated func register(onExpire: @escaping @MainActor () -> Void) {
         #if !targetEnvironment(simulator)
-            BGTaskScheduler.shared.register(
+            let registered = BGTaskScheduler.shared.register(
                 forTaskWithIdentifier: identifier,
                 using: nil
             ) { [weak self] task in
@@ -51,22 +51,26 @@ final class ContinuedTask {
                 Task { @MainActor in self.adopt(task, onExpire: onExpire) }
             }
 
-            log.log("registered \(identifier)", category: "tasks")
+            if registered {
+                log.log("registered \(identifier)", category: .app)
+            } else {
+                log.log("task registration failed - \(identifier)", level: .error, category: .app)
+            }
         #endif
     }
 
     func submit(title: String, subtitle: String) {
         guard task == nil else {
             log.log(
-                "\(identifier) already live, not submitting again", level: .warning,
-                category: "tasks")
+                "\(identifier) already live, not submitting again", level: .debug,
+                category: .app)
             return
         }
 
         #if targetEnvironment(simulator)
             log.log(
                 "\(identifier) not submitted - simulator has no continued-processing tasks",
-                category: "tasks")
+                category: .app)
         #else
             let request = BGContinuedProcessingTaskRequest(
                 identifier: identifier,
@@ -77,9 +81,9 @@ final class ContinuedTask {
             do {
                 try BGTaskScheduler.shared.submit(request)
                 log.log(
-                    "submitted \(identifier) - \"\(title)\" / \"\(subtitle)\"", category: "tasks")
+                    "submitted \(identifier)", category: .app)
             } catch {
-                log.log("continued-processing task not granted - \(error)", category: "tasks")
+                log.log("continued-processing task not granted - \(error)", category: .app)
             }
         #endif
     }
@@ -93,7 +97,7 @@ final class ContinuedTask {
     }
 
     func finish() {
-        if task != nil { log.log("finished \(identifier)", category: "tasks") }
+        if task != nil { log.log("finished \(identifier)", category: .app) }
         heart?.cancel()
         heart = nil
         task?.setTaskCompleted(success: true)
@@ -105,17 +109,17 @@ final class ContinuedTask {
     private func adopt(_ task: BGContinuedProcessingTask, onExpire: @escaping @MainActor () -> Void)
     {
         guard tick() != nil else {
-            log.log("granted \(identifier) after the run ended - completing it", category: "tasks")
+            log.log("granted \(identifier) late, completing", category: .app)
             task.setTaskCompleted(success: true)
             return
         }
 
         task.expirationHandler = { [log, identifier] in
-            log.log("\(identifier) expired", level: .warning, category: "tasks")
+            log.log("\(identifier) expired", level: .warning, category: .app)
             Task { @MainActor in onExpire() }
         }
 
-        log.log("adopted \(identifier)", category: "tasks")
+        log.log("adopted \(identifier)", category: .app)
         self.task = task
         beat()
         advance()

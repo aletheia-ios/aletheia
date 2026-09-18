@@ -23,7 +23,6 @@ struct AssetStore: AssetStoring {
         try manager.createDirectory(at: asset.directory, withIntermediateDirectories: true)
 
         var written: URL?
-        var wroteAny = false
 
         let headers = asset.headers
 
@@ -44,21 +43,9 @@ struct AssetStore: AssetStoring {
             let destination = stem.appendingPathExtension(format)
             try data.write(to: destination, options: .atomic)
             written = destination
-            wroteAny = true
 
             progress?(index + 1, asset.parts.count)
         }
-
-        #if DEBUG
-            if wroteAny {
-                log.log(
-                    asset.collected
-                        ? "stored \(asset.parts.count) page(s) - \(asset.directory.path(percentEncoded: false))"
-                        : "stored \((written ?? asset.location).path(percentEncoded: false))",
-                    category: "assets"
-                )
-            }
-        #endif
 
         return Constants.Paths.relative(
             asset.collected ? asset.location : (written ?? asset.location))
@@ -74,11 +61,6 @@ struct AssetStore: AssetStoring {
 
         let destination = stem.appendingPathExtension(format)
         try data.write(to: destination, options: .atomic)
-
-        #if DEBUG
-            log.log(
-                "stored \(destination.path(percentEncoded: false))", category: "assets")
-        #endif
 
         return Constants.Paths.relative(destination)
     }
@@ -105,6 +87,8 @@ struct AssetStore: AssetStoring {
         let manager = FileManager.default
         let shards = try manager.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)
         var removed = 0
+        let failures = AppLog.Failures()
+        defer { failures.finish(category: .assets, log: log) }
 
         for shard in shards {
             let entries =
@@ -115,9 +99,7 @@ struct AssetStore: AssetStoring {
                     try manager.removeItem(at: entry)
                     removed += 1
                 } catch {
-                    log.log(
-                        "could not remove \(entry.lastPathComponent) - \(error)", level: .error,
-                        category: "assets")
+                    failures.record("asset removal failed - \(error)", category: .assets, log: log)
                 }
             }
         }

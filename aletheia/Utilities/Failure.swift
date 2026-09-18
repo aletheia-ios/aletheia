@@ -26,13 +26,12 @@ extension Failure {
     static func isCancellation(_ error: Error) -> Bool {
         if error is CancellationError { return true }
         if (error as? NetworkError)?.isCancellation == true { return true }
+        if (error as? TrackerError) == .cancelled { return true }
+        if (error as? CaptureFailure) == .cancelled { return true }
         return (error as? URLError)?.code == .cancelled
     }
 
-    init(
-        _ error: Error, fallback: String = "Something Went Wrong",
-        origin: String = #fileID, line: Int = #line
-    ) {
+    init(_ error: Error, fallback: String = "Something Went Wrong") {
         if let describable = error as? DescribableError {
             title = describable.errorDescription ?? fallback
             message = describable.failureReason ?? describable.recoverySuggestion ?? ""
@@ -45,9 +44,6 @@ extension Failure {
             title = fallback
             message = "Something unexpected went wrong. Try again."
             isRetryable = true
-            AppLog.shared.log(
-                "unpresentable error reached a screen at \(origin):\(line) - \(error)",
-                level: .error, category: "failure")
         }
     }
 }
