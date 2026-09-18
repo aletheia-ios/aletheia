@@ -29,11 +29,11 @@ extension Compositor {
                             .deleteAll(db)
                     }
                     AppLog.shared.log(
-                        "swept \(removed) stale recommendation(s)", category: "recommendations")
+                        "swept \(removed) stale recommendation(s)", category: .recommendations)
                 } catch {
                     AppLog.shared.log(
-                        "recommendation sweep FAILED - \(error)", level: .error,
-                        category: "recommendations")
+                        "recommendation sweep failed - \(error)", level: .error,
+                        category: .recommendations)
                 }
             }
         }
@@ -49,7 +49,7 @@ extension Compositor {
             } catch {
                 AppLog.shared.log(
                     "series recommendation read failed - \(error)",
-                    level: .error, category: "recommendations")
+                    level: .error, category: .recommendations)
                 return nil
             }
         }
@@ -87,7 +87,7 @@ extension Compositor {
             } catch {
                 AppLog.shared.log(
                     "series recommendation write failed - \(error)",
-                    level: .error, category: "recommendations")
+                    level: .error, category: .recommendations)
                 return nil
             }
         }

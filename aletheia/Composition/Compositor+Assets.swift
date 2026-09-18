@@ -91,7 +91,7 @@ actor CoverDownloader {
             }
 
             let removed = try store.sweep(CoverRecord.storage, keeping: live)
-            log.log("swept \(removed) orphaned cover file(s)", category: "assets")
+            log.log("swept \(removed) orphaned cover file(s)", category: .assets)
 
             let missing = live.filter { store.resolve($0) == nil }
             if !missing.isEmpty {
@@ -100,10 +100,10 @@ actor CoverDownloader {
                 }
                 log.log(
                     "cleared \(missing.count) cover path(s) with no file", level: .warning,
-                    category: "assets")
+                    category: .assets)
             }
         } catch {
-            log.log("sweep ABORTED - \(error)", category: "assets")
+            log.log("sweep aborted - \(error)", category: .assets)
             return
         }
 
@@ -117,18 +117,18 @@ actor CoverDownloader {
                 try Self.backlog(limit: Limits.backlog, in: db)
             }
         } catch {
-            log.log("backlog read FAILED - \(error)", level: .error, category: "assets")
+            log.log("backlog read failed - \(error)", level: .error, category: .assets)
             return
         }
 
         if !backlog.isEmpty {
-            log.log("downloading \(backlog.count) missing cover(s)", category: "assets")
+            log.log("downloading \(backlog.count) missing cover(s)", category: .assets)
         }
 
         await download(backlog)
     }
 
-    private func promote(from row: Pending) async {
+    private func promote(from row: Pending, failureLog: AppLog.Failures) async {
         let dead = row.id
         let series = row.seriesId
         let exhausted = failures
@@ -164,18 +164,18 @@ actor CoverDownloader {
             }
 
             guard let promoted else {
-                log.log("cover \(dead) dead, no alternate", category: "assets")
+                log.log("cover \(dead) dead, no alternate", level: .debug, category: .assets)
                 return
             }
 
             log.log(
                 "cover \(dead) dead, \(series) -> \(promoted)",
-                category: "assets")
+                level: .debug, category: .assets)
 
             await enqueue(SeriesRecord.ID(rawValue: series))
         } catch {
-            log.log(
-                "promote failed for \(dead): \(error)", level: .error, category: "assets"
+            failureLog.record(
+                "promote failed for \(dead): \(error)", category: .assets, log: log
             )
         }
     }
@@ -190,6 +190,11 @@ actor CoverDownloader {
         defer { queued.forEach { inFlight.remove($0.id) } }
 
         var written: [Int64: String] = [:]
+        let failureLog = AppLog.Failures()
+        defer {
+            failureLog.finish(category: .assets, log: log)
+            log.log("covers done: \(written.count) ok, \(failureLog.count) failed", category: .assets)
+        }
 
         for row in queued {
             let headers =
@@ -208,12 +213,13 @@ actor CoverDownloader {
             do {
                 written[row.id] = try await store.store(asset)
             } catch {
+                if Failure.isCancellation(error) { break }
                 failures[row.id, default: 0] += 1
-                log.log("cover \(row.id) failed - \(error)", level: .error, category: "assets")
+                failureLog.record("cover \(row.id) failed - \(error)", category: .assets, log: log)
 
                 if Self.isGone(error) {
                     failures[row.id] = Limits.attempts
-                    await promote(from: row)
+                    await promote(from: row, failureLog: failureLog)
                 }
             }
         }
@@ -232,9 +238,9 @@ actor CoverDownloader {
                 }
             }
         } catch {
-            log.log(
+            failureLog.record(
                 "could not record \(written.count) cover path(s) - \(error)", level: .error,
-                category: "assets")
+                category: .assets, log: log)
         }
     }
 }

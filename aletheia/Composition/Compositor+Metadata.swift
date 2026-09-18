@@ -29,6 +29,7 @@ extension Compositor {
 
         @ObservationIgnored private var run: Task<Void, Never>?
         @ObservationIgnored private var automatic = false
+        @ObservationIgnored private var failureLog = AppLog.Failures()
 
         var isRunning: Bool { run != nil }
 
@@ -57,6 +58,7 @@ extension Compositor {
             completed = 0
             updated = 0
             failures = 0
+            failureLog = AppLog.Failures()
 
             run = Task { [weak self] in
                 await self?.walk()
@@ -67,11 +69,18 @@ extension Compositor {
 
         func cancel() {
             guard isRunning else { return }
-            log.log("metadata run cancelled at \(completed) of \(total)", category: "metadata")
+            log.log("metadata run cancelled at \(completed) of \(total)", category: .metadata)
             run?.cancel()
         }
 
         private func finish() {
+            failureLog.finish(category: .metadata, log: log)
+            if !Task.isCancelled {
+                log.log(
+                    "metadata done: \(completed) checked, \(updated) updated, \(failures) failed",
+                    category: .metadata
+                )
+            }
             stamp()
             run = nil
             total = 0
@@ -93,14 +102,14 @@ extension Compositor {
                 log.log(
                     "metadata refresh could not build its work list - \(error)",
                     level: .error,
-                    category: "metadata"
+                    category: .metadata
                 )
                 return
             }
 
             guard !work.isEmpty else { return }
             total = work.count
-            log.log("metadata refresh walking \(work.count) series", category: "metadata")
+            log.log("metadata refresh walking \(work.count) series", category: .metadata)
 
             await withTaskGroup(of: Void.self) { group in
                 var pending = work
@@ -127,13 +136,14 @@ extension Compositor {
                 let outcome = await refresher.metadata(
                     source: source,
                     seriesSlug: origin.slug,
-                    originId: origin.id
+                    originId: origin.id,
+                    failureLog: failureLog
                 )
                 record(outcome)
             }
 
             for link in series.trackers {
-                let outcome = await trackers.refreshMetadata(link)
+                let outcome = await trackers.refreshMetadata(link, failureLog: failureLog)
                 record(outcome)
             }
         }
@@ -163,7 +173,7 @@ extension Compositor {
             #if targetEnvironment(simulator)
                 log.log(
                     "scheduled metadata refresh skipped - the simulator never accepts one",
-                    category: "metadata")
+                    category: .metadata)
             #else
                 BGTaskScheduler.shared.cancel(
                     taskRequestWithIdentifier: Constants.Tasks.scheduledMetadataRefresh)
@@ -171,7 +181,7 @@ extension Compositor {
                 guard let seconds = interval.seconds else {
                     log.log(
                         "scheduled metadata refresh cancelled - automatic checks are off",
-                        category: "metadata")
+                        category: .metadata)
                     return
                 }
 
@@ -185,11 +195,11 @@ extension Compositor {
                     try BGTaskScheduler.shared.submit(request)
                     log.log(
                         "scheduled metadata refresh armed - \(request.earliestBeginDate.map { "no earlier than \($0.formatted())" } ?? "at the system's next opportunity")",
-                        category: "metadata"
+                        category: .metadata
                     )
                 } catch {
                     log.log(
-                        "scheduled metadata refresh not accepted - \(error)", category: "metadata")
+                        "scheduled metadata refresh not accepted - \(error)", category: .metadata)
                 }
             #endif
         }
@@ -212,7 +222,7 @@ extension Compositor {
 
             guard Date.now >= last.addingTimeInterval(seconds) else { return }
 
-            log.log("automatic metadata refresh was due - running now", category: "metadata")
+            log.log("automatic metadata refresh was due - running now", category: .metadata)
             start(automatic: true)
         }
 

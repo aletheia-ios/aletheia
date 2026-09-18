@@ -88,18 +88,7 @@ final class WebAuthCapturer: NSObject, AuthCapturing {
         holding = false
         startedAt = ContinuousClock.now
 
-        let wants = specification.requirements.map { requirement in
-            switch requirement {
-            case .cookie(let name, let isOptional): isOptional ? "\(name)?" : name
-            case .meta(let name, let header): "\(name)->\(header)"
-            }
-        }
-        let url = specification.challengeURL
-        let target = (url.host() ?? "?") + (url.path().isEmpty ? "/" : url.path())
-        log.log(
-            "capture started - \(target), wants [\(wants.joined(separator: ", "))]",
-            category: "auth"
-        )
+        log.log("credential capture started", level: .debug, category: .auth)
 
         let dataStore = WKWebsiteDataStore.nonPersistent()
         self.dataStore = dataStore
@@ -129,7 +118,7 @@ final class WebAuthCapturer: NSObject, AuthCapturing {
             guard holding || sawWidget || presented else {
                 log.log(
                     "nothing served in \(Self.idleTimeoutSeconds)s - this wall isn't challenging",
-                    category: "auth")
+                    level: .debug, category: .auth)
                 fail(.timedOut)
                 return
             }
@@ -199,7 +188,7 @@ final class WebAuthCapturer: NSObject, AuthCapturing {
         if await isChallengeDocument() {
             if !holding {
                 holding = true
-                log.log("holding - still on the challenge document at \(elapsed)", category: "auth")
+                log.log("challenge pending - \(elapsed)", level: .debug, category: .auth)
             }
             return
         }
@@ -229,17 +218,6 @@ final class WebAuthCapturer: NSObject, AuthCapturing {
             headers[meta.header] = value
         }
 
-        let taken = captured.keys.sorted().map { name -> String in
-            guard let expiry = cookies.first(where: { $0.name == name })?.expiresDate else {
-                return name
-            }
-            return "\(name) (\(Int(expiry.timeIntervalSinceNow / 60))m)"
-        }
-        log.log(
-            "captured [\(taken.joined(separator: ", "))] + \(headers.count) header(s) from \(host) - jar held [\(jar.map { "\($0.name)@\($0.domain)" }.sorted().joined(separator: ", "))]",
-            category: "auth"
-        )
-
         finish(
             .success(
                 SourceCredential(
@@ -257,9 +235,6 @@ final class WebAuthCapturer: NSObject, AuthCapturing {
             "return navigator.userAgent", contentWorld: .page)
         guard let live = result as? String, !live.isEmpty else { return userAgent }
 
-        if live != userAgent {
-            log.log("pinning engine agent - \(live)", category: "auth")
-        }
         return live
     }
 
@@ -294,13 +269,13 @@ final class WebAuthCapturer: NSObject, AuthCapturing {
         guard UIApplication.shared.applicationState == .active else {
             if !suppressed {
                 suppressed = true
-                log.log("sheet suppressed - nobody is watching, still capturing", category: "auth")
+                log.log("capture continuing without a sheet", level: .debug, category: .auth)
             }
             return
         }
 
         presented = true
-        log.log("presenting auth sheet - \(reason)", category: "auth")
+        log.log("auth sheet presented - \(reason)", level: .debug, category: .auth)
         presenter.show(page: page, maneuver: specification.maneuver) { [weak self] in
             self?.fail(.cancelled)
         }
@@ -310,7 +285,7 @@ final class WebAuthCapturer: NSObject, AuthCapturing {
         if await isAwaitingHuman() {
             if !sawWidget {
                 sawWidget = true
-                log.log("interactive widget detected at \(elapsed)", category: "auth")
+                log.log("interactive challenge detected - \(elapsed)", level: .debug, category: .auth)
             }
             return "widget on screen"
         }
@@ -357,16 +332,12 @@ final class WebAuthCapturer: NSObject, AuthCapturing {
     private func finish(_ result: Result<SourceCredential, Error>) {
         guard let continuation else { return }
 
-        let (outcome, level): (String, AppLog.Level) =
-            switch result {
-            case .success: ("captured", .info)
-            case .failure(let error): ("FAILED - \(error)", .error)
-            }
-        log.log(
-            "capture \(outcome) in \(elapsed) - widget \(sawWidget ? "seen" : "never seen"), sheet \(presented ? "shown" : "never shown"), challenge \(holding ? "was served" : "never seen")",
-            level: level,
-            category: "auth"
-        )
+        switch result {
+        case .success:
+            log.log("credential capture completed - \(elapsed)", level: .debug, category: .auth)
+        case .failure(let error):
+            log.log("credential capture failed - \(error)", level: .debug, category: .auth)
+        }
 
         self.continuation = nil
         timeoutTask?.cancel()

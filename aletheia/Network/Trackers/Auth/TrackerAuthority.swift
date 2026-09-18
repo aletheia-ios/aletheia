@@ -41,9 +41,6 @@ actor TrackerAuthority {
         guard !credential.isValid() else { return credential.accessToken }
 
         guard !credential.needsReauthentication else {
-            log.log(
-                "[\(tracker.rawValue)] token expired with no refresh - reauthentication required",
-                level: .warning, category: "trackers")
             throw TrackerError.reauthenticationRequired
         }
 
@@ -179,7 +176,7 @@ actor TrackerAuthority {
         )
 
         try store(credential, for: tracker)
-        log.log("[\(tracker.rawValue)] signed in as \(viewer.name)", category: "trackers")
+        log.log("[\(tracker.rawValue)] signed in", category: .trackers)
         return credential
     }
 
@@ -200,7 +197,7 @@ actor TrackerAuthority {
         )
 
         try store(credential, for: tracker)
-        log.log("[\(tracker.rawValue)] signed in as \(viewer.name)", category: "trackers")
+        log.log("[\(tracker.rawValue)] signed in", category: .trackers)
         return credential
     }
 
@@ -208,7 +205,7 @@ actor TrackerAuthority {
         refreshTasks[tracker]?.cancel()
         refreshTasks[tracker] = nil
         Keychain.trackers.delete(account: tracker.rawValue)
-        log.log("[\(tracker.rawValue)] signed out", category: "trackers")
+        log.log("[\(tracker.rawValue)] signed out", category: .trackers)
     }
 
     // MARK: Refresh
@@ -217,7 +214,7 @@ actor TrackerAuthority {
         if let existing = refreshTasks[tracker] {
             log.log(
                 "[\(tracker.rawValue)] refresh already running, waiting on it",
-                category: "trackers")
+                level: .debug, category: .trackers)
             return try await existing.value
         }
 
@@ -255,10 +252,7 @@ actor TrackerAuthority {
             var stranded = credential
             stranded.refreshToken = nil
             stranded.expiresDate = .distantPast
-            try? store(stranded, for: tracker)
-            log.log(
-                "[\(tracker.rawValue)] refresh token rejected - reauthentication required",
-                level: .error, category: "trackers")
+            try store(stranded, for: tracker)
             throw TrackerError.reauthenticationRequired
         }
 
@@ -269,19 +263,12 @@ actor TrackerAuthority {
         updated.issuedDate = .now
 
         try store(updated, for: tracker)
-        log.log("[\(tracker.rawValue)] token refreshed", category: "trackers")
+        log.log("[\(tracker.rawValue)] token refreshed", category: .trackers)
         return updated
     }
 
     private func store(_ credential: TrackerCredential, for tracker: Tracker) throws {
-        do {
-            try Keychain.trackers.save(credential, account: tracker.rawValue)
-        } catch {
-            log.log(
-                "[\(tracker.rawValue)] keychain save FAILED - \(error)", level: .error,
-                category: "trackers")
-            throw error
-        }
+        try Keychain.trackers.save(credential, account: tracker.rawValue)
     }
 
     // MARK: Token endpoint

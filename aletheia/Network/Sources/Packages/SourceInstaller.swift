@@ -316,7 +316,7 @@ extension SourceInstaller {
         }
 
         registry.reload()
-        log.log("installed \(slug) \(record.version)", category: "sources")
+        log.log("installed \(slug) \(record.version)", category: .sources)
         return vacated
     }
 
@@ -338,13 +338,13 @@ extension SourceInstaller {
             case .refused(let slug):
                 log.log(
                     "\(manifest.slug) may not replace \(slug) - different namespace",
-                    level: .warning, category: "sources")
+                    level: .debug, category: .sources)
                 continue
 
             case .needsConfirmation(let slug) where !confirmed.contains(slug):
                 log.log(
                     "\(manifest.slug) did not take over \(slug) - not confirmed",
-                    category: "sources")
+                    level: .debug, category: .sources)
                 continue
 
             case .needsConfirmation(let slug), .sameNamespace(let slug):
@@ -400,7 +400,7 @@ extension SourceInstaller {
 
                 log.log(
                     "\(manifest.slug) took \(moved) origin(s) from \(slug), \(dropped) duplicate(s) dropped",
-                    category: "sources")
+                    level: .debug, category: .sources)
 
                 let remaining = try Int.fetchOne(
                     db,
@@ -443,7 +443,7 @@ extension SourceInstaller {
         Keychain.sources.delete(account: slug)
         Keychain.sourceSettings.delete(account: slug)
         registry.reload()
-        log.log("uninstalled \(slug)", category: "sources")
+        log.log("uninstalled \(slug)", category: .sources)
     }
 
     func revert(slug: String) async throws {
@@ -492,7 +492,7 @@ extension SourceInstaller {
         }
 
         registry.reload()
-        log.log("reverted \(slug) to \(record.version)", category: "sources")
+        log.log("reverted \(slug) to \(record.version)", category: .sources)
     }
 
     func discard(_ staged: Staged) {

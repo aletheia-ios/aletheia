@@ -353,6 +353,7 @@ struct DetailsTrackerLink: View {
             return
         } catch {
             guard !Task.isCancelled else { return }
+            AppLog.shared.log("tracker search failed - \(error)", category: .trackers)
             failure = Failure(error, fallback: "Couldn't Search")
             phase = .failed
         }

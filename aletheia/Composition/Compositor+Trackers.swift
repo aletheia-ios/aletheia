@@ -121,8 +121,8 @@ extension Compositor {
                     }
                 } catch {
                     self?.log.log(
-                        "tracker queue observation FAILED - \(error)", level: .error,
-                        category: "trackers")
+                        "tracker queue observation failed - \(error)", level: .error,
+                        category: .trackers)
                 }
             }
 
@@ -149,6 +149,18 @@ extension Compositor {
 
         private func run(_ tracker: Tracker) async {
             defer { refreshCounts() }
+            let failures = AppLog.Failures()
+            var completed = 0
+            var failed = 0
+            defer {
+                failures.finish(category: .trackers, log: log)
+                if completed + failed > 0 {
+                    log.log(
+                        "[\(tracker.rawValue)] sync done, \(completed) ok / \(failed) failed",
+                        category: .trackers
+                    )
+                }
+            }
 
             var processed: Set<Int64> = []
             var lastPush: Date?
@@ -161,8 +173,8 @@ extension Compositor {
                     }
                 } catch {
                     log.log(
-                        "[\(tracker.rawValue)] drain FAILED to read queue - \(error)",
-                        level: .error, category: "trackers")
+                        "[\(tracker.rawValue)] drain failed to read queue - \(error)",
+                        level: .error, category: .trackers)
                     return
                 }
 
@@ -177,13 +189,13 @@ extension Compositor {
                     if deadAccounts.insert(tracker).inserted {
                         log.log(
                             "[\(tracker.rawValue)] needs reauthentication - lane halted",
-                            level: .warning, category: "trackers")
+                            level: .warning, category: .trackers)
                     }
                     return
                 }
 
                 log.log(
-                    "[\(tracker.rawValue)] draining \(links.count) push(es)", category: "trackers")
+                    "[\(tracker.rawValue)] draining \(links.count) push(es)", level: .debug, category: .trackers)
 
                 for link in links {
                     guard let id = link.id?.rawValue else { continue }
@@ -199,15 +211,24 @@ extension Compositor {
 
                     do {
                         try await worker.push(link)
+                        completed += 1
                         lastPush = .now
                     } catch let error as TrackerError where error.isTerminal {
+                        failed += 1
                         log.log(
-                            "[\(tracker.rawValue)] lane halted - \(error.localizedDescription)",
-                            category: "trackers")
+                            "[\(tracker.rawValue)] lane halted - \(error)",
+                            category: .trackers)
                         deadAccounts.insert(tracker)
                         hydrate()
                         return
                     } catch {
+                        guard !Failure.isCancellation(error) else { return }
+                        failed += 1
+                        if error is DatabaseError {
+                            failures.record(
+                                "tracker sync state failed - \(tracker.rawValue), \(error)",
+                                category: .trackers, log: log)
+                        }
                         lastPush = .now
                         continue
                     }
@@ -294,8 +315,8 @@ extension Compositor {
             try await worker.list(tracker)
         }
 
-        func refreshMetadata(_ link: SeriesTrackerRecord) async -> MetadataOutcome {
-            await worker.refreshMetadata(link)
+        func refreshMetadata(_ link: SeriesTrackerRecord, failureLog: AppLog.Failures? = nil) async -> MetadataOutcome {
+            await worker.refreshMetadata(link, failureLog: failureLog)
         }
 
         func link(
@@ -337,6 +358,9 @@ extension Compositor {
             do {
                 try await worker.edit(link, update: update)
             } catch {
+                if error is DatabaseError {
+                    log.log("tracker edit state failed - \(error)", category: .trackers)
+                }
                 strand(link.tracker, on: error)
                 throw error
             }
@@ -467,9 +491,6 @@ actor TrackerSyncer {
             try Self.absorb(remote, tracker: tracker, series: series, link: inserted.id, in: db)
         }
 
-        log.log(
-            "[\(tracker.rawValue)] linked \(record.remoteTitle) at \(record.remoteProgress)",
-            category: "trackers")
     }
 
     @discardableResult
@@ -517,7 +538,7 @@ actor TrackerSyncer {
         return changed
     }
 
-    func refreshMetadata(_ link: SeriesTrackerRecord) async -> MetadataOutcome {
+    func refreshMetadata(_ link: SeriesTrackerRecord, failureLog: AppLog.Failures? = nil) async -> MetadataOutcome {
         do {
             let entry = try await remote(link.tracker, remoteId: link.remoteId)
             let changed = try await database.writer.write { db in
@@ -532,11 +553,13 @@ actor TrackerSyncer {
         } catch {
             let failure = Failure(error, fallback: "Couldn't Refresh Details")
             let reason = failure.message.isEmpty ? failure.title : failure.message
-            log.log(
-                "[\(link.tracker.rawValue)] metadata refresh failed - \(error)",
-                level: .error,
-                category: "trackers"
-            )
+            if Failure.isCancellation(error) { return .cancelled }
+            let message: AppLog.Message = "tracker \(link.tracker.rawValue) metadata refresh failed - \(error)"
+            if let failureLog {
+                failureLog.record(message, category: .metadata, log: log)
+            } else {
+                log.log(message, category: .metadata)
+            }
             return .failed(reason)
         }
     }
@@ -545,9 +568,13 @@ actor TrackerSyncer {
         guard let id = link.id else { return }
 
         defer {
-            Task { [database] in
-                try? await database.writer.write { db in
-                    _ = try SeriesTrackerRecord.deleteOne(db, key: id.rawValue)
+            Task { [database, log] in
+                do {
+                    try await database.writer.write { db in
+                        _ = try SeriesTrackerRecord.deleteOne(db, key: id.rawValue)
+                    }
+                } catch {
+                    log.log("tracker link \(id.rawValue) deletion failed - \(error)", category: .trackers)
                 }
             }
         }
@@ -565,7 +592,11 @@ actor TrackerSyncer {
             title: link.remoteTitle,
             entryId: link.remoteEntryId
         )
-        try? await service.delete(entry, token: token)
+        do {
+            try await service.delete(entry, token: token)
+        } catch {
+            log.log("tracker remote deletion failed - \(error)", category: .trackers)
+        }
     }
 
     // MARK: Edit
@@ -588,6 +619,7 @@ actor TrackerSyncer {
                 update, service: service, tracker: link.tracker, existing: existing)
             try await store(result, on: link, clearingQueue: true)
         } catch {
+            if Failure.isCancellation(error) { throw error }
             try await record(failure: error, on: link)
             throw error
         }
@@ -607,7 +639,7 @@ actor TrackerSyncer {
             if remote.remoteId != link.remoteId {
                 log.log(
                     "[\(link.tracker.rawValue)] \(link.remoteTitle) merged \(link.remoteId) -> \(remote.remoteId)",
-                    category: "trackers"
+                    category: .trackers
                 )
                 link.adopt(remoteId: remote.remoteId)
                 try await adopt(remoteId: remote.remoteId, on: link)
@@ -647,6 +679,7 @@ actor TrackerSyncer {
 
             try await store(result, on: link, clearingQueue: true)
         } catch {
+            if Failure.isCancellation(error) { throw error }
             try await record(failure: error, on: link)
             throw error
         }
@@ -721,8 +754,6 @@ actor TrackerSyncer {
             (failure as? TrackerError)?.errorDescription
             ?? (failure as? LocalizedError)?.errorDescription
             ?? "Sync failed"
-
-        log.log("[\(link.tracker.rawValue)] \(link.remoteTitle) - \(reason)", category: "trackers")
 
         let blames = (failure as? TrackerError)?.isTerminal != true
 

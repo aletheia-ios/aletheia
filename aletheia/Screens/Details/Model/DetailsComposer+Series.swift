@@ -210,6 +210,7 @@ extension DetailsComposer {
                         .updateAll(db, TitleRecord.Columns.value.set(to: value))
                 }
             } catch {
+                AppLog.shared.log("title casing update failed - \(error)", category: .details)
                 failure = Failure(error, fallback: "Couldn't Adjust Capitalisation")
             }
         }
@@ -228,6 +229,7 @@ extension DetailsComposer {
                         .updateAll(db, preference.column.set(to: preference.id))
                 }
             } catch {
+                AppLog.shared.log("series preference update failed - \(error)", category: .details)
                 failure = Failure(error, fallback: preference.fallback)
             }
         }

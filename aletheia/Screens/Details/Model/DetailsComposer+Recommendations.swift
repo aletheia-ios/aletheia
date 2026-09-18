@@ -107,7 +107,7 @@ extension DetailsComposer {
                     guard !Task.isCancelled else {
                         AppLog.shared.log(
                             "recommendations query cancelled mid-flight - series \(seriesId.rawValue), \(String(format: "%.2f", Date.now.timeIntervalSince(startedAt)))s in",
-                            category: "recommender")
+                            level: .debug, category: .recommendations)
                         return
                     }
 
@@ -143,7 +143,7 @@ extension DetailsComposer {
                     }
                     AppLog.shared.log(
                         "recommendations unavailable - \(error)",
-                        category: "recommender")
+                        category: .recommendations)
                 }
             }
         }

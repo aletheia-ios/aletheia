@@ -211,6 +211,7 @@ extension DetailsComposer {
                 )
                 matches[tracker] = nil
             } catch {
+                AppLog.shared.log("tracker link failed - \(error)", category: .trackers)
                 failure = Failure(error, fallback: "Couldn't Link")
             }
         }
@@ -259,6 +260,7 @@ extension DetailsComposer {
             do {
                 try await host.unlink(row, removeRemote: removeRemote)
             } catch {
+                AppLog.shared.log("tracker unlink failed - \(error)", category: .trackers)
                 failure = Failure(error, fallback: "Couldn't Unlink")
             }
         }
@@ -285,6 +287,7 @@ extension DetailsComposer {
                     try SeriesTrackerRecord.enqueue(for: seriesId, in: db)
                 }
             } catch {
+                AppLog.shared.log("tracker enqueue failed - \(error)", category: .trackers)
                 failure = Failure(error, fallback: "Couldn't Sync")
                 return
             }

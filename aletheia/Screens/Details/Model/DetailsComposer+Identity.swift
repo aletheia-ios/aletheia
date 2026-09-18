@@ -53,7 +53,7 @@ extension DetailsComposer {
                 return true
             } catch {
                 AppLog.shared.log(
-                    "candidates failed - \(error)", level: .error, category: "details")
+                    "candidates failed - \(error)", level: .error, category: .details)
                 return false
             }
         }
@@ -108,7 +108,7 @@ extension DetailsComposer {
                 guard !Task.isCancelled else { return }
 
                 AppLog.shared.log(
-                    "merge candidates failed - \(error)", level: .error, category: "details")
+                    "merge candidates failed - \(error)", level: .error, category: .details)
                 matches = []
             }
         }
@@ -123,6 +123,7 @@ extension DetailsComposer {
                 }
                 return true
             } catch {
+                AppLog.shared.log("series attachment failed - \(error)", category: .details)
                 failure = Failure(error, fallback: "Couldn't Merge Series")
                 return false
             }
@@ -139,14 +140,14 @@ extension DetailsComposer {
                 matches = []
                 AppLog.shared.log(
                     "merged series \(series.rawValue) into \(target.rawValue)",
-                    category: "details"
+                    category: .details
                 )
                 return true
             } catch {
                 failure = Failure(error, fallback: "Couldn't Merge Series")
                 AppLog.shared.log(
-                    "merge into \(target.rawValue) FAILED - \(error)", level: .error,
-                    category: "details")
+                    "merge into \(target.rawValue) failed - \(error)", level: .error,
+                    category: .details)
                 return false
             }
         }

@@ -72,7 +72,7 @@ extension Compositor {
             } catch {
                 AppLog.shared.log(
                     "owned set unavailable - \(error)",
-                    level: .error, category: "impressions")
+                    level: .error, category: .recommendations)
                 return []
             }
         }
@@ -124,13 +124,10 @@ extension Compositor.Impressions {
                 try await database.writer.write { db in
                     for var record in batch { try record.insert(db) }
                 }
-                AppLog.shared.log(
-                    "shown \(batch.count) - \(batch.map { "\($0.rank):\($0.catalogTitle.prefix(18))" }.joined(separator: ", "))",
-                    category: "impressions")
             } catch {
                 AppLog.shared.log(
                     "dropped \(batch.count) impression(s) - \(error)",
-                    level: .error, category: "impressions")
+                    level: .error, category: .recommendations)
             }
         }
 
@@ -146,14 +143,11 @@ extension Compositor.Impressions {
                               AND \(RecommendationImpressionRecord.Columns.catalogId.name) = ?
                               AND \(RecommendationImpressionRecord.Columns.tappedDate.name) IS NULL
                             """, arguments: [Date.now, batchId, catalogId])
-                    AppLog.shared.log(
-                        "tapped \(catalogId) - \(db.changesCount) row(s) updated",
-                        category: "impressions")
                 }
             } catch {
                 AppLog.shared.log(
                     "tap not recorded - \(error)",
-                    level: .error, category: "impressions")
+                    level: .error, category: .recommendations)
             }
         }
 

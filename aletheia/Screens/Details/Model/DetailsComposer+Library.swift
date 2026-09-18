@@ -69,6 +69,7 @@ extension DetailsComposer {
                 }
                 return true
             } catch {
+                AppLog.shared.log("library update failed - \(error)", category: .library)
                 failure = Failure(error, fallback: "Couldn't Update Library")
                 return false
             }
@@ -97,6 +98,7 @@ extension DetailsComposer {
                     try CollectionRules.reconcile(series: seriesId, in: db)
                 }
             } catch {
+                AppLog.shared.log("series status update failed - \(error)", category: .library)
                 failure = Failure(error, fallback: "Couldn't Update Status")
             }
         }
@@ -134,6 +136,7 @@ extension DetailsComposer {
 
                 if joining { await join(id) }
             } catch {
+                AppLog.shared.log("collection creation failed - \(error)", category: .library)
                 failure = Failure(error, fallback: "Couldn't Create Collection")
             }
         }
@@ -142,7 +145,7 @@ extension DetailsComposer {
             guard let seriesId else {
                 AppLog.shared.log(
                     "collection \(id) toggle skipped - no series yet", level: .warning,
-                    category: "details")
+                    category: .details)
                 return
             }
 
@@ -175,12 +178,10 @@ extension DetailsComposer {
                     )
                     try link.insert(db)
                 }
-                AppLog.shared.log(
-                    "collection \(id) toggled for series \(seriesId.rawValue)", category: "details")
             } catch {
                 failure = Failure(error, fallback: "Couldn't Update Collection")
                 AppLog.shared.log(
-                    "collection \(id) toggle FAILED - \(error)", level: .error, category: "details")
+                    "collection \(id) toggle failed - \(error)", level: .error, category: .details)
             }
         }
     }

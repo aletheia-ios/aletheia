@@ -21,7 +21,7 @@ extension Compositor {
         }
 
         func wipe() async throws {
-            AppLog.shared.log("wipe starting", category: "wipe")
+            AppLog.shared.log("wipe starting", category: .library)
 
             await downloads.cancelAll()
 
@@ -41,7 +41,7 @@ extension Compositor {
 
             AppLog.shared.log(
                 "wipe complete - \(deleted) row(s) cleared, credentials cleared, sources reconciled",
-                category: "wipe")
+                category: .library)
         }
 
         @discardableResult
@@ -56,12 +56,12 @@ extension Compositor {
                 let elapsed = Int(Date.now.timeIntervalSince(started) * 1000)
                 AppLog.shared.log(
                     "smart collections applied in \(elapsed)ms, \(frozen.count) frozen",
-                    category: "rules")
+                    category: .library)
 
                 return frozen
             } catch {
                 AppLog.shared.log(
-                    "smart collections FAILED - \(error)", level: .error, category: "rules")
+                    "smart collections failed - \(error)", level: .error, category: .library)
                 return []
             }
         }
@@ -80,7 +80,7 @@ extension Compositor {
                     .filter(SeriesRecord.Columns.inLibrary == false)
                     .deleteAll(db)
             }
-            AppLog.shared.log("purged \(deleted) series not in library", category: "clean")
+            AppLog.shared.log("purged \(deleted) series not in library", category: .library)
             return deleted
         }
 
@@ -96,9 +96,9 @@ extension Compositor {
                         .deleteAll(db)
                 }
                 AppLog.shared.log(
-                    "cleaned \(deleted) unread series not in library", category: "clean")
+                    "cleaned \(deleted) unread series not in library", category: .library)
             } catch {
-                AppLog.shared.log("clean FAILED - \(error)", level: .error, category: "clean")
+                AppLog.shared.log("clean failed - \(error)", level: .error, category: .library)
             }
         }
     }

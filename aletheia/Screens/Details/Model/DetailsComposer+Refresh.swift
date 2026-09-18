@@ -98,6 +98,8 @@ extension DetailsComposer {
         @discardableResult
         func walk(metadata: Bool) async -> Bool {
             guard canStart else { return false }
+            let failureLog = AppLog.Failures()
+            defer { failureLog.finish(category: .refresh) }
 
             let targets = origins
             dismissal?.cancel()
@@ -121,7 +123,8 @@ extension DetailsComposer {
                             _ = await refresher.metadata(
                                 source: source,
                                 seriesSlug: target.slug,
-                                originId: originId
+                                originId: originId,
+                                failureLog: failureLog
                             )
                         }
 
@@ -130,7 +133,8 @@ extension DetailsComposer {
                             await refresher.chapters(
                                 source: source,
                                 seriesSlug: target.slug,
-                                originId: originId
+                                originId: originId,
+                                failureLog: failureLog
                             )
                         )
                     }
@@ -153,6 +157,8 @@ extension DetailsComposer {
 
         func refreshMetadata() async {
             guard canRefreshMetadata else { return }
+            let failureLog = AppLog.Failures()
+            defer { failureLog.finish(category: .metadata) }
 
             metadataDismissal?.cancel()
 
@@ -175,14 +181,14 @@ extension DetailsComposer {
                         (
                             .origin(target.id),
                             await refresher.metadata(
-                                source: source, seriesSlug: target.slug, originId: originId)
+                                source: source, seriesSlug: target.slug, originId: originId, failureLog: failureLog)
                         )
                     }
                 }
 
                 for link in links {
                     group.addTask { [trackers] in
-                        (.tracker(link.tracker), await trackers.refreshMetadata(link))
+                        (.tracker(link.tracker), await trackers.refreshMetadata(link, failureLog: failureLog))
                     }
                 }
 

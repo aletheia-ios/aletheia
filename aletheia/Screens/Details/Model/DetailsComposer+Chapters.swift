@@ -71,6 +71,7 @@ extension DetailsComposer {
                     try SeriesRecord.markRead(seriesId, at: opened, db: db)
                 }
             } catch {
+                AppLog.shared.log("chapter open failed - \(error)", category: .details)
                 failure = Failure(error, fallback: "Couldn't Open Chapter")
             }
         }
@@ -113,6 +114,7 @@ extension DetailsComposer {
                     try SeriesTrackerRecord.enqueue(for: seriesId, in: db)
                 }
             } catch {
+                AppLog.shared.log("chapter progress update failed - \(error)", category: .details)
                 failure = Failure(error, fallback: "Couldn't Update Progress")
             }
         }
@@ -143,6 +145,7 @@ extension DetailsComposer {
                         .updateAll(db, column.set(to: value))
                 }
             } catch {
+                AppLog.shared.log("chapter visibility update failed - \(error)", category: .details)
                 failure = Failure(error, fallback: "Couldn't Update Chapter List")
             }
         }

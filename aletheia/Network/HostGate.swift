@@ -13,6 +13,7 @@ actor HostGate {
     private let log: AppLog
     private var active: [String: Int] = [:]
     private var waiting: [String: [Waiter]] = [:]
+    private var warned: Set<String> = []
     private var granted: Set<UUID> = []
 
     init(
@@ -57,26 +58,17 @@ actor HostGate {
 
         let id = UUID()
 
-        let queued = Date.now
         let depth = (waiting[host]?.count ?? 0) + 1
         let watchdog = Task { [log] in
             try? await Task.sleep(for: .seconds(5))
-            guard !Task.isCancelled else { return }
+            guard !Task.isCancelled, self.warned.insert(host).inserted else { return }
             log.log(
                 "waiting on \(host) for 5s+ - \(depth) deep, \(self.limit(for: host)) slot(s)",
                 level: .warning,
-                category: "network"
+                category: .network
             )
         }
-        defer {
-            watchdog.cancel()
-            let held = Date.now.timeIntervalSince(queued)
-            if held >= 5 {
-                log.log(
-                    "released onto \(host) after \(Int(held))s", level: .warning,
-                    category: "network")
-            }
-        }
+        defer { watchdog.cancel() }
 
         await withTaskCancellationHandler {
             await withCheckedContinuation { continuation in
@@ -103,6 +95,7 @@ actor HostGate {
         if var queue = waiting[host], !queue.isEmpty {
             let next = queue.removeFirst()
             waiting[host] = queue.isEmpty ? nil : queue
+            if queue.isEmpty { warned.remove(host) }
             granted.insert(next.id)
             next.continuation.resume()
             return
@@ -118,6 +111,7 @@ actor HostGate {
         }
         let waiter = queue.remove(at: index)
         waiting[host] = queue.isEmpty ? nil : queue
+        if queue.isEmpty { warned.remove(host) }
         waiter.continuation.resume()
     }
 }

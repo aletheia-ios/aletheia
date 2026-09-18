@@ -99,7 +99,7 @@ final class Bootstrap {
                 #endif
             }
         } catch {
-            AppLog.shared.log("bootstrap FAILED - \(error)", level: .error, category: "bootstrap")
+            AppLog.shared.log("bootstrap failed - \(error)", level: .error, category: .app)
             phase = .failed(Failure(error, fallback: "Couldn't Start"))
         }
     }

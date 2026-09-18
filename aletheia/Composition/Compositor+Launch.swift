@@ -61,7 +61,7 @@ enum Launch {
                     guard let compositor = try? await Compositor.shared() else {
                         log.log(
                             "scheduled refresh could not build the graph", level: .error,
-                            category: "refresh")
+                            category: .refresh)
                         return task.setTaskCompleted(success: false)
                     }
 
@@ -74,7 +74,7 @@ enum Launch {
                     ? "registered \(Constants.Tasks.scheduledRefresh)"
                     : "\(Constants.Tasks.scheduledRefresh) refused - identifier not permitted",
                 level: installed ? .info : .error,
-                category: "tasks"
+                category: .app
             )
         #endif
     }
@@ -95,7 +95,7 @@ enum Launch {
                     guard let compositor = try? await Compositor.shared() else {
                         log.log(
                             "scheduled backup could not build the graph", level: .error,
-                            category: "backup")
+                            category: .backup)
                         return task.setTaskCompleted(success: false)
                     }
 
@@ -108,7 +108,7 @@ enum Launch {
                     ? "registered \(Constants.Tasks.scheduledBackup)"
                     : "\(Constants.Tasks.scheduledBackup) refused - identifier not permitted",
                 level: installed ? .info : .error,
-                category: "tasks"
+                category: .app
             )
         #endif
     }
@@ -126,7 +126,7 @@ enum Launch {
                     guard let compositor = try? await Compositor.shared() else {
                         log.log(
                             "scheduled metadata refresh could not build the graph", level: .error,
-                            category: "metadata")
+                            category: .metadata)
                         return task.setTaskCompleted(success: false)
                     }
 
@@ -139,7 +139,7 @@ enum Launch {
                     ? "registered \(Constants.Tasks.scheduledMetadataRefresh)"
                     : "\(Constants.Tasks.scheduledMetadataRefresh) refused - identifier not permitted",
                 level: installed ? .info : .error,
-                category: "tasks"
+                category: .app
             )
         #endif
     }

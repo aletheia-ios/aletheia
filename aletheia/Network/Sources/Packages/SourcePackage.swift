@@ -94,8 +94,13 @@ struct SourcePackage: Sendable {
     }
 
     static func installed(
-        root: URL = Constants.Paths.sources, log: AppLog = .shared
+        root: URL = Constants.Paths.sources, log: AppLog = .shared,
+        failureLog: AppLog.Failures? = nil
     ) -> [SourcePackage] {
+        let failures = failureLog ?? AppLog.Failures()
+        defer {
+            if failureLog == nil { failures.finish(category: .sources, log: log) }
+        }
         let manager = FileManager.default
         guard
             let slugs = try? manager.contentsOfDirectory(
@@ -104,7 +109,7 @@ struct SourcePackage: Sendable {
 
         return slugs.compactMap { slug in
             guard !slug.lastPathComponent.hasPrefix(".") else { return nil }
-            return versions(in: slug, log: log).first
+            return versions(in: slug, log: log, failures: failures).first
         }
     }
 
@@ -112,11 +117,13 @@ struct SourcePackage: Sendable {
         slug: String, root: URL = Constants.Paths.sources, log: AppLog = .shared
     ) -> SourcePackage? {
         guard let slug = try? SourceManifest.validated(slug) else { return nil }
-        return versions(in: root.appendingPathComponent(slug, isDirectory: true), log: log)
+        let failures = AppLog.Failures()
+        defer { failures.finish(category: .sources, log: log) }
+        return versions(in: root.appendingPathComponent(slug, isDirectory: true), log: log, failures: failures)
             .dropFirst().first
     }
 
-    private static func versions(in home: URL, log: AppLog) -> [SourcePackage] {
+    private static func versions(in home: URL, log: AppLog, failures: AppLog.Failures) -> [SourcePackage] {
         let manager = FileManager.default
         guard
             let directories = try? manager.contentsOfDirectory(
@@ -133,9 +140,9 @@ struct SourcePackage: Sendable {
                 do {
                     return try load(from: directory)
                 } catch {
-                    log.log(
+                    failures.record(
                         "package at \(home.lastPathComponent)/\(directory.lastPathComponent) is unreadable - \(error)",
-                        level: .warning, category: "sources")
+                        level: .warning, category: .sources, log: log)
                     return nil
                 }
             }

@@ -46,6 +46,7 @@ extension Compositor {
         }
 
         @ObservationIgnored private var run: Task<Void, Never>?
+        @ObservationIgnored private var failureLog = AppLog.Failures()
 
         @ObservationIgnored private lazy var task = ContinuedTask(
             identifier: Constants.Tasks.refresh,
@@ -102,12 +103,14 @@ extension Compositor {
         func chapters(
             source: Source,
             seriesSlug: String,
-            originId: OriginRecord.ID
+            originId: OriginRecord.ID,
+            failureLog: AppLog.Failures? = nil
         ) async -> OriginRefresher.Outcome {
             mark(originId.rawValue, by: 1)
             defer { mark(originId.rawValue, by: -1) }
 
-            return await worker.chapters(source: source, seriesSlug: seriesSlug, originId: originId)
+            return await worker.chapters(
+                source: source, seriesSlug: seriesSlug, originId: originId, failureLog: failureLog)
         }
 
         func join(originId: OriginRecord.ID) async -> OriginRefresher.Outcome? {
@@ -122,10 +125,11 @@ extension Compositor {
             fetching[origin] = count > 0 ? count : nil
         }
 
-        func metadata(source: Source, seriesSlug: String, originId: OriginRecord.ID) async
+        func metadata(source: Source, seriesSlug: String, originId: OriginRecord.ID,
+            failureLog: AppLog.Failures? = nil) async
             -> MetadataOutcome
         {
-            await worker.metadata(source: source, seriesSlug: seriesSlug, originId: originId)
+            await worker.metadata(source: source, seriesSlug: seriesSlug, originId: originId, failureLog: failureLog)
         }
 
         // MARK: The library walk
@@ -159,6 +163,7 @@ extension Compositor {
             completed = 0
             total = 0
             failures = 0
+            failureLog = AppLog.Failures()
             skipped = 0
             added = 0
             touched = 0
@@ -176,12 +181,19 @@ extension Compositor {
 
         func cancel() {
             guard isRunning else { return }
-            log.log("run cancelled at \(completed) of \(total)", category: "refresh")
+            log.log("run cancelled at \(completed) of \(total)", category: .refresh)
             run?.cancel()
             Task { [worker] in await worker.cancelAll() }
         }
 
         private func finish() {
+            failureLog.finish(category: .refresh, log: log)
+            if !Task.isCancelled {
+                log.log(
+                    "refresh done: \(completed) checked, +\(added) new, \(failures) failed, \(skipped) skipped",
+                    category: .refresh
+                )
+            }
             stamp()
             drift = [:]
             run = nil
@@ -219,14 +231,14 @@ extension Compositor {
             } catch {
                 log.log(
                     "library refresh could not build its work list - \(error)", level: .error,
-                    category: "refresh")
+                    category: .refresh)
                 return
             }
 
             guard !work.isEmpty else { return }
             total = work.count
             queued = Set(work.map(\.id))
-            log.log("library refresh walking \(work.count) series", category: "refresh")
+            log.log("library refresh walking \(work.count) series", category: .refresh)
 
             await withTaskGroup(of: Completion.self) { group in
                 pending = work
@@ -234,7 +246,7 @@ extension Compositor {
                 for _ in 0..<min(Limits.width, work.count) {
                     guard let series = take() else { break }
                     dispatch(series)
-                    group.addTask { [worker] in await Self.check(series, with: worker) }
+                    group.addTask { [worker, failureLog] in await Self.check(series, with: worker, failureLog: failureLog) }
                 }
 
                 while let result = await group.next() {
@@ -250,7 +262,7 @@ extension Compositor {
 
                     if let series = take() {
                         dispatch(series)
-                        group.addTask { [worker] in await Self.check(series, with: worker) }
+                        group.addTask { [worker, failureLog] in await Self.check(series, with: worker, failureLog: failureLog) }
                     }
                 }
             }
@@ -266,7 +278,7 @@ extension Compositor {
             queued.remove(id)
             completed += 1
             advance()
-            log.log("series \(id) refreshed elsewhere - dropped from the walk", category: "refresh")
+            log.log("series \(id) refreshed elsewhere", level: .debug, category: .refresh)
         }
 
         private func dispatch(_ series: Series) {
@@ -296,14 +308,14 @@ extension Compositor {
             #if targetEnvironment(simulator)
                 log.log(
                     "scheduled refresh skipped - the simulator never accepts one",
-                    category: "refresh")
+                    category: .refresh)
             #else
                 BGTaskScheduler.shared.cancel(
                     taskRequestWithIdentifier: Constants.Tasks.scheduledRefresh)
                 guard automatic else {
                     log.log(
                         "scheduled refresh cancelled - automatic checks are off",
-                        category: "refresh")
+                        category: .refresh)
                     return
                 }
 
@@ -317,10 +329,10 @@ extension Compositor {
                     try BGTaskScheduler.shared.submit(request)
                     log.log(
                         "scheduled refresh armed - \(request.earliestBeginDate.map { "no earlier than \($0.formatted())" } ?? "at the system's next opportunity")",
-                        category: "refresh"
+                        category: .refresh
                     )
                 } catch {
-                    log.log("scheduled refresh not accepted - \(error)", category: "refresh")
+                    log.log("scheduled refresh not accepted - \(error)", category: .refresh)
                 }
             #endif
         }
@@ -344,7 +356,7 @@ extension Compositor {
             guard Date.now >= due else { return }
 
             log.log(
-                "automatic refresh was due \(due.formatted()) - running now", category: "refresh")
+                "automatic refresh was due \(due.formatted()) - running now", category: .refresh)
             start(automatic: true)
         }
 
@@ -383,7 +395,7 @@ extension Compositor {
             func rehearse() async {
                 guard !isRunning else { return }
                 guard UserDefaults.standard.bool(forKey: Preferences.Key.refreshAutomatic) else {
-                    log.log("rehearsal skipped - automatic checks are off", category: "refresh")
+                    log.log("rehearsal skipped - automatic checks are off", level: .debug, category: .refresh)
                     return
                 }
 
@@ -402,7 +414,7 @@ extension Compositor {
 
                 log.log(
                     "rehearsal armed - firing in 5s, assertion allows \(allowance)",
-                    category: "refresh")
+                    level: .debug, category: .refresh)
 
                 try? await Task.sleep(for: .seconds(5))
 
@@ -411,8 +423,8 @@ extension Compositor {
                 else {
                     log.log(
                         "rehearsal - nothing pending to launch, is the interval set?",
-                        level: .warning,
-                        category: "refresh"
+                        level: .debug,
+                        category: .refresh
                     )
                     if assertion != .invalid { app.endBackgroundTask(assertion) }
                     return
@@ -422,12 +434,12 @@ extension Compositor {
                 let hook = NSSelectorFromString("_simulateLaunchForTaskWithIdentifier:")
 
                 if scheduler.responds(to: hook) {
-                    log.log("rehearsal firing a simulated launch", category: "refresh")
+                    log.log("rehearsal firing a simulated launch", category: .refresh)
                     _ = scheduler.perform(hook, with: Constants.Tasks.scheduledRefresh)
                 } else {
                     log.log(
-                        "rehearsal - no simulate hook, starting the walk directly", level: .warning,
-                        category: "refresh")
+                        "rehearsal - no simulate hook, starting the walk directly", level: .debug,
+                        category: .refresh)
                     start(automatic: true)
                 }
 
@@ -439,13 +451,13 @@ extension Compositor {
 
                 guard isRunning else {
                     log.log(
-                        "rehearsal - the launch never produced a run", level: .warning,
-                        category: "refresh")
+                        "rehearsal - the launch never produced a run", level: .debug,
+                        category: .refresh)
                     if assertion != .invalid { app.endBackgroundTask(assertion) }
                     return
                 }
 
-                log.log("rehearsal - run started, holding the assertion open", category: "refresh")
+                log.log("rehearsal - run started, holding the assertion open", level: .debug, category: .refresh)
 
                 var elapsed = 0
                 var walked = 0
@@ -459,14 +471,14 @@ extension Compositor {
                         let stuck = await worker.outstanding()
                         log.log(
                             "rehearsal at \(elapsed)s - \(completed)/\(max(walked, total)) done, \(queued.count) queued, waiting on [\(stuck.joined(separator: ", "))]",
-                            category: "refresh"
+                            category: .refresh
                         )
                     }
 
                     if elapsed >= 300 {
                         log.log(
-                            "rehearsal giving up after 5m - cancelling", level: .warning,
-                            category: "refresh")
+                            "rehearsal giving up after 5m - cancelling", level: .debug,
+                            category: .refresh)
                         cancel()
                         break
                     }
@@ -475,7 +487,7 @@ extension Compositor {
                 let left = app.backgroundTimeRemaining
                 log.log(
                     "rehearsal over at \(completed) of \(walked) after \(elapsed)s, \(left > 1e6 ? "unbounded" : "\(Int(left))s") left",
-                    category: "refresh"
+                    category: .refresh
                 )
 
                 if assertion != .invalid {
@@ -496,7 +508,8 @@ extension Compositor {
             task.advance()
         }
 
-        nonisolated private static func check(_ series: Series, with worker: OriginRefresher) async
+        nonisolated private static func check(_ series: Series, with worker: OriginRefresher,
+            failureLog: AppLog.Failures) async
             -> Completion
         {
             await withTaskGroup(of: OriginRefresher.Outcome.self) { group in
@@ -505,7 +518,8 @@ extension Compositor {
                         await worker.chapters(
                             source: origin.source,
                             seriesSlug: origin.slug,
-                            originId: origin.id
+                            originId: origin.id,
+                            failureLog: failureLog
                         )
                     }
                 }
@@ -771,24 +785,25 @@ actor OriginRefresher {
     func chapters(
         source: Source,
         seriesSlug: String,
-        originId: OriginRecord.ID
+        originId: OriginRecord.ID,
+        failureLog: AppLog.Failures? = nil
     ) async -> Outcome {
         if let existing = inFlight[originId] {
             log.log(
                 "origin \(originId.rawValue) already in flight, joining", level: .debug,
-                category: "refresh")
+                category: .refresh)
             return await existing.value
         }
 
         log.log(
             "origin \(originId.rawValue) (\(source.descriptor.slug)) starting", level: .debug,
-            category: "refresh")
+            category: .refresh)
         started[originId] = Date.now
 
         let task = Task { [weak self] in
             guard let self else { return Outcome.failed("Refresh was cancelled.") }
             let outcome = await self.perform(
-                source: source, seriesSlug: seriesSlug, originId: originId)
+                source: source, seriesSlug: seriesSlug, originId: originId, failureLog: failureLog)
             await self.finish(originId)
             return outcome
         }
@@ -805,7 +820,8 @@ actor OriginRefresher {
             .map { "origin \($0.0.rawValue) (\(Int($0.1))s)" }
     }
 
-    func metadata(source: Source, seriesSlug: String, originId: OriginRecord.ID) async
+    func metadata(source: Source, seriesSlug: String, originId: OriginRecord.ID,
+        failureLog: AppLog.Failures? = nil) async
         -> MetadataOutcome
     {
         do {
@@ -821,11 +837,13 @@ actor OriginRefresher {
         } catch {
             let failure = Failure(error, fallback: "Couldn't Refresh Details")
             let reason = failure.message.isEmpty ? failure.title : failure.message
-            log.log(
-                "origin \(originId.rawValue) metadata refresh failed - \(error)",
-                level: .error,
-                category: "refresh"
-            )
+            if Failure.isCancellation(error) { return .cancelled }
+            let message: AppLog.Message = "origin \(originId.rawValue) metadata refresh failed - \(error)"
+            if let failureLog {
+                failureLog.record(message, category: .metadata, log: log)
+            } else {
+                log.log(message, category: .metadata)
+            }
             return .failed(reason)
         }
     }
@@ -851,8 +869,10 @@ actor OriginRefresher {
     private func perform(
         source: Source,
         seriesSlug: String,
-        originId: OriginRecord.ID
+        originId: OriginRecord.ID,
+        failureLog: AppLog.Failures?
     ) async -> Outcome {
+        let failures = failureLog ?? AppLog.Failures()
         do {
             let stored = try await database.reader.read { db in
                 try ChapterRecord
@@ -902,7 +922,7 @@ actor OriginRefresher {
             log.log(
                 "origin \(originId.rawValue) \(listing.summary), \(added) new, had \(stored)",
                 level: .debug,
-                category: "refresh"
+                category: .refresh
             )
 
             return added > 0 ? .added(added) : .unchanged
@@ -911,25 +931,29 @@ actor OriginRefresher {
         } catch NetworkError.cancelled {
             return .cancelled
         } catch {
+            guard !Failure.isCancellation(error) else { return .cancelled }
             let failure = Failure(error, fallback: "Couldn't Load Chapters")
             let reason = failure.message.isEmpty ? failure.title : failure.message
 
-            try? await database.writer.write { db in
-                _ =
-                    try OriginRecord
-                    .filter(key: originId.rawValue)
-                    .updateAll(
-                        db,
-                        OriginRecord.Columns.fetchAttemptedDate.set(to: Date.now),
-                        OriginRecord.Columns.fetchError.set(to: reason)
-                    )
+            if error is DatabaseError {
+                failures.record(
+                    "origin \(originId.rawValue) refresh write failed - \(error)",
+                    category: .refresh, log: log)
             }
-
-            log.log(
-                "origin \(originId.rawValue) (\(source.descriptor.slug)) chapter fetch FAILED - \(error)",
-                level: .error,
-                category: "refresh"
-            )
+            do {
+                try await database.writer.write { db in
+                    _ = try OriginRecord
+                        .filter(key: originId.rawValue)
+                        .updateAll(
+                            db,
+                            OriginRecord.Columns.fetchAttemptedDate.set(to: Date.now),
+                            OriginRecord.Columns.fetchError.set(to: reason))
+                }
+            } catch {
+                failures.record(
+                    "origin \(originId.rawValue) failure state write failed - \(error)",
+                    category: .refresh, log: log)
+            }
             return .failed(reason)
         }
     }

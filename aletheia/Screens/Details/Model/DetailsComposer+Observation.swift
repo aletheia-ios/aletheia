@@ -212,7 +212,7 @@ extension DetailsComposer {
                 }
             } catch {
                 AppLog.shared.log(
-                    "observation failed - \(error)", level: .error, category: "details")
+                    "observation failed - \(error)", level: .error, category: .details)
             }
         }
     }
@@ -335,6 +335,7 @@ extension DetailsComposer {
                 _ = await refresher.chapters(source: opener, seriesSlug: stub.slug, originId: ids.1)
             }
         } catch {
+            AppLog.shared.log("series load failed - \(error)", category: .details)
             failure = Failure(error, fallback: "Couldn't Load Series")
         }
     }
@@ -358,6 +359,7 @@ extension DetailsComposer {
                 _ = try SeriesRecord.deleteOne(db, key: id.rawValue)
             }
         } catch {
+            AppLog.shared.log("series reset failed - \(error)", category: .details)
             failure = Failure(error, fallback: "Couldn't Reset Series")
             return
         }

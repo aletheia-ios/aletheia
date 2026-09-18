@@ -93,6 +93,7 @@ extension Compositor {
         @ObservationIgnored private var slots: [Int64: String] = [:]
         @ObservationIgnored private var drift: [Int64: Int64] = [:]
         @ObservationIgnored private var halted = false
+        @ObservationIgnored private var failureLog = AppLog.Failures()
 
         @ObservationIgnored private lazy var task = ContinuedTask(
             identifier: Constants.Tasks.downloads,
@@ -200,7 +201,7 @@ extension Compositor {
 
         func cancelAll() {
             guard !order.isEmpty else { return }
-            log.log("queue cancelled at \(completed) of \(total)", category: "downloads")
+            log.log("queue cancelled at \(completed) of \(total)", category: .downloads)
 
             pending = []
             order = []
@@ -253,7 +254,7 @@ extension Compositor {
 
             guard !ids.isEmpty else { return }
 
-            log.log("restoring \(ids.count) queued chapter(s)", category: "downloads")
+            log.log("restoring \(ids.count) queued chapter(s)", category: .downloads)
             enqueue(chapters: ids)
         }
 
@@ -271,6 +272,8 @@ extension Compositor {
         private func drain() {
             guard run == nil else { return }
             halted = false
+            failureLog = AppLog.Failures()
+            log.log("download run started - \(pending.count) queued", category: .downloads)
 
             run = Task { [weak self] in
                 await self?.walk()
@@ -326,28 +329,27 @@ extension Compositor {
 
         private func settle(_ outcome: ChapterDownloader.Outcome) {
             switch outcome {
-            case .stored(let id, let pages):
+            case .stored(let id, _):
                 completed += 1
                 discard(id)
-                log.log("chapter \(id.rawValue) stored, \(pages) page(s)", category: "downloads")
 
             case .cancelled(let id):
                 discard(id)
 
-            case .failed(let id, let reason):
+            case .failed(let id, let reason, let diagnostic):
                 failures += 1
                 release(id)
                 index[id]?.fail(reason)
-                log.log(
-                    "chapter \(id.rawValue) FAILED - \(reason)", level: .error,
-                    category: "downloads")
+                failureLog.record(diagnostic, category: .downloads, log: log)
 
             case .noSpace(let id):
                 halted = true
                 failures += 1
                 release(id)
                 index[id]?.fail("Not enough storage left.")
-                log.log("queue halted - not enough storage", category: "downloads")
+                failureLog.record(
+                    "queue halted - not enough storage", level: .warning,
+                    category: .downloads, log: log)
             }
 
             persist()
@@ -355,12 +357,16 @@ extension Compositor {
         }
 
         private func finish() {
+            failureLog.finish(category: .downloads, log: log)
+            if !Task.isCancelled {
+                log.log("downloads done: \(completed) ok, \(failures) failed, \(pending.count) left", category: .downloads)
+            }
             run = nil
             inFlight = [:]
             slots = [:]
             drift = [:]
 
-            guard pending.isEmpty else { return drain() }
+            guard pending.isEmpty || halted else { return drain() }
 
             if order.isEmpty {
                 total = 0
@@ -573,7 +579,7 @@ actor ChapterDownloader {
 
     enum Outcome: Sendable {
         case stored(id: ChapterRecord.ID, pages: Int)
-        case failed(id: ChapterRecord.ID, reason: String)
+        case failed(id: ChapterRecord.ID, reason: String, diagnostic: AppLog.Message)
         case cancelled(id: ChapterRecord.ID)
         case noSpace(id: ChapterRecord.ID)
     }
@@ -614,11 +620,11 @@ actor ChapterDownloader {
                     .filter(ids.map(\.rawValue).contains(ChapterRecord.Columns.id))
                     .updateAll(db, ChapterRecord.Columns.path.set(to: nil as String?))
             }
-            log.log("cleared \(ids.count) download path(s)", category: "downloads")
+            log.log("cleared \(ids.count) download path(s)", category: .downloads)
         } catch {
             log.log(
                 "could not clear \(ids.count) download path(s) - \(error)", level: .error,
-                category: "downloads")
+                category: .downloads)
         }
     }
 
@@ -633,7 +639,7 @@ actor ChapterDownloader {
             }
 
             let removed = try store.sweep(ChapterRecord.storage, keeping: live.union(working))
-            log.log("swept \(removed) orphaned chapter file(s)", category: "downloads")
+            log.log("swept \(removed) orphaned chapter file(s)", category: .downloads)
 
             let missing = live.filter { store.resolve($0) == nil }
             if !missing.isEmpty {
@@ -642,10 +648,10 @@ actor ChapterDownloader {
                 }
                 log.log(
                     "cleared \(missing.count) chapter path(s) with no files", level: .warning,
-                    category: "downloads")
+                    category: .downloads)
             }
         } catch {
-            log.log("chapter sweep ABORTED - \(error)", category: "downloads")
+            log.log("chapter sweep aborted - \(error)", category: .downloads)
         }
     }
 }
@@ -667,7 +673,8 @@ extension ChapterDownloader {
                 chapterSlug: work.slug
             )
             guard !pages.isEmpty else {
-                return .failed(id: work.id, reason: "This chapter has no pages.")
+                return .failed(id: work.id, reason: "This chapter has no pages.",
+                    diagnostic: "chapter \(work.id.rawValue) unavailable - \(SourceError.noPages)")
             }
 
             onProgress(0, pages.count)
@@ -696,7 +703,10 @@ extension ChapterDownloader {
         } catch NetworkError.cancelled {
             return .cancelled(id: work.id)
         } catch {
-            return .failed(id: work.id, reason: reason(for: error))
+            if Failure.isCancellation(error) { return .cancelled(id: work.id) }
+            if (error as? CocoaError)?.code == .fileWriteOutOfSpace { return .noSpace(id: work.id) }
+            return .failed(id: work.id, reason: reason(for: error),
+                diagnostic: "chapter \(work.id.rawValue) download failed - \(error)")
         }
     }
 

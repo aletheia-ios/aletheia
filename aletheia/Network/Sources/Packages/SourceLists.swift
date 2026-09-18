@@ -107,7 +107,7 @@ extension SourceLists {
         }
 
         write(data, for: url)
-        log.log("added list \(index.name) with \(index.sources.count) source(s)", category: "sources")
+        log.log("source list added - \(url), \(index.sources.count) sources", category: .sources)
         return SourceList(record: record, index: index)
     }
 
@@ -118,7 +118,7 @@ extension SourceLists {
                 .deleteAll(db)
         }
         try? FileManager.default.removeItem(at: Self.cacheURL(list.record.url))
-        log.log("removed list \(list.name)", category: "sources")
+        log.log("source list removed - \(list.record.url)", category: .sources)
     }
 
     enum Refreshed: Sendable {
@@ -170,7 +170,23 @@ extension SourceLists {
     @discardableResult
     func refreshAll(force: Bool = false) async -> Report {
         var report = Report()
-        guard let lists = try? await all() else { return report }
+        let failures = AppLog.Failures()
+        defer {
+            failures.finish(category: .sources, log: log)
+            log.log(
+                "lists refreshed: \(report.changed) changed, \(report.unchanged) same, \(report.failed) failed",
+                category: .sources
+            )
+        }
+        let lists: [SourceList]
+        do {
+            lists = try await all()
+        } catch {
+            guard !Failure.isCancellation(error) else { return report }
+            failures.record("source lists read failed - \(error)", category: .sources, log: log)
+            report.failed += 1
+            return report
+        }
 
         for list in lists {
             do {
@@ -179,14 +195,21 @@ extension SourceLists {
                 case .unchanged: report.unchanged += 1
                 }
             } catch {
+                guard !Failure.isCancellation(error) else { break }
                 report.failed += 1
-                log.log(
+                failures.record(
                     "list refresh failed for \(list.record.url.host() ?? "?"): \(error)",
-                    level: .warning, category: "sources")
+                    level: .warning, category: .sources, log: log)
             }
         }
 
-        report.updates = (try? await updates().filter { $0.blocked == nil }.count) ?? 0
+        do {
+            report.updates = try await updates().filter { $0.blocked == nil }.count
+        } catch {
+            guard !Failure.isCancellation(error) else { return report }
+            failures.record("source updates read failed - \(error)", category: .sources, log: log)
+            report.failed += 1
+        }
         return report
     }
 }
@@ -239,14 +262,20 @@ extension SourceLists {
     @discardableResult
     func updateAll() async throws -> Int {
         var updated = 0
+        let failures = AppLog.Failures()
+        defer {
+            failures.finish(category: .sources, log: log)
+            log.log("updated \(updated) source(s), \(failures.count) failed", category: .sources)
+        }
         for pending in try await updates() where pending.blocked == nil {
             do {
                 try await update(pending)
                 updated += 1
             } catch {
-                log.log(
+                if Failure.isCancellation(error) { throw error }
+                failures.record(
                     "update failed for \(pending.entry.slug): \(error)", level: .error,
-                    category: "sources")
+                    category: .sources, log: log)
             }
         }
         return updated

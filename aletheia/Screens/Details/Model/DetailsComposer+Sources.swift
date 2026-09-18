@@ -101,12 +101,11 @@ extension DetailsComposer {
                     _ = try OriginRecord.filter(key: target.rawValue).deleteAll(db)
                     try Self.renumber(for: seriesId, in: db)
                 }
-                AppLog.shared.log("origin \(originId) removed", category: "details")
             } catch {
                 failure = Failure(error, fallback: "Couldn't Remove Source")
                 AppLog.shared.log(
-                    "origin \(originId) remove FAILED - \(error)", level: .error,
-                    category: "details")
+                    "origin \(originId) remove failed - \(error)", level: .error,
+                    category: .details)
             }
         }
 
@@ -127,7 +126,7 @@ extension DetailsComposer {
             } catch {
                 failure = Failure(error, fallback: "Couldn't Reorder Sources")
                 AppLog.shared.log(
-                    "origin reorder FAILED - \(error)", level: .error, category: "details")
+                    "origin reorder failed - \(error)", level: .error, category: .details)
             }
         }
 
@@ -142,7 +141,7 @@ extension DetailsComposer {
                     try Self.languages(for: seriesId, in: db)
                 }
             } catch {
-                AppLog.shared.log("languages failed - \(error)", level: .error, category: "details")
+                AppLog.shared.log("languages failed - \(error)", level: .error, category: .details)
             }
         }
 
@@ -177,7 +176,7 @@ extension DetailsComposer {
             } catch {
                 failure = Failure(error, fallback: "Couldn't Reorder Languages")
                 AppLog.shared.log(
-                    "language reorder FAILED - \(error)", level: .error, category: "details")
+                    "language reorder failed - \(error)", level: .error, category: .details)
             }
         }
 
@@ -194,7 +193,7 @@ extension DetailsComposer {
                 scanlatorOrder = Self.group(rows, into: origins)
             } catch {
                 AppLog.shared.log(
-                    "scanlators failed - \(error)", level: .error, category: "details")
+                    "scanlators failed - \(error)", level: .error, category: .details)
             }
         }
 
@@ -217,7 +216,7 @@ extension DetailsComposer {
             } catch {
                 failure = Failure(error, fallback: "Couldn't Reorder Scanlators")
                 AppLog.shared.log(
-                    "scanlator reorder FAILED - \(error)", level: .error, category: "details")
+                    "scanlator reorder failed - \(error)", level: .error, category: .details)
             }
         }
     }

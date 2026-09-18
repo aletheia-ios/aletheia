@@ -102,18 +102,18 @@ extension Compositor {
                 failure = nil
                 log.log(
                     debug ? "debug backup written" : "automatic backup written",
-                    category: "backup")
+                    category: .backup)
             } catch BackupLocation.Failure.unset {
                 failure = "No backup folder is set."
-                log.log("automatic backup skipped - no folder", level: .warning, category: "backup")
+                log.log("automatic backup skipped - no folder", level: .warning, category: .backup)
             } catch BackupLocation.Failure.unreachable {
                 failure = "Backup folder can't be reached."
                 log.log(
-                    "automatic backup failed - folder unreachable", level: .error,
-                    category: "backup")
+                    "automatic backup failed - folder unreachable", level: .warning,
+                    category: .backup)
             } catch {
                 failure = Failure(error, fallback: "Couldn't Back Up").message
-                log.log("automatic backup failed - \(error)", level: .error, category: "backup")
+                log.log("automatic backup failed - \(error)", level: .error, category: .backup)
             }
 
             schedule()
@@ -143,10 +143,18 @@ extension Compositor {
 
             guard files.count > keep else { return }
 
+            let failures = AppLog.Failures()
+            var removed = 0
             for url in files.dropFirst(keep) {
-                try? FileManager.default.removeItem(at: url)
-                log.log("pruned \(url.lastPathComponent)", category: "backup")
+                do {
+                    try FileManager.default.removeItem(at: url)
+                    removed += 1
+                } catch {
+                    failures.record("backup removal failed - \(error)", category: .backup, log: log)
+                }
             }
+            failures.finish(category: .backup, log: log)
+            log.log("pruned \(removed) old backup(s), \(failures.count) failed", category: .backup)
         }
 
         // MARK: Scheduling
@@ -157,7 +165,7 @@ extension Compositor {
             #if targetEnvironment(simulator)
                 log.log(
                     "scheduled backup skipped (simulator)",
-                    category: "backup")
+                    category: .backup)
             #else
                 BGTaskScheduler.shared.cancel(
                     taskRequestWithIdentifier: Constants.Tasks.scheduledBackup)
@@ -165,7 +173,7 @@ extension Compositor {
                 guard let due = dueDate else {
                     log.log(
                         "scheduled backup cancelled, auto backups off",
-                        category: "backup")
+                        category: .backup)
                     return
                 }
 
@@ -178,10 +186,10 @@ extension Compositor {
                     try BGTaskScheduler.shared.submit(request)
                     log.log(
                         "scheduled backup armed - \(request.earliestBeginDate.map { "after \($0.formatted())" } ?? "asap")",
-                        category: "backup"
+                        category: .backup
                     )
                 } catch {
-                    log.log("scheduled backup not accepted - \(error)", category: "backup")
+                    log.log("scheduled backup not accepted - \(error)", category: .backup)
                 }
             #endif
         }
@@ -190,12 +198,12 @@ extension Compositor {
             guard let due = dueDate, !isRunning, Date.now >= due else { return }
 
             log.log(
-                "backup overdue since \(due.formatted()), running", category: "backup")
+                "backup overdue since \(due.formatted()), running", category: .backup)
             Task { await run() }
         }
 
         func adopt(_ task: BGTask) {
-            log.log("scheduled backup fired", category: "backup")
+            log.log("scheduled backup fired", category: .backup)
 
             let work = Task { @MainActor [weak self] in
                 await self?.run()

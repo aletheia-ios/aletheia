@@ -96,7 +96,7 @@ extension ScriptBridge {
             guard allows(host) else {
                 log.log(
                     "[\(slug)] refused a request to \(host) - not in its declared hosts",
-                    level: .warning, category: "source")
+                    level: .debug, category: .sources)
                 deferred.reject(code: "forbiddenHost", message: host, queue: queue)
                 return deferred.promise
             }

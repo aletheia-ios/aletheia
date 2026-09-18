@@ -54,22 +54,10 @@ struct DetailsScreen: View {
         }
     }
 
-    private func probe(_ what: String) {
-        let who: String =
-            switch entry {
-            case .library(let id): "library:\(id)"
-            case .source(let slug, let stub): "source:\(slug):\(stub.slug)"
-            }
-        AppLog.shared.log(
-            "PROBE \(what) [\(who)] \(composer?.series.title ?? "-")", level: .warning,
-            category: "details")
-    }
-
     var body: some View {
         ZStack(alignment: .bottom) {
             Palette.canvas
                 .ignoresSafeArea()
-                .onDisappear { probe("disappeared") }
 
             switch phase {
             case .content:
@@ -426,7 +414,6 @@ struct DetailsScreen: View {
             }
         }
         .task {
-            probe("appeared")
             guard composer == nil else { return }
 
             let composer = DetailsComposer(
@@ -576,23 +563,23 @@ struct DetailsScreen: View {
 
     private func actions(_ composer: DetailsComposer) -> DetailsContent.Actions {
         DetailsContent.Actions(
-            openCovers: { probe("openCovers"); showingCovers = true },
-            openTitles: { probe("openTitles"); showingTitles = true },
+            openCovers: { showingCovers = true },
+            openTitles: { showingTitles = true },
             searchAll: { searchingAll = GlobalSearch(composer.series.title) },
-            createCollection: { probe("createCollection"); creatingCollection = true },
+            createCollection: { creatingCollection = true },
             openSetup: { showingSetup = $0 },
-            openEdit: { probe("openEdit"); showingEdit = true },
+            openEdit: { showingEdit = true },
             openMerge: { showingMerge = true },
             openSourceOrder: { showingSourceOrder = true },
             openScanlatorOrder: { showingScanlatorOrder = true },
             openLanguageOrder: { showingLanguageOrder = true },
-            confirmRemove: { probe("confirmRemove"); removing = $0 },
+            confirmRemove: { removing = $0 },
             link: { linking = $0 },
             manage: { managing = $0 },
             connect: { showingTracking = true },
             catchUp: { progress in Task { await composer.catchUp(to: progress) } },
-            mark: { read, numbers in probe("mark"); requestMark(composer, read: read, numbers: numbers) },
-            read: { chapter in probe("read"); open(chapter, in: composer) },
+            mark: { read, numbers in requestMark(composer, read: read, numbers: numbers) },
+            read: { chapter in open(chapter, in: composer) },
             inspect: { inspecting = $0 },
             confirmReset: { showingResetConfirmation = true },
             confirmDownloadUnread: { requestDownloadUnread(composer) },

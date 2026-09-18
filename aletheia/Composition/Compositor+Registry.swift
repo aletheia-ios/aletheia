@@ -22,7 +22,7 @@ extension Compositor {
                     guard seen.insert(slug).inserted else {
                         AppLog.shared.log(
                             "duplicate source slug '\(slug)' ignored", level: .warning,
-                            category: "sources")
+                            category: .sources)
                         return false
                     }
                     return true
@@ -92,10 +92,10 @@ extension Compositor {
                     try SourceRecord.reconcile(with: records, in: db)
                 }
                 AppLog.shared.log(
-                    "reconciled \(records.count) installed source(s)", category: "sources")
+                    "reconciled \(records.count) installed source(s)", category: .sources)
             } catch {
                 AppLog.shared.log(
-                    "source reconcile FAILED - \(error)", level: .error, category: "sources")
+                    "source reconcile failed - \(error)", level: .error, category: .sources)
             }
 
             reload()

@@ -83,8 +83,8 @@ extension ScriptEngine {
                 return try await group.next()!
             } catch is Overran {
                 log.log(
-                    "[\(slug)] script exceeded its deadline - discarding", level: .error,
-                    category: "source")
+                    "[\(slug)] script exceeded its deadline - discarding", level: .debug,
+                    category: .sources)
                 Task { await self.discard() }
                 throw ScriptError.timedOut
             }
@@ -184,10 +184,10 @@ extension ScriptEngine {
         let context = JSContext(virtualMachine: machine)!
         context.name = slug
 
-        context.exceptionHandler = { [log, slug] _, exception in
+        context.exceptionHandler = { [log, slug] _, _ in
             log.log(
-                "[\(slug)] uncaught - \(exception?.toString() ?? "unknown")", level: .error,
-                category: "source")
+                "[\(slug)] uncaught script exception", level: .debug,
+                category: .sources)
         }
 
         install(console: context)
@@ -206,13 +206,8 @@ extension ScriptEngine {
 
     private func install(console context: JSContext) {
         let console = JSValue(newObjectIn: context)!
-        for (name, level) in [
-            ("log", AppLog.Level.info), ("info", .info), ("debug", .debug),
-            ("warn", .warning), ("error", .error),
-        ] {
-            let write: @convention(block) (JSValue) -> Void = { [log, slug] message in
-                log.log("[\(slug)] \(message)", level: level, category: "source")
-            }
+        for name in ["log", "info", "debug", "warn", "error"] {
+            let write: @convention(block) (JSValue) -> Void = { _ in }
             console.setObject(write, forKeyedSubscript: name as NSString)
         }
         context.setObject(console, forKeyedSubscript: "console" as NSString)

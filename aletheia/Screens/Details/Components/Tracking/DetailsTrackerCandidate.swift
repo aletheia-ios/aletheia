@@ -759,6 +759,7 @@ struct DetailsTrackerCandidate: View {
                 try? await Task.sleep(for: .seconds(2))
                 if saving == .saved { saving = .idle }
             } catch {
+                if !linked { AppLog.shared.log("tracker save failed - \(error)", category: .trackers) }
                 saving = .failed(Failure(error, fallback: "Couldn't save").title)
             }
         }
@@ -887,6 +888,7 @@ struct DetailsTrackerCandidate: View {
                 saving = .idle
                 committed = true
             } catch {
+                AppLog.shared.log("tracker link failed - \(error)", category: .trackers)
                 saving = .failed(Failure(error, fallback: "Couldn't link").title)
             }
         }
@@ -934,6 +936,7 @@ struct DetailsTrackerCandidate: View {
             seed(from: remote)
             phase = .content
         } catch {
+            AppLog.shared.log("tracker entry read failed - \(error)", category: .trackers)
             failure = Failure(error, fallback: "Couldn't Check Your List")
             seed(from: nil)
             phase = .failed

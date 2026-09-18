@@ -33,7 +33,7 @@ actor AuthRequester {
             return cached
         }
 
-        log.log("[\(slug)] no cached cred, refreshing", category: "auth")
+        log.log("[\(slug)] credential refresh started", level: .debug, category: .auth)
         return try await refresh(for: source, targeting: url)
     }
 
@@ -62,34 +62,20 @@ actor AuthRequester {
 
         let slug = source.descriptor.slug
         log.log(
-            "[\(slug)] challenged \(request.url?.path() ?? "/") - sent \(describe(authed))",
-            category: "auth")
+            "[\(slug)] request challenged", level: .debug, category: .auth)
 
         if let last = lastRefresh[slug], Date().timeIntervalSince(last) < Self.refreshCooldown {
             log.log(
                 "[\(slug)] challenge persists after a recent refresh - not capturing again",
-                category: "auth")
+                level: .debug, category: .auth)
             return (data, response)
         }
 
-        log.log("[\(slug)] got challenged, refresh + retry", category: "auth")
+        log.log("[\(slug)] got challenged, refresh + retry", level: .debug, category: .auth)
         let fresh = try await refresh(for: source, targeting: request.url)
         var retry = request
         fresh.apply(to: &retry)
         return try await network.send(retry)
-    }
-
-    private func describe(_ request: URLRequest) -> String {
-        let headers = request.allHTTPHeaderFields ?? [:]
-        let cookies = (headers["Cookie"] ?? "")
-            .split(separator: ";")
-            .compactMap { $0.split(separator: "=").first?.trimmingCharacters(in: .whitespaces) }
-            .sorted()
-        let ambient = request.url.flatMap { HTTPCookieStorage.shared.cookies(for: $0) } ?? []
-
-        return "headers [\(headers.keys.sorted().joined(separator: ", "))]"
-            + ", cookie [\(cookies.joined(separator: ", "))]"
-            + ", shared jar [\(ambient.map(\.name).sorted().joined(separator: ", "))]"
     }
 
     private func refresh(for source: any AuthenticatingSource, targeting url: URL? = nil)
@@ -98,7 +84,7 @@ actor AuthRequester {
         let slug = source.descriptor.slug
 
         if let existing = refreshTasks[slug] {
-            log.log("[\(slug)] refresh already running, waiting on it", category: "auth")
+            log.log("[\(slug)] joining credential refresh", level: .debug, category: .auth)
             return try await existing.value
         }
 
@@ -114,13 +100,8 @@ actor AuthRequester {
 
         let credential = try await task.value
 
-        do {
-            try Keychain.sources.save(credential, account: slug)
-            log.log("[\(slug)] credential saved to keychain", category: "auth")
-        } catch {
-            log.log("[\(slug)] keychain save FAILED - \(error)", level: .error, category: "auth")
-            throw error
-        }
+        try Keychain.sources.save(credential, account: slug)
+        log.log("[\(slug)] credential refreshed", category: .auth)
 
         return credential
     }
