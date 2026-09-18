@@ -13,7 +13,7 @@ struct FlowLayout: Layout {
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout Void) -> CGSize {
         let maxWidth = proposal.width ?? .infinity
         let result = layout(subviews: subviews, maxWidth: maxWidth)
-        return result.size
+        return CGSize(width: proposal.width ?? result.size.width, height: result.size.height)
     }
 
     func placeSubviews(
