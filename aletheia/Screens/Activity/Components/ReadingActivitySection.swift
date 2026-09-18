@@ -95,7 +95,10 @@ struct ReadingActivitySection: View {
                     .transition(.opacity)
                 }
             default:
-                ProgressView()
+                ReadingActivitySkeleton()
+                    .shimmer()
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
                     .transition(.opacity)
             }
         }
@@ -354,6 +357,53 @@ extension ReadingActivitySection {
         }
     }
 
+}
+
+struct ReadingActivitySkeleton: View {
+    @Environment(\.dimensions) private var dimensions
+
+    private enum Layout {
+        static let fillOpacity = 0.05
+        static let tiles = 3
+        static let tileHeight: CGFloat = 66
+        static let heatmapHeight: CGFloat = 133
+        static let runsHeight: CGFloat = 16
+        static let runsWidth: CGFloat = 140
+        static let chartHeight: CGFloat = 352
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: dimensions.spacing.space24) {
+            VStack(alignment: .leading, spacing: dimensions.spacing.space12) {
+                SectionHeader("All Time")
+                    .redacted(reason: .placeholder)
+
+                HStack(spacing: dimensions.spacing.space12) {
+                    ForEach(0..<Layout.tiles, id: \.self) { _ in
+                        Bar(height: Layout.tileHeight)
+                    }
+                }
+            }
+
+            VStack(alignment: .leading, spacing: dimensions.spacing.space16) {
+                SectionHeader("Last 16 Weeks")
+                    .redacted(reason: .placeholder)
+
+                Bar(height: Layout.heatmapHeight)
+
+                Bar(height: Layout.runsHeight)
+                    .frame(width: Layout.runsWidth)
+
+                Bar(height: Layout.chartHeight)
+            }
+        }
+    }
+
+    private func Bar(height: CGFloat) -> some View {
+        RoundedRectangle(cornerRadius: dimensions.radius.radius12)
+            .fill(.primary.opacity(Layout.fillOpacity))
+            .frame(height: height)
+    }
 }
 
 // MARK: - Counting text

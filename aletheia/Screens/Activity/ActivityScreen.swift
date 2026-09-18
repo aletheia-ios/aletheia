@@ -25,8 +25,8 @@ struct ActivityScreen: View {
 
     private enum Layout {
         static let fillOpacity = 0.05
-        static let skeletonRows = 6
-        static let skeletonRowHeight: CGFloat = 64
+        static let skeletonRows = 3
+        static let skeletonRowHeight: CGFloat = 62
     }
 
     private var phase: LoadPhase {
@@ -154,12 +154,21 @@ extension ActivityScreen {
 
     fileprivate var Skeleton: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: dimensions.spacing.space8) {
-                ForEach(0..<Layout.skeletonRows, id: \.self) { _ in
-                    RoundedRectangle(cornerRadius: dimensions.radius.radius12)
-                        .fill(.primary.opacity(Layout.fillOpacity))
-                        .frame(height: Layout.skeletonRowHeight)
+            VStack(alignment: .leading, spacing: dimensions.spacing.space24) {
+                VStack(alignment: .leading, spacing: dimensions.spacing.space12) {
+                    SectionHeader("Now")
+                        .redacted(reason: .placeholder)
+
+                    VStack(spacing: dimensions.spacing.space8) {
+                        ForEach(0..<Layout.skeletonRows, id: \.self) { _ in
+                            RoundedRectangle(cornerRadius: dimensions.radius.radius12)
+                                .fill(.primary.opacity(Layout.fillOpacity))
+                                .frame(height: Layout.skeletonRowHeight)
+                        }
+                    }
                 }
+
+                ReadingActivitySkeleton()
             }
             .padding(.horizontal, dimensions.screenMargin)
             .padding(.vertical, dimensions.spacing.space16)
