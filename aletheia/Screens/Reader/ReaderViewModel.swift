@@ -103,6 +103,8 @@ final class ReaderViewModel {
     @ObservationIgnored private var flash: Task<Void, Never>?
 
     @ObservationIgnored private var work: Task<Void, Never>?
+    @ObservationIgnored private var committing: Task<Void, Never>?
+    @ObservationIgnored private var closed = false
     @ObservationIgnored private var assertion: UIBackgroundTaskIdentifier = .invalid
 
     private enum Save {
@@ -139,12 +141,15 @@ final class ReaderViewModel {
     // MARK: Lifecycle
 
     func load() async {
-        guard engine == nil else { return }
+        guard engine == nil, !closed else { return }
 
         do {
-            let loaded = try await database.reader.read { [seriesId] db in
-                try Self.chapters(for: seriesId, in: db)
+            let snapshot = try await database.reader.read { [seriesId, startingChapter] db in
+                try Self.opening(for: seriesId, tapped: startingChapter, in: db)
             }
+            guard !closed else { return }
+
+            let loaded = snapshot.chapters
             guard !loaded.isEmpty else {
                 failure = Failure(
                     title: "Nothing to Read",
@@ -154,39 +159,10 @@ final class ReaderViewModel {
                 return
             }
 
-            let (orientation, tags, title, offer) = try await database.reader.read {
-                [seriesId] db in
-                let series = try SeriesRecord.fetchOne(db, key: seriesId.rawValue)
-                let orientation = series?.orientation ?? .unknown
-                let tags =
-                    try TagRecord
-                    .joining(
-                        required: TagRecord.seriesTags
-                            .filter(SeriesTagRecord.Columns.seriesId == seriesId.rawValue)
-                    )
-                    .select(TagRecord.Columns.normalizedName, as: String.self)
-                    .fetchSet(db)
-                let title =
-                    try String.fetchOne(
-                        db,
-                        sql: """
-                            SELECT \(EntryView.Columns.title.name)
-                            FROM \(EntryView.databaseTableName)
-                            WHERE \(EntryView.Columns.seriesId.name) = ?
-                            """,
-                        arguments: [seriesId.rawValue]
-                    ) ?? ""
-                let offer = try Self.completable(series, in: db)
-                return (orientation, tags, title, offer)
-            }
-            seriesTitle = title
-            completable = offer
+            seriesTitle = snapshot.title
+            completable = snapshot.completable
 
-            trackerRows = try await database.reader.read { [seriesId] db in
-                try SeriesTrackerRecord
-                    .filter(SeriesTrackerRecord.Columns.seriesId == seriesId.rawValue)
-                    .fetchAll(db)
-            }
+            trackerRows = snapshot.trackers
             .sorted { $0.tracker.rawValue < $1.tracker.rawValue }
             .map { link in
                 ReaderSeparatorModel.Tracker(
@@ -218,7 +194,7 @@ final class ReaderViewModel {
             }
 
             var configuration = ReaderConfiguration()
-            configuration.mode = orientation.resolved(tags: tags)
+            configuration.mode = snapshot.orientation.resolved(tags: snapshot.tags)
             configuration.dim = ReaderSettings.dim
             configuration.grayscale = ReaderSettings.grayscale
             configuration.warmth = ReaderSettings.warmth
@@ -245,30 +221,46 @@ final class ReaderViewModel {
             watchTrackers()
             if incognitoMode != .full { sessionStart = .now }
 
-            let opening = try await resolve(startingChapter, among: loaded)
-            let progress = stored[ChapterRecord.ID(rawValue: opening)]
-            await engine.open(opening, progress: progress, page: startingPage)
+            let progress = stored[ChapterRecord.ID(rawValue: snapshot.opening)]
+            await engine.open(snapshot.opening, progress: progress, page: startingPage)
         } catch {
+            guard !closed, !Failure.isCancellation(error) else { return }
             failure = Failure(error, fallback: "Couldn't Open This Series")
-            AppLog.shared.log("reader open failed - \(error)", level: .error, category: .reader)
+            AppLog.shared.log(
+                "reader open failed \(seriesId.rawValue) - \(error)", category: .reader)
         }
     }
 
     func close() async {
+        closed = true
+        flash?.cancel()
         trackerWatch?.cancel()
         trackerWatch = nil
+        engine?.close()
         await commit()
     }
 
     private func commit() async {
-        beginAssertion()
-        defer { endAssertion() }
+        let previous = committing
+        let task = Task { @MainActor [self] in
+            await previous?.value
 
-        await work?.value
-        work = nil
+            beginAssertion()
+            defer { endAssertion() }
 
-        await flush()
-        await endSession()
+            await drainWork()
+            await flush()
+            await endSession()
+        }
+        committing = task
+        await task.value
+    }
+
+    private func drainWork() async {
+        while let pending = work {
+            await pending.value
+            if work == pending { work = nil }
+        }
     }
 
     private func beginAssertion() {
@@ -302,8 +294,9 @@ final class ReaderViewModel {
         await commit()
     }
 
-    func foreground() {
-        guard engine != nil, incognitoMode != .full, sessionStart == nil else { return }
+    func foreground() async {
+        await committing?.value
+        guard !closed, engine != nil, incognitoMode != .full, sessionStart == nil else { return }
         sessionStart = .now
         entered = reached.mapValues(\.page)
         sessionChaptersRead = 0
@@ -392,7 +385,7 @@ final class ReaderViewModel {
             }
         } catch {
             AppLog.shared.log(
-                "failed to load chapter list - \(error)", level: .error, category: .reader)
+                "chapter list load failed \(seriesId.rawValue) - \(error)", category: .reader)
         }
     }
 
@@ -401,8 +394,7 @@ final class ReaderViewModel {
     func setIncognitoMode(_ mode: IncognitoMode) async {
         guard mode != incognitoMode else { return }
 
-        await work?.value
-        work = nil
+        await drainWork()
         if incognitoMode.savesProgress { await flush() }
         await endSession()
 
@@ -432,7 +424,7 @@ final class ReaderViewModel {
                 }
             } catch {
                 AppLog.shared.log(
-                    "failed to persist orientation - \(error)", level: .error, category: .reader)
+                    "orientation save failed - \(error)", category: .reader)
             }
         }
     }
@@ -532,7 +524,7 @@ final class ReaderViewModel {
     }
 
     func flashTapZones() {
-        guard tapZone != .off else { return }
+        guard tapZone != .off, !closed else { return }
 
         flash?.cancel()
         flash = Task { [weak self] in
@@ -581,23 +573,73 @@ final class ReaderViewModel {
 
     // MARK: Private
 
-    private func resolve(
-        _ tapped: ChapterRecord.ID,
-        among chapters: [StoredChapter]
-    ) async throws -> ReaderChapter.ID {
-        if chapters.contains(where: { $0.id == tapped.rawValue }) { return tapped.rawValue }
+    private struct Opening: Sendable {
+        let chapters: [StoredChapter]
+        let opening: ReaderChapter.ID
+        let orientation: Orientation
+        let tags: Set<String>
+        let title: String
+        let completable: Bool
+        let trackers: [SeriesTrackerRecord]
+    }
 
-        let number = try await database.reader.read { db in
-            try Double.fetchOne(
+    nonisolated private static func opening(
+        for seriesId: SeriesRecord.ID,
+        tapped: ChapterRecord.ID,
+        in db: Database
+    ) throws -> Opening {
+        let chapters = try Self.chapters(for: seriesId, in: db)
+        let series = try SeriesRecord.fetchOne(db, key: seriesId.rawValue)
+        let tags =
+            try TagRecord
+            .joining(
+                required: TagRecord.seriesTags
+                    .filter(SeriesTagRecord.Columns.seriesId == seriesId.rawValue)
+            )
+            .select(TagRecord.Columns.normalizedName, as: String.self)
+            .fetchSet(db)
+        let title =
+            try String.fetchOne(
                 db,
                 sql: """
-                    SELECT \(ChapterRecord.Columns.number.name)
-                    FROM \(ChapterRecord.databaseTableName)
-                    WHERE id = ?
+                    SELECT \(EntryView.Columns.title.name)
+                    FROM \(EntryView.databaseTableName)
+                    WHERE \(EntryView.Columns.seriesId.name) = ?
                     """,
-                arguments: [tapped.rawValue]
-            )
-        }
+                arguments: [seriesId.rawValue]
+            ) ?? ""
+        let trackers =
+            try SeriesTrackerRecord
+            .filter(SeriesTrackerRecord.Columns.seriesId == seriesId.rawValue)
+            .fetchAll(db)
+
+        return Opening(
+            chapters: chapters,
+            opening: try resolve(tapped, among: chapters, in: db),
+            orientation: series?.orientation ?? .unknown,
+            tags: tags,
+            title: title,
+            completable: try completable(series, in: db),
+            trackers: trackers
+        )
+    }
+
+    nonisolated private static func resolve(
+        _ tapped: ChapterRecord.ID,
+        among chapters: [StoredChapter],
+        in db: Database
+    ) throws -> ReaderChapter.ID {
+        if chapters.contains(where: { $0.id == tapped.rawValue }) { return tapped.rawValue }
+
+        let number = try Double.fetchOne(
+            db,
+            sql: """
+                SELECT \(ChapterRecord.Columns.number.name)
+                FROM \(ChapterRecord.databaseTableName)
+                WHERE id = ?
+                """,
+            arguments: [tapped.rawValue]
+        )
 
         guard let number else { return tapped.rawValue }
         return chapters.first { $0.number == number }?.id ?? tapped.rawValue
@@ -734,8 +776,7 @@ final class ReaderViewModel {
         } catch {
             engine?.setEvent(nil, for: chapter.id)
             AppLog.shared.log(
-                "failed to record chapter completion - \(error)", level: .error,
-                category: .reader)
+                "couldn't mark chapter \(chapter.id) read: \(error)", category: .reader)
         }
     }
 
@@ -774,7 +815,7 @@ final class ReaderViewModel {
         } catch {
             bookmarkOutcome = .failed
             AppLog.shared.log(
-                "panel bookmark failed - \(error)", level: .error, category: .reader)
+                "panel bookmark failed - \(error)", category: .reader)
         }
     }
 
@@ -791,7 +832,7 @@ final class ReaderViewModel {
             }
         } catch {
             AppLog.shared.log(
-                "panel bookmark note failed - \(error)", level: .error, category: .reader)
+                "bookmark note save failed \(id.rawValue) - \(error)", category: .reader)
         }
     }
 
@@ -814,8 +855,7 @@ final class ReaderViewModel {
                 }
             } catch {
                 AppLog.shared.log(
-                    "tracker observation failed: \(error)", level: .error,
-                    category: .reader)
+                    "tracker observation failed: \(error)", category: .reader)
             }
         }
     }
@@ -962,7 +1002,7 @@ final class ReaderViewModel {
             }
         } catch {
             AppLog.shared.log(
-                "failed to record reading session - \(error)", level: .error, category: .reader)
+                "failed to record reading session - \(error)", category: .reader)
         }
     }
 
@@ -1024,7 +1064,7 @@ final class ReaderViewModel {
         } catch {
             completable = true
             AppLog.shared.log(
-                "failed to mark series completed - \(error)", level: .error, category: .reader)
+                "mark completed failed \(seriesId.rawValue) - \(error)", category: .reader)
         }
     }
 
@@ -1059,7 +1099,7 @@ final class ReaderViewModel {
             lastSave = .now
         } catch {
             AppLog.shared.log(
-                "failed to save progress - \(error)", level: .error, category: .reader)
+                "progress save failed \(id.rawValue) - \(error)", category: .reader)
         }
     }
 

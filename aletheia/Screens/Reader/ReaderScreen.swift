@@ -363,7 +363,7 @@ struct ReaderScreen: View {
             case .background:
                 Task { await vm.background() }
             case .active:
-                vm.foreground()
+                Task { await vm.foreground() }
             default:
                 break
             }

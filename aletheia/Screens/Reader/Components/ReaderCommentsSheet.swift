@@ -28,6 +28,7 @@ struct ReaderCommentsSheet: View {
     @State private var threadURL: URL?
     @State private var failure: Failure?
     @State private var isFetching = false
+    @State private var generation = 0
 
     @State private var loaded: OriginRecord.ID?
 
@@ -92,26 +93,33 @@ struct ReaderCommentsSheet: View {
 
     private func load(reset: Bool) async {
         guard let selected, let slug = selected.slug, supportsComments(slug) else { return }
-        guard !isFetching else { return }
 
         if reset {
+            generation += 1
             comments = []
             next = nil
+            threadURL = nil
             failure = nil
             loaded = nil
             expanded = [:]
+            expanding = []
+        } else {
+            guard !isFetching, next != nil else { return }
         }
 
+        let mine = generation
         isFetching = true
-        defer { isFetching = false }
+        defer { if generation == mine { isFetching = false } }
 
         do {
             let page = try await fetch(selected.option, reset ? nil : next)
+            guard generation == mine else { return }
             comments += page.items
             next = page.next
             threadURL = page.threadURL
             loaded = selected.id
         } catch {
+            guard generation == mine, !Failure.isCancellation(error) else { return }
             AppLog.shared.log("chapter comments load failed - \(error)", category: .reader)
             failure = Failure(error, fallback: "Couldn't Load Comments")
         }
@@ -122,12 +130,16 @@ struct ReaderCommentsSheet: View {
             return
         }
 
+        let mine = generation
         expanding.insert(commentId)
-        defer { expanding.remove(commentId) }
+        defer { if generation == mine { expanding.remove(commentId) } }
 
         do {
-            expanded[commentId] = try await fetchReplies(selected.option, commentId)
+            let replies = try await fetchReplies(selected.option, commentId)
+            guard generation == mine else { return }
+            expanded[commentId] = replies
         } catch {
+            guard generation == mine else { return }
             AppLog.shared.log("comment replies load failed - \(error)", category: .reader)
         }
     }
