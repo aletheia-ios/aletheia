@@ -41,21 +41,19 @@ struct LibraryFilter: Equatable, Codable {
 
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
-        statuses = try container.decodeIfPresent(TriSet<Status>.self, forKey: .statuses) ?? TriSet()
-        publications =
-            try container.decodeIfPresent(TriSet<Publication>.self, forKey: .publications)
-            ?? TriSet()
-        classifications =
-            try container.decodeIfPresent(TriSet<Classification>.self, forKey: .classifications)
-            ?? TriSet()
-        downloads = try container.decodeIfPresent(TriSet<DownloadFilter>.self, forKey: .downloads) ?? TriSet()
-        tags = try container.decodeIfPresent(TriSet<TagRecord.ID>.self, forKey: .tags) ?? TriSet()
-        authors =
-            try container.decodeIfPresent(TriSet<AuthorRecord.ID>.self, forKey: .authors) ?? TriSet()
-        sources =
-            try container.decodeIfPresent(TriSet<SourceRecord.ID>.self, forKey: .sources) ?? TriSet()
-        trackers =
-            try container.decodeIfPresent(TriSet<TrackerFilter>.self, forKey: .trackers) ?? TriSet()
+
+        func set<Value: Decodable & Hashable>(_ key: CodingKeys) -> TriSet<Value> {
+            (try? container.decodeIfPresent(TriSet<Value>.self, forKey: key)) ?? TriSet()
+        }
+
+        statuses = set(.statuses)
+        publications = set(.publications)
+        classifications = set(.classifications)
+        downloads = set(.downloads)
+        tags = set(.tags)
+        authors = set(.authors)
+        sources = set(.sources)
+        trackers = set(.trackers)
     }
 
     func matches(_ entry: LibraryViewModel.Entry) -> Bool {

@@ -46,7 +46,9 @@ extension RulePredicate {
     {
         let parts = group.children.map { build($0, resolution: resolution) }
 
-        guard !parts.isEmpty else { return Fragment(sql: matchesNothing, arguments: []) }
+        guard !parts.isEmpty, group.op != .unknown else {
+            return Fragment(sql: matchesNothing, arguments: [])
+        }
 
         let joiner = group.op == .all ? " AND " : " OR "
         let joined = parts.map(\.sql).joined(separator: joiner)

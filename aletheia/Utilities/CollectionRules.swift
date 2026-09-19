@@ -24,7 +24,7 @@ enum CollectionRules {
         for collection in try smart(in: db) {
             let resolution = try RuleResolver.resolve(collection.rule, in: db)
 
-            guard resolution.isComplete else {
+            guard collection.rule.isSupported, resolution.isComplete else {
                 frozen.insert(collection.id)
                 continue
             }
@@ -38,9 +38,12 @@ enum CollectionRules {
     static func failing(in db: Database) throws -> [Failure] {
         try smart(in: db).compactMap { collection in
             let missing = try RuleResolver.resolve(collection.rule, in: db).missing
-            guard !missing.isEmpty else { return nil }
+            let unsupported = !collection.rule.isSupported
+            guard unsupported || !missing.isEmpty else { return nil }
 
-            return Failure(id: collection.id, name: collection.name, missing: missing)
+            return Failure(
+                id: collection.id, name: collection.name, missing: missing,
+                unsupported: unsupported)
         }
     }
 
@@ -48,6 +51,7 @@ enum CollectionRules {
         let id: CollectionRecord.ID
         let name: String
         let missing: Set<RuleResolver.Key>
+        let unsupported: Bool
     }
 
     private struct Smart {
@@ -69,7 +73,7 @@ enum CollectionRules {
 
     static func rebuild(_ id: CollectionRecord.ID, in db: Database) throws {
         guard let record = try CollectionRecord.fetchOne(db, key: id.rawValue),
-            let rule = Rule.decode(record.rule)
+            let rule = Rule.decode(record.rule), rule.isSupported
         else { return }
 
         _ =
@@ -111,6 +115,8 @@ extension CollectionRules {
         series: SeriesRecord.ID?,
         in db: Database
     ) throws -> Set<SeriesRecord.ID> {
+        guard rule.isSupported else { return [] }
+
         let fragment = RulePredicate.build(rule, resolution: resolution)
 
         var sql = """

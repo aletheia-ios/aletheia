@@ -43,7 +43,7 @@ final class UpdatesViewModel {
     func observe() {
         guard stream == nil else { return }
 
-        stream = Task { [weak self, database] in
+        stream = Task { [weak self, database, registry] in
             let observation =
                 ValueObservation
                 .tracking { db -> Fetched in
@@ -55,7 +55,8 @@ final class UpdatesViewModel {
 
                     return Fetched(
                         rows: try HomeViewModel.updating(
-                            excluded: excluded, limit: Rule.limit, in: db),
+                            excluded: excluded, limit: Rule.limit,
+                            canRead: { $0.flatMap(registry.source(slug:)) != nil }, in: db),
                         activity: try HomeViewModel.activity(
                             excluded: excluded, since: since, in: db)
                     )

@@ -188,6 +188,7 @@ extension RuleOperator {
         case .all: "ALL OF"
         case .any: "ANY OF"
         case .none: "NONE OF"
+        case .unknown: "UNSUPPORTED"
         }
     }
 
@@ -196,6 +197,7 @@ extension RuleOperator {
         case .all: "All of the following"
         case .any: "Any of the following"
         case .none: "None of the following"
+        case .unknown: "Unsupported"
         }
     }
 
@@ -203,6 +205,7 @@ extension RuleOperator {
         switch self {
         case .all: "and"
         case .any, .none: "or"
+        case .unknown: "?"
         }
     }
 
@@ -211,6 +214,7 @@ extension RuleOperator {
         case .all: index == 0 ? nil : "AND"
         case .any: index == 0 ? nil : "OR"
         case .none: "NOT"
+        case .unknown: index == 0 ? nil : "?"
         }
     }
 }
@@ -291,7 +295,11 @@ enum RuleValidation {
 
     private static func walk(_ group: EditableGroup, depth: Int, into found: inout [UUID: RuleIssue])
     {
-        if group.children.isEmpty {
+        if group.op == .unknown {
+            found[group.id] = RuleIssue(
+                message: "This group's matching was set by a newer version. Pick how it matches.",
+                blocks: true)
+        } else if group.children.isEmpty {
             found[group.id] = RuleIssue(
                 message: depth == 0
                     ? "These filters have no conditions, so nothing would be added."
@@ -309,7 +317,9 @@ enum RuleValidation {
                 walk(nested, depth: depth + 1, into: &found)
 
             case .condition(let condition):
-                if condition.field == .unknown || condition.comparator == .unknown {
+                if condition.field == .unknown || condition.comparator == .unknown
+                    || condition.value == .unknown
+                {
                     found[condition.id] = RuleIssue(
                         message: "This condition was written by a newer version.", blocks: true)
                 } else if condition.comparator.needsValue, condition.typesValue,

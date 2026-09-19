@@ -29,7 +29,7 @@ struct CollectionFailuresScreen: View {
                 ContentUnavailableView {
                     Label("Nothing to Fix", systemImage: "checkmark.circle")
                 } description: {
-                    Text("Every collection's filters point at something that still exists.")
+                    Text("Every collection's filters are working.")
                 }
                 .listRowSeparator(.hidden)
                 .listRowBackground(Color.clear)
@@ -40,7 +40,7 @@ struct CollectionFailuresScreen: View {
                     }
                 } footer: {
                     Text(
-                        "These collections have stopped updating. They keep what they already hold until their filters point at something that exists."
+                        "These collections have stopped updating. They keep what they already hold until their filters are fixed."
                     )
                 }
             }
@@ -85,6 +85,10 @@ struct CollectionFailuresScreen: View {
     }
 
     private func missing(_ failure: CollectionRules.Failure) -> String {
+        if failure.unsupported {
+            return "Uses filters from a newer version of the app"
+        }
+
         let names = failure.missing.map(\.name).sorted()
 
         guard names.count > 1 else {

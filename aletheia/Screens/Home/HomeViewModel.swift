@@ -81,13 +81,14 @@ final class HomeViewModel {
 
         let hidden = Dictionary(uniqueKeysWithValues: dismissed.map { ($0.key.rawValue, $0.value) })
 
-        stream = Task { [weak self, database] in
+        stream = Task { [weak self, database, registry] in
             let observation =
                 ValueObservation
                 .tracking { db in
                     try Self.stored(
                         cutoff: cutoff,
                         hidden: hidden,
+                        canRead: { $0.flatMap(registry.source(slug:)) != nil },
                         in: db
                     )
                 }
@@ -186,6 +187,7 @@ final class HomeViewModel {
     nonisolated private static func stored(
         cutoff: Date,
         hidden: [Int64: Date],
+        canRead: (String?) -> Bool,
         in db: Database
     ) throws -> Stored {
         let excluded = try CollectionGate.hiddenFromHome(in: db)
@@ -201,11 +203,13 @@ final class HomeViewModel {
             .limit(Rule.addedLimit)
             .fetchAll(db)
 
-        let continueRows = try continuing(from: library, cutoff: cutoff, hidden: hidden, in: db)
+        let continueRows = try continuing(
+            from: library, cutoff: cutoff, hidden: hidden, canRead: canRead, in: db)
 
         return Stored(
             continueRows: continueRows,
-            updateRows: try updating(excluded: excluded, limit: Rule.updateLimit, in: db),
+            updateRows: try updating(
+                excluded: excluded, limit: Rule.updateLimit, canRead: canRead, in: db),
             addedRows: added.map { EntryRow($0) },
             failingSources: try failing(in: db),
             failingTrackers: try failingLinks(in: db)
@@ -215,6 +219,7 @@ final class HomeViewModel {
     nonisolated static func updating(
         excluded: Set<Int64>,
         limit: Int,
+        canRead: (String?) -> Bool,
         in db: Database
     ) throws -> [UpdateRow] {
         let sql = """
@@ -249,7 +254,7 @@ final class HomeViewModel {
             .fetchAll(db)
             .reduce(into: [Int64: EntryView]()) { $0[$1.seriesId] = $1 }
 
-        let targets = try ContinueTarget.resolve(for: ids, in: db)
+        let targets = try ContinueTarget.resolve(for: ids, canRead: canRead, in: db)
 
         return grouped.prefix(limit).compactMap { id, count, latest in
             guard let entry = entries[id], let target = targets[id] else { return nil }
@@ -286,6 +291,7 @@ final class HomeViewModel {
         from library: QueryInterfaceRequest<EntryView>,
         cutoff: Date,
         hidden: [Int64: Date],
+        canRead: (String?) -> Bool,
         in db: Database
     ) throws -> [ContinueRow] {
         var rows: [ContinueRow] = []
@@ -317,7 +323,8 @@ final class HomeViewModel {
                 guard let since = hidden[entry.seriesId] else { return true }
                 return entry.lastReadDate > since
             }
-            let targets = try ContinueTarget.resolve(for: visible.map(\.seriesId), in: db)
+            let targets = try ContinueTarget.resolve(
+                for: visible.map(\.seriesId), canRead: canRead, in: db)
 
             rows += visible.compactMap { entry in
                 targets[entry.seriesId].map { ContinueRow(entry: EntryRow(entry), target: $0) }

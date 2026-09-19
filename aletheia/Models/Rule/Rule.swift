@@ -24,6 +24,13 @@ indirect enum Rule: Identifiable, Codable, Equatable {
         case .group(let group): group.children.contains(where: \.isSatisfiable)
         }
     }
+
+    var isSupported: Bool {
+        switch self {
+        case .condition(let condition): condition.isSatisfiable
+        case .group(let group): group.op != .unknown && group.children.allSatisfy(\.isSupported)
+        }
+    }
 }
 
 extension Rule {
@@ -68,10 +75,13 @@ enum RuleOperator: String, Codable, CaseIterable, Equatable {
     case all
     case any
     case none
+    case unknown
+
+    static let allCases: [RuleOperator] = [.all, .any, .none]
 
     init(from decoder: Decoder) throws {
         let raw = try decoder.singleValueContainer().decode(String.self)
-        self = RuleOperator(rawValue: raw) ?? .all
+        self = RuleOperator(rawValue: raw) ?? .unknown
     }
 }
 
