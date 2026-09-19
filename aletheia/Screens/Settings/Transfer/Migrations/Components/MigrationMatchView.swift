@@ -145,7 +145,7 @@ struct MigrationMatchView: View {
     private func Candidate(_ candidate: MigrationCandidate) -> some View {
         SourceCard(
             stub: candidate.stub,
-            referer: sourcesBySlug[candidate.sourceSlug]?.descriptor.referer,
+            source: sourcesBySlug[candidate.sourceSlug],
             selected: candidate == selected
         )
         .frame(width: MatchLayout.candidateWidth)

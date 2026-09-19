@@ -19,6 +19,7 @@ extension DetailsComposer {
         private(set) var title = ""
         private(set) var cover: URL?
         private(set) var referer: URL?
+        private(set) var source: Source?
         private(set) var synopsis: AttributedString?
         private(set) var authors: [String] = []
         private(set) var tags: [String] = []
@@ -53,7 +54,7 @@ extension DetailsComposer {
             assets: Compositor.Assets,
             database: DatabaseClient,
             stub: SeriesStub?,
-            referer: URL?
+            source: Source?
         ) {
             self.registry = registry
             self.assets = assets
@@ -61,7 +62,8 @@ extension DetailsComposer {
 
             self.title = stub?.title ?? ""
             self.cover = stub?.cover
-            self.referer = referer
+            self.referer = source?.descriptor.referer
+            self.source = source
         }
 
         func apply(_ stored: Stored) {
@@ -84,6 +86,7 @@ extension DetailsComposer {
             if tags != sorted { tags = sorted }
 
             referer = stored.origins.first?.sourceReferer
+            source = stored.origins.first?.sourceSlug.flatMap { registry.source(slug: $0) }
 
             let primary =
                 stored.origins.first { $0.installed && !$0.disconnected && !$0.disabled }
@@ -109,7 +112,7 @@ extension DetailsComposer {
                     local: artwork(nil, path: row.path),
                     sourceName: name(source: row.sourceName, tracker: row.tracker),
                     sourceIcon: glyph(slug: row.sourceSlug, tracker: row.tracker),
-                    referer: referer(slug: row.sourceSlug),
+                    sourceSlug: row.sourceSlug,
                     isPreferred: row.isPreferred
                 )
             }
@@ -145,10 +148,6 @@ extension DetailsComposer {
 
         private func icon(_ slug: String?) -> URL? {
             slug.flatMap { registry.source(slug: $0) }?.descriptor.icon
-        }
-
-        private func referer(slug: String?) -> URL? {
-            slug.flatMap { registry.source(slug: $0) }?.descriptor.referer
         }
 
         private func name(source: String?, tracker: Tracker?) -> String? {
@@ -250,7 +249,7 @@ extension DetailsComposer.Series {
         let local: URL?
         let sourceName: String?
         let sourceIcon: Artwork?
-        let referer: URL?
+        let sourceSlug: String?
         let isPreferred: Bool
 
         var artwork: URL { local ?? url }

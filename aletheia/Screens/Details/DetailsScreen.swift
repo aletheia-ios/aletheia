@@ -519,7 +519,8 @@ struct DetailsScreen: View {
     @ViewBuilder
     private func Loaded(_ composer: DetailsComposer) -> some View {
         DetailsBackdrop(
-            cover: composer.series.cover, referer: composer.series.referer, scroll: scroll
+            cover: composer.series.cover, referer: composer.series.referer,
+            source: composer.series.source, scroll: scroll
         )
         .transition(.opacity)
 

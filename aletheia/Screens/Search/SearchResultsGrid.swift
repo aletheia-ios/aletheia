@@ -198,7 +198,7 @@ private struct PageSection: View, Equatable {
                 ForEach(entries) { entry in
                     SourceCard(
                         stub: entry.stub,
-                        referer: vm.referer,
+                        source: vm.source,
                         match: vm.match(for: entry.stub)
                     )
                     .tappable { onOpen(entry.stub) }

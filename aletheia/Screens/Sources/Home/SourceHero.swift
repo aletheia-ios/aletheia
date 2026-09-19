@@ -103,7 +103,7 @@ struct SourceHero: View {
                 } symbols: {
                     ForEach(Array(doubled.enumerated()), id: \.offset) { index, entry in
                         KFImage(entry.cover)
-                            .requestModifier(refererModifier)
+                            .requestModifier(AnyModifier.cover(source))
                             .resizable()
                             .scaledToFill()
                             .frame(width: coverWidth, height: Layout.heroHeight)
@@ -161,14 +161,5 @@ struct SourceHero: View {
         }
         .padding(.horizontal, dimensions.screenMargin)
         .padding(.bottom, dimensions.screenMargin)
-    }
-
-    private var refererModifier: AnyModifier {
-        let referer = source.descriptor.referer.absoluteString
-        return AnyModifier { request in
-            var request = request
-            request.setValue(referer, forHTTPHeaderField: "Referer")
-            return request
-        }
     }
 }

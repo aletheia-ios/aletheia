@@ -25,6 +25,7 @@ extension DetailsBackdrop {
 struct DetailsBackdrop: View {
     let cover: URL?
     let referer: URL?
+    var source: Source? = nil
     let scroll: DetailsScroll
     var blurDistance: CGFloat = DetailsBackdrop.blurDistance
 
@@ -85,7 +86,7 @@ struct DetailsBackdrop: View {
             .frame(width: size.width, height: Layout.height)
             .overlay {
                 KFImage(cover)
-                    .requestModifier(AnyModifier.referer(referer))
+                    .requestModifier(AnyModifier.cover(source, referer: referer))
                     .setProcessor(processor ?? DefaultImageProcessor.default)
                     .resizable()
                     .placeholder { Placeholder }

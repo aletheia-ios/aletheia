@@ -61,6 +61,16 @@ extension SourceService {
         return headers
     }
 
+    func coverHeaders(for url: URL) -> [String: String] {
+        guard let host = url.host(), SourceDescriptor.declares(host, in: descriptor.hosts) else {
+            return [
+                "Referer": descriptor.referer.absoluteString,
+                "User-Agent": Constants.Network.userAgent,
+            ]
+        }
+        return requestHeaders
+    }
+
     func resolvedSort(for query: SearchQuery) -> SortSelection {
         query.sort ?? descriptor.supportedSort.defaultSelection
     }

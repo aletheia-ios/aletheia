@@ -12,6 +12,7 @@ import UIKit
 struct DetailsHeader: View {
     let cover: URL?
     let referer: URL?
+    let source: Source?
     let title: String
     let authors: [String]
     var onOpenCovers: () -> Void
@@ -82,7 +83,7 @@ struct DetailsHeader: View {
 
     private var Artwork: some View {
         KFImage(cover)
-            .requestModifier(AnyModifier.referer(referer))
+            .requestModifier(AnyModifier.cover(source, referer: referer))
             .setProcessor(DownsamplingImageProcessor(size: Layout.coverTarget))
             .scaleFactor(displayScale)
             .backgroundDecode()

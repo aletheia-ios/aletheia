@@ -447,7 +447,7 @@ struct SearchScreen: View {
                 ForEach(section.stubs, id: \.slug) { stub in
                     SourceCard(
                         stub: stub,
-                        referer: section.source.descriptor.referer,
+                        source: section.source,
                         match: vm.match(in: section.id, for: stub)
                     )
                     .containerRelativeFrame(

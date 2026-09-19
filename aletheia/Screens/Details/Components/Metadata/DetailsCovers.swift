@@ -15,6 +15,7 @@ struct DetailsCovers: View {
 
     @Environment(\.dimensions) private var dimensions
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.compositor) private var compositor
 
     @State private var viewing: Int64?
     @State private var automatic: Bool
@@ -173,7 +174,7 @@ extension DetailsCovers {
 
     fileprivate func Artwork(_ cover: Cover) -> some View {
         KFImage(cover.artwork)
-            .requestModifier(AnyModifier.referer(cover.referer))
+            .requestModifier(cover.modifier(in: compositor.registry))
             .resizable()
             .placeholder { Placeholder.shimmer() }
             .fade(duration: 0.25)
@@ -256,7 +257,7 @@ extension DetailsCovers {
         let selected = staged == cover.id
 
         return KFImage(cover.artwork)
-            .requestModifier(AnyModifier.referer(cover.referer))
+            .requestModifier(cover.modifier(in: compositor.registry))
             .resizable()
             .placeholder { Placeholder.shimmer() }
             .fade(duration: 0.25)
@@ -327,7 +328,7 @@ extension DetailsCovers {
             .overlay {
                 if let current {
                     KFImage(current.artwork)
-                        .requestModifier(AnyModifier.referer(current.referer))
+                        .requestModifier(current.modifier(in: compositor.registry))
                         .resizable()
                         .placeholder { Color.clear }
                         .fade(duration: 0.25)
@@ -369,7 +370,9 @@ extension DetailsCovers {
     }
 
     fileprivate func save(_ cover: Cover) {
-        let options: KingfisherOptionsInfo = [.requestModifier(AnyModifier.referer(cover.referer))]
+        let options: KingfisherOptionsInfo = [
+            .requestModifier(cover.modifier(in: compositor.registry))
+        ]
 
         KingfisherManager.shared.retrieveImage(with: cover.artwork, options: options) { result in
             Task { @MainActor in
@@ -394,6 +397,7 @@ private struct CoverPreview: View {
 
     @Environment(\.dimensions) private var dimensions
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.compositor) private var compositor
 
     @State private var showing: Int64?
     @State private var scale: CGFloat = 1
@@ -430,7 +434,7 @@ private struct CoverPreview: View {
 
     private func Zoomable(_ entry: DetailsCovers.Cover) -> some View {
         KFImage(entry.artwork)
-            .requestModifier(AnyModifier.referer(entry.referer))
+            .requestModifier(entry.modifier(in: compositor.registry))
             .resizable()
             .placeholder { ProgressView().tint(.white) }
             .scaledToFit()
@@ -501,4 +505,10 @@ private struct CoverPreview: View {
 
 extension DetailsCovers {
     typealias Cover = DetailsComposer.Series.Cover
+}
+
+extension DetailsCovers.Cover {
+    fileprivate func modifier(in registry: Compositor.Registry) -> AnyModifier {
+        .cover(sourceSlug.flatMap { registry.source(slug: $0) })
+    }
 }

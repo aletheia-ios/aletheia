@@ -31,6 +31,14 @@ struct SourceDescriptor: Sendable, Hashable {
 }
 
 extension SourceDescriptor {
+    static func declares(_ host: String, in hosts: [String]) -> Bool {
+        let host = host.lowercased()
+        return hosts.contains { declared in
+            let declared = declared.lowercased()
+            return host == declared || host.hasSuffix(".\(declared)")
+        }
+    }
+
     var fingerprint: String {
         let parts: [String] = [
             slug,

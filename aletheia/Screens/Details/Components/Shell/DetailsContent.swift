@@ -71,6 +71,7 @@ private struct HeaderSection: View {
         DetailsHeader(
             cover: series.cover,
             referer: series.referer,
+            source: series.source,
             title: series.title,
             authors: series.authors,
             onOpenCovers: actions.openCovers,

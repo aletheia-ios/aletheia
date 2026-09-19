@@ -10,7 +10,7 @@ import SwiftUI
 
 struct SourceCard: View {
     var stub: SeriesStub?
-    var referer: URL?
+    var source: Source?
     var match: SeriesMatch?
     var obscured: Bool = false
     var selected: Bool = false
@@ -49,7 +49,7 @@ struct SourceCard: View {
                 if let cover = stub?.cover {
                     if slot.width > 0 {
                         KFImage(cover)
-                            .requestModifier(AnyModifier.referer(referer))
+                            .requestModifier(AnyModifier.cover(source))
                             .setProcessor(DownsamplingImageProcessor(size: slot))
                             .scaleFactor(displayScale)
                             .backgroundDecode()

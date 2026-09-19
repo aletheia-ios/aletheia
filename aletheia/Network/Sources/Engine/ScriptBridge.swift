@@ -140,9 +140,7 @@ extension ScriptBridge {
     }
 
     private func allows(_ host: String) -> Bool {
-        hosts.contains { declared in
-            host == declared || host.hasSuffix(".\(declared)")
-        }
+        SourceDescriptor.declares(host, in: hosts)
     }
 
     private func send(_ request: HostRequest, to url: URL) async throws -> HostResponse {

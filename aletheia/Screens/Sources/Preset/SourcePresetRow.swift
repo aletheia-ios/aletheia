@@ -155,7 +155,7 @@ struct SourcePresetRow: View {
             LazyHStack(spacing: dimensions.spacing.space12) {
                 ForEach(items, id: \.slug) { stub in
                     SourceCard(
-                        stub: stub, referer: source.descriptor.referer, match: vm?.match(for: stub)
+                        stub: stub, source: source, match: vm?.match(for: stub)
                     )
                     .containerRelativeFrame(
                         .horizontal,

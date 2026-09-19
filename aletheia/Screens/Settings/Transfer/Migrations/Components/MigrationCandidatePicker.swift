@@ -183,7 +183,7 @@ struct MigrationCandidatePicker: View {
         let source = sourcesBySlug[candidate.sourceSlug]
 
         return SourceCard(
-            stub: candidate.stub, referer: source?.descriptor.referer,
+            stub: candidate.stub, source: source,
             selected: candidate == selected
         )
         .animation(.settle, value: candidate == selected)

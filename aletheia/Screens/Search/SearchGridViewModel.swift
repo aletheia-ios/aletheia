@@ -20,7 +20,7 @@ struct GridEntry: Identifiable, Equatable, Sendable {
 @MainActor
 @Observable
 final class SearchGridViewModel {
-    private let source: Source
+    let source: Source
     private let preset: SourcePreset?
     private let correlator: Correlator
 
@@ -48,7 +48,6 @@ final class SearchGridViewModel {
     var sourceName: String { source.descriptor.name }
     var sourceIcon: URL? { source.descriptor.icon }
     var sourceDescription: String { source.descriptor.description }
-    var referer: URL { source.descriptor.referer }
 
     // MARK: Adult content
 

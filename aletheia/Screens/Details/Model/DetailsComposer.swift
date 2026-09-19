@@ -76,7 +76,7 @@ final class DetailsComposer {
             assets: assets,
             database: database,
             stub: Self.stub(in: entry),
-            referer: Self.opener(in: entry, registry: registry)?.descriptor.referer
+            source: Self.opener(in: entry, registry: registry)
         )
         library = Library(database: database)
         chapters = Chapters(database: database)
