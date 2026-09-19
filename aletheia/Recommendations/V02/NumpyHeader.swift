@@ -25,6 +25,7 @@ struct NumpyHeader {
             headerLen = Int(data[data.startIndex + 8]) | (Int(data[data.startIndex + 9]) << 8)
             prologueSize = 10
         case 2, 3:
+            guard data.count >= 12 else { throw NumpyHeaderError.badMagic }
             headerLen =
                 Int(data[data.startIndex + 8])
                 | (Int(data[data.startIndex + 9]) << 8)

@@ -194,8 +194,9 @@ enum LibraryBackupBuilder {
             try SeriesCollectionRecord
             .filter(seriesIds.contains(SeriesCollectionRecord.Columns.seriesId))
             .fetchAll(db)
+        let collections = try CollectionRecord.fetchAll(db)
         let collectionsById = Dictionary(
-            uniqueKeysWithValues: try CollectionRecord.fetchAll(db).compactMap { collection in
+            uniqueKeysWithValues: collections.compactMap { collection in
                 collection.id.map { ($0, collection) }
             }
         )
@@ -203,8 +204,6 @@ enum LibraryBackupBuilder {
             grouping: seriesCollections,
             by: \.seriesId
         ).mapValues { rows in rows.compactMap { collectionsById[$0.collectionId]?.name } }
-
-        let referencedCollectionIds = Set(seriesCollections.map(\.collectionId))
 
         let trackerLinks =
             try SeriesTrackerRecord
@@ -231,8 +230,7 @@ enum LibraryBackupBuilder {
         var backup = LibraryBackup()
         backup.exportedByAppVersion = Constants.App.version
         backup.exportedDate = Int64(Date.now.timeIntervalSince1970)
-        backup.collectionSettings = referencedCollectionIds.compactMap { id in
-            guard let collection = collectionsById[id] else { return nil }
+        backup.collectionSettings = collections.map { collection in
             var settings = LibraryBackup.CollectionSettings()
             settings.name = collection.name
             settings.hideFromHome = collection.hideFromHome
@@ -279,13 +277,10 @@ enum LibraryBackupBuilder {
             entry.showHalfChapters = row.numbering != .whole
 
             entry.origins = (originsBySeriesId[seriesId] ?? []).compactMap { origin in
-                guard let originId = origin.id,
-                    let sourceId = origin.sourceId,
-                    let sourceSlug = sourceSlugsById[sourceId]
-                else { return nil }
+                guard let originId = origin.id else { return nil }
 
                 var originEntry = LibraryBackup.SeriesEntry.OriginEntry()
-                originEntry.sourceSlug = sourceSlug
+                originEntry.sourceSlug = origin.sourceId.flatMap { sourceSlugsById[$0] } ?? ""
                 originEntry.seriesSlug = origin.slug
                 originEntry.priority = Int32(origin.priority)
                 originEntry.url = origin.url

@@ -258,7 +258,7 @@ struct MyAnimeListService: TrackerService, BulkListingTracker {
         switch status {
         case 401: .reauthenticationRequired
         case 403, 504: .throttled(retryAfter: nil)
-        case 404: .rejected("This title is no longer on MyAnimeList.")
+        case 404: .notFound
         case 400:
             body.flatMap { String(data: $0, encoding: .utf8) }?.contains("invalid_content") == true
                 ? .rejected(

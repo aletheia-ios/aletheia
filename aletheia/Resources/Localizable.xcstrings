@@ -5,6 +5,17 @@
     "\"%@\" is used by the library itself. Pick another name." : {},
     "\"%@\" stops being its own entry once merged. This can't be undone." : {},
     "%@" : {},
+    "%@ " : {},
+    "%@   %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@   %2$@"
+          }
+        }
+      }
+    },
     "%@ %@" : {
       "localizations" : {
         "en" : {
@@ -35,6 +46,16 @@
         }
       }
     },
+    "%@ Chapter %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ Chapter %2$@"
+          }
+        }
+      }
+    },
     "%@ Explicit actions such as bookmarks, saved pages, and Mark Completed still persist." : {},
     "%@ Last tried %@." : {
       "localizations" : {
@@ -49,6 +70,7 @@
     "%@ can't be reached. It may have been renamed, moved, or its account signed out." : {},
     "%@ didn't return anything for this." : {},
     "%@ doesn't offer a sign-in button. You create a token on their site and paste it here." : {},
+    "%@ goes back to the version you had before. You can update again any time." : {},
     "%@ is already linked to this entry" : {},
     "%@ is at chapter %lld" : {
       "localizations" : {
@@ -123,12 +145,33 @@
         }
       }
     },
+    "%@%@  %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@%2$@  %3$@"
+          }
+        }
+      }
+    },
+    "%@+ New Entries" : {},
     "%@, %@" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "new",
             "value" : "%1$@, %2$@"
+          }
+        }
+      }
+    },
+    "%@, %@, %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@, %2$@, %3$@"
           }
         }
       }
@@ -224,12 +267,12 @@
         }
       }
     },
-    "%lld of ^[%lld line](inflect: true)" : {
+    "%lld of %lld shown" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "%1$lld of ^[%2$lld line](inflect: true)"
+            "value" : "%1$lld of %2$lld shown"
           }
         }
       }
@@ -254,8 +297,20 @@
         }
       }
     },
+    "%lld of ^[%lld title](inflect: true)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld of ^[%2$lld title](inflect: true)"
+          }
+        }
+      }
+    },
     "%lld percent match" : {},
     "%lld read" : {},
+    "%lld selected" : {},
+    "%lld series" : {},
     "%lld shown%@ · %@" : {
       "localizations" : {
         "en" : {
@@ -281,7 +336,6 @@
     "%lld+" : {},
     "%lld+ results" : {},
     "%lldms" : {},
-    "%lldpt" : {},
     "*.%@" : {},
     "0" : {},
     "000" : {},
@@ -290,13 +344,14 @@
     "?" : {},
     "@%@" : {},
     "A collection can additionally scope the update conditions for a series." : {},
+    "A series with an excluded author is hidden even if everything else matches." : {},
+    "A series with an excluded tag is hidden even if everything else matches." : {},
     "A source list decides what code Aletheia runs to read from websites." : {},
     "A source list is where sources come from. Add one to browse and install them." : {},
     "A source with no list can be added by hand from Sources, using the list's address or a package file." : {},
     "About" : {},
     "About & Settings" : {},
     "Acknowledgements" : {},
-    "Active" : {},
     "Activity" : {},
     "Add" : {},
     "Add Source" : {},
@@ -315,6 +370,7 @@
     "Added %@" : {},
     "Added as choices" : {},
     "Adjust Capitalisation" : {},
+    "Adult sources stay out of search until you switch them on." : {},
     "All" : {},
     "All Caught Up" : {},
     "All Set" : {},
@@ -353,13 +409,17 @@
     "Browsing this source needs Face ID. Series you already have from it stay in your library and open normally. Unlocking lasts until you quit the app." : {},
     "Brush Size" : {},
     "Bubble Detector" : {},
+    "Bubble Detector Downloading" : {},
+    "Bubble detector downloading" : {},
     "Bubble detector not installed" : {},
+    "Bubble detector unavailable" : {},
     "Cancel" : {},
     "Cancel All" : {},
     "Cancel library update" : {},
     "Capabilities" : {},
     "Change Link" : {},
     "Change Priority" : {},
+    "Change your search or filters to see more entries." : {},
     "Changelog" : {},
     "Chapter %@" : {},
     "Chapter %@ of %lld" : {
@@ -430,10 +490,13 @@
     "Clear All" : {},
     "Clear Browsed Series?" : {},
     "Clear Filters" : {},
+    "Clear Logs" : {},
     "Clear Logs?" : {},
+    "Clear Recent Searches" : {},
     "Clear Search" : {},
     "Clear search" : {},
     "Close" : {},
+    "Collapsed" : {},
     "Collections" : {},
     "Coming from" : {},
     "Coming soon" : {},
@@ -450,21 +513,23 @@
     "Content" : {},
     "Contents" : {},
     "Continue" : {},
-    "Continue " : {},
     "Continue Reading" : {},
-    "Continue reading" : {},
     "Contract" : {},
     "Control and group your library" : {},
     "Controls how dark the reader menu appears over the page." : {},
+    "Copied" : {},
     "Copy" : {},
     "Copy Code" : {},
+    "Copy Entry" : {},
     "Copy Link" : {},
     "Copy Title" : {},
     "Couldn't Export" : {},
+    "Couldn't Find Bubbles" : {},
     "Couldn't Load" : {},
     "Couldn't Load Chapter" : {},
     "Couldn't Load Recommendations" : {},
     "Couldn't Read Backup" : {},
+    "Couldn't Read Logs" : {},
     "Couldn't Restore" : {},
     "Couldn't Save to Panels" : {},
     "Couldn't reach %@" : {},
@@ -477,7 +542,6 @@
     "Create" : {},
     "Create Collection" : {},
     "Create a collection to group this series with others." : {},
-    "Create a collection to organise your library" : {},
     "Database at %@" : {},
     "Day" : {},
     "Debug" : {},
@@ -494,6 +558,9 @@
     "Delete Panel?" : {},
     "Delete Read" : {},
     "Delete downloaded chapters" : {},
+    "Deletes the current and previous log files." : {},
+    "Deletes the model. The wand won't find bubbles until you get it again, but you can still draw them by hand." : {},
+    "Deletes this model and its files. If it's the selected one, pick another model for Similar Titles." : {},
     "Description" : {},
     "Detail Updates" : {},
     "Details" : {},
@@ -519,6 +586,7 @@
     "Edits the name and description" : {},
     "Enable" : {},
     "Enable Smart Filters" : {},
+    "Enabled sources appear here." : {},
     "End Migration?" : {},
     "End Restore Session?" : {},
     "End Session" : {},
@@ -533,16 +601,23 @@
     "Every source this backup used is already here." : {},
     "Everything it held moved across. Keeping it does no harm - it just has nothing left to answer for." : {},
     "Everything's Working" : {},
+    "Exclude" : {},
+    "Exclude %@" : {},
+    "Expanded" : {},
     "Expected" : {},
     "Explains why these chapters are not here" : {},
-    "Export" : {},
+    "Export All History" : {},
+    "Export Visible Entries" : {},
     "Face ID required" : {},
     "Failures" : {},
     "Field" : {},
     "Filled by Smart Filters" : {},
+    "Filter Logs" : {},
+    "Filter logs, %lld active filters" : {},
     "Filters" : {},
     "Filters Needing Attention" : {},
     "Filters applied" : {},
+    "Find a filter" : {},
     "Finds speech bubbles on the page" : {},
     "Finish a chapter and it will be recorded here." : {},
     "Finished" : {},
@@ -551,8 +626,6 @@
     "Folder" : {},
     "Folder Unavailable" : {},
     "Forget This Folder" : {},
-    "Frees about 38 MB. The wand won't find bubbles until you get it again. You can still draw them by hand." : {},
-    "Frees the space it takes up. Similar Titles falls back to whatever else is downloaded until you get it again." : {},
     "From" : {},
     "Full Screen" : {},
     "Gallery Code" : {},
@@ -578,6 +651,7 @@
     "In Library" : {},
     "In Search" : {},
     "In step" : {},
+    "Include" : {},
     "Incognito Mode" : {},
     "Incognito: %@" : {},
     "Increase" : {},
@@ -591,6 +665,7 @@
     "It stays in your library." : {},
     "Its sources, chapters and progress move over. This can't be undone." : {},
     "Jump to Collection" : {},
+    "Jump to Latest" : {},
     "Keep" : {},
     "Keep Going" : {},
     "Keep Installing" : {},
@@ -603,6 +678,7 @@
     "Last backed up" : {},
     "Last tried" : {},
     "Leave for Now" : {},
+    "Level" : {},
     "Library" : {},
     "Library filters" : {},
     "Link %@ on %@" : {
@@ -624,12 +700,15 @@
     "Linking here means both series push their own progress to it" : {},
     "Links and list entries are kept. Syncing stops until you sign in again." : {},
     "Listed together" : {},
+    "Live" : {},
     "Loading Chapter %@" : {},
     "Loading chapter" : {},
     "Loading chapters" : {},
     "Locked" : {},
     "Locked collection" : {},
     "Locked in Library until you unlock it. Unlocking lasts until you quit the app." : {},
+    "Log Actions" : {},
+    "Log Entry" : {},
     "Logs" : {},
     "Long-press a page in the reader to save it here." : {},
     "Manage Sources" : {},
@@ -650,7 +729,9 @@
     "Metadata updates on background refresh" : {},
     "Metric" : {},
     "Migrating" : {},
+    "More" : {},
     "More actions" : {},
+    "Multiple OK. Counts follow the search and subsystem filter." : {},
     "Name" : {},
     "Never" : {},
     "New Collection" : {},
@@ -674,8 +755,9 @@
     "No Discussion" : {},
     "No Downloads Yet" : {},
     "No Languages Yet" : {},
-    "No Logs" : {},
+    "No Logs Yet" : {},
     "No Matching Chapters" : {},
+    "No Matching Logs" : {},
     "No Matching Panels" : {},
     "No Matching Series" : {},
     "No New Chapters" : {},
@@ -713,9 +795,7 @@
     "No description available" : {},
     "No downloads yet" : {},
     "No failures right now." : {},
-    "No filters applied" : {},
     "No installed source has this chapter. Add another source to the series to read it from elsewhere." : {},
-    "No matches" : {},
     "No matches found" : {},
     "No other source has this chapter. Add another source to the series to read it from elsewhere." : {},
     "No panels saved yet" : {},
@@ -733,7 +813,7 @@
     "None of the selected sources had a result for this title." : {},
     "None of your connected trackers support restoring a library yet." : {},
     "None: this source works offline." : {},
-    "Not Read Lately covers series you're reading but haven't opened in two months." : {},
+    "Not Linked covers series not linked to any tracker." : {},
     "Not Ready Yet" : {},
     "Not checked yet" : {},
     "Not connected" : {},
@@ -743,6 +823,7 @@
     "Not on your %@ list yet." : {},
     "Not sent securely" : {},
     "Not supported by this source" : {},
+    "Not tracked on %@" : {},
     "Note" : {},
     "Nothing Here" : {},
     "Nothing Installed Yet" : {},
@@ -751,9 +832,9 @@
     "Nothing downloaded yet, so Apple can't translate bubbles you draw over." : {},
     "Nothing else in the catalogue matched closely enough." : {},
     "Nothing from %@ matched." : {},
-    "Nothing has been recorded since the log was last cleared." : {},
     "Nothing in your library matches." : {},
     "Nothing in your library shares a title or tracker with this series. Search for the one it belongs with." : {},
+    "Nothing logged yet." : {},
     "Nothing matches these filters yet." : {},
     "Nothing readable was found for this series." : {},
     "Nothing recorded yet" : {},
@@ -768,7 +849,6 @@
     "Older data may not restore correctly. Anything backups started saving after that version isn't in this file, so those details won't come back." : {},
     "On hiatus" : {},
     "On hiatus, per %@" : {},
-    "One moment." : {},
     "Only Apple needs these. Google and DeepL bring their own languages." : {},
     "Only add source lists you trust" : {},
     "Open Account Settings" : {},
@@ -791,7 +871,6 @@
     "Opens the updates screen" : {},
     "Opens tracking options" : {},
     "Optional" : {},
-    "Options" : {},
     "Order" : {},
     "Overdue" : {},
     "PUBLISHED BY" : {},
@@ -810,6 +889,7 @@
     "Panel" : {},
     "Panel Image Missing" : {},
     "Paste the address of a source list." : {},
+    "Paused" : {},
     "Paused. Nothing new gets added." : {},
     "Per-source privacy and controls" : {},
     "Pick one from the reader when translating." : {},
@@ -818,6 +898,7 @@
     "Picking nothing in a group is the same as picking everything in it." : {},
     "Picking the source language works better than guessing it per bubble." : {},
     "Pin" : {},
+    "Pin, lock, or remove sources, and change each source's own options." : {},
     "Pinned" : {},
     "Preload" : {},
     "Preparing" : {},
@@ -837,7 +918,6 @@
     "Read From" : {},
     "Reader" : {},
     "Reading" : {},
-    "Reading Logs" : {},
     "Reading Mode" : {},
     "Reading Status" : {},
     "Reading activity over the last %lld weeks" : {},
@@ -847,12 +927,14 @@
     "Rebuild" : {},
     "Rebuild Collection" : {},
     "Recent Backups" : {},
+    "Recent Searches" : {},
     "Recommendation Model Updated" : {},
     "Recommendations" : {},
     "Reconnect %@" : {},
     "Reconnect Sources" : {},
     "Recording chapter" : {},
     "Refine" : {},
+    "Refine further" : {},
     "Refine, filters applied" : {},
     "Refresh" : {},
     "Refresh %@?" : {},
@@ -862,6 +944,7 @@
     "Reload" : {},
     "Reload Chapter?" : {},
     "Remove %@" : {},
+    "Remove %@ filter" : {},
     "Remove %@?" : {},
     "Remove %lld Old Sources?" : {},
     "Remove Bubble Detector?" : {},
@@ -871,24 +954,29 @@
     "Remove bubble detector" : {},
     "Remove condition" : {},
     "Remove from queue" : {},
-    "Removes every line on disk, including the previous launch. This cannot be undone." : {},
     "Removes its chapters too. Progress from other sources stays." : {},
+    "Removes this filter" : {},
     "Removing %lld series you read but never added to your library, along with any chapters downloaded for them.\n\nReading history is preserved but can no longer open these series." : {},
     "Reopen the app if a language doesn't show up here." : {},
     "Replaced Sources" : {},
     "Require Face ID" : {},
     "Required - half of every pair" : {},
     "Required before this source can be used." : {},
+    "Reset" : {},
     "Reset Series" : {},
     "Reset Series?" : {},
     "Restore Backup" : {},
     "Restoring" : {},
     "Restoring library" : {},
+    "Results" : {},
+    "Resumes live logs" : {},
     "Retry All" : {},
     "Retry all %lld failures" : {},
     "Retry download" : {},
     "Retry syncing to %@" : {},
     "Revert" : {},
+    "Revert to %@" : {},
+    "Revert to %@?" : {},
     "Review Merge" : {},
     "Save" : {},
     "Save to %@" : {},
@@ -923,9 +1011,11 @@
     "Search %lld series" : {},
     "Search Every Source" : {},
     "Search Page" : {},
+    "Search Settings" : {},
     "Search every source" : {},
     "Search every source for %@" : {},
     "Search every source to find a series." : {},
+    "Search for an option to include or exclude." : {},
     "Search logs" : {},
     "Search saved panels" : {},
     "Search settings" : {},
@@ -938,6 +1028,7 @@
     "See All" : {},
     "Select All" : {},
     "Select None" : {},
+    "Selected" : {},
     "Sends chapter %lld to every service this series is linked to. You can change their entries back on their own websites." : {},
     "Sensitivity" : {},
     "Series" : {},
@@ -957,11 +1048,23 @@
     "Set" : {},
     "Set a backup folder and automatic backups show up here." : {},
     "Set as Primary" : {},
+    "Severity" : {},
     "Share" : {},
     "Show All %lld Chapters" : {},
+    "Show Details" : {},
     "Show Less" : {},
     "Show More" : {},
     "Show ^[%lld More Chapter](inflect: true)" : {},
+    "Showing %lld of %lld, type to narrow" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Showing %1$lld of %2$lld, type to narrow"
+          }
+        }
+      }
+    },
     "Showing %lld of ^[%lld chapter](inflect: true)" : {
       "localizations" : {
         "en" : {
@@ -973,8 +1076,10 @@
       }
     },
     "Showing all ^[%lld chapter](inflect: true)" : {},
+    "Showing the latest %@ entries" : {},
     "Shown" : {},
     "Shows all panels" : {},
+    "Shows entry details and copy options" : {},
     "Side Padding" : {},
     "Side Padding applies to Infinite Scroll. Preloading more pages uses more data." : {},
     "Sign In Again" : {},
@@ -991,6 +1096,7 @@
     "Skip Series with Unread Chapters" : {},
     "Skipped when checking for updates. You can still refresh it here." : {},
     "Smart Filters" : {},
+    "Some logs couldn't be saved" : {},
     "Some newer data may not restore and anything this version doesn't know gets dropped. Update Aletheia first." : {},
     "Something went wrong reading the recommendation data." : {},
     "Sort" : {},
@@ -1005,25 +1111,28 @@
     "Sources Still Disconnected" : {},
     "Sources come from source lists. Add one to browse and install them." : {},
     "Sources decide how a title is written, and the first one to send it wins. Change the capitalisation here and it stays yours." : {},
+    "Sources in Search" : {},
     "Sources you install appear here." : {},
-    "Start " : {},
     "Start Reading" : {},
     "Start of series" : {},
     "Stopped" : {},
     "Storage" : {},
     "Storage Breakdown" : {},
+    "Subsystem" : {},
     "Synced" : {},
     "Tap Zones" : {},
-    "Tap once to keep only these. Tap again to hide them instead." : {},
     "Tap one to scroll straight to it" : {},
     "Tap to Search" : {},
     "Tap to add a note" : {},
     "Tap to reveal spoiler" : {},
     "The display will not sleep while you are reading." : {},
+    "The full history can't be exported" : {},
     "The one you pick is shown everywhere: your library, search results, and this screen." : {},
     "The panel wasn't saved. Try again." : {},
     "The saved image is no longer on this device." : {},
     "The series in it stay in your library." : {},
+    "The wand works again once the download finishes." : {},
+    "The wand works once the download finishes." : {},
     "Their filters point at something you no longer have" : {},
     "Their series aren't getting new chapters" : {},
     "These collections have stopped updating. They keep what they already hold until their filters point at something that exists." : {},
@@ -1048,6 +1157,7 @@
     "This series hasn't been checked for chapters yet. Pull down to refresh." : {},
     "This series is no longer in your library." : {},
     "This series: %@" : {},
+    "Time" : {},
     "Tint" : {},
     "Title" : {},
     "Titles" : {},
@@ -1055,6 +1165,7 @@
     "Top group wins a chapter more than one posted" : {},
     "Top language wins a chapter available in more than one" : {},
     "Top source wins a chapter more than one carries" : {},
+    "Tracked on %@" : {},
     "Tracking" : {},
     "Translate With" : {},
     "Translate pages while reading" : {},
@@ -1064,11 +1175,13 @@
     "Translations" : {},
     "Try Again" : {},
     "Try a different title for %@." : {},
+    "Try again in Settings > Translations." : {},
     "Try syncing again" : {},
+    "Try the wand again. If it keeps failing, remove and download the bubble detector in Settings > Translations." : {},
     "Turn it on in Settings > General > Background App Refresh, or your library is only checked when you open the app." : {},
     "Turn this on in the collection's settings." : {},
-    "Type to find a tag" : {},
     "Type to search, or use Refine to browse." : {},
+    "UTC" : {},
     "Unavailable" : {},
     "Unlink" : {},
     "Unlink and Delete Entry" : {},
@@ -1086,10 +1199,12 @@
     "Update" : {},
     "Update %@ to match" : {},
     "Update %lld Sources" : {},
+    "Update %lld Sources?" : {},
     "Update 1 Source" : {},
+    "Update 1 Source?" : {},
     "Update Activity" : {},
-    "Update available" : {},
     "Update to %@" : {},
+    "Update to %@ available" : {},
     "Updated" : {},
     "Updates" : {},
     "Updating %@" : {},
@@ -1128,6 +1243,7 @@
     "Your series and reading progress are already restored. Each source below remains disconnected, and its series can't be opened or updated, until its package is installed." : {},
     "Your series keep their chapters and reading progress." : {},
     "Your trackers are at chapter %lld" : {},
+    "^[%lld New Entry](inflect: true)" : {},
     "^[%lld backup](inflect: true)" : {},
     "^[%lld bubble](inflect: true) on this chapter" : {},
     "^[%lld chapter](inflect: true)" : {
@@ -1217,7 +1333,6 @@
     },
     "^[%lld day](inflect: true)" : {},
     "^[%lld day](inflect: true) running" : {},
-    "^[%lld filter](inflect: true) applied" : {},
     "^[%lld item](inflect: true)" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -1239,8 +1354,6 @@
         }
       }
     },
-    "^[%lld line](inflect: true)" : {},
-    "^[%lld line](inflect: true) recorded, none matching this filter." : {},
     "^[%lld list](inflect: true) ready to browse. Pick the sources you want." : {},
     "^[%lld list](inflect: true) still to add. Sources they supply can't be installed until then." : {},
     "^[%lld more match](inflect: true) - narrow your search" : {
@@ -1253,6 +1366,7 @@
         }
       }
     },
+    "^[%lld more match](inflect: true) not shown." : {},
     "^[%lld more reply](inflect: true)" : {},
     "^[%lld more](inflect: true) - keep typing to narrow it down" : {},
     "^[%lld new chapter](inflect: true)" : {
@@ -1300,6 +1414,7 @@
         }
       }
     },
+    "^[%lld selected option](inflect: true) no longer in library" : {},
     "^[%lld series isn't syncing](inflect: true)" : {},
     "^[%lld series](inflect: true)" : {
       "localizations" : {
@@ -1362,6 +1477,7 @@
     },
     "^[%lld source](inflect: true) selected" : {},
     "^[%lld source](inflect: true) you installed from this list isn't in it any more. They keep working, but nothing here can update them." : {},
+    "^[%lld title](inflect: true)" : {},
     "^[%lld title](inflect: true) · ^[%lld source](inflect: true)" : {
       "localizations" : {
         "en" : {

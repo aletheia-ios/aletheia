@@ -10,7 +10,7 @@ import GRDB
 
 enum SourceSeriesCounts {
     private struct Pair: Decodable, FetchableRecord {
-        var sourceId: SourceRecord.ID
+        var sourceId: SourceRecord.ID?
         var seriesId: SeriesRecord.ID
     }
 
@@ -35,7 +35,7 @@ enum SourceSeriesCounts {
 
             var perSource: [String: Set<SeriesRecord.ID>] = [:]
             for pair in pairs {
-                guard let slug = slugs[pair.sourceId] else { continue }
+                guard let sourceId = pair.sourceId, let slug = slugs[sourceId] else { continue }
                 perSource[slug, default: []].insert(pair.seriesId)
             }
 

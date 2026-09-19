@@ -59,9 +59,11 @@ enum LibraryBackupRestorer {
         for (index, entry) in backup.series.enumerated() {
             await onProgress(index, backup.series.count)
 
-            guard let primary = entry.origins.min(by: { $0.priority < $1.priority }) else {
-                continue
-            }
+            let connected = entry.origins.filter { !$0.sourceSlug.isEmpty }
+            guard
+                let primary = (connected.isEmpty ? entry.origins : connected)
+                    .min(by: { $0.priority < $1.priority })
+            else { continue }
 
             if known.contains(primary.sourceSlug) {
                 await attach(
@@ -72,6 +74,18 @@ enum LibraryBackupRestorer {
                     entry, primary, collectionSettings: collectionSettingsByName,
                     database: database, summary: &summary, log: log, failures: failures)
             }
+        }
+
+        do {
+            try await database.writer.write { db in
+                try attachCollections(
+                    backup.collectionSettings.map(\.name), settings: collectionSettingsByName,
+                    to: nil, in: db)
+            }
+        } catch {
+            failures.record(
+                "backup restore couldn't recreate empty collections - \(error)", level: .error,
+                category: .backup, log: log)
         }
 
         return summary
@@ -198,8 +212,7 @@ enum LibraryBackupRestorer {
         do {
             let detail = seriesDetail(entry, primary)
 
-            let (seriesId, originId) = try await database.writer.write {
-                db -> (SeriesRecord.ID, OriginRecord.ID) in
+            try await database.writer.write { db in
                 guard
                     let sourceId =
                         try SourceRecord
@@ -224,10 +237,8 @@ enum LibraryBackupRestorer {
 
                 try writeSeriesState(entry, for: ids.0, in: db)
                 try applyPreferredTitle(entry.preferredTitle, to: ids.0, in: db)
-                return ids
-            }
 
-            try await database.writer.write { db in
+                let (seriesId, originId) = ids
                 try seedChapters(primary.chapters, for: originId, in: db)
                 try seedScanlatorPriorities(primary.scanlatorPriorities, for: originId, in: db)
                 try seedSecondaryOrigins(entry, primary: primary, to: seriesId, in: db)
@@ -565,7 +576,7 @@ enum LibraryBackupRestorer {
 
     private static func attachCollections(
         _ names: [String], settings: [String: LibraryBackup.CollectionSettings],
-        to seriesId: SeriesRecord.ID, in db: Database
+        to seriesId: SeriesRecord.ID?, in db: Database
     ) throws {
         guard !names.isEmpty else { return }
 
@@ -619,6 +630,7 @@ enum LibraryBackupRestorer {
                 byLowercasedName[trimmed.lowercased()] = id
             }
 
+            guard let seriesId else { continue }
             var join = SeriesCollectionRecord(seriesId: seriesId, collectionId: collectionId)
             try join.insert(db, onConflict: .ignore)
         }
