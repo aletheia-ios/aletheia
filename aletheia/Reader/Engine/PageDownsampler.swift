@@ -28,7 +28,7 @@ struct PageDownsampler: ImageProcessor {
             Limit.texture,
             (Limit.budget / (width * Limit.bytesPerPixel)).rounded(.down)
         )
-        self.identifier = "moe.aletheia.page-downsample(\(Int(width)),\(Int(self.cap)))"
+        self.identifier = "moe.aletheia.page-downsample.v2(\(Int(width)),\(Int(self.cap)))"
     }
 
     func process(item: ImageProcessItem, options: KingfisherParsedOptionsInfo)
@@ -65,10 +65,15 @@ struct PageDownsampler: ImageProcessor {
     private func maxPixelSize(of source: CGImageSource) -> CGFloat {
         guard
             let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
-            let pixelWidth = properties[kCGImagePropertyPixelWidth] as? CGFloat,
-            let pixelHeight = properties[kCGImagePropertyPixelHeight] as? CGFloat,
-            pixelWidth > 0, pixelHeight > 0
+            let encodedWidth = properties[kCGImagePropertyPixelWidth] as? CGFloat,
+            let encodedHeight = properties[kCGImagePropertyPixelHeight] as? CGFloat,
+            encodedWidth > 0, encodedHeight > 0
         else { return width }
+
+        let orientation = properties[kCGImagePropertyOrientation] as? UInt32 ?? 1
+        let rotated = (5...8).contains(orientation)
+        let pixelWidth = rotated ? encodedHeight : encodedWidth
+        let pixelHeight = rotated ? encodedWidth : encodedHeight
 
         let longSide = max(width, width * (pixelHeight / pixelWidth))
         return min(longSide, cap)

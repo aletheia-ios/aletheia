@@ -14,11 +14,24 @@ import UIKit
 final class ReaderEngine {
     private let window: ChapterWindow
     private let chapters: [ReaderChapter]
+    private let positions: [ReaderChapter.ID: Int]
     private let series: String
     private let boundaries: [ReaderChapter.ID: ReaderBoundaryInfo]
-    private var loading: Set<ReaderChapter.ID> = []
 
-    private var navigating = 0
+    private var navigating = false
+
+    @ObservationIgnored private var generation = 0
+    @ObservationIgnored private var navigation: Task<Void, Never>?
+    @ObservationIgnored private var destination: ReaderChapter.ID?
+    @ObservationIgnored private var presenting: Task<Void, Error>?
+    @ObservationIgnored private var preloads: [ReaderChapter.ID: Preload] = [:]
+    @ObservationIgnored private var preloadTokens = 0
+    @ObservationIgnored private var closed = false
+
+    private struct Preload {
+        let token: Int
+        let task: Task<Void, Never>
+    }
 
     private var resident: Set<ReaderChapter.ID> = []
     private var failures: [ReaderChapter.ID: ReaderError] = [:]
@@ -60,16 +73,12 @@ final class ReaderEngine {
     var chapterList: [ReaderChapter] { chapters }
 
     var canGoPrevious: Bool {
-        guard let current, let index = chapters.firstIndex(where: { $0.id == current.id }) else {
-            return false
-        }
+        guard let current, let index = positions[current.id] else { return false }
         return index > 0
     }
 
     var canGoNext: Bool {
-        guard let current, let index = chapters.firstIndex(where: { $0.id == current.id }) else {
-            return false
-        }
+        guard let current, let index = positions[current.id] else { return false }
         return index < chapters.count - 1
     }
 
@@ -81,6 +90,10 @@ final class ReaderEngine {
         configuration: ReaderConfiguration
     ) {
         self.chapters = chapters
+        self.positions = Dictionary(
+            chapters.enumerated().map { ($0.element.id, $0.offset) },
+            uniquingKeysWith: { first, _ in first }
+        )
         self.series = series
         self.boundaries = boundaries
         self.configuration = configuration
@@ -101,8 +114,8 @@ final class ReaderEngine {
         self.controller = controller
         controller.setOrder(chapters.map(\.id))
 
-        controller.onVisiblePageChanged = { [weak self] page, index, total, byHand in
-            self?.handleVisiblePage(page, index: index, total: total, byHand: byHand)
+        controller.onVisiblePageChanged = { [weak self] page, index, total, origin in
+            self?.handleVisiblePage(page, index: index, total: total, origin: origin)
         }
         controller.onNeedsChapter = { [weak self] position in
             self?.preload(position)
@@ -128,7 +141,7 @@ final class ReaderEngine {
         }
         controller.shareCaption = { [weak self] id in
             guard let self else { return nil }
-            let number = chapters.first { $0.id == id }?.number
+            let number = chapter(id)?.number
             return (series, number.map { "Chapter \($0.formatted())" } ?? "")
         }
         controller.onSaved = { [weak self] result in
@@ -153,7 +166,7 @@ final class ReaderEngine {
         }
         controller.onSeparatorRetry = { [weak self] boundary in
             guard case .after(let chapter) = boundary else { return }
-            Task { await self?.retryNext(after: chapter) }
+            self?.retryNext(after: chapter)
         }
         controller.onSeparatorRetryTracker = { [weak self] boundary, service in
             guard case .after(let chapter) = boundary else { return }
@@ -161,134 +174,144 @@ final class ReaderEngine {
         }
     }
 
+    func close() {
+        guard !closed else { return }
+        closed = true
+        generation += 1
+        navigation?.cancel()
+        navigation = nil
+        cancelPreloads()
+
+        onChapterChanged = nil
+        onPageChanged = nil
+        onChapterFinished = nil
+        onSingleTap = nil
+        onMarkCompleted = nil
+        onExplainGap = nil
+        onPageSaved = nil
+        onRetryTracker = nil
+        onBookmarkPanel = nil
+
+        if isAutoScrolling {
+            controller?.stopAutoScroll()
+            isAutoScrolling = false
+        }
+    }
+
     func open(_ chapter: ReaderChapter.ID, progress: Double?, page requestedPage: Int? = nil) async {
-        guard let target = chapters.first(where: { $0.id == chapter }) else {
+        guard let target = self.chapter(chapter) else {
             error = .notFound(chapter)
             return
         }
 
-        isLoading = true
-        navigating += 1
-        defer { isLoading = false }
-
-        do {
+        await navigate(to: chapter) { [self] mine in
             let load = try await window.load(chapter)
 
-            current = target
-            pageCount = load.pages.count
-            page = Self.startingPage(
-                requested: requestedPage, progress: progress, of: load.pages.count)
+            try await present { [self] in
+                try proceed(mine)
+                await window.touch(chapter)
+                try proceed(mine)
 
-            await controller?.apply(load.pages, for: chapter)
-            resident.insert(chapter)
+                current = target
+                pageCount = load.pages.count
+                page = Self.startingPage(
+                    requested: requestedPage, progress: progress, of: load.pages.count)
 
-            controller?.scroll(to: chapter, page: page, animated: false)
-            error = nil
-        } catch {
-            self.error = Self.reason(from: error, chapter: chapter)
+                await controller?.apply(load.pages, for: chapter)
+                resident.insert(chapter)
+
+                controller?.scroll(to: chapter, page: page, animated: false)
+            }
         }
-
-        navigating -= 1
-        preload(.end)
-        preload(.start)
     }
 
     func jump(to chapter: ReaderChapter.ID) async {
-        guard let target = chapters.first(where: { $0.id == chapter }) else { return }
-        guard target.id != current?.id else { return }
-
-        isLoading = true
-        navigating += 1
-        defer { isLoading = false }
-
-        do {
-            let load = try await window.load(chapter)
-            await window.clear(keeping: chapter)
-
-            let previous = current
-            current = target
-            pageCount = load.pages.count
-            page = 0
-
-            await controller?.clear()
-            resident = []
-            await controller?.apply(load.pages, for: chapter)
-            resident.insert(chapter)
-
-            controller?.scroll(to: chapter, page: 0, animated: false)
-            error = nil
-
-            if previous != nil {
-                onChapterChanged?(target, true)
-            }
-        } catch {
-            self.error = Self.reason(from: error, chapter: chapter)
+        guard let target = self.chapter(chapter) else { return }
+        if navigating {
+            guard target.id != destination else { return }
+        } else {
+            guard target.id != current?.id else { return }
         }
 
-        navigating -= 1
-        preload(.end)
-        preload(.start)
+        await navigate(to: chapter) { [self] mine in
+            let load = try await window.load(chapter)
+
+            try await present { [self] in
+                try proceed(mine)
+                await window.clear(keeping: chapter)
+                try proceed(mine)
+
+                let previous = current
+                current = target
+                pageCount = load.pages.count
+                page = 0
+
+                await controller?.clear()
+                resident = []
+                await controller?.apply(load.pages, for: chapter)
+                resident.insert(chapter)
+
+                controller?.scroll(to: chapter, page: 0, animated: false)
+
+                if previous != nil {
+                    onChapterChanged?(target, true)
+                }
+            }
+        }
     }
 
     func reload(_ chapter: ReaderChapter.ID, discardingNeighbours: Bool = false) async {
-        guard chapters.contains(where: { $0.id == chapter }) else { return }
+        guard let target = self.chapter(chapter) else { return }
 
         let isCurrent = chapter == current?.id
         let restore = isCurrent ? page : 0
 
-        isLoading = true
-        navigating += 1
-        defer { isLoading = false }
+        await navigate(to: chapter) { [self] mine in
+            try await present { [self] in
+                try proceed(mine)
+                if discardingNeighbours {
+                    await window.clear()
+                    await controller?.clear()
+                    resident = []
+                } else {
+                    await window.evict(chapter)
+                    await controller?.remove(chapter)
+                    resident.remove(chapter)
+                }
+            }
 
-        if discardingNeighbours {
-            await window.clear()
-            await controller?.clear()
-            resident = []
-        } else {
-            await window.evict(chapter)
-            await controller?.remove(chapter)
-            resident.remove(chapter)
-        }
-
-        do {
             let load = try await window.load(chapter)
-            await controller?.apply(load.pages, for: chapter)
-            resident.insert(chapter)
-            failures[chapter] = nil
 
-            if let evicted = load.evicted {
-                await controller?.remove(evicted)
-                resident.remove(evicted)
+            try await present { [self] in
+                try proceed(mine)
+                await controller?.apply(load.pages, for: chapter)
+                resident.insert(chapter)
+                failures[chapter] = nil
+
+                if let evicted = load.evicted {
+                    await controller?.remove(evicted)
+                    resident.remove(evicted)
+                }
+
+                if isCurrent {
+                    current = target
+                    pageCount = load.pages.count
+                    page = min(restore, max(0, load.pages.count - 1))
+                    controller?.scroll(to: chapter, page: page, animated: false)
+                }
+
+                controller?.reloadSeparators()
             }
-
-            if isCurrent {
-                current = chapters.first { $0.id == chapter } ?? current
-                pageCount = load.pages.count
-                page = min(restore, max(0, load.pages.count - 1))
-                controller?.scroll(to: chapter, page: page, animated: false)
-            }
-
-            controller?.reloadSeparators()
-            error = nil
-        } catch {
-            self.error = Self.reason(from: error, chapter: chapter)
         }
-
-        navigating -= 1
-        preload(.end)
-        preload(.start)
     }
 
     func previousChapter() async {
-        guard let current, let index = chapters.firstIndex(where: { $0.id == current.id }),
-            index > 0
-        else { return }
+        guard let current, let index = positions[current.id], index > 0 else { return }
         await jump(to: chapters[index - 1].id)
     }
 
     func nextChapter() async {
-        guard let current, let index = chapters.firstIndex(where: { $0.id == current.id }),
-            index < chapters.count - 1
+        guard let current, let index = positions[current.id], index < chapters.count - 1
         else { return }
         await jump(to: chapters[index + 1].id)
     }
@@ -332,19 +355,80 @@ final class ReaderEngine {
 
     // MARK: Private
 
+    private func chapter(_ id: ReaderChapter.ID) -> ReaderChapter? {
+        positions[id].map { chapters[$0] }
+    }
+
+    private func proceed(_ mine: Int) throws {
+        guard !closed, generation == mine else { throw CancellationError() }
+    }
+
+    private func navigate(
+        to chapter: ReaderChapter.ID,
+        _ body: @escaping @MainActor (Int) async throws -> Void
+    ) async {
+        guard !closed else { return }
+
+        generation += 1
+        let mine = generation
+        navigation?.cancel()
+        cancelPreloads()
+
+        destination = chapter
+        navigating = true
+        isLoading = true
+
+        let task = Task { @MainActor [self] in
+            do {
+                try await body(mine)
+                if generation == mine { error = nil }
+            } catch {
+                if !closed, generation == mine, !Failure.isCancellation(error) {
+                    AppLog.shared.log("chapter \(chapter) load failed - \(error)", category: .reader)
+                    self.error = Self.reason(from: error, chapter: chapter)
+                }
+            }
+
+            guard !closed, generation == mine else { return }
+            navigating = false
+            destination = nil
+            isLoading = false
+
+            preload(.end)
+            preload(.start)
+        }
+        navigation = task
+        await task.value
+    }
+
+    private func present(_ body: @escaping @MainActor () async throws -> Void) async throws {
+        let previous = presenting
+        let task = Task { @MainActor in
+            _ = await previous?.result
+            try await body()
+        }
+        presenting = task
+        try await task.value
+    }
+
+    private func cancelPreloads() {
+        preloads.values.forEach { $0.task.cancel() }
+        preloads.removeAll()
+    }
+
     private func handleVisiblePage(
-        _ visible: ReaderPage, index: Int, total: Int, byHand: Bool
+        _ visible: ReaderPage, index: Int, total: Int, origin: ReaderController.Origin
     ) {
-        guard navigating == 0 else { return }
+        guard !closed, !navigating else { return }
 
         page = index
         pageCount = total
 
-        guard let chapter = chapters.first(where: { $0.id == visible.chapter }) else { return }
+        guard let chapter = chapter(visible.chapter) else { return }
         onPageChanged?(chapter, index, total)
 
         guard chapter.id != current?.id else { return }
-        guard byHand else { return }
+        guard origin == .reading else { return }
 
         let hadChapter = current != nil
         current = chapter
@@ -372,8 +456,7 @@ final class ReaderEngine {
 
         case .after(let id):
             let info = boundaries[id] ?? .none
-            let chapter = chapters.first { $0.id == id }
-            let terminal = chapter.map {
+            let terminal = chapter(id).map {
                 ReaderSeparatorModel.Terminal(number: $0.number, title: $0.title)
             }
 
@@ -432,9 +515,7 @@ final class ReaderEngine {
     }
 
     private func destination(after id: ReaderChapter.ID) -> ReaderSeparatorModel.Destination {
-        guard let slot = chapters.firstIndex(where: { $0.id == id }),
-            slot < chapters.count - 1
-        else { return .caughtUp }
+        guard let slot = positions[id], slot < chapters.count - 1 else { return .caughtUp }
 
         let next = chapters[slot + 1]
 
@@ -446,10 +527,12 @@ final class ReaderEngine {
     }
 
     private func reachedBoundary(_ boundary: ReaderBoundary, direction: ReadingDirection) {
+        guard !closed else { return }
+
         if case .after(let id) = boundary,
             direction == .forward,
             completed.insert(id).inserted,
-            let chapter = chapters.first(where: { $0.id == id })
+            let chapter = chapter(id)
         {
             controller?.reloadSeparators()
             onChapterFinished?(chapter, controller?.pageCount(for: id) ?? 0)
@@ -458,10 +541,8 @@ final class ReaderEngine {
         preload(direction == .forward ? .end : .start)
     }
 
-    private func retryNext(after id: ReaderChapter.ID) async {
-        guard let slot = chapters.firstIndex(where: { $0.id == id }),
-            slot < chapters.count - 1
-        else { return }
+    private func retryNext(after id: ReaderChapter.ID) {
+        guard let slot = positions[id], slot < chapters.count - 1 else { return }
 
         failures[chapters[slot + 1].id] = nil
         controller?.reloadSeparators()
@@ -469,10 +550,8 @@ final class ReaderEngine {
     }
 
     private func preload(_ position: ReaderController.Position) {
-        guard navigating == 0 else { return }
-        guard let current, let index = chapters.firstIndex(where: { $0.id == current.id }) else {
-            return
-        }
+        guard !closed, !navigating else { return }
+        guard let current, let index = positions[current.id] else { return }
 
         let target: ReaderChapter?
         switch position {
@@ -480,37 +559,43 @@ final class ReaderEngine {
         case .start: target = index > 0 ? chapters[index - 1] : nil
         }
 
-        guard let target, !loading.contains(target.id), !resident.contains(target.id) else {
+        guard let target, preloads[target.id] == nil, !resident.contains(target.id) else {
             return
         }
 
-        Task { [weak self] in
-            guard let self else { return }
-            guard await !self.window.isLoaded(target.id) else { return }
+        let mine = generation
+        preloadTokens += 1
+        let token = preloadTokens
 
-            self.loading.insert(target.id)
-            defer { self.loading.remove(target.id) }
+        let task = Task { @MainActor [self] in
+            defer {
+                if preloads[target.id]?.token == token { preloads[target.id] = nil }
+            }
 
             do {
-                let load = try await self.window.load(target.id)
-                await self.controller?.apply(load.pages, for: target.id)
-                self.resident.insert(target.id)
-                self.failures[target.id] = nil
-                if let evicted = load.evicted {
-                    await self.controller?.remove(evicted)
-                    self.resident.remove(evicted)
+                let load = try await window.load(target.id)
+                try await present { [self] in
+                    try proceed(mine)
+                    guard !resident.contains(target.id) else { return }
+
+                    await controller?.apply(load.pages, for: target.id)
+                    resident.insert(target.id)
+                    failures[target.id] = nil
+                    if let evicted = load.evicted {
+                        await controller?.remove(evicted)
+                        resident.remove(evicted)
+                    }
+                    controller?.reloadSeparators()
                 }
-                self.controller?.reloadSeparators()
             } catch {
-                self.failures[target.id] = Self.reason(from: error, chapter: target.id)
-                self.controller?.reloadSeparators()
+                guard !closed, generation == mine, !Failure.isCancellation(error) else { return }
+                failures[target.id] = Self.reason(from: error, chapter: target.id)
+                controller?.reloadSeparators()
                 AppLog.shared.log(
-                    "preload failed for chapter \(target.id) - \(error)",
-                    level: .error,
-                    category: .reader
-                )
+                    "chapter \(target.id) preload failed - \(error)", category: .reader)
             }
         }
+        preloads[target.id] = Preload(token: token, task: task)
     }
 
     private static func reason(from error: Error, chapter: ReaderChapter.ID) -> ReaderError {

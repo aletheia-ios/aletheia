@@ -14,8 +14,16 @@ actor ChapterWindow {
     private let slots: [ReaderChapter.ID: Int]
 
     private var pages: [ReaderChapter.ID: [ReaderPage]] = [:]
-    private var current: ReaderChapter.ID?
-    private var inFlight: [ReaderChapter.ID: Task<[ReaderPage], Error>] = [:]
+    private var anchor: ReaderChapter.ID?
+
+    private struct Request {
+        let id: Int
+        let task: Task<[ReaderPage], Error>
+    }
+
+    private var inFlight: [ReaderChapter.ID: Request] = [:]
+    private var landed: [ReaderChapter.ID: Int] = [:]
+    private var requests = 0
 
     struct Load: Sendable {
         let pages: [ReaderPage]
@@ -32,66 +40,69 @@ actor ChapterWindow {
 
     func load(_ id: ReaderChapter.ID) async throws -> Load {
         if let cached = pages[id] {
-            touch(id)
             return Load(pages: cached, evicted: nil)
         }
 
+        let request: Request
         if let running = inFlight[id] {
-            return Load(pages: try await running.value, evicted: nil)
+            request = running
+        } else {
+            requests += 1
+            request = Request(
+                id: requests,
+                task: Task<[ReaderPage], Error> { [source] in
+                    let fetched = try await source.pages(for: id)
+                    guard !fetched.isEmpty else { throw ReaderError.noPages(id) }
+                    return fetched
+                }
+            )
+            inFlight[id] = request
         }
 
-        let task = Task<[ReaderPage], Error> { [source] in
-            let fetched = try await source.pages(for: id)
-            guard !fetched.isEmpty else { throw ReaderError.noPages(id) }
-            return fetched
-        }
-        inFlight[id] = task
-
+        let fetched: [ReaderPage]
         do {
-            let fetched = try await task.value
-            inFlight[id] = nil
-            pages[id] = fetched
-            touch(id)
-            return Load(pages: fetched, evicted: evictIfNeeded(protecting: id))
+            fetched = try await request.task.value
         } catch {
-            inFlight[id] = nil
+            if inFlight[id]?.id == request.id { inFlight[id] = nil }
             throw error
         }
-    }
 
-    func cached(_ id: ReaderChapter.ID) -> [ReaderPage]? {
-        pages[id]
-    }
+        if inFlight[id]?.id == request.id {
+            inFlight[id] = nil
+            pages[id] = fetched
+            landed[id] = request.id
+            return Load(pages: fetched, evicted: evictIfNeeded(protecting: id))
+        }
 
-    func isLoaded(_ id: ReaderChapter.ID) -> Bool {
-        pages[id] != nil
-    }
+        if landed[id] == request.id, let stored = pages[id] {
+            return Load(pages: stored, evicted: nil)
+        }
 
-    func loaded() -> [ReaderChapter.ID] {
-        pages.keys.sorted { (slots[$0] ?? 0) < (slots[$1] ?? 0) }
+        throw CancellationError()
     }
 
     func touch(_ id: ReaderChapter.ID) {
-        guard pages[id] != nil else { return }
-        current = id
+        anchor = id
     }
 
     func evict(_ id: ReaderChapter.ID) {
         pages[id] = nil
-        if current == id { current = nil }
+        landed[id] = nil
+        inFlight.removeValue(forKey: id)?.task.cancel()
     }
 
     func clear(keeping keep: ReaderChapter.ID? = nil) {
-        let survivor = keep.flatMap { id in pages[id].map { (id, $0) } }
-        inFlight.values.forEach { $0.cancel() }
+        let survivor = keep.flatMap { id in pages[id].map { (id, $0, landed[id]) } }
+        inFlight.values.forEach { $0.task.cancel() }
         inFlight.removeAll()
         pages.removeAll()
-        current = nil
+        landed.removeAll()
 
         if let survivor {
             pages[survivor.0] = survivor.1
-            current = survivor.0
+            landed[survivor.0] = survivor.2
         }
+        if let keep { anchor = keep }
     }
 
     // MARK: Private
@@ -99,12 +110,12 @@ actor ChapterWindow {
     private func evictIfNeeded(protecting keep: ReaderChapter.ID) -> ReaderChapter.ID? {
         guard pages.count > limit else { return nil }
 
-        let anchor = slots[current ?? keep] ?? 0
+        let origin = slots[anchor ?? keep] ?? 0
         let victim = pages.keys
-            .filter { $0 != keep && $0 != current }
+            .filter { $0 != keep && $0 != anchor }
             .sorted { a, b in
-                let da = abs((slots[a] ?? 0) - anchor)
-                let db = abs((slots[b] ?? 0) - anchor)
+                let da = abs((slots[a] ?? 0) - origin)
+                let db = abs((slots[b] ?? 0) - origin)
                 return da == db ? (slots[a] ?? 0) < (slots[b] ?? 0) : da > db
             }
             .first
