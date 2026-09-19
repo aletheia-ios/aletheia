@@ -100,7 +100,7 @@ final class AutoAdvancer {
         onProgress?(quantised)
     }
 
-    private static func clamp(_ value: TimeInterval) -> TimeInterval {
+    static func clamp(_ value: TimeInterval) -> TimeInterval {
         min(
             max(ReaderConfiguration.Defaults.minAutoAdvanceInterval, value),
             ReaderConfiguration.Defaults.maxAutoAdvanceInterval

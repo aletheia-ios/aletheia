@@ -50,8 +50,9 @@ enum IncognitoMode: String, CaseIterable, Hashable, Identifiable, Sendable {
     var updatesTrackers: Bool { self != .full }
 }
 
-enum ReaderSettings {
+struct ReaderSettings: Sendable {
     static let incognitoModeKey = "reader.incognitoMode"
+    static let standard = ReaderSettings()
 
     private enum Key {
         static let dim = "reader.dim"
@@ -68,42 +69,46 @@ enum ReaderSettings {
         static let incognitoMode = ReaderSettings.incognitoModeKey
     }
 
-    private static let defaults = UserDefaults.standard
+    private let defaults: UserDefaults
 
-    static var dim: Double {
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
+    }
+
+    var dim: Double {
         get { defaults.double(forKey: Key.dim) }
-        set { defaults.set(newValue, forKey: Key.dim) }
+        nonmutating set { defaults.set(newValue, forKey: Key.dim) }
     }
 
-    static var grayscale: Bool {
+    var grayscale: Bool {
         get { defaults.bool(forKey: Key.grayscale) }
-        set { defaults.set(newValue, forKey: Key.grayscale) }
+        nonmutating set { defaults.set(newValue, forKey: Key.grayscale) }
     }
 
-    static var warmth: Double {
+    var warmth: Double {
         get { defaults.double(forKey: Key.warmth) }
-        set { defaults.set(newValue, forKey: Key.warmth) }
+        nonmutating set { defaults.set(newValue, forKey: Key.warmth) }
     }
 
-    static var keepScreenOn: Bool {
+    var keepScreenOn: Bool {
         get { defaults.bool(forKey: Key.keepScreenOn) }
-        set { defaults.set(newValue, forKey: Key.keepScreenOn) }
+        nonmutating set { defaults.set(newValue, forKey: Key.keepScreenOn) }
     }
 
-    static var chromeTint: Double {
+    var chromeTint: Double {
         get {
             defaults.object(forKey: Key.chromeTint) as? Double
                 ?? ReaderConfiguration.Defaults.chromeTint
         }
-        set { defaults.set(newValue, forKey: Key.chromeTint) }
+        nonmutating set { defaults.set(newValue, forKey: Key.chromeTint) }
     }
 
-    static var horizontalPadding: CGFloat {
+    var horizontalPadding: CGFloat {
         get { defaults.object(forKey: Key.horizontalPadding) as? CGFloat ?? 0 }
-        set { defaults.set(newValue, forKey: Key.horizontalPadding) }
+        nonmutating set { defaults.set(newValue, forKey: Key.horizontalPadding) }
     }
 
-    static var autoScrollSpeed: CGFloat {
+    var autoScrollSpeed: CGFloat {
         get {
             let stored =
                 defaults.object(forKey: Key.autoScrollSpeed) as? CGFloat
@@ -114,10 +119,10 @@ enum ReaderSettings {
                 ReaderConfiguration.Defaults.maxAutoScrollSpeed
             )
         }
-        set { defaults.set(newValue, forKey: Key.autoScrollSpeed) }
+        nonmutating set { defaults.set(newValue, forKey: Key.autoScrollSpeed) }
     }
 
-    static var autoAdvanceInterval: TimeInterval {
+    var autoAdvanceInterval: TimeInterval {
         get {
             let stored =
                 defaults.object(forKey: Key.autoAdvanceInterval) as? TimeInterval
@@ -128,10 +133,10 @@ enum ReaderSettings {
                 ReaderConfiguration.Defaults.maxAutoAdvanceInterval
             )
         }
-        set { defaults.set(newValue, forKey: Key.autoAdvanceInterval) }
+        nonmutating set { defaults.set(newValue, forKey: Key.autoAdvanceInterval) }
     }
 
-    static var prefetchCount: Int {
+    var prefetchCount: Int {
         get {
             let stored =
                 defaults.object(forKey: Key.prefetchCount) as? Int
@@ -142,27 +147,27 @@ enum ReaderSettings {
                 ReaderConfiguration.Defaults.maxPrefetchCount
             )
         }
-        set { defaults.set(newValue, forKey: Key.prefetchCount) }
+        nonmutating set { defaults.set(newValue, forKey: Key.prefetchCount) }
     }
 
-    static var tapZone: ReaderTapZones.Layout {
+    var tapZone: ReaderTapZones.Layout {
         get {
             defaults.string(forKey: Key.tapZone)
                 .flatMap(ReaderTapZones.Layout.init(rawValue:)) ?? .edge
         }
-        set { defaults.set(newValue.rawValue, forKey: Key.tapZone) }
+        nonmutating set { defaults.set(newValue.rawValue, forKey: Key.tapZone) }
     }
 
-    static var tapZonesReversed: Bool {
+    var tapZonesReversed: Bool {
         get { defaults.bool(forKey: Key.tapZonesReversed) }
-        set { defaults.set(newValue, forKey: Key.tapZonesReversed) }
+        nonmutating set { defaults.set(newValue, forKey: Key.tapZonesReversed) }
     }
 
-    static var incognitoMode: IncognitoMode {
+    var incognitoMode: IncognitoMode {
         get {
             defaults.string(forKey: Key.incognitoMode)
                 .flatMap(IncognitoMode.init(rawValue:)) ?? .off
         }
-        set { defaults.set(newValue.rawValue, forKey: Key.incognitoMode) }
+        nonmutating set { defaults.set(newValue.rawValue, forKey: Key.incognitoMode) }
     }
 }

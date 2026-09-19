@@ -8,7 +8,9 @@
 import SwiftUI
 
 struct DetailsContinue: View {
-    let chapters: [DetailsChapters.Chapter]
+    let count: Int
+    let next: DetailsChapters.Chapter?
+    let started: Bool
     var onOpen: (DetailsChapters.Chapter) -> Void
 
     @Environment(\.dimensions) private var dimensions
@@ -17,23 +19,8 @@ struct DetailsContinue: View {
         static let tint: Double = 0.25
     }
 
-    private var next: DetailsChapters.Chapter? {
-        let readable = chapters.filter(\.canRead)
-
-        let resumable =
-            readable
-            .filter { $0.progress > 0 && $0.progress < 1 }
-            .min { $0.number < $1.number }
-
-        return resumable ?? readable.filter { $0.progress < 1 }.min { $0.number < $1.number }
-    }
-
-    private var started: Bool {
-        chapters.contains { $0.progress > 0 }
-    }
-
     var body: some View {
-        if chapters.isEmpty {
+        if count == 0 {
             EmptyView()
         } else if let next {
             Reading(next)
@@ -102,7 +89,7 @@ extension DetailsContinue {
                     .font(.subheadline)
                     .fontWeight(.semibold)
 
-                Text("^[\(chapters.count) chapter](inflect: true) read")
+                Text("^[\(count) chapter](inflect: true) read")
                     .font(.caption)
                     .foregroundStyle(.muted)
             }

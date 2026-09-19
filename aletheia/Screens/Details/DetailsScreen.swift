@@ -233,7 +233,7 @@ struct DetailsScreen: View {
             Button("Delete Read", role: .destructive) {
                 deletingRead = nil
                 guard let composer else { return }
-                compositor.downloads.delete(chapters: readDownloads(composer))
+                compositor.downloads.delete(chapters: composer.chapters.readDownloads)
             }
             Button("Cancel", role: .cancel) { deletingRead = nil }
         } message: {
@@ -552,7 +552,11 @@ struct DetailsScreen: View {
             }
         }
         .safeAreaInset(edge: .bottom) {
-            DetailsContinue(chapters: composer.chapters.chapters) { chapter in
+            DetailsContinue(
+                count: composer.chapters.chapters.count,
+                next: composer.chapters.next,
+                started: composer.chapters.started
+            ) { chapter in
                 open(chapter, in: composer)
             }
             .padding(.horizontal, dimensions.screenMargin)
@@ -622,7 +626,7 @@ struct DetailsScreen: View {
         } actions: {
             if failure.isRetryable {
                 Button("Try Again") {
-                    Task { await composer?.load() }
+                    Task { await composer?.retry() }
                 }
             }
         }
@@ -673,19 +677,19 @@ struct DetailsScreen: View {
     }
 
     private func requestDownloadUnread(_ composer: DetailsComposer) {
-        let count = composer.chapters.chapters.filter { !$0.finished && !$0.downloaded }.count
+        let count = composer.chapters.unreadToDownload
         guard count > 0 else { return }
         downloadingUnread = count
     }
 
     private func requestDownloadAll(_ composer: DetailsComposer) {
-        let count = composer.chapters.chapters.filter { !$0.downloaded }.count
+        let count = composer.chapters.toDownload
         guard count > 0 else { return }
         downloadingAll = count
     }
 
     private func requestDeleteDownloads(_ composer: DetailsComposer) {
-        let count = composer.chapters.chapters.filter(\.downloaded).count
+        let count = composer.chapters.downloadedCount
         guard count > 0 else {
             nothingToDelete = "No chapters are downloaded for this series."
             return
@@ -693,14 +697,8 @@ struct DetailsScreen: View {
         deletingDownloads = count
     }
 
-    private func readDownloads(_ composer: DetailsComposer) -> [ChapterRecord.ID] {
-        composer.chapters.chapters
-            .filter { $0.downloaded && $0.finished }
-            .map { ChapterRecord.ID(rawValue: $0.id) }
-    }
-
     private func requestDeleteRead(_ composer: DetailsComposer) {
-        let count = readDownloads(composer).count
+        let count = composer.chapters.readDownloads.count
         guard count > 0 else {
             nothingToDelete = "No read chapters are downloaded for this series."
             return

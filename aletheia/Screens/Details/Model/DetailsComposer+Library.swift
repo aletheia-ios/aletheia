@@ -195,6 +195,30 @@ extension DetailsComposer.Library {
         let contains: Bool
     }
 
+    struct Staging: Equatable {
+        var status: Status?
+        var collections: Set<Int64> = []
+
+        func shown(_ current: Status) -> Status {
+            status ?? current
+        }
+
+        func joined(_ collection: Collection) -> Bool {
+            collections.contains(collection.id) ? !collection.contains : collection.contains
+        }
+
+        mutating func takeStatus(current: Status) -> Status? {
+            defer { status = nil }
+            guard let status, status != current else { return nil }
+            return status
+        }
+
+        mutating func takeCollections() -> Set<Int64> {
+            defer { collections = [] }
+            return collections
+        }
+    }
+
     nonisolated static func set(
         inLibrary value: Bool,
         for id: SeriesRecord.ID,

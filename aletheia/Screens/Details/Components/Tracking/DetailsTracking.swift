@@ -123,15 +123,8 @@ struct DetailsTracking: View {
     }
 
     private var reconcile: TrackerReconcile? {
-        guard reconciles, let furthest = links.map(\.progress).max() else { return nil }
-
-        if furthest > localProgress { return .pull(furthest) }
-
-        let stale = links.filter {
-            $0.behind(localProgress) && !$0.queued && !syncing.contains($0.tracker)
-        }
-        if !stale.isEmpty { return .push(localProgress) }
-        return nil
+        guard reconciles else { return nil }
+        return DetailsComposer.Tracking.reconcile(links: links, local: localProgress, syncing: syncing)
     }
 
     private var pushSubject: String {

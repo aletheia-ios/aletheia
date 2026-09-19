@@ -26,6 +26,11 @@ extension Compositor {
             unlockedSources.contains(id)
         }
 
+        func isLocked(_ source: SourceRecord?) -> Bool {
+            guard let source, source.requiresFaceId, let id = source.id else { return false }
+            return !isUnlocked(id)
+        }
+
         func unlock(_ id: CollectionRecord.ID) async -> Bool {
             guard await authenticate(reason: "Unlock this collection") else { return false }
             unlockedCollections.insert(id)

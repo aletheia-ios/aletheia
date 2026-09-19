@@ -41,9 +41,7 @@ final class RemoteSource: SourceService, AuthenticatingSource, CommentingSource,
         self.descriptor = descriptor
         self.settings = settings
         self.requester = requester
-        self.missing = package.manifest.settings.filter {
-            $0.isRequired && (settings[$0.id]?.isEmpty ?? true)
-        }
+        self.missing = SourceSettingsStore.missing(package.manifest.settings, in: settings)
 
         var capabilities = package.record.capabilities
         if package.auth != nil { capabilities.insert(.authentication) }

@@ -24,7 +24,7 @@ struct ReaderPendingChrome: View {
     }
 
     private var surface: Glass {
-        .chrome(tint: ReaderSettings.chromeTint)
+        .chrome(tint: ReaderSettings.standard.chromeTint)
     }
 
     var body: some View {

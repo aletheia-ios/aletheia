@@ -130,6 +130,12 @@ final class DetailsComposer {
         }
     }
 
+    func retry() async {
+        failure = nil
+        started = false
+        await load()
+    }
+
     func cancel() {
         identity.dismiss()
         stream?.cancel()

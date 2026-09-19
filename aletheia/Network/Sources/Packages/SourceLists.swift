@@ -117,7 +117,7 @@ extension SourceLists {
                 .filter(SourceListRecord.Columns.url == list.record.url)
                 .deleteAll(db)
         }
-        try? FileManager.default.removeItem(at: Self.cacheURL(list.record.url))
+        try? FileManager.default.removeItem(at: cacheURL(list.record.url))
         log.log("source list removed - \(list.record.url)", category: .sources)
     }
 
@@ -355,6 +355,24 @@ extension SourceLists {
         }
     }
 
+    static func candidate(typed text: String) -> URL? {
+        web(URL(string: text.trimmingCharacters(in: .whitespacesAndNewlines)))
+    }
+
+    static func candidate(link url: URL) -> URL? {
+        guard url.scheme == Constants.Links.scheme, url.host() == Constants.Links.addListHost else {
+            return nil
+        }
+        let raw = URLComponents(url: url, resolvingAgainstBaseURL: false)?
+            .queryItems?.first { $0.name == Constants.Links.urlQuery }?.value
+        return web(raw.flatMap(URL.init(string:)))
+    }
+
+    private static func web(_ url: URL?) -> URL? {
+        guard let url, url.scheme == "https" || url.scheme == "http" else { return nil }
+        return url
+    }
+
     static func normalised(_ url: URL) -> URL {
         guard url.query() == nil, !url.lastPathComponent.hasSuffix(".json") else { return url }
         return url.appending(path: "index.json")
@@ -362,24 +380,24 @@ extension SourceLists {
 }
 
 extension SourceLists {
-    private static var cacheDirectory: URL {
-        Constants.Paths.sources.appendingPathComponent(".lists", isDirectory: true)
+    private var cacheDirectory: URL {
+        installer.root.appendingPathComponent(".lists", isDirectory: true)
     }
 
-    private static func cacheURL(_ url: URL) -> URL {
+    private func cacheURL(_ url: URL) -> URL {
         let digest = SHA256.hash(data: Data(url.absoluteString.utf8))
             .map { String(format: "%02x", $0) }.joined()
         return cacheDirectory.appendingPathComponent("\(digest.prefix(12)).json")
     }
 
     private func cached(_ url: URL) -> SourceIndex? {
-        guard let data = try? Data(contentsOf: Self.cacheURL(url)) else { return nil }
+        guard let data = try? Data(contentsOf: cacheURL(url)) else { return nil }
         return try? SourceIndex.decode(data, from: url)
     }
 
     private func write(_ data: Data, for url: URL) {
         try? FileManager.default.createDirectory(
-            at: Self.cacheDirectory, withIntermediateDirectories: true)
-        try? data.write(to: Self.cacheURL(url), options: .atomic)
+            at: cacheDirectory, withIntermediateDirectories: true)
+        try? data.write(to: cacheURL(url), options: .atomic)
     }
 }

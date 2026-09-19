@@ -11,22 +11,24 @@ actor TrackerAuthority {
     private let network: NetworkConfiguration
     private let services: [Tracker: any TrackerService]
     private let log: AppLog
+    private let keychain: KeychainStore
 
     private var refreshTasks: [Tracker: Task<TrackerCredential, Error>] = [:]
 
     init(
         network: NetworkConfiguration, services: [Tracker: any TrackerService],
-        log: AppLog = .shared
+        log: AppLog = .shared, keychain: KeychainStore = Keychain.trackers
     ) {
         self.network = network
         self.services = services
         self.log = log
+        self.keychain = keychain
     }
 
     // MARK: Reading
 
     nonisolated func peek(_ tracker: Tracker) -> TrackerCredential? {
-        try? Keychain.trackers.load(TrackerCredential.self, account: tracker.rawValue)
+        try? keychain.load(TrackerCredential.self, account: tracker.rawValue)
     }
 
     nonisolated func accounts() -> [Tracker: TrackerCredential] {
@@ -204,7 +206,7 @@ actor TrackerAuthority {
     func signOut(_ tracker: Tracker) {
         refreshTasks[tracker]?.cancel()
         refreshTasks[tracker] = nil
-        Keychain.trackers.delete(account: tracker.rawValue)
+        keychain.delete(account: tracker.rawValue)
         log.log("[\(tracker.rawValue)] signed out", category: .trackers)
     }
 
@@ -268,7 +270,7 @@ actor TrackerAuthority {
     }
 
     private func store(_ credential: TrackerCredential, for tracker: Tracker) throws {
-        try Keychain.trackers.save(credential, account: tracker.rawValue)
+        try keychain.save(credential, account: tracker.rawValue)
     }
 
     // MARK: Token endpoint

@@ -59,10 +59,7 @@ extension SeriesRecord {
             uniquingKeysWith: { first, _ in first }
         )
 
-        var byTitle: [String: [SeriesRecord.ID]] = [:]
-        for title in titles where library.contains(title.seriesId) {
-            byTitle[title.value.lowercased(), default: []].append(title.seriesId)
-        }
+        let libraryTitles = titles.filter { library.contains($0.seriesId) }
 
         return stubs.map { stub in
             var existing: SeriesRecord.ID?
@@ -74,7 +71,9 @@ extension SeriesRecord {
                 existing = hit
             }
 
-            let candidates = byTitle[stub.title.lowercased()] ?? []
+            let candidates = libraryTitles
+                .filter { $0.value.localizedCaseInsensitiveCompare(stub.title) == .orderedSame }
+                .map(\.seriesId)
 
             return SeriesMatch(
                 outcome: candidates.isEmpty ? .unmatched : .candidates(candidates),

@@ -357,3 +357,16 @@ extension DetailsComposer.Tracking {
         }
     }
 }
+
+extension DetailsComposer.Tracking {
+    nonisolated static func reconcile(
+        links: [Link], local: Int, syncing: Set<Tracker>
+    ) -> TrackerReconcile? {
+        guard let furthest = links.map(\.progress).max() else { return nil }
+
+        if furthest > local { return .pull(furthest) }
+
+        let stale = links.filter { $0.behind(local) && !$0.queued && !syncing.contains($0.tracker) }
+        return stale.isEmpty ? nil : .push(local)
+    }
+}

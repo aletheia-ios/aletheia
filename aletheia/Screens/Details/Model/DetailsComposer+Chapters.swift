@@ -45,6 +45,20 @@ extension DetailsComposer {
             failure = nil
         }
 
+        var next: Row? {
+            let target = ContinueTarget.pick(
+                chapters.map {
+                    ContinueTarget.Candidate(
+                        chapterId: $0.id, number: $0.number, progress: $0.progress,
+                        lastReadDate: $0.lastReadDate, canRead: $0.canRead)
+                })
+            return target.flatMap { target in chapters.first { $0.id == target.chapterId.rawValue } }
+        }
+
+        var started: Bool {
+            chapters.contains { $0.progress > 0 }
+        }
+
         func read(_ chapter: Row) -> Target? {
             guard let seriesId else { return nil }
             guard chapters.contains(where: { $0.id == chapter.id }) else { return nil }
@@ -169,6 +183,7 @@ extension DetailsComposer.Chapters {
         let canRead: Bool
 
         let downloaded: Bool
+        var lastReadDate: Date? = nil
 
         var finished: Bool { progress >= 1 }
     }
@@ -204,6 +219,7 @@ extension DetailsComposer.Chapters {
                 c.\(ChapterRecord.Columns.number.name) AS number,
                 c.\(ChapterRecord.Columns.language.name) AS language,
                 c.\(ChapterRecord.Columns.progress.name) AS progress,
+                c.\(ChapterRecord.Columns.lastReadDate.name) AS lastReadDate,
                 c.\(ChapterRecord.Columns.url.name) AS url,
                 c.\(ChapterRecord.Columns.path.name) AS path,
                 c.\(ChapterRecord.Columns.publishedDate.name) AS publishedDate,
@@ -231,6 +247,7 @@ extension DetailsComposer.Chapters {
         let number: Double
         let language: LanguageCode
         let progress: Double
+        let lastReadDate: Date?
         let url: URL
         let path: String?
         let publishedDate: Date
@@ -259,8 +276,41 @@ extension DetailsComposer.Chapters {
                 sourceName: source?.descriptor.name,
                 sourceIcon: source?.descriptor.icon,
                 canRead: source != nil,
-                downloaded: row.path != nil
+                downloaded: row.path != nil,
+                lastReadDate: row.lastReadDate
             )
         }
+    }
+}
+
+extension DetailsComposer.Chapters {
+    nonisolated static func slice(above chapter: Row, in sorted: [Row]) -> [Row] {
+        guard let index = sorted.firstIndex(where: { $0.id == chapter.id }) else { return [chapter] }
+        return Array(sorted[...index])
+    }
+
+    nonisolated static func slice(below chapter: Row, in sorted: [Row]) -> [Row] {
+        guard let index = sorted.firstIndex(where: { $0.id == chapter.id }) else { return [chapter] }
+        return Array(sorted[index...])
+    }
+
+    nonisolated static func enqueueable(_ rows: [Row]) -> [Row] {
+        rows.filter { $0.canRead && !$0.downloaded }
+    }
+
+    var unreadToDownload: Int {
+        chapters.filter { !$0.finished && !$0.downloaded }.count
+    }
+
+    var toDownload: Int {
+        chapters.filter { !$0.downloaded }.count
+    }
+
+    var downloadedCount: Int {
+        chapters.filter(\.downloaded).count
+    }
+
+    var readDownloads: [ChapterRecord.ID] {
+        chapters.filter { $0.downloaded && $0.finished }.map { ChapterRecord.ID(rawValue: $0.id) }
     }
 }

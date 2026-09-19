@@ -24,8 +24,7 @@ struct SourceHomeScreen: View {
     }
 
     private var isLocked: Bool {
-        guard let record, record.requiresFaceId, let id = record.id else { return false }
-        return !compositor.privacy.isUnlocked(id)
+        compositor.privacy.isLocked(record)
     }
 
     var body: some View {

@@ -205,12 +205,8 @@ struct SourceListsScreen: View {
     }
 
     private func confirm() {
-        let trimmed = draft.trimmingCharacters(in: .whitespacesAndNewlines)
-        draft = ""
-
-        guard let url = URL(string: trimmed), url.scheme == "https" || url.scheme == "http" else {
-            return
-        }
+        defer { draft = "" }
+        guard let url = SourceLists.candidate(typed: draft) else { return }
         pendingTrust = Candidate(url: url)
     }
 }

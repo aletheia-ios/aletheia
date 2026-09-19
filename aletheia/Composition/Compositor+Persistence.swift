@@ -13,11 +13,24 @@ extension Compositor {
         private let database: DatabaseClient
         private let registry: Registry
         private let downloads: Downloads
+        private let credentials: KeychainStore
+        private let tokens: KeychainStore
+        private let sources: URL
 
-        init(database: DatabaseClient, registry: Registry, downloads: Downloads) {
+        init(
+            database: DatabaseClient,
+            registry: Registry,
+            downloads: Downloads,
+            credentials: KeychainStore = Keychain.sources,
+            tokens: KeychainStore = Keychain.trackers,
+            sources: URL = Constants.Paths.sources
+        ) {
             self.database = database
             self.registry = registry
             self.downloads = downloads
+            self.credentials = credentials
+            self.tokens = tokens
+            self.sources = sources
         }
 
         func wipe() async throws {
@@ -33,10 +46,10 @@ extension Compositor {
                 return total
             }
 
-            Keychain.sources.deleteAll()
-            Keychain.trackers.deleteAll()
+            credentials.deleteAll()
+            tokens.deleteAll()
 
-            await registry.reconcile()
+            await registry.reconcile(root: sources)
             await downloads.sweep()
 
             AppLog.shared.log(

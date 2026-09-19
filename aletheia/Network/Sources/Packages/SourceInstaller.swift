@@ -14,17 +14,26 @@ struct SourceInstaller: Sendable {
     let registry: Compositor.Registry
     let network: NetworkConfiguration
     let log: AppLog
+    let root: URL
+    let credentials: KeychainStore
+    let secrets: KeychainStore
 
     init(
         database: DatabaseClient,
         registry: Compositor.Registry,
         network: NetworkConfiguration,
-        log: AppLog = .shared
+        log: AppLog = .shared,
+        root: URL = Constants.Paths.sources,
+        credentials: KeychainStore = Keychain.sources,
+        secrets: KeychainStore = Keychain.sourceSettings
     ) {
         self.database = database
         self.registry = registry
         self.network = network
         self.log = log
+        self.root = root
+        self.credentials = credentials
+        self.secrets = secrets
     }
 
     struct Staged: Sendable {
@@ -90,7 +99,7 @@ extension SourceInstaller {
         let sha = SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
         if let expectedSHA, expectedSHA != sha { throw InstallError.shaMismatch }
 
-        let staging = Constants.Paths.sources
+        let staging = root
             .appendingPathComponent(".staging", isDirectory: true)
             .appendingPathComponent(UUID().uuidString, isDirectory: true)
         try FileManager.default.createDirectory(
@@ -254,7 +263,7 @@ extension SourceInstaller {
         {
             throw InstallError.slugConflict(
                 slug: slug, list: existing.listURL,
-                installed: SourcePackage.installed(log: log)
+                installed: SourcePackage.installed(root: root, log: log)
                     .first { $0.slug == slug }?.record.builtWith,
                 incoming: builtWith)
         }
@@ -272,7 +281,7 @@ extension SourceInstaller {
             to: staged.directory.appendingPathComponent(SourcePackage.File.installation),
             options: .atomic)
 
-        let home = Constants.Paths.sources.appendingPathComponent(slug, isDirectory: true)
+        let home = root.appendingPathComponent(slug, isDirectory: true)
         let destination = home.appendingPathComponent(
             String(staged.sha256.prefix(12)), isDirectory: true)
 
@@ -430,7 +439,7 @@ extension SourceInstaller {
     }
 
     func uninstall(slug: String) async throws {
-        let home = Constants.Paths.sources
+        let home = root
             .appendingPathComponent(try SourceManifest.validated(slug), isDirectory: true)
         try? FileManager.default.removeItem(at: home)
 
@@ -440,14 +449,14 @@ extension SourceInstaller {
                 .deleteAll(db)
         }
 
-        Keychain.sources.delete(account: slug)
-        Keychain.sourceSettings.delete(account: slug)
+        credentials.delete(account: slug)
+        secrets.delete(account: slug)
         registry.reload()
         log.log("uninstalled \(slug)", category: .sources)
     }
 
     func revert(slug: String) async throws {
-        guard let previous = SourcePackage.previous(slug: slug, log: log) else {
+        guard let previous = SourcePackage.previous(slug: slug, root: root, log: log) else {
             throw InstallError.nothingToRevert
         }
 

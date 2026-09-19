@@ -115,14 +115,17 @@ final class ReconnectViewModel {
                     slug: source.slug,
                     name: source.name,
                     adult: source.adult,
-                    state: resolve(source, in: added)
+                    state: Self.resolve(
+                        source, in: added, installed: { registry.source(slug: $0) != nil })
                 )
             }
             .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
     }
 
-    private func resolve(_ source: LibraryBackup.SourceEntry, in added: [SourceList]) -> State {
-        if registry.source(slug: source.slug) != nil { return .installed }
+    static func resolve(
+        _ source: LibraryBackup.SourceEntry, in added: [SourceList], installed: (String) -> Bool
+    ) -> State {
+        if installed(source.slug) { return .installed }
 
         let preferred = URL(string: source.listURL)
         let ordered = added.sorted { left, _ in left.record.url == preferred }

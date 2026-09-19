@@ -79,6 +79,7 @@ extension Compositor {
         private let registry: Registry
         private let worker: ChapterDownloader
         private let log: AppLog
+        private let defaults: UserDefaults
 
         private(set) var order: [Download] = []
         private(set) var index: [ChapterRecord.ID: Download] = [:]
@@ -127,12 +128,15 @@ extension Compositor {
             database: DatabaseClient,
             registry: Registry,
             store: any AssetStoring,
-            log: AppLog = .shared
+            log: AppLog = .shared,
+            root: URL = ChapterRecord.storage,
+            defaults: UserDefaults = .standard
         ) {
             self.database = database
             self.registry = registry
-            self.worker = ChapterDownloader(database: database, store: store, log: log)
+            self.worker = ChapterDownloader(database: database, store: store, log: log, root: root)
             self.log = log
+            self.defaults = defaults
         }
 
         // MARK: Enqueue
@@ -249,7 +253,7 @@ extension Compositor {
 
         func restore() {
             let ids =
-                (UserDefaults.standard.array(forKey: Preferences.Key.downloadQueue) as? [Int])?
+                (defaults.array(forKey: Preferences.Key.downloadQueue) as? [Int])?
                 .map { ChapterRecord.ID(rawValue: Int64($0)) } ?? []
 
             guard !ids.isEmpty else { return }
@@ -402,7 +406,7 @@ extension Compositor {
         }
 
         private func persist() {
-            UserDefaults.standard.set(
+            defaults.set(
                 order.map { Int($0.id.rawValue) },
                 forKey: Preferences.Key.downloadQueue
             )
@@ -568,13 +572,15 @@ actor ChapterDownloader {
     private let database: DatabaseClient
     private let store: any AssetStoring
     private let log: AppLog
+    private let root: URL
 
     private var running: [Int64: Task<Outcome, Never>] = [:]
 
-    init(database: DatabaseClient, store: any AssetStoring, log: AppLog) {
+    init(database: DatabaseClient, store: any AssetStoring, log: AppLog, root: URL) {
         self.database = database
         self.store = store
         self.log = log
+        self.root = root
     }
 
     enum Outcome: Sendable {
@@ -594,8 +600,8 @@ actor ChapterDownloader {
     ) async -> Outcome {
         if let existing = running[work.id.rawValue] { return await existing.value }
 
-        let task = Task { [store, database] in
-            await Self.perform(work, store: store, database: database, onProgress: onProgress)
+        let task = Task { [store, database, root] in
+            await Self.perform(work, store: store, database: database, root: root, onProgress: onProgress)
         }
 
         running[work.id.rawValue] = task
@@ -635,10 +641,10 @@ actor ChapterDownloader {
             }
 
             let working = try await database.reader.read { db in
-                try Self.locations(for: queued, in: db)
+                try Self.locations(for: queued, in: db, root: root)
             }
 
-            let removed = try store.sweep(ChapterRecord.storage, keeping: live.union(working))
+            let removed = try store.sweep(root, keeping: live.union(working))
             log.log("swept \(removed) orphaned chapter file(s)", category: .downloads)
 
             let missing = live.filter { store.resolve($0) == nil }
@@ -663,10 +669,11 @@ extension ChapterDownloader {
         _ work: Compositor.Downloads.Work,
         store: any AssetStoring,
         database: DatabaseClient,
+        root: URL,
         onProgress: @escaping @Sendable (Int, Int) -> Void
     ) async -> Outcome {
         do {
-            guard hasSpace() else { return .noSpace(id: work.id) }
+            guard hasSpace(at: root) else { return .noSpace(id: work.id) }
 
             let pages = try await work.source.content(
                 seriesSlug: work.originSlug,
@@ -682,7 +689,7 @@ extension ChapterDownloader {
             let asset = Asset(
                 key: "\(work.originId.rawValue)/\(work.slug)",
                 parts: pages.sorted { $0.index < $1.index }.map(\.url),
-                folder: ChapterRecord.storage,
+                folder: root,
                 headers: work.source.requestHeaders
             )
 
@@ -710,8 +717,8 @@ extension ChapterDownloader {
         }
     }
 
-    nonisolated private static func hasSpace() -> Bool {
-        let values = try? Constants.Paths.downloads.resourceValues(
+    nonisolated private static func hasSpace(at root: URL) -> Bool {
+        let values = try? root.resourceValues(
             forKeys: [.volumeAvailableCapacityForImportantUsageKey]
         )
 
@@ -725,7 +732,8 @@ extension ChapterDownloader {
 
     nonisolated private static func locations(
         for ids: [ChapterRecord.ID],
-        in db: Database
+        in db: Database,
+        root: URL
     ) throws -> Set<String> {
         guard !ids.isEmpty else { return [] }
 
@@ -744,7 +752,7 @@ extension ChapterDownloader {
                 let asset = Asset(
                     key: "\(row.originId)/\(row.slug)",
                     parts: [URL(filePath: "/"), URL(filePath: "/")],
-                    folder: ChapterRecord.storage,
+                    folder: root,
                     headers: [:]
                 )
                 return Constants.Paths.relative(asset.location)

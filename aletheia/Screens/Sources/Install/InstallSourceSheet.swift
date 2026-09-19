@@ -20,8 +20,7 @@ struct InstallSourceSheet: View {
     @State private var staged: SourceInstaller.Staged?
     @State private var failure: Failure?
     @State private var isWorking = true
-    @State private var confirmed: Set<String> = []
-    @State private var migrating: Set<Int64> = []
+    @State private var choice = TakeoverChoice()
     @State private var vacated: [String] = []
     @State private var picking: Picking?
 
@@ -67,7 +66,7 @@ struct InstallSourceSheet: View {
             .navigationDestination(item: $picking) { picking in
                 TakeoverCandidatesScreen(
                     candidates: shownStaged?.adopting[picking.slug] ?? [],
-                    migrating: $migrating)
+                    migrating: $choice.migrating)
             }
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
@@ -110,8 +109,8 @@ struct InstallSourceSheet: View {
         defer { isWorking = false }
         do {
             let emptied = try await compositor.installer.install(
-                staged, from: listURL, builtWith: entry.builtWith, confirming: confirmed,
-                migrating: migrating)
+                staged, from: listURL, builtWith: entry.builtWith, confirming: choice.confirmed,
+                migrating: choice.migrating)
             onInstalled()
 
             guard !emptied.isEmpty else { return dismiss() }
@@ -318,10 +317,7 @@ extension InstallSourceSheet {
 
     @ViewBuilder
     private func Refusals(_ staged: SourceInstaller.Staged) -> some View {
-        let refused = staged.manifest.takeovers.compactMap { takeover -> String? in
-            if case .refused(let slug) = takeover { return slug }
-            return nil
-        }
+        let refused = TakeoverChoice.refused(in: staged)
 
         if !refused.isEmpty {
             Banner(
@@ -339,10 +335,7 @@ extension InstallSourceSheet {
 
     @ViewBuilder
     private func Takeovers(_ staged: SourceInstaller.Staged) -> some View {
-        let takeovers = staged.manifest.takeovers.filter {
-            if case .refused = $0 { return false }
-            return staged.adopting[$0.slug] != nil
-        }
+        let takeovers = TakeoverChoice.offered(in: staged)
 
         if !takeovers.isEmpty {
             VStack(spacing: dimensions.spacing.space12) {
@@ -358,7 +351,7 @@ extension InstallSourceSheet {
                             Banner(
                                 title: Text("Wants to take over \(name(slug))"),
                                 message: Text(claiming(staged, slug: slug)),
-                                systemImage: confirmed.contains(slug)
+                                systemImage: choice.confirmed.contains(slug)
                                     ? "checkmark.circle.fill" : "questionmark.circle",
                                 tone: .warning,
                                 action: { toggle(confirming: slug) }
@@ -396,14 +389,10 @@ extension InstallSourceSheet {
         _ staged: SourceInstaller.Staged, takeover: SourceManifest.Takeover
     ) -> some View {
         let slug = takeover.slug
-        let candidates = staged.adopting[slug] ?? []
-        let allowed: Bool = {
-            if case .needsConfirmation = takeover { return confirmed.contains(slug) }
-            return true
-        }()
+        let candidates = choice.candidates(for: takeover, in: staged)
 
-        if !candidates.isEmpty, allowed {
-            let picked = migrating.intersection(candidates.map(\.seriesId)).count
+        if !candidates.isEmpty {
+            let picked = choice.picked(for: takeover, in: staged)
 
             Banner(
                 "\(picked) of ^[\(candidates.count) series](inflect: true) to move",
@@ -417,14 +406,7 @@ extension InstallSourceSheet {
 
     private func toggle(confirming slug: String) {
         withAnimation(.smooth(duration: 0.2)) {
-            if confirmed.contains(slug) {
-                confirmed.remove(slug)
-                for candidate in shownStaged?.adopting[slug] ?? [] {
-                    migrating.remove(candidate.seriesId)
-                }
-            } else {
-                confirmed.insert(slug)
-            }
+            choice.toggle(confirming: slug, in: shownStaged)
         }
     }
 

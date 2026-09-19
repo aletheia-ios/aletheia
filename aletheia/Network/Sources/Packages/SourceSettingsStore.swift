@@ -11,10 +11,22 @@ import GRDB
 struct SourceSettingsStore: Sendable {
     let database: DatabaseClient
     let registry: Compositor.Registry
+    let secrets: KeychainStore
 
-    init(database: DatabaseClient, registry: Compositor.Registry) {
+    init(
+        database: DatabaseClient,
+        registry: Compositor.Registry,
+        secrets: KeychainStore = Keychain.sourceSettings
+    ) {
         self.database = database
         self.registry = registry
+        self.secrets = secrets
+    }
+
+    static func missing(_ declared: [SourceSetting], in values: SourceSettingValues)
+        -> [SourceSetting]
+    {
+        declared.filter { $0.isRequired && (values[$0.id]?.isEmpty ?? true) }
     }
 
     func values(for slug: String, declared: [SourceSetting]) -> SourceSettingValues {
@@ -31,10 +43,8 @@ struct SourceSettingsStore: Sendable {
             }) ?? []
         for row in rows { values[row.settingId] = row.value }
 
-        if let secrets = try? Keychain.sourceSettings.load(
-            SourceSettingValues.self, account: slug)
-        {
-            values.merge(secrets) { _, secret in secret }
+        if let stored = try? secrets.load(SourceSettingValues.self, account: slug) {
+            values.merge(stored) { _, secret in secret }
         }
 
         return values
@@ -44,7 +54,7 @@ struct SourceSettingsStore: Sendable {
         async throws
     {
         let secretIds = Set(declared.filter(\.isSecret).map(\.id))
-        var secrets: SourceSettingValues = [:]
+        var hidden: SourceSettingValues = [:]
         var plain: [SourceSettingRecord] = []
 
         for setting in declared {
@@ -52,7 +62,7 @@ struct SourceSettingsStore: Sendable {
             guard !value.isEmpty else { continue }
 
             if secretIds.contains(setting.id) {
-                secrets[setting.id] = value
+                hidden[setting.id] = value
             } else {
                 plain.append(
                     SourceSettingRecord(sourceSlug: slug, settingId: setting.id, value: value))
@@ -69,10 +79,10 @@ struct SourceSettingsStore: Sendable {
             for var record in records { try record.insert(db) }
         }
 
-        if secrets.isEmpty {
-            Keychain.sourceSettings.delete(account: slug)
+        if hidden.isEmpty {
+            secrets.delete(account: slug)
         } else {
-            try Keychain.sourceSettings.save(secrets, account: slug)
+            try secrets.save(hidden, account: slug)
         }
 
         registry.reload()

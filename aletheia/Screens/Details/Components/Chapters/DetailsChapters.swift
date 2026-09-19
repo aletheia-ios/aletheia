@@ -670,7 +670,7 @@ extension DetailsChapters {
     }
 
     private func enqueueable(_ chapters: [Chapter]) -> [Chapter] {
-        chapters.filter { $0.canRead && !$0.downloaded }
+        DetailsComposer.Chapters.enqueueable(chapters)
     }
 
     private func enqueue(_ chapters: [Chapter]) {
@@ -682,17 +682,11 @@ extension DetailsChapters {
     }
 
     private func slice(above chapter: Chapter, in sorted: [Chapter]) -> [Chapter] {
-        guard let index = sorted.firstIndex(where: { $0.id == chapter.id }) else {
-            return [chapter]
-        }
-        return Array(sorted[...index])
+        DetailsComposer.Chapters.slice(above: chapter, in: sorted)
     }
 
     private func slice(below chapter: Chapter, in sorted: [Chapter]) -> [Chapter] {
-        guard let index = sorted.firstIndex(where: { $0.id == chapter.id }) else {
-            return [chapter]
-        }
-        return Array(sorted[index...])
+        DetailsComposer.Chapters.slice(below: chapter, in: sorted)
     }
 
     private func numbers(above chapter: Chapter, in sorted: [Chapter]) -> [Double] {

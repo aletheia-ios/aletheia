@@ -18,6 +18,7 @@ final class LibraryViewModel {
     private let assets: Compositor.Assets
     private let registry: Compositor.Registry
     private let privacy: Compositor.Privacy
+    private let defaults: UserDefaults
 
     private(set) var entries: [Entry] = [] { didSet { invalidate() } }
     private(set) var collections: [Collection] = []
@@ -51,13 +52,13 @@ final class LibraryViewModel {
 
     var sort: LibrarySort = Preferences.Default.librarySort {
         didSet {
-            UserDefaults.standard.set(sort.rawValue, forKey: Preferences.Key.librarySort)
+            defaults.set(sort.rawValue, forKey: Preferences.Key.librarySort)
         }
     }
 
     var ascending = Preferences.Default.librarySortAscending {
         didSet {
-            UserDefaults.standard.set(ascending, forKey: Preferences.Key.librarySortAscending)
+            defaults.set(ascending, forKey: Preferences.Key.librarySortAscending)
         }
     }
 
@@ -73,14 +74,13 @@ final class LibraryViewModel {
 
     init(
         database: DatabaseClient, assets: Compositor.Assets, registry: Compositor.Registry,
-        privacy: Compositor.Privacy
+        privacy: Compositor.Privacy, defaults: UserDefaults = .standard
     ) {
         self.database = database
         self.assets = assets
         self.registry = registry
         self.privacy = privacy
-
-        let defaults = UserDefaults.standard
+        self.defaults = defaults
 
         if let stored = defaults.string(forKey: Preferences.Key.librarySort),
             let sort = LibrarySort(rawValue: stored)
@@ -105,7 +105,7 @@ final class LibraryViewModel {
         didSet {
             invalidate()
             guard let data = try? JSONEncoder().encode(filter) else { return }
-            UserDefaults.standard.set(data, forKey: Preferences.Key.libraryFilter)
+            defaults.set(data, forKey: Preferences.Key.libraryFilter)
         }
     }
 

@@ -139,26 +139,9 @@ extension SeriesRecord {
     }
 }
 
-// MARK: - Series Chapters Association using BestChapterView
+// MARK: - Series Chapters
 
 extension SeriesRecord {
-    var chapters: QueryInterfaceRequest<ChapterRecord> {
-        guard let seriesId = self.id else {
-            return ChapterRecord.none()
-        }
-
-        let sql = """
-            SELECT c.* FROM \(ChapterRecord.databaseTableName) c
-            JOIN \(BestChapterView.databaseTableName) bc ON c.id = bc.chapterId
-            WHERE bc.seriesId = ?
-              AND bc.rank = 1
-              AND bc.isVisible = 1
-            ORDER BY bc.number ASC
-            """
-
-        return ChapterRecord.filter(sql: sql, arguments: [seriesId.rawValue])
-    }
-
     var allChapters: QueryInterfaceRequest<ChapterRecord> {
         guard let seriesId = self.id else {
             return ChapterRecord.none()

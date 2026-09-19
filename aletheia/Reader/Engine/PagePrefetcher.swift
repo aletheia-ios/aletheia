@@ -89,7 +89,7 @@ final class PagePrefetcher {
         band = nil
     }
 
-    private static func distance(of index: Int, from visible: Range<Int>) -> Int {
+    static func distance(of index: Int, from visible: Range<Int>) -> Int {
         if index < visible.lowerBound { return visible.lowerBound - index }
         if index >= visible.upperBound { return index - visible.upperBound + 1 }
         return 0

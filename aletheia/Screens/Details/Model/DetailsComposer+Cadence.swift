@@ -78,7 +78,7 @@ extension DetailsComposer {
 }
 
 extension DetailsComposer.Cadence {
-    fileprivate enum Limits {
+    enum Limits {
         static let batchHours: Double = 48
         static let window = 10
         static let minimumEvents = 4
@@ -91,13 +91,13 @@ extension DetailsComposer.Cadence {
         static let loose: Double = 0.40
     }
 
-    fileprivate struct Resolved {
+    struct Resolved {
         let state: State
         let interval: Double?
         let dispersion: Double?
     }
 
-    fileprivate static func events(in stored: DetailsComposer.Stored) -> [Date] {
+    static func events(in stored: DetailsComposer.Stored) -> [Date] {
         var earliest: [Double: Date] = [:]
         for row in stored.chapters {
             guard row.publishedDate > Constants.Cadence.epoch else { continue }
@@ -118,7 +118,7 @@ extension DetailsComposer.Cadence {
         return collapsed
     }
 
-    fileprivate static func resolve(
+    static func resolve(
         events: [Date],
         claim: (value: Publication, attribution: String?)?,
         minimum: Int = Limits.minimumEvents,
@@ -180,7 +180,7 @@ extension DetailsComposer.Cadence {
             interval: gHat, dispersion: spread)
     }
 
-    fileprivate static func publication(in stored: DetailsComposer.Stored)
+    static func publication(in stored: DetailsComposer.Stored)
         -> (value: Publication, attribution: String?)?
     {
         let stating = stored.suppliers.filter { $0.publication != .Unknown && !$0.detached }
@@ -190,7 +190,7 @@ extension DetailsComposer.Cadence {
         return (chosen.publication, chosen.tracker?.name ?? chosen.sourceName)
     }
 
-    fileprivate static func median(_ values: [Double]) -> Double {
+    static func median(_ values: [Double]) -> Double {
         guard !values.isEmpty else { return 0 }
         let sorted = values.sorted()
         let mid = sorted.count / 2

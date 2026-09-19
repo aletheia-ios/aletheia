@@ -21,6 +21,7 @@ final class ReaderViewModel {
     private let registry: Compositor.Registry
     private let trackers: Compositor.Trackers
     private let assets: Compositor.Assets
+    private let settings: ReaderSettings
 
     private let fill = ChapterFill()
 
@@ -52,7 +53,7 @@ final class ReaderViewModel {
 
     var pageSave: PageSave?
     var bookmarkOutcome: BookmarkOutcome?
-    private(set) var incognitoMode = ReaderSettings.incognitoMode
+    private(set) var incognitoMode: IncognitoMode
 
     @ObservationIgnored private var sourceNames: [String] = []
 
@@ -127,7 +128,8 @@ final class ReaderViewModel {
         database: DatabaseClient,
         registry: Compositor.Registry,
         trackers: Compositor.Trackers,
-        assets: Compositor.Assets
+        assets: Compositor.Assets,
+        settings: ReaderSettings = .standard
     ) {
         self.seriesId = seriesId
         self.startingChapter = chapterId
@@ -136,6 +138,10 @@ final class ReaderViewModel {
         self.registry = registry
         self.trackers = trackers
         self.assets = assets
+        self.settings = settings
+        self.incognitoMode = settings.incognitoMode
+        self.tapZone = settings.tapZone
+        self.isTapZoneFlipped = settings.tapZonesReversed
     }
 
     // MARK: Lifecycle
@@ -195,15 +201,15 @@ final class ReaderViewModel {
 
             var configuration = ReaderConfiguration()
             configuration.mode = snapshot.orientation.resolved(tags: snapshot.tags)
-            configuration.dim = ReaderSettings.dim
-            configuration.grayscale = ReaderSettings.grayscale
-            configuration.warmth = ReaderSettings.warmth
-            configuration.keepScreenOn = ReaderSettings.keepScreenOn
-            configuration.chromeTint = ReaderSettings.chromeTint
-            configuration.prefetchCount = ReaderSettings.prefetchCount
-            configuration.horizontalPadding = ReaderSettings.horizontalPadding
-            configuration.autoScrollSpeed = ReaderSettings.autoScrollSpeed
-            configuration.autoAdvanceInterval = ReaderSettings.autoAdvanceInterval
+            configuration.dim = settings.dim
+            configuration.grayscale = settings.grayscale
+            configuration.warmth = settings.warmth
+            configuration.keepScreenOn = settings.keepScreenOn
+            configuration.chromeTint = settings.chromeTint
+            configuration.prefetchCount = settings.prefetchCount
+            configuration.horizontalPadding = settings.horizontalPadding
+            configuration.autoScrollSpeed = settings.autoScrollSpeed
+            configuration.autoAdvanceInterval = settings.autoAdvanceInterval
 
             let engine = ReaderEngine(
                 chapters: loaded.map {
@@ -404,7 +410,7 @@ final class ReaderViewModel {
         lastSave = nil
 
         incognitoMode = mode
-        ReaderSettings.incognitoMode = mode
+        settings.incognitoMode = mode
         setTrackerDefaults()
         sessionStart = mode == .full ? nil : .now
     }
@@ -432,70 +438,70 @@ final class ReaderViewModel {
     func setDim(_ value: Double) {
         guard var configuration = engine?.configuration else { return }
         configuration.dim = value
-        ReaderSettings.dim = value
+        settings.dim = value
         engine?.update(configuration)
     }
 
     func setGrayscale(_ value: Bool) {
         guard var configuration = engine?.configuration else { return }
         configuration.grayscale = value
-        ReaderSettings.grayscale = value
+        settings.grayscale = value
         engine?.update(configuration)
     }
 
     func setWarmth(_ value: Double) {
         guard var configuration = engine?.configuration else { return }
         configuration.warmth = value
-        ReaderSettings.warmth = value
+        settings.warmth = value
         engine?.update(configuration)
     }
 
     func setKeepScreenOn(_ value: Bool) {
         guard var configuration = engine?.configuration else { return }
         configuration.keepScreenOn = value
-        ReaderSettings.keepScreenOn = value
+        settings.keepScreenOn = value
         engine?.update(configuration)
     }
 
     func setChromeTint(_ value: Double) {
         guard var configuration = engine?.configuration else { return }
         configuration.chromeTint = value
-        ReaderSettings.chromeTint = value
+        settings.chromeTint = value
         engine?.update(configuration)
     }
 
     func setPrefetchCount(_ value: Int) {
         guard var configuration = engine?.configuration else { return }
         configuration.prefetchCount = value
-        ReaderSettings.prefetchCount = value
+        settings.prefetchCount = value
         engine?.update(configuration)
     }
 
     func setHorizontalPadding(_ value: CGFloat) {
         guard var configuration = engine?.configuration else { return }
         configuration.horizontalPadding = value
-        ReaderSettings.horizontalPadding = value
+        settings.horizontalPadding = value
         engine?.update(configuration)
     }
 
     func setAutoScrollSpeed(_ value: CGFloat) {
         guard var configuration = engine?.configuration else { return }
         configuration.autoScrollSpeed = value
-        ReaderSettings.autoScrollSpeed = value
+        settings.autoScrollSpeed = value
         engine?.update(configuration)
     }
 
     func setAutoAdvanceInterval(_ value: TimeInterval) {
         guard var configuration = engine?.configuration else { return }
         configuration.autoAdvanceInterval = value
-        ReaderSettings.autoAdvanceInterval = value
+        settings.autoAdvanceInterval = value
         engine?.update(configuration)
     }
 
     // MARK: Tap zones
 
-    private(set) var tapZone: ReaderTapZones.Layout = ReaderSettings.tapZone
-    private var isTapZoneFlipped: Bool = ReaderSettings.tapZonesReversed
+    private(set) var tapZone: ReaderTapZones.Layout
+    private var isTapZoneFlipped: Bool
 
     var tapZonesReversed: Bool {
         ReaderTapZones.reversed(
@@ -511,7 +517,7 @@ final class ReaderViewModel {
     func setTapZone(_ layout: ReaderTapZones.Layout) {
         guard layout != tapZone else { return }
         tapZone = layout
-        ReaderSettings.tapZone = layout
+        settings.tapZone = layout
         flashTapZones()
     }
 
@@ -519,7 +525,7 @@ final class ReaderViewModel {
         let manual = value != isReadingRightToLeft
         guard manual != isTapZoneFlipped else { return }
         isTapZoneFlipped = manual
-        ReaderSettings.tapZonesReversed = manual
+        settings.tapZonesReversed = manual
         flashTapZones()
     }
 
@@ -624,7 +630,7 @@ final class ReaderViewModel {
         )
     }
 
-    nonisolated private static func resolve(
+    nonisolated static func resolve(
         _ tapped: ChapterRecord.ID,
         among chapters: [StoredChapter],
         in db: Database
@@ -645,7 +651,7 @@ final class ReaderViewModel {
         return chapters.first { $0.number == number }?.id ?? tapped.rawValue
     }
 
-    nonisolated private static func boundaries(
+    nonisolated static func boundaries(
         across chapters: [StoredChapter]
     ) -> [ReaderChapter.ID: ReaderBoundaryInfo] {
         var result: [ReaderChapter.ID: ReaderBoundaryInfo] = [:]
@@ -721,7 +727,7 @@ final class ReaderViewModel {
 
     @ObservationIgnored var surfaceFrame: CGRect = .zero
 
-    private func track(chapter: ReaderChapter, page: Int, total: Int) {
+    func track(chapter: ReaderChapter, page: Int, total: Int) {
         let id = ChapterRecord.ID(rawValue: chapter.id)
         if entered[id] == nil { entered[id] = page }
         let best = max(reached[id]?.page ?? 0, page)
@@ -730,7 +736,7 @@ final class ReaderViewModel {
         enqueue { [weak self] in await self?.save(id, throttled: true) }
     }
 
-    private func complete(_ chapter: ReaderChapter, pages: Int) async {
+    func complete(_ chapter: ReaderChapter, pages: Int) async {
         let id = ChapterRecord.ID(rawValue: chapter.id)
         let total = reached[id]?.total ?? pages
         guard total > 0 else { return }
@@ -951,7 +957,7 @@ final class ReaderViewModel {
         }
     }
 
-    nonisolated private static func initialState(
+    nonisolated static func initialState(
         of link: SeriesTrackerRecord,
         stalled: Bool
     ) -> ReaderSeparatorModel.Tracker.State {
@@ -961,7 +967,7 @@ final class ReaderViewModel {
         return .skipped
     }
 
-    nonisolated private static func state(
+    nonisolated static func state(
         of link: SeriesTrackerRecord,
         forChapter number: Double,
         stalled: Bool
@@ -1014,7 +1020,7 @@ final class ReaderViewModel {
 
     // MARK: Completion
 
-    nonisolated private static func completable(_ series: SeriesRecord?, in db: Database) throws
+    nonisolated static func completable(_ series: SeriesRecord?, in db: Database) throws
         -> Bool
     {
         guard let series, series.status != .completed else { return false }
@@ -1103,7 +1109,7 @@ final class ReaderViewModel {
         }
     }
 
-    private struct StoredChapter: Decodable, FetchableRecord, Sendable {
+    struct StoredChapter:Decodable, FetchableRecord, Sendable {
         let id: Int64
         let number: Double
         let title: String
@@ -1114,7 +1120,7 @@ final class ReaderViewModel {
         let sourceName: String?
     }
 
-    nonisolated private static func chapters(
+    nonisolated static func chapters(
         for seriesId: SeriesRecord.ID,
         in db: Database
     ) throws -> [StoredChapter] {
@@ -1142,7 +1148,7 @@ final class ReaderViewModel {
         return try StoredChapter.fetchAll(db, sql: sql, arguments: [seriesId.rawValue])
     }
 
-    nonisolated private static func slotRows(
+    nonisolated static func slotRows(
         for seriesId: SeriesRecord.ID,
         in db: Database
     ) throws -> [ChapterSlot.Row] {

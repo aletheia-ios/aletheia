@@ -125,7 +125,7 @@ final class DatabaseClient: Sendable {
     #if DEBUG
         static let preview: DatabaseClient = try! DatabaseClient(inMemory: ())
 
-        private init(inMemory: Void) throws {
+        init(inMemory: Void) throws {
             let queue = try DatabaseQueue(configuration: DatabaseClient.configuration)
 
             var migrator = DatabaseMigrator()

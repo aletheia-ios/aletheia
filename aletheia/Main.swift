@@ -117,11 +117,7 @@ struct AletheiaApp: App {
     }
 
     private func open(_ url: URL) {
-        guard url.scheme == Constants.Links.scheme, url.host() == Constants.Links.addListHost,
-            let raw = URLComponents(url: url, resolvingAgainstBaseURL: false)?
-                .queryItems?.first(where: { $0.name == Constants.Links.urlQuery })?.value,
-            let list = URL(string: raw), list.scheme == "https" || list.scheme == "http"
-        else { return }
+        guard let list = SourceLists.candidate(link: url) else { return }
 
         router.tab = .sources
         pendingList = PendingList(url: list)

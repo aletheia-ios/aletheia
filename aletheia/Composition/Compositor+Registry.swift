@@ -73,8 +73,8 @@ extension Compositor {
             replace(loader())
         }
 
-        func reconcile() async {
-            let packages = SourcePackage.installed()
+        func reconcile(root: URL = Constants.Paths.sources) async {
+            let packages = SourcePackage.installed(root: root)
             let records = packages.compactMap { package -> SourceRecord? in
                 guard
                     let descriptor = try? SourceDescriptor(

@@ -8,11 +8,11 @@
 import SwiftUI
 
 struct ReaderPreferencesScreen: View {
-    @State private var incognitoMode = ReaderSettings.incognitoMode
-    @State private var horizontalPadding = ReaderSettings.horizontalPadding
-    @State private var chromeTint = ReaderSettings.chromeTint
-    @State private var prefetchCount = ReaderSettings.prefetchCount
-    @State private var keepScreenOn = ReaderSettings.keepScreenOn
+    @State private var incognitoMode = ReaderSettings.standard.incognitoMode
+    @State private var horizontalPadding = ReaderSettings.standard.horizontalPadding
+    @State private var chromeTint = ReaderSettings.standard.chromeTint
+    @State private var prefetchCount = ReaderSettings.standard.prefetchCount
+    @State private var keepScreenOn = ReaderSettings.standard.keepScreenOn
 
     private enum Layout {
         static let paddingStep: CGFloat = 2
@@ -89,19 +89,19 @@ struct ReaderPreferencesScreen: View {
         .navigationTitle("Reader")
         .navigationSubtitle("Reading controls and privacy")
         .onChange(of: incognitoMode) { _, mode in
-            ReaderSettings.incognitoMode = mode
+            ReaderSettings.standard.incognitoMode = mode
         }
         .onChange(of: horizontalPadding) { _, value in
-            ReaderSettings.horizontalPadding = value
+            ReaderSettings.standard.horizontalPadding = value
         }
         .onChange(of: chromeTint) { _, value in
-            ReaderSettings.chromeTint = value
+            ReaderSettings.standard.chromeTint = value
         }
         .onChange(of: prefetchCount) { _, value in
-            ReaderSettings.prefetchCount = value
+            ReaderSettings.standard.prefetchCount = value
         }
         .onChange(of: keepScreenOn) { _, value in
-            ReaderSettings.keepScreenOn = value
+            ReaderSettings.standard.keepScreenOn = value
         }
     }
 }

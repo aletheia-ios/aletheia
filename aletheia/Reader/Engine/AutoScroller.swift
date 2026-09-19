@@ -111,7 +111,7 @@ final class AutoScroller {
         )
     }
 
-    private static func clamp(_ speed: CGFloat) -> CGFloat {
+    static func clamp(_ speed: CGFloat) -> CGFloat {
         min(
             max(ReaderConfiguration.Defaults.minAutoScrollSpeed, speed),
             ReaderConfiguration.Defaults.maxAutoScrollSpeed

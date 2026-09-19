@@ -46,7 +46,7 @@ struct SourceSettingsSheet: View {
     }
 
     private var missing: [SourceSetting] {
-        declared.filter { $0.isRequired && (options[$0.id]?.isEmpty ?? true) }
+        SourceSettingsStore.missing(declared, in: options)
     }
 
     var body: some View {

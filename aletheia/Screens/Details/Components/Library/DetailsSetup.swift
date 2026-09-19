@@ -65,25 +65,20 @@ struct DetailsSetup<LinkSheet: View>: View {
     @State private var adopted: Status?
     @State private var streaked = false
 
-    @State private var stagedStatus: Status?
-    @State private var stagedCollections: Set<Int64> = []
+    @State private var staging = DetailsComposer.Library.Staging()
 
-    private var shownStatus: Status { stagedStatus ?? status }
+    private var shownStatus: Status { staging.shown(status) }
 
     private func joined(_ collection: DetailsComposer.Library.Collection) -> Bool {
-        stagedCollections.contains(collection.id) ? !collection.contains : collection.contains
+        staging.joined(collection)
     }
 
     private func flushStatus() {
-        guard let stagedStatus, stagedStatus != status else { return }
-        onSetStatus(stagedStatus)
-        self.stagedStatus = nil
+        if let value = staging.takeStatus(current: status) { onSetStatus(value) }
     }
 
     private func flushCollections() {
-        let pending = stagedCollections
-        stagedCollections = []
-        pending.forEach(onToggleCollection)
+        staging.takeCollections().forEach(onToggleCollection)
     }
 
     var body: some View {
@@ -199,7 +194,7 @@ struct DetailsSetup<LinkSheet: View>: View {
             VStack(spacing: dimensions.spacing.space12) {
                 ForEach(Status.allCases, id: \.self) { value in
                     StatusRow(value)
-                        .tappable { stagedStatus = value }
+                        .tappable { staging.status = value }
                 }
             }
             .padding(.horizontal, dimensions.screenMargin)
@@ -209,7 +204,7 @@ struct DetailsSetup<LinkSheet: View>: View {
         .onDisappear { flushStatus() }
         .task {
             guard let adopted, shownStatus == .planning else { return }
-            stagedStatus = adopted
+            staging.status = adopted
         }
         .sensoryFeedback(.selection, trigger: shownStatus)
         .modifier(
@@ -296,7 +291,7 @@ struct DetailsSetup<LinkSheet: View>: View {
                 Section {
                     ForEach(collections) { collection in
                         CollectionPickerRow(collection, joined: joined(collection)) {
-                            stagedCollections.toggle(collection.id)
+                            staging.collections.toggle(collection.id)
                         }
                     }
                 }
@@ -313,7 +308,7 @@ struct DetailsSetup<LinkSheet: View>: View {
             }
             .scrollContentBackground(.hidden)
             .animation(.settle, value: collections)
-            .animation(.settle, value: stagedCollections)
+            .animation(.settle, value: staging.collections)
             .onDisappear { flushCollections() }
         }
     }
