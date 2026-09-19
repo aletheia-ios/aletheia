@@ -25,7 +25,7 @@ final class LibraryViewModel {
     private(set) var tags: [Option<TagRecord.ID>] = []
     private(set) var authors: [Option<AuthorRecord.ID>] = []
     private(set) var sources: [Option<SourceRecord.ID>] = []
-    private(set) var trackers: [TrackerFilter] = []
+    private(set) var trackers: [Option<TrackerFilter>] = []
 
     private var tagMembership: [SeriesRecord.ID: Set<TagRecord.ID>] = [:] {
         didSet { invalidate() }
@@ -37,6 +37,9 @@ final class LibraryViewModel {
         didSet { invalidate() }
     }
     private var trackerMembership: [SeriesRecord.ID: Set<Tracker>] = [:] {
+        didSet { invalidate() }
+    }
+    private var downloaded: Set<SeriesRecord.ID> = [] {
         didSet { invalidate() }
     }
     private(set) var isLoading = false
@@ -126,14 +129,14 @@ final class LibraryViewModel {
         }
 
         if filter.isActive {
-            let asOf = Date.now
             result = result.filter {
-                filter.matches($0, asOf: asOf)
+                filter.matches($0)
                     && filter.matches(
                         tagIDs: tagMembership[$0.id] ?? [],
                         authorIDs: authorMembership[$0.id] ?? [],
                         sourceIDs: sourceMembership[$0.id] ?? [],
-                        linked: trackerMembership[$0.id] ?? []
+                        linked: trackerMembership[$0.id] ?? [],
+                        downloaded: downloaded.contains($0.id)
                     )
             }
         }
@@ -241,11 +244,12 @@ final class LibraryViewModel {
             authorMembership = [:]
             sourceMembership = [:]
             trackerMembership = [:]
+            downloaded = []
             return
         }
 
         do {
-            let (tagRows, tagLinks, authorRows, authorLinks, sourceRows, origins, links) =
+            let (tagRows, tagLinks, authorRows, authorLinks, sourceRows, origins, links, downloadedOrigins) =
                 try await database.reader.read {
                     db in
                     (
@@ -255,7 +259,13 @@ final class LibraryViewModel {
                         try SeriesAuthorRecord.fetchAll(db),
                         try SourceRecord.fetchAll(db),
                         try OriginRecord.fetchAll(db),
-                        try SeriesTrackerRecord.fetchAll(db)
+                        try SeriesTrackerRecord.fetchAll(db),
+                        try Set(
+                            ChapterRecord
+                                .filter(ChapterRecord.Columns.path != nil)
+                                .select(ChapterRecord.Columns.originId, as: OriginRecord.ID.self)
+                                .distinct()
+                                .fetchAll(db))
                     )
                 }
 
@@ -287,27 +297,42 @@ final class LibraryViewModel {
 
             let ownedOrigins = origins.filter { library.contains($0.seriesId) }
 
+            downloaded = Set(
+                ownedOrigins.compactMap { origin in
+                    origin.id.flatMap { downloadedOrigins.contains($0) ? origin.seriesId : nil }
+                })
+
             sourceMembership = Dictionary(grouping: ownedOrigins, by: \.seriesId)
                 .mapValues { group in
                     Set(group.map { $0.sourceId ?? LibraryFilter.detachedSource })
                 }
 
-            let used = Set(sourceMembership.values.flatMap { $0 })
+            let sourceCounts = sourceMembership.values.reduce(into: [SourceRecord.ID: Int]()) { counts, ids in
+                for id in ids { counts[id, default: 0] += 1 }
+            }
             var options =
                 sourceRows
                 .compactMap { source -> Option<SourceRecord.ID>? in
-                    guard let id = source.id, used.contains(id) else { return nil }
+                    guard let id = source.id, let count = sourceCounts[id] else { return nil }
                     return Option(
                         id: id,
                         name: source.name,
                         artwork: registry.source(slug: source.slug)?.descriptor.icon.map {
                             .file($0)
-                        }
+                        },
+                        count: count,
+                        version: source.version.isEmpty ? nil : source.version,
+                        hash: source.hash.isEmpty ? nil : String(source.hash.prefix(7))
                     )
                 }
                 .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
 
-            options.append(Option(id: LibraryFilter.detachedSource, name: "Disconnected"))
+            options.append(
+                Option(
+                    id: LibraryFilter.detachedSource,
+                    name: "Disconnected",
+                    count: sourceCounts[LibraryFilter.detachedSource] ?? 0
+                ))
 
             sources = options
 
@@ -315,7 +340,17 @@ final class LibraryViewModel {
             trackerMembership = Dictionary(grouping: ownedLinks, by: \.seriesId)
                 .mapValues { Set($0.map(\.tracker)) }
 
-            trackers = trackerMembership.isEmpty ? [] : TrackerFilter.ordered
+            let linked = Array(trackerMembership.values)
+            trackers =
+                trackerMembership.isEmpty
+                ? []
+                : TrackerFilter.ordered.map { tracker in
+                    let count =
+                        tracker == .untracked
+                        ? library.count - trackerMembership.count
+                        : linked.filter { tracker.matches($0) }.count
+                    return Option(id: tracker, name: tracker.label, artwork: tracker.artwork, count: count)
+                }
         } catch {
             AppLog.shared.log(
                 "library vocabularies failed - \(error)", level: .error, category: .library)
@@ -511,6 +546,9 @@ extension LibraryViewModel {
         let id: Key
         let name: String
         var artwork: Artwork? = nil
+        var count: Int? = nil
+        var version: String? = nil
+        var hash: String? = nil
     }
 
     struct Collection: Identifiable, Hashable {

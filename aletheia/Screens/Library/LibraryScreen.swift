@@ -178,7 +178,9 @@ struct LibraryScreen: View {
                         tags: vm.tags,
                         authors: vm.authors,
                         sources: vm.sources,
-                        trackers: vm.trackers
+                        trackers: vm.trackers,
+                        matching: vm.filtered.count,
+                        total: vm.entries.count
                     )
                 }
             }

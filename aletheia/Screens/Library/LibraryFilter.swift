@@ -13,7 +13,7 @@ struct LibraryFilter: Equatable, Codable {
     var statuses = TriSet<Status>()
     var publications = TriSet<Publication>()
     var classifications = TriSet<Classification>()
-    var readStates: Set<ReadState> = []
+    var downloads = TriSet<DownloadFilter>()
 
     var tags = TriSet<TagRecord.ID>()
     var authors = TriSet<AuthorRecord.ID>()
@@ -30,7 +30,7 @@ struct LibraryFilter: Equatable, Codable {
         statuses.count
             + publications.count
             + classifications.count
-            + readStates.count
+            + downloads.count
             + tags.count
             + authors.count
             + sources.count
@@ -48,7 +48,7 @@ struct LibraryFilter: Equatable, Codable {
         classifications =
             try container.decodeIfPresent(TriSet<Classification>.self, forKey: .classifications)
             ?? TriSet()
-        readStates = try container.decodeIfPresent(Set<ReadState>.self, forKey: .readStates) ?? []
+        downloads = try container.decodeIfPresent(TriSet<DownloadFilter>.self, forKey: .downloads) ?? TriSet()
         tags = try container.decodeIfPresent(TriSet<TagRecord.ID>.self, forKey: .tags) ?? TriSet()
         authors =
             try container.decodeIfPresent(TriSet<AuthorRecord.ID>.self, forKey: .authors) ?? TriSet()
@@ -58,12 +58,8 @@ struct LibraryFilter: Equatable, Codable {
             try container.decodeIfPresent(TriSet<TrackerFilter>.self, forKey: .trackers) ?? TriSet()
     }
 
-    func matches(_ entry: LibraryViewModel.Entry, asOf: Date) -> Bool {
+    func matches(_ entry: LibraryViewModel.Entry) -> Bool {
         if !statuses.matches(entry.status) {
-            return false
-        }
-
-        if !readStates.isEmpty, !readStates.contains(where: { $0.matches(entry, asOf: asOf) }) {
             return false
         }
 
@@ -86,8 +82,13 @@ struct LibraryFilter: Equatable, Codable {
         tagIDs: Set<TagRecord.ID>,
         authorIDs: Set<AuthorRecord.ID>,
         sourceIDs: Set<SourceRecord.ID>,
-        linked: Set<Tracker>
+        linked: Set<Tracker>,
+        downloaded: Bool
     ) -> Bool {
+        if !downloads.matchesAny(downloaded ? [.downloaded] : []) {
+            return false
+        }
+
         if !tags.matchesAny(tagIDs) {
             return false
         }
@@ -115,7 +116,7 @@ struct LibraryFilter: Equatable, Codable {
         statuses = TriSet()
         publications = TriSet()
         classifications = TriSet()
-        readStates = []
+        downloads = TriSet()
         tags = TriSet()
         authors = TriSet()
         sources = TriSet()
@@ -123,11 +124,11 @@ struct LibraryFilter: Equatable, Codable {
     }
 }
 
+enum TriState { case off, included, excluded }
+
 struct TriSet<Element: Hashable & Codable>: Equatable, Codable {
     var included: Set<Element> = []
     var excluded: Set<Element> = []
-
-    enum State { case off, included, excluded }
 
     var isEmpty: Bool { included.isEmpty && excluded.isEmpty }
     var count: Int { included.count + excluded.count }
@@ -136,20 +137,20 @@ struct TriSet<Element: Hashable & Codable>: Equatable, Codable {
         included.contains(element) || excluded.contains(element)
     }
 
-    func state(for element: Element) -> State {
+    func state(for element: Element) -> TriState {
         if included.contains(element) { return .included }
         if excluded.contains(element) { return .excluded }
         return .off
     }
 
-    mutating func cycle(_ element: Element) {
-        if included.contains(element) {
-            included.remove(element)
-            excluded.insert(element)
-        } else if excluded.contains(element) {
-            excluded.remove(element)
-        } else {
-            included.insert(element)
+    mutating func set(_ element: Element, to state: TriState) {
+        included.remove(element)
+        excluded.remove(element)
+
+        switch state {
+        case .off: break
+        case .included: included.insert(element)
+        case .excluded: excluded.insert(element)
         }
     }
 
@@ -218,39 +219,13 @@ extension TrackerFilter {
     }
 }
 
-enum ReadState: String, CaseIterable, Codable {
-    case unread
-    case inProgress
-    case finished
-    case stale
-
-    private enum Rule {
-        static let stale: TimeInterval = 60 * 24 * 60 * 60
-    }
+enum DownloadFilter: String, CaseIterable, Codable {
+    case downloaded
 
     var label: String {
         switch self {
-        case .unread: "Unread"
-        case .inProgress: "In Progress"
-        case .finished: "Caught Up"
-        case .stale: "Not Read Lately"
+        case .downloaded: "Downloaded"
         }
-    }
-
-    func matches(_ entry: LibraryViewModel.Entry, asOf: Date) -> Bool {
-        switch self {
-        case .unread: entry.lastReadDate == .distantPast
-        case .inProgress: entry.lastReadDate > .distantPast && entry.unreadCount > 0
-        case .finished: entry.unreadCount == 0
-        case .stale:
-            entry.status == .reading
-                && entry.lastReadDate > .distantPast
-                && asOf.timeIntervalSince(entry.lastReadDate) > Rule.stale
-        }
-    }
-
-    static var ordered: [ReadState] {
-        [.unread, .inProgress, .finished, .stale]
     }
 }
 
