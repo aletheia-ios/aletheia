@@ -1,0 +1,29 @@
+[
+  {
+    "slug": "solo-ascent-3",
+    "title": "The Third Ledge",
+    "number": 3,
+    "language": "en",
+    "scanlator": "Demo Fixtures",
+    "url": "http://127.0.0.1:8099/series/solo-ascent/3",
+    "publishedDate": "{{daysAgo:2}}"
+  },
+  {
+    "slug": "solo-ascent-2",
+    "title": "Thin Air",
+    "number": 2,
+    "language": "en",
+    "scanlator": "Demo Fixtures",
+    "url": "http://127.0.0.1:8099/series/solo-ascent/2",
+    "publishedDate": "{{daysAgo:9}}"
+  },
+  {
+    "slug": "solo-ascent-1",
+    "title": "Base Camp",
+    "number": 1,
+    "language": "en",
+    "scanlator": "Demo Fixtures",
+    "url": "http://127.0.0.1:8099/series/solo-ascent/1",
+    "publishedDate": "{{daysAgo:16}}"
+  }
+]

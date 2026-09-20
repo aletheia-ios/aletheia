@@ -1,0 +1,37 @@
+{
+  "slug": "demo.fixtures",
+  "name": "Demo Fixtures",
+  "description": "Fixed responses served from the demo capture host. Not a real source.",
+  "version": "1.0.0",
+  "minAppVersion": "1.0.0",
+  "contractVersion": "1.0",
+  "languages": ["en"],
+  "baseURL": "http://127.0.0.1:8099",
+  "referer": "http://127.0.0.1:8099",
+  "pingURL": "http://127.0.0.1:8099/api/ping.json",
+  "hosts": ["127.0.0.1"],
+  "contentRating": "mixed",
+  "sort": {
+    "options": [{ "id": "trending", "name": "Trending" }],
+    "default": "trending"
+  },
+  "presets": [
+    {
+      "id": "trending",
+      "name": "Trending",
+      "subtitle": "Three library states at once",
+      "order": 0,
+      "route": "trending"
+    },
+    {
+      "id": "seed",
+      "name": "Seed",
+      "subtitle": "Add these two to set the scenario up",
+      "order": 1,
+      "route": "seed"
+    }
+  ],
+  "settings": [],
+  "quotableSlug": false,
+  "replaces": []
+}

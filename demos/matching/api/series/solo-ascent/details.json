@@ -1,0 +1,12 @@
+{
+  "slug": "solo-ascent",
+  "title": "Solo Ascent",
+  "altTitles": ["Ascent, Alone"],
+  "synopsis": "A climber wakes on the wrong side of a mountain that was not there yesterday.",
+  "url": "http://127.0.0.1:8099/series/solo-ascent",
+  "classification": "Safe",
+  "publication": "Ongoing",
+  "covers": ["http://127.0.0.1:8099/covers/solo-ascent.png"],
+  "tags": ["Action", "Adventure"],
+  "authors": ["Demo Fixtures"]
+}

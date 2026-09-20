@@ -1,0 +1,20 @@
+[
+  {
+    "slug": "quiet-harbor-5",
+    "title": "Fog Signal",
+    "number": 5,
+    "language": "en",
+    "scanlator": "Demo Fixtures",
+    "url": "http://127.0.0.1:8099/series/quiet-harbor/5",
+    "publishedDate": "{{daysAgo:3}}"
+  },
+  {
+    "slug": "quiet-harbor-4",
+    "title": "Low Tide",
+    "number": 4,
+    "language": "en",
+    "scanlator": "Demo Fixtures",
+    "url": "http://127.0.0.1:8099/series/quiet-harbor/4",
+    "publishedDate": "{{daysAgo:10}}"
+  }
+]

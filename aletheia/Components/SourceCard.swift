@@ -72,13 +72,14 @@ struct SourceCard: View {
 
     @ViewBuilder
     private var Title: some View {
-        if let title = stub?.title {
+        if let title = stub?.title, let slug = stub?.slug {
             Text(title)
                 .font(.caption)
                 .fontWeight(.medium)
                 .lineLimit(Layout.titleLines, reservesSpace: true)
                 .truncationMode(.tail)
                 .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityIdentifier("card.\(slug)")
         } else {
             VStack(alignment: .leading, spacing: dimensions.spacing.space4) {
                 Bar(height: Layout.titleHeight)
@@ -117,21 +118,23 @@ struct SourceCard: View {
     private var Badge: some View {
         switch match?.outcome {
         case .inLibrary:
-            Marker(systemImage: "checkmark.circle.fill", tint: .success)
+            Marker(systemImage: "checkmark.circle.fill", tint: .success, state: "inLibrary")
         case .candidates:
-            Marker(systemImage: "circle.lefthalf.filled", tint: .brand)
+            Marker(systemImage: "circle.lefthalf.filled", tint: .brand, state: "candidates")
         case .unmatched, nil:
             EmptyView()
         }
     }
 
-    private func Marker(systemImage: String, tint: Color) -> some View {
+    private func Marker(systemImage: String, tint: Color, state: String) -> some View {
         Color.black.opacity(Layout.scrimOpacity)
             .overlay(alignment: .topTrailing) {
                 Image(systemName: systemImage)
                     .font(.title2)
                     .foregroundStyle(tint)
                     .padding(dimensions.spacing.space8)
+                    .accessibilityIdentifier(
+                        stub.map { "badge.\($0.slug).\(state)" } ?? "badge.\(state)")
             }
     }
 

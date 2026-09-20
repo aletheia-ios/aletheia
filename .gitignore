@@ -13,5 +13,8 @@ xcuserdata/
 /.xcede-switcher.json
 /.zed/
 
+# demo capture helpers
+__pycache__/
+
 # wrangler local state
 /.wrangler/

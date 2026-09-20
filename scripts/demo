@@ -1,0 +1,154 @@
+#!/bin/zsh
+set -euo pipefail
+
+PORT=8099
+DEVICE_TYPE="com.apple.CoreSimulator.SimDeviceType.iPhone-18-Pro-Max"
+BUNDLE="moe.aletheia"
+WIDTH=${WIDTH:-390}
+FPS=${FPS:-12}
+
+repo=${0:A:h:h}
+scenario="${2:-}"
+[[ -n "$scenario" ]] || { print -u2 "usage: $0 build|serve|snapshot|stage|record|clips|clean <scenario>"; exit 1 }
+
+fixtures="$repo/demos/$scenario"
+out="$repo/.local/demos/$scenario"
+root="$out/root"
+seed="aletheia-demo-$scenario"
+take="aletheia-take-$scenario"
+
+[[ -d "$fixtures" ]] || { print -u2 "no fixtures at demos/$scenario"; exit 1 }
+
+udid() {
+  xcrun simctl list devices -j |
+    jq -r --arg n "$1" 'first(.devices[][] | select(.name == $n) | .udid) // empty'
+}
+
+require() {
+  local id=$(udid "$1")
+  [[ -n "$id" ]] || { print -u2 "$2"; exit 1 }
+  print "$id"
+}
+
+build() {
+  rm -rf "$root"
+  mkdir -p "$root/packages" "$root/covers"
+  cp -R "$fixtures/covers/." "$root/covers/"
+  cp "$fixtures/source/icon.png" "$root/icon.png"
+
+  python3 "$repo/scripts/demo-render.py" "$fixtures/api" "$root/api"
+
+  local version=$(jq -r .version "$fixtures/source/source.json")
+  local slug=$(jq -r .slug "$fixtures/source/source.json")
+  local archive="$root/packages/$slug-$version.zip"
+  (cd "$fixtures/source" && zip -qXr "$archive" . -x '.*')
+
+  python3 "$repo/scripts/demo-index.py" "$fixtures/source/source.json" "$archive" > "$root/index.json"
+  print "built $root"
+}
+
+slice() {
+  [[ -f "$out/rolling" ]] || { print -u2 "no take to cut - run: $0 record $scenario"; exit 1 }
+  rm -rf "$out/clips" && mkdir -p "$out/clips"
+
+  python3 "$repo/scripts/demo-clips.py" "$out/steps.log" "$(<"$out/rolling")" |
+    while read -r slug from length; do
+      ffmpeg -nostdin -y -loglevel error -ss "$from" -t "$length" -i "$out/$scenario.mp4" \
+        -vf "fps=$FPS,scale=$WIDTH:-1:flags=lanczos,palettegen=stats_mode=diff" \
+        "$out/clips/palette.png"
+      ffmpeg -nostdin -y -loglevel error -ss "$from" -t "$length" -i "$out/$scenario.mp4" \
+        -i "$out/clips/palette.png" \
+        -lavfi "fps=$FPS,scale=$WIDTH:-1:flags=lanczos[v];[v][1:v]paletteuse=dither=bayer" \
+        -loop 0 "$out/clips/$slug.gif"
+      print "  $slug.gif  ${length}s  $(du -h "$out/clips/$slug.gif" | awk '{print $1}')"
+    done
+  rm -f "$out/clips/palette.png"
+}
+
+case "${1:-}" in
+  build) build ;;
+
+  serve)
+    build
+    print "serving $root on http://127.0.0.1:$PORT (ctrl-c to stop)"
+    exec python3 -m http.server "$PORT" --bind 127.0.0.1 --directory "$root"
+    ;;
+
+  snapshot)
+    staged=$(<"$repo/.local/sim-udid")
+    xcrun simctl shutdown "$staged" 2>/dev/null || true
+    old=$(udid "$seed"); [[ -n "$old" ]] && xcrun simctl delete "$old"
+    xcrun simctl clone "$staged" "$seed" >/dev/null
+    print "snapshot saved as $seed"
+    ;;
+
+  stage)
+    id=$(require "$seed" "no $seed - stage the state by hand, then: $0 snapshot $scenario")
+    old=$(udid "$take"); [[ -n "$old" ]] && { xcrun simctl shutdown "$old" 2>/dev/null; xcrun simctl delete "$old" }
+    xcrun simctl shutdown "$id" 2>/dev/null || true
+    fresh=$(xcrun simctl clone "$id" "$take")
+    xcrun simctl boot "$fresh"
+    xcrun simctl bootstatus "$fresh" >/dev/null
+    xcrun simctl ui "$fresh" appearance dark
+    xcrun simctl status_bar "$fresh" override \
+      --time "9:41" --batteryState charged --batteryLevel 100 \
+      --cellularMode active --cellularBars 4 --wifiMode active --wifiBars 3 \
+      --dataNetwork wifi
+    print "$take booted: $fresh"
+    ;;
+
+  record)
+    curl -sf "http://127.0.0.1:$PORT/index.json" >/dev/null ||
+      { print -u2 "fixture host is down - run: $0 serve $scenario"; exit 1 }
+
+    "$0" stage "$scenario"
+    id=$(udid "$take")
+    mkdir -p "$out"
+
+    xcodebuild build-for-testing \
+      -project "$repo/aletheia.xcodeproj" -scheme aletheiaDemos \
+      -destination "id=$id" -derivedDataPath "$repo/.local/dd" -quiet
+    products="$repo/.local/dd/Build/Products/Debug-iphonesimulator"
+    for app in "$products"/*.app(N); do xcrun simctl install "$id" "$app"; done
+    xcrun simctl launch "$id" "$BUNDLE" >/dev/null
+    xcrun simctl terminate "$id" "$BUNDLE" 2>/dev/null || true
+
+    zmodload zsh/datetime
+    rolling=$EPOCHREALTIME
+    xcrun simctl io "$id" recordVideo --codec h264 --force "$out/$scenario.mp4" &
+    recorder=$!
+    set +e
+    xcodebuild test-without-building \
+      -project "$repo/aletheia.xcodeproj" -scheme aletheiaDemos \
+      -destination "id=$id" -derivedDataPath "$repo/.local/dd" \
+      -only-testing:"$(<"$fixtures/flow")" \
+      | tee "$out/steps.log"
+    outcome=$pipestatus[1]
+    set -e
+
+    kill -INT $recorder 2>/dev/null || true
+    wait $recorder 2>/dev/null || true
+
+    if (( outcome != 0 )); then
+      print -u2 "flow failed - see $out/steps.log and $out/$scenario.mp4"
+      exit $outcome
+    fi
+
+    print "$rolling" > "$out/rolling"
+    slice
+    ;;
+
+  clips) slice ;;
+
+  clean)
+    old=$(udid "$take")
+    [[ -n "$old" ]] && { xcrun simctl shutdown "$old" 2>/dev/null; xcrun simctl delete "$old" }
+    rm -rf "$root"
+    true
+    ;;
+
+  *)
+    print -u2 "usage: $0 build|serve|snapshot|stage|record|clips|clean <scenario>"
+    exit 1
+    ;;
+esac

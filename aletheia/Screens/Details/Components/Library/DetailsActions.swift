@@ -98,6 +98,7 @@ struct DetailsActions: View {
         )
         .tappable(action: onToggleLibrary)
         .disabled(!canToggle)
+        .accessibilityIdentifier("details.library")
     }
 
     private func fill(_ on: Bool) -> Color? {

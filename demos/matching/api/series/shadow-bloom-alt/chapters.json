@@ -1,0 +1,20 @@
+[
+  {
+    "slug": "shadow-bloom-alt-12",
+    "title": "Night Pollen",
+    "number": 12,
+    "language": "en",
+    "scanlator": "Demo Fixtures",
+    "url": "http://127.0.0.1:8099/series/shadow-bloom-alt/12",
+    "publishedDate": "{{daysAgo:1}}"
+  },
+  {
+    "slug": "shadow-bloom-alt-11",
+    "title": "The Locked Pane",
+    "number": 11,
+    "language": "en",
+    "scanlator": "Demo Fixtures",
+    "url": "http://127.0.0.1:8099/series/shadow-bloom-alt/11",
+    "publishedDate": "{{daysAgo:8}}"
+  }
+]

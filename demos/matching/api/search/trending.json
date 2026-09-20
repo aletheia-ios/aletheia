@@ -1,0 +1,23 @@
+{
+  "items": [
+    {
+      "slug": "solo-ascent",
+      "title": "Solo Ascent",
+      "cover": "http://127.0.0.1:8099/covers/solo-ascent.png",
+      "adult": false
+    },
+    {
+      "slug": "shadow-bloom",
+      "title": "Shadow Bloom",
+      "cover": "http://127.0.0.1:8099/covers/shadow-bloom.png",
+      "adult": false
+    },
+    {
+      "slug": "quiet-harbor",
+      "title": "Quiet Harbor",
+      "cover": "http://127.0.0.1:8099/covers/quiet-harbor.png",
+      "adult": false
+    }
+  ],
+  "next": null
+}

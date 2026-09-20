@@ -80,6 +80,7 @@ struct DetailsDisambiguation: View {
                         }
                         .disabled(selection == nil)
                         .accessibilityLabel("Merge with selected series")
+                        .accessibilityIdentifier("disambiguation.merge")
                     }
                 }
         }
@@ -93,6 +94,7 @@ extension DetailsDisambiguation {
                 ForEach(ranked) { candidate in
                     Row(candidate)
                         .tappable { withAnimation(Layout.settle) { picked = candidate.id } }
+                        .accessibilityIdentifier("disambiguation.candidate.\(candidate.id)")
                 }
 
                 Separate

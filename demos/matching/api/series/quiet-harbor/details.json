@@ -1,0 +1,12 @@
+{
+  "slug": "quiet-harbor",
+  "title": "Quiet Harbor",
+  "altTitles": [],
+  "synopsis": "A lighthouse keeper logs the ships nobody else can see.",
+  "url": "http://127.0.0.1:8099/series/quiet-harbor",
+  "classification": "Safe",
+  "publication": "Ongoing",
+  "covers": ["http://127.0.0.1:8099/covers/quiet-harbor.png"],
+  "tags": ["Mystery", "Slice of Life"],
+  "authors": ["Demo Fixtures"]
+}

@@ -429,6 +429,7 @@ struct DetailsSetup<LinkSheet: View>: View {
                     ToolbarItem(placement: .topBarTrailing) {
                         Button("Close", systemImage: "xmark", action: onClose)
                             .labelStyle(.iconOnly)
+                            .accessibilityIdentifier("setup.close")
                     }
                 }
         }

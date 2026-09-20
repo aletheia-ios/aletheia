@@ -1,0 +1,12 @@
+{
+  "slug": "shadow-bloom",
+  "title": "Shadow Bloom",
+  "altTitles": ["Bloom in Shadow"],
+  "synopsis": "A florist inherits a greenhouse where every flower opens after dark.",
+  "url": "http://127.0.0.1:8099/series/shadow-bloom",
+  "classification": "Safe",
+  "publication": "Ongoing",
+  "covers": ["http://127.0.0.1:8099/covers/shadow-bloom.png"],
+  "tags": ["Drama", "Supernatural"],
+  "authors": ["Demo Fixtures"]
+}
