@@ -8,7 +8,7 @@
 import Testing
 @testable import aletheia
 
-@Suite("SearchVisibility.hides")
+@Suite("SearchVisibility")
 struct SearchVisibilityTests {
 
     @Test(arguments: [
@@ -20,9 +20,7 @@ struct SearchVisibilityTests {
             (.shown, true, false),
         ])
     func hides(visibility: SearchVisibility, adult: Bool, expected: Bool) {
-        let source = adult
-
-        let hidden = visibility.hides(adultSource: source)
+        let hidden = visibility.hides(adultSource: adult)
 
         #expect(hidden == expected)
     }

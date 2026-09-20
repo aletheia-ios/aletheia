@@ -135,13 +135,13 @@ struct HostGateTests {
     func passesHostlessThrough() async throws {
         let gate = HostGate(limit: 1)
         let latch = Latch()
-
         let occupant = Task {
             try? await gate.execute(host: "example.com") { await latch.wait() }
         }
-
         var ran = false
+
         try await gate.execute(host: nil) { ran = true }
+
         #expect(ran)
 
         await latch.open()
@@ -153,7 +153,6 @@ struct HostGateTests {
         let gate = HostGate(limit: 1)
         let latch = Latch()
         let occupied = Latch()
-
         let occupant = Task {
             try? await gate.execute(host: "example.com") {
                 await occupied.open()
@@ -161,18 +160,17 @@ struct HostGateTests {
             }
         }
         await occupied.wait()
-
         let waiter = Task {
             try await gate.execute(host: "example.com") { }
         }
         try await Task.sleep(for: .milliseconds(50))
+
         waiter.cancel()
 
         await #expect(throws: CancellationError.self) { try await waiter.value }
 
         await latch.open()
         await occupant.value
-
         let peak = Peak()
         await withTaskGroup(of: Void.self) { group in
             for _ in 0..<5 {
@@ -185,6 +183,7 @@ struct HostGateTests {
                 }
             }
         }
+
         #expect(await peak.highest == 1)
     }
 }

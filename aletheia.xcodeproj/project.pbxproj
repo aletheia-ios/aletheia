@@ -18,6 +18,13 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
+		845DEC8F305E2B7B0071887C /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 84F9DBEB300B56F500679291 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 84F9DBF2300B56F500679291;
+			remoteInfo = aletheia;
+		};
 		84935BA5303736E3005BAF9D /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = 84F9DBEB300B56F500679291 /* Project object */;
@@ -42,6 +49,7 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		845DEC8B305E2B7B0071887C /* aletheiaTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = aletheiaTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		84935B9F303736E2005BAF9D /* RecommendationModels.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.extensionkit-extension"; includeInIndex = 0; path = RecommendationModels.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		84F9DBF3300B56F500679291 /* aletheia.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = aletheia.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
@@ -65,6 +73,11 @@
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
+		845DEC8C305E2B7B0071887C /* aletheiaTests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = aletheiaTests;
+			sourceTree = "<group>";
+		};
 		84935BA0303736E2005BAF9D /* RecommendationModels */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			exceptions = (
@@ -84,6 +97,13 @@
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
+		845DEC88305E2B7B0071887C /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		84935B9C303736E2005BAF9D /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
@@ -113,6 +133,7 @@
 			children = (
 				84F9DBF5300B56F500679291 /* aletheia */,
 				84935BA0303736E2005BAF9D /* RecommendationModels */,
+				845DEC8C305E2B7B0071887C /* aletheiaTests */,
 				84F9DBF4300B56F500679291 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -122,6 +143,7 @@
 			children = (
 				84F9DBF3300B56F500679291 /* aletheia.app */,
 				84935B9F303736E2005BAF9D /* RecommendationModels.appex */,
+				845DEC8B305E2B7B0071887C /* aletheiaTests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -129,6 +151,29 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
+		845DEC8A305E2B7B0071887C /* aletheiaTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 845DEC91305E2B7B0071887C /* Build configuration list for PBXNativeTarget "aletheiaTests" */;
+			buildPhases = (
+				845DEC87305E2B7B0071887C /* Sources */,
+				845DEC88305E2B7B0071887C /* Frameworks */,
+				845DEC89305E2B7B0071887C /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				845DEC90305E2B7B0071887C /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				845DEC8C305E2B7B0071887C /* aletheiaTests */,
+			);
+			name = aletheiaTests;
+			packageProductDependencies = (
+			);
+			productName = aletheiaTests;
+			productReference = 845DEC8B305E2B7B0071887C /* aletheiaTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
 		84935B9E303736E2005BAF9D /* RecommendationModels */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = 84935BAB303736E3005BAF9D /* Build configuration list for PBXNativeTarget "RecommendationModels" */;
@@ -189,9 +234,13 @@
 			isa = PBXProject;
 			attributes = {
 				BuildIndependentTargetsInParallel = 1;
-				LastSwiftUpdateCheck = 2630;
+				LastSwiftUpdateCheck = 2700;
 				LastUpgradeCheck = 2700;
 				TargetAttributes = {
+					845DEC8A305E2B7B0071887C = {
+						CreatedOnToolsVersion = 27.0;
+						TestTargetID = 84F9DBF2300B56F500679291;
+					};
 					84935B9E303736E2005BAF9D = {
 						CreatedOnToolsVersion = 26.3;
 					};
@@ -225,11 +274,19 @@
 			targets = (
 				84F9DBF2300B56F500679291 /* aletheia */,
 				84935B9E303736E2005BAF9D /* RecommendationModels */,
+				845DEC8A305E2B7B0071887C /* aletheiaTests */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
+		845DEC89305E2B7B0071887C /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		84935B9D303736E2005BAF9D /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -247,6 +304,13 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
+		845DEC87305E2B7B0071887C /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		84935B9B303736E2005BAF9D /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -264,6 +328,11 @@
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
+		845DEC90305E2B7B0071887C /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 84F9DBF2300B56F500679291 /* aletheia */;
+			targetProxy = 845DEC8F305E2B7B0071887C /* PBXContainerItemProxy */;
+		};
 		84935BA6303736E3005BAF9D /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			target = 84935B9E303736E2005BAF9D /* RecommendationModels */;
@@ -272,6 +341,50 @@
 /* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
+		845DEC92305E2B7B0071887C /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = V2NAC76HWU;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = moe.aletheia.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				STRING_CATALOG_GENERATE_SYMBOLS = NO;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/aletheia.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/aletheia";
+			};
+			name = Debug;
+		};
+		845DEC93305E2B7B0071887C /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = V2NAC76HWU;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = moe.aletheia.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				STRING_CATALOG_GENERATE_SYMBOLS = NO;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/aletheia.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/aletheia";
+			};
+			name = Release;
+		};
 		84935BA9303736E3005BAF9D /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -538,6 +651,15 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
+		845DEC91305E2B7B0071887C /* Build configuration list for PBXNativeTarget "aletheiaTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				845DEC92305E2B7B0071887C /* Debug */,
+				845DEC93305E2B7B0071887C /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
 		84935BAB303736E3005BAF9D /* Build configuration list for PBXNativeTarget "RecommendationModels" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
