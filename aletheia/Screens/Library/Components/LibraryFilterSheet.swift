@@ -302,7 +302,6 @@ extension LibraryFilterSheet {
         .listRowBackground(Color.clear)
     }
 
-    @ViewBuilder
     fileprivate func QuickChoices(_ category: Category) -> some View {
         let options = menu.choices(for: category)
         let columns = Array(

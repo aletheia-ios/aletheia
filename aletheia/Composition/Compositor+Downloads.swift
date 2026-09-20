@@ -79,7 +79,7 @@ extension Compositor {
         private let registry: Registry
         private let worker: ChapterDownloader
         private let log: AppLog
-        private let defaults: UserDefaults
+        private nonisolated(unsafe) let defaults: UserDefaults
 
         private(set) var order: [Download] = []
         private(set) var index: [ChapterRecord.ID: Download] = [:]

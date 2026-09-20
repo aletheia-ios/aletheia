@@ -112,13 +112,14 @@ final class PagePrefetcher {
         let generation = generation
         let prefetcher = ImagePrefetcher(
             urls: group.urls,
-            options: ReaderImage.options(headers: group.headers, width: width, scale: scale)
-        ) { [weak self] _, _, _ in
-            Task { @MainActor in
-                guard let self, self.generation == generation else { return }
-                self.startNext()
+            options: ReaderImage.options(headers: group.headers, width: width, scale: scale),
+            completionHandler: { [weak self] _, _, _ in
+                Task { @MainActor [weak self] in
+                    guard let self, self.generation == generation else { return }
+                    self.startNext()
+                }
             }
-        }
+        )
         prefetcher.maxConcurrentDownloads = Limit.downloads
         active = prefetcher
         prefetcher.start()
