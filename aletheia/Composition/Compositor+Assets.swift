@@ -72,16 +72,14 @@ actor CoverDownloader {
     }
 
     func enqueue(_ series: SeriesRecord.ID) async {
-        #if DEBUG
-            if Constants.Debug.skipsCoverDownloads { return }
+        #if !targetEnvironment(simulator)
+            let pending =
+                (try? await database.reader.read { db in
+                    try Self.pending(for: series, in: db)
+                }) ?? []
+
+            await download(pending)
         #endif
-
-        let pending =
-            (try? await database.reader.read { db in
-                try Self.pending(for: series, in: db)
-            }) ?? []
-
-        await download(pending)
     }
 
     func sweep() async {
@@ -107,25 +105,23 @@ actor CoverDownloader {
             return
         }
 
-        #if DEBUG
-            if Constants.Debug.skipsCoverDownloads { return }
-        #endif
-
-        let backlog: [Pending]
-        do {
-            backlog = try await database.reader.read { db in
-                try Self.backlog(limit: Limits.backlog, in: db)
+        #if !targetEnvironment(simulator)
+            let backlog: [Pending]
+            do {
+                backlog = try await database.reader.read { db in
+                    try Self.backlog(limit: Limits.backlog, in: db)
+                }
+            } catch {
+                log.log("backlog read failed - \(error)", level: .error, category: .assets)
+                return
             }
-        } catch {
-            log.log("backlog read failed - \(error)", level: .error, category: .assets)
-            return
-        }
 
-        if !backlog.isEmpty {
-            log.log("downloading \(backlog.count) missing cover(s)", category: .assets)
-        }
+            if !backlog.isEmpty {
+                log.log("downloading \(backlog.count) missing cover(s)", category: .assets)
+            }
 
-        await download(backlog)
+            await download(backlog)
+        #endif
     }
 
     private func promote(from row: Pending, failureLog: AppLog.Failures) async {

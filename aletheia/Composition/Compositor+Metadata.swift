@@ -205,25 +205,33 @@ extension Compositor {
         }
 
         func catchUp() {
-            let defaults = UserDefaults.standard
-            let interval =
-                MetadataRefreshInterval(
-                    rawValue: defaults.string(forKey: Preferences.Key.metadataRefreshInterval) ?? ""
-                ) ?? Preferences.Default.metadataRefreshInterval
+            #if targetEnvironment(simulator)
+                log.log(
+                    "automatic metadata catch-up skipped on the simulator", category: .metadata)
+            #else
+                let defaults = UserDefaults.standard
+                let interval =
+                    MetadataRefreshInterval(
+                        rawValue: defaults.string(
+                            forKey: Preferences.Key.metadataRefreshInterval) ?? ""
+                    ) ?? Preferences.Default.metadataRefreshInterval
 
-            guard let seconds = interval.seconds, !isRunning else { return }
+                guard let seconds = interval.seconds, !isRunning else { return }
 
-            guard let last = defaults.object(forKey: Preferences.Key.metadataRefreshedDate) as? Date
-            else {
-                defaults.set(Date.now, forKey: Preferences.Key.metadataRefreshedDate)
-                schedule()
-                return
-            }
+                guard
+                    let last = defaults.object(forKey: Preferences.Key.metadataRefreshedDate)
+                        as? Date
+                else {
+                    defaults.set(Date.now, forKey: Preferences.Key.metadataRefreshedDate)
+                    schedule()
+                    return
+                }
 
-            guard Date.now >= last.addingTimeInterval(seconds) else { return }
+                guard Date.now >= last.addingTimeInterval(seconds) else { return }
 
-            log.log("automatic metadata refresh was due - running now", category: .metadata)
-            start(automatic: true)
+                log.log("automatic metadata refresh was due - running now", category: .metadata)
+                start(automatic: true)
+            #endif
         }
 
         private var anchor: Date {

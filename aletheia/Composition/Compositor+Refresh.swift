@@ -338,26 +338,31 @@ extension Compositor {
         }
 
         func catchUp() {
-            let defaults = UserDefaults.standard
-            guard defaults.bool(forKey: Preferences.Key.refreshAutomatic), !isRunning else {
-                return
-            }
+            #if targetEnvironment(simulator)
+                log.log(
+                    "automatic refresh catch-up skipped on the simulator", category: .refresh)
+            #else
+                let defaults = UserDefaults.standard
+                guard defaults.bool(forKey: Preferences.Key.refreshAutomatic), !isRunning else {
+                    return
+                }
 
-            guard
-                let last = defaults.object(forKey: Preferences.Key.refreshedAutomaticallyDate)
-                    as? Date
-            else {
-                defaults.set(Date.now, forKey: Preferences.Key.refreshedAutomaticallyDate)
-                schedule()
-                return
-            }
+                guard
+                    let last = defaults.object(forKey: Preferences.Key.refreshedAutomaticallyDate)
+                        as? Date
+                else {
+                    defaults.set(Date.now, forKey: Preferences.Key.refreshedAutomaticallyDate)
+                    schedule()
+                    return
+                }
 
-            let due = last.addingTimeInterval(Constants.Refresh.automaticInterval)
-            guard Date.now >= due else { return }
+                let due = last.addingTimeInterval(Constants.Refresh.automaticInterval)
+                guard Date.now >= due else { return }
 
-            log.log(
-                "automatic refresh was due \(due.formatted()) - running now", category: .refresh)
-            start(automatic: true)
+                log.log(
+                    "automatic refresh was due \(due.formatted()) - running now", category: .refresh)
+                start(automatic: true)
+            #endif
         }
 
         private var anchor: Date {
