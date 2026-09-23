@@ -130,7 +130,7 @@ final class SourceHomeViewModel {
         } catch {
             AppLog.shared.log(
                 "credential refresh failed for '\(source.descriptor.slug)' - \(error)",
-                level: .error, category: .auth)
+                category: .auth)
         }
     }
 

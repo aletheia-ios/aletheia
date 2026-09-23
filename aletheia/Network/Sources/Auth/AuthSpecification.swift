@@ -41,6 +41,11 @@ enum AuthRequirement: Sendable, Codable, Hashable {
     }
 }
 
+enum AuthWall: String, Sendable, Codable, Hashable {
+    case challenge
+    case login
+}
+
 struct AuthManifest: Codable, Sendable, Hashable {
     let requirements: [AuthRequirement]
     let challengeURL: String
@@ -48,9 +53,10 @@ struct AuthManifest: Codable, Sendable, Hashable {
     let maneuver: String
     let interactive: Bool
     let pinChallengeURL: Bool
+    let wall: AuthWall
 
     private enum CodingKeys: String, CodingKey {
-        case requirements, challengeURL, userAgent, maneuver, interactive, pinChallengeURL
+        case requirements, challengeURL, userAgent, maneuver, interactive, pinChallengeURL, wall
     }
 
     init(from decoder: any Decoder) throws {
@@ -62,6 +68,7 @@ struct AuthManifest: Codable, Sendable, Hashable {
         interactive = try container.decode(Bool.self, forKey: .interactive)
         pinChallengeURL =
             try container.decodeIfPresent(Bool.self, forKey: .pinChallengeURL) ?? false
+        wall = try container.decodeIfPresent(AuthWall.self, forKey: .wall) ?? .challenge
     }
 }
 
@@ -71,6 +78,7 @@ struct AuthSpecification: Sendable {
     let userAgent: String?
     let maneuver: String
     let interactive: Bool
+    var wall: AuthWall = .challenge
 
     var pinChallengeURL: Bool = false
 
@@ -82,7 +90,8 @@ struct AuthSpecification: Sendable {
             challengeURL: url,
             userAgent: userAgent,
             maneuver: maneuver,
-            interactive: interactive
+            interactive: interactive,
+            wall: wall
         )
     }
 }
@@ -95,6 +104,7 @@ extension AuthSpecification {
             userAgent: manifest.userAgent,
             maneuver: manifest.maneuver,
             interactive: manifest.interactive,
+            wall: manifest.wall,
             pinChallengeURL: manifest.pinChallengeURL
         )
     }

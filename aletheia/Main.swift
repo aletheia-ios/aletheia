@@ -81,7 +81,6 @@ struct AletheiaApp: App {
             .environment(\.compositor, compositor)
             .environment(\.database, compositor.database)
             .environment(\.router, router)
-            .authChallenge(from: compositor.presenter)
             .task {
                 for await pending in await compositor.recommendationsService.pendingRestartUpdates {
                     recommenderRestartPending = pending

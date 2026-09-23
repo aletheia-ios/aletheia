@@ -59,6 +59,22 @@ struct KeychainStore: Sendable {
         SecItemDelete(baseQuery(account: account) as CFDictionary)
     }
 
+    func accounts() -> [String] {
+        var query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: service,
+            kSecReturnAttributes as String: true,
+        ]
+        query[kSecMatchLimit as String] = kSecMatchLimitAll
+
+        var result: CFTypeRef?
+        guard SecItemCopyMatching(query as CFDictionary, &result) == errSecSuccess,
+            let items = result as? [[String: Any]]
+        else { return [] }
+
+        return items.compactMap { $0[kSecAttrAccount as String] as? String }.sorted()
+    }
+
     func deleteAll() {
         let query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,

@@ -94,6 +94,11 @@ extension AppLog {
             case .outdated: return "script outdated"
             case .failed: return "script failed"
             }
+        case let capture as CaptureFailure:
+            switch capture {
+            case .timedOut: return "verification timed out"
+            case .cancelled: return "verification cancelled"
+            }
         case is DecodingError: return "response decoding failed"
         case is EncodingError: return "encoding failed"
         default:

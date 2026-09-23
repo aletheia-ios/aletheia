@@ -15,6 +15,7 @@ import SwiftUI
         @AppStorage(Preferences.Key.developerListURL) private var listURL = Preferences.Default
             .developerListURL
         @State private var status: String?
+        @State private var credentialStatus: String?
         @State private var isWorking = false
 
         var body: some View {
@@ -43,6 +44,17 @@ import SwiftUI
                         Text(status)
                     }
                 }
+
+                Section {
+                    Button("Flush Source Credentials", role: .destructive) { flush() }
+                } header: {
+                    Text("Source Auth")
+                } footer: {
+                    Text(
+                        credentialStatus
+                            ?? "Forgets every captured cookie so the next request walks into the wall again. Sign-ins you typed and tracker accounts are left alone."
+                    )
+                }
             }
             .navigationTitle("Developer")
             .navigationBarTitleDisplayMode(.inline)
@@ -53,6 +65,20 @@ import SwiftUI
             guard let url = URL(string: trimmed), url.scheme == "http" || url.scheme == "https"
             else { return nil }
             return SourceLists.normalised(url)
+        }
+
+        private func flush() {
+            Task {
+                let flushed = await compositor.requester.flush()
+                credentialStatus =
+                    flushed.isEmpty
+                    ? "Nothing was stored"
+                    : "Flushed \(flushed.count): \(flushed.map(short).joined(separator: ", "))"
+            }
+        }
+
+        private func short(_ slug: String) -> String {
+            slug.split(separator: ".").last.map(String.init) ?? slug
         }
 
         private func add() async {

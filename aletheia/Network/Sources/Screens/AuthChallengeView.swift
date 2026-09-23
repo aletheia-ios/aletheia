@@ -12,32 +12,42 @@ private enum Mount {
     static let opacity: Double = 0.015
 }
 
-extension View {
-    func authChallenge(from presenter: AuthPresenter) -> some View {
-        let active = presenter.active
-        let mounted = presenter.mounted
+struct AuthChallengeView: View {
+    let page: WebPage
+    let generation: Int
+    @Bindable var presenter: AuthPresenter
 
-        return overlay {
-            if let mounted, active == nil {
-                WebView(mounted)
+    var body: some View {
+        Group {
+            if current && presenter.phase == .covert {
+                WebView(page)
                     .opacity(Mount.opacity)
-                    .allowsHitTesting(false)
                     .accessibilityHidden(true)
+                    .onDisappear { presenter.cleared() }
+            } else {
+                EmptyView()
             }
         }
-        .sheet(
-            item: Binding(get: { active }, set: { if $0 == nil { presenter.hide() } })
-        ) { challenge in
-            AuthChallengeView(
-                page: challenge.page,
-                maneuver: challenge.maneuver,
-                onClose: { presenter.hide() }
+        .ignoresSafeArea()
+        .sheet(isPresented: raised, onDismiss: { presenter.dismissed() }) {
+            AuthChallengeSheet(
+                page: page,
+                maneuver: presenter.maneuver,
+                onClose: { presenter.onDismiss?() }
             )
         }
     }
+
+    private var current: Bool { presenter.generation == generation }
+
+    private var raised: Binding<Bool> {
+        Binding(
+            get: { current && presenter.phase == .raised },
+            set: { if !$0 { presenter.onDismiss?() } })
+    }
 }
 
-struct AuthChallengeView: View {
+struct AuthChallengeSheet: View {
     let page: WebPage
     let maneuver: String
     let onClose: () -> Void
@@ -57,7 +67,7 @@ struct AuthChallengeView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button("Close") { onClose() }
+                    Button("Close", action: onClose)
                 }
             }
         }

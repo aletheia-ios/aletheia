@@ -41,20 +41,25 @@ final class WebAuthCapturer: NSObject, AuthCapturing {
     private var userAgent = Constants.Network.userAgent
     private var timeoutTask: Task<Void, Never>?
     private var pollTask: Task<Void, Never>?
+    private var loadTask: Task<Void, Never>?
     private var presented = false
     private var sawWidget = false
     private var suppressed = false
     private var holding = false
+    private var holdingSince: ContinuousClock.Instant?
+    private var wallAnswered = false
     private var startedAt: ContinuousClock.Instant?
 
     private var queue: Task<Void, Never>?
 
-    private static let stallSeconds = 4
-
     private static let idleTimeoutSeconds = 10
     private static let workingTimeoutSeconds = 60
 
-    private static var demanding: Set<String> = []
+    private static let humanTimeoutSeconds = 300
+
+    private static let stallSeconds = 15
+
+    private static let pollInterval: Duration = .milliseconds(300)
 
     nonisolated init(presenter: AuthPresenter, log: AppLog) {
         self.presenter = presenter
@@ -86,7 +91,9 @@ final class WebAuthCapturer: NSObject, AuthCapturing {
         sawWidget = false
         suppressed = false
         holding = false
+        holdingSince = nil
         startedAt = ContinuousClock.now
+        AuthInterlude.began()
 
         log.log("credential capture started", level: .debug, category: .auth)
 
@@ -98,22 +105,47 @@ final class WebAuthCapturer: NSObject, AuthCapturing {
 
         var configuration = WebPage.Configuration()
         configuration.websiteDataStore = dataStore
-        let page = WebPage(configuration: configuration)
+
+        wallAnswered = false
+        let page = WebPage(
+            configuration: configuration,
+            navigationDecider: ResponseWatcher { [weak self] response in
+                guard let self, isWall(response) else { return }
+                wallAnswered = true
+            })
         if let declared = specification.userAgent {
             page.customUserAgent = declared
         }
         self.page = page
 
-        presenter.mount(page)
-        page.load(URLRequest(url: specification.challengeURL))
+        guard specification.wall == .challenge || UIApplication.shared.applicationState == .active
+        else {
+            log.log("login capture needs the app in front", level: .debug, category: .auth)
+            fail(.timedOut)
+            return
+        }
+
+        guard presenter.mount(page) else {
+            log.log("no foreground scene to render the challenge in", level: .debug, category: .auth)
+            fail(.timedOut)
+            return
+        }
+        watchFirstLoad(page.load(URLRequest(url: specification.challengeURL)))
 
         startPolling(dataStore.httpCookieStore)
         trackNavigation()
 
         timeoutTask?.cancel()
         timeoutTask = Task { [weak self] in
+            guard specification.wall == .challenge else {
+                try? await Task.sleep(for: .seconds(Self.humanTimeoutSeconds))
+                guard !Task.isCancelled else { return }
+                self?.fail(.timedOut)
+                return
+            }
+
             try? await Task.sleep(for: .seconds(Self.idleTimeoutSeconds))
-            guard let self, self.continuation != nil else { return }
+            guard !Task.isCancelled, let self, self.continuation != nil else { return }
 
             guard holding || sawWidget || presented else {
                 log.log(
@@ -125,7 +157,39 @@ final class WebAuthCapturer: NSObject, AuthCapturing {
 
             try? await Task.sleep(
                 for: .seconds(Self.workingTimeoutSeconds - Self.idleTimeoutSeconds))
+            guard !Task.isCancelled else { return }
             self.fail(.timedOut)
+        }
+    }
+
+    private func isWall(_ response: HTTPURLResponse) -> Bool {
+        if response.value(forHTTPHeaderField: "cf-mitigated")?.lowercased() == "challenge" {
+            return true
+        }
+        return !(200..<300).contains(response.statusCode)
+    }
+
+    private func watchFirstLoad(_ navigations: some AsyncSequence<WebPage.NavigationEvent, any Error>)
+    {
+        loadTask?.cancel()
+        loadTask = Task { [weak self] in
+            var finished = false
+            do {
+                for try await event in navigations where event == .finished { finished = true }
+            } catch {
+                return
+            }
+            guard finished, !Task.isCancelled, let self, continuation != nil else { return }
+            guard specification?.wall == .challenge, !wallAnswered else { return }
+
+            guard await !isChallengeDocument() else { return }
+            if let store = dataStore?.httpCookieStore { await evaluate(store) }
+
+            guard !Task.isCancelled, continuation != nil else { return }
+            log.log(
+                "no wall answered - this host isn't challenging (\(elapsed))",
+                level: .debug, category: .auth)
+            fail(.timedOut)
         }
     }
 
@@ -138,13 +202,11 @@ final class WebAuthCapturer: NSObject, AuthCapturing {
     private func startPolling(_ cookieStore: WKHTTPCookieStore) {
         pollTask?.cancel()
         pollTask = Task { [weak self] in
-            var delay: Duration = .milliseconds(250)
             while !Task.isCancelled {
-                try? await Task.sleep(for: delay)
-                guard let self, self.continuation != nil else { return }
+                try? await Task.sleep(for: Self.pollInterval)
+                guard !Task.isCancelled, let self, self.continuation != nil else { return }
                 await self.evaluate(cookieStore)
                 await self.escalate()
-                delay = min(delay * 2, .seconds(4))
             }
         }
     }
@@ -188,6 +250,7 @@ final class WebAuthCapturer: NSObject, AuthCapturing {
         if await isChallengeDocument() {
             if !holding {
                 holding = true
+                holdingSince = ContinuousClock.now
                 log.log("challenge pending - \(elapsed)", level: .debug, category: .auth)
             }
             return
@@ -261,7 +324,6 @@ final class WebAuthCapturer: NSObject, AuthCapturing {
     private func escalate() async {
         guard !presented,
             continuation != nil,
-            let page,
             let specification, specification.interactive,
             let reason = await escalation()
         else { return }
@@ -269,44 +331,56 @@ final class WebAuthCapturer: NSObject, AuthCapturing {
         guard UIApplication.shared.applicationState == .active else {
             if !suppressed {
                 suppressed = true
-                log.log("capture continuing without a sheet", level: .debug, category: .auth)
+                log.log("capture continuing without a window", level: .debug, category: .auth)
             }
             return
         }
 
         presented = true
-        log.log("auth sheet presented - \(reason)", level: .debug, category: .auth)
-        presenter.show(page: page, maneuver: specification.maneuver) { [weak self] in
+        log.log("auth window raised - \(reason)", level: .debug, category: .auth)
+        presenter.show(maneuver: specification.maneuver) { [weak self] in
             self?.fail(.cancelled)
+        }
+
+        timeoutTask?.cancel()
+        timeoutTask = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(Self.humanTimeoutSeconds))
+            guard !Task.isCancelled else { return }
+            self?.fail(.timedOut)
         }
     }
 
     private func escalation() async -> String? {
-        if await isAwaitingHuman() {
-            if !sawWidget {
-                sawWidget = true
-                log.log("interactive challenge detected - \(elapsed)", level: .debug, category: .auth)
-            }
-            return "widget on screen"
+        if specification?.wall == .login { return "login" }
+
+        guard await isAwaitingHuman() else {
+            guard let holdingSince,
+                ContinuousClock.now - holdingSince > .seconds(Self.stallSeconds)
+            else { return nil }
+            return "challenge has not settled in \(Self.stallSeconds)s"
         }
 
-        if holding, let host = specification?.challengeURL.host(), Self.demanding.contains(host) {
-            return "this wall has needed a visible page before"
+        if !sawWidget {
+            sawWidget = true
+            log.log("interactive challenge detected - \(elapsed)", level: .debug, category: .auth)
         }
-
-        guard holding, let startedAt,
-            ContinuousClock.now - startedAt > .seconds(Self.stallSeconds)
-        else { return nil }
-
-        if let host = specification?.challengeURL.host() {
-            Self.demanding.insert(host)
-        }
-        return "challenge has not settled in \(Self.stallSeconds)s"
+        return "widget on screen"
     }
 
     private func isAwaitingHuman() async -> Bool {
         guard let page else { return false }
         let script = """
+            if (!window.__aletheiaWatching) {
+                window.__aletheiaWatching = true
+                window.__aletheiaInteractive = false
+                addEventListener("message", ({ data }) => {
+                    if (data?.source === "cloudflare-challenge" && data?.event === "interactiveBegin") {
+                        window.__aletheiaInteractive = true
+                    }
+                })
+            }
+            if (window.__aletheiaInteractive) { return true }
+
             const visible = (element) => {
                 const box = element.getBoundingClientRect()
                 return box.width > 4 && box.height > 4
@@ -340,19 +414,33 @@ final class WebAuthCapturer: NSObject, AuthCapturing {
         }
 
         self.continuation = nil
+        AuthInterlude.ended()
         timeoutTask?.cancel()
         timeoutTask = nil
         pollTask?.cancel()
         pollTask = nil
+        loadTask?.cancel()
+        loadTask = nil
         dataStore?.httpCookieStore.remove(self)
-        presenter.unmount()
         if presented {
             presented = false
             presenter.hide()
         }
+        presenter.unmount()
         page = nil
         dataStore = nil
         continuation.resume(with: result)
+    }
+}
+
+private struct ResponseWatcher: WebPage.NavigationDeciding {
+    let onResponse: @MainActor (HTTPURLResponse) -> Void
+
+    func decidePolicy(for response: WebPage.NavigationResponse) async -> WKNavigationResponsePolicy {
+        if let http = response.response as? HTTPURLResponse {
+            await onResponse(http)
+        }
+        return .allow
     }
 }
 

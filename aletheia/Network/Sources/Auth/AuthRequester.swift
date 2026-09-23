@@ -45,6 +45,14 @@ actor AuthRequester {
         try? Keychain.sources.load(SourceCredential.self, account: slug)
     }
 
+    func flush() -> [String] {
+        let flushed = Keychain.sources.accounts()
+        Keychain.sources.deleteAll()
+        lastRefresh.removeAll()
+        log.log("flushed \(flushed.count) stored credential(s)", category: .auth)
+        return flushed
+    }
+
     func send(_ request: URLRequest, for source: any AuthenticatingSource) async throws -> (
         Data, HTTPURLResponse
     ) {
@@ -61,8 +69,9 @@ actor AuthRequester {
         }
 
         let slug = source.descriptor.slug
+        let signal = source.challengeSignal(response: response, body: data) ?? "source override"
         log.log(
-            "[\(slug)] request challenged", level: .debug, category: .auth)
+            "[\(slug)] request challenged - \(signal)", level: .debug, category: .auth)
 
         if let last = lastRefresh[slug], Date().timeIntervalSince(last) < Self.refreshCooldown {
             log.log(

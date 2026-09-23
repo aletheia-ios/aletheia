@@ -29,12 +29,6 @@ struct SourceCredential: Sendable, Codable {
     }
 
     func isValid(skew: TimeInterval = 60) -> Bool {
-        if let capturedDate,
-            Date().timeIntervalSince(capturedDate) > Constants.Network.credentialLifetime
-        {
-            return false
-        }
-
         guard let expiresAt else { return true }
         return Date() < expiresAt.addingTimeInterval(-skew)
     }

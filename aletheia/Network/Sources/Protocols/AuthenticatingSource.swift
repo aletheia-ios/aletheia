@@ -27,26 +27,30 @@ extension AuthenticatingSource {
     }
 
     func isCloudflareChallenge(response: HTTPURLResponse, body: Data) -> Bool {
-        if response.value(forHTTPHeaderField: "cf-mitigated")?.lowercased() == "challenge" {
-            return true
-        }
+        challengeSignal(response: response, body: body) != nil
+    }
 
-        if response.statusCode == 403 || response.statusCode == 503,
-            response.value(forHTTPHeaderField: "Server")?.lowercased().contains("cloudflare")
-                == true
-        {
-            return true
+    func challengeSignal(response: HTTPURLResponse, body: Data) -> String? {
+        if response.value(forHTTPHeaderField: "cf-mitigated")?.lowercased() == "challenge" {
+            return "cf-mitigated"
         }
 
         if let html = String(data: body, encoding: .utf8) {
             let markers = [
                 "__cf_chl", "cf-browser-verification", "challenge-platform", "Just a moment",
             ]
-            if markers.contains(where: html.contains) {
-                return true
+            if let marker = markers.first(where: html.contains) {
+                return "body:\(marker)"
             }
         }
 
-        return false
+        if response.statusCode == 403 || response.statusCode == 503,
+            response.value(forHTTPHeaderField: "Server")?.lowercased().contains("cloudflare")
+                == true
+        {
+            return "status:\(response.statusCode)"
+        }
+
+        return nil
     }
 }
