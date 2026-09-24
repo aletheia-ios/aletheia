@@ -573,6 +573,7 @@ final class ReaderViewModel {
         case .next:
             engine.advance(forward: true)
         case .menu:
+            guard !engine.isZoomed else { return }
             isOverlayVisible.toggle()
         }
     }
@@ -790,16 +791,21 @@ final class ReaderViewModel {
 
     private func bookmarkPanel(_ page: ReaderPage, snapshot: UIImage?) async {
         let id = ChapterRecord.ID(rawValue: page.chapter)
-        guard let number = numbers[id], let title = titles[id],
-            let snapshot, let data = snapshot.pngData()
-        else {
+        guard let number = numbers[id], let title = titles[id], let snapshot else {
             bookmarkOutcome = .failed
             return
         }
 
         do {
-            let path = try assets.store.storeLocal(
-                data, key: UUID().uuidString, folder: Constants.Paths.panels)
+            let stored = try await Task.detached(priority: .userInitiated) { [store = assets.store] in
+                try snapshot.pngData().map {
+                    try store.storeLocal($0, key: UUID().uuidString, folder: Constants.Paths.panels)
+                }
+            }.value
+            guard let path = stored else {
+                bookmarkOutcome = .failed
+                return
+            }
 
             let bookmarkId = try await database.writer.write { [seriesId, seriesTitle] db in
                 var bookmark = PanelBookmarkRecord(
@@ -1109,7 +1115,7 @@ final class ReaderViewModel {
         }
     }
 
-    struct StoredChapter:Decodable, FetchableRecord, Sendable {
+    struct StoredChapter: Decodable, FetchableRecord, Sendable {
         let id: Int64
         let number: Double
         let title: String

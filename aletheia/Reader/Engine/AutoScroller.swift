@@ -12,25 +12,21 @@ final class AutoScroller {
     private weak var scrollView: UIScrollView?
     private var link: UIUpdateLink?
     private var lastTime: TimeInterval = 0
-    private var mode: Orientation
 
     private(set) var isRunning = false
-    private(set) var isPaused = false
     private(set) var speed: CGFloat
 
     var onReachedEnd: (() -> Void)?
 
-    init(scrollView: UIScrollView, speed: CGFloat, mode: Orientation) {
+    init(scrollView: UIScrollView, speed: CGFloat) {
         self.scrollView = scrollView
         self.speed = Self.clamp(speed)
-        self.mode = mode
     }
 
     func start() {
         guard !isRunning, let scrollView else { return }
 
         isRunning = true
-        isPaused = false
         lastTime = 0
 
         let link = UIUpdateLink(view: scrollView, actionTarget: self, selector: #selector(step))
@@ -44,34 +40,16 @@ final class AutoScroller {
         link?.isEnabled = false
         link = nil
         isRunning = false
-        isPaused = false
-    }
-
-    func pause() {
-        guard isRunning, !isPaused else { return }
-        isPaused = true
-        link?.isEnabled = false
-    }
-
-    func resume() {
-        guard isRunning, isPaused else { return }
-        isPaused = false
-        lastTime = 0
-        link?.isEnabled = true
     }
 
     func setSpeed(_ value: CGFloat) {
         speed = Self.clamp(value)
     }
 
-    func setMode(_ value: Orientation) {
-        mode = value
-    }
-
     // MARK: Private
 
     @objc private func step(_ link: UIUpdateLink, _ info: UIUpdateInfo) {
-        guard let scrollView, isRunning, !isPaused else { return }
+        guard let scrollView, isRunning else { return }
 
         defer { lastTime = info.modelTime }
         guard lastTime > 0 else { return }
@@ -79,17 +57,8 @@ final class AutoScroller {
         let delta = info.modelTime - lastTime
         guard delta > 0 else { return }
 
-        let distance = speed * delta
         var offset = scrollView.contentOffset
-
-        switch mode.resolved {
-        case .infinite, .vertical, .unknown:
-            offset.y += distance
-        case .leftToRight:
-            offset.x += distance
-        case .rightToLeft:
-            offset.x -= distance
-        }
+        offset.y += speed * delta
 
         let clamped = clamp(offset, in: scrollView)
         if clamped == scrollView.contentOffset {

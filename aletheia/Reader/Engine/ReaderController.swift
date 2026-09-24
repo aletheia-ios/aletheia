@@ -33,6 +33,7 @@ final class ReaderController: UIViewController {
 
     var translationMode: TranslationMode = .off {
         didSet {
+            guard translationMode != oldValue else { return }
             applyScrolling()
 
             for case let cell as PageCell in collectionView?.visibleCells ?? [] {
@@ -73,8 +74,6 @@ final class ReaderController: UIViewController {
 
     private var separatorExtents: [ReaderBoundary: CGFloat] = [:]
     private var separatorDirections: [ReaderBoundary: ReadingDirection] = [:]
-
-    private(set) var lastDirection: ReadingDirection = .forward
 
     private var pendingInvalidation = false
     private var isZoomed = false
@@ -233,6 +232,19 @@ final class ReaderController: UIViewController {
 
     @discardableResult
     func advance(by pages: Int) -> Bool {
+        if isZoomed,
+            let cell = collectionView.visibleCells.lazy
+                .compactMap({ $0 as? PageCell }).first(where: \.isZoomed)
+        {
+            let stepped = cell.step(
+                forward: pages > 0,
+                rightToLeft: configuration.mode.isRightToLeft,
+                factor: Nudge.factor
+            )
+            if stepped { return true }
+            cell.zoomOut()
+        }
+
         guard
             let path = centremostPath()
                 ?? lastReportedPage.flatMap({ dataSource.indexPath(for: .page($0)) })
@@ -261,7 +273,6 @@ final class ReaderController: UIViewController {
 
         configuration = value
         autoScroller?.setSpeed(value.autoScrollSpeed)
-        autoScroller?.setMode(value.mode)
         autoAdvancer?.setInterval(value.autoAdvanceInterval)
         prefetcher.configure(count: value.prefetchCount, width: pageWidth, scale: pageScale)
 
@@ -322,11 +333,7 @@ final class ReaderController: UIViewController {
             return
         }
 
-        let scroller = AutoScroller(
-            scrollView: collectionView,
-            speed: configuration.autoScrollSpeed,
-            mode: configuration.mode
-        )
+        let scroller = AutoScroller(scrollView: collectionView, speed: configuration.autoScrollSpeed)
         scroller.onReachedEnd = { [weak self] in
             self?.autoScroller = nil
             self?.onAutoScrollEnded?()
@@ -382,6 +389,7 @@ final class ReaderController: UIViewController {
         applySemantics()
 
         let tap = UITapGestureRecognizer(target: self, action: #selector(handleTap))
+        tap.delegate = self
         collectionView.addGestureRecognizer(tap)
 
         view.addSubview(collectionView)
@@ -782,7 +790,6 @@ final class ReaderController: UIViewController {
     }
 
     @objc private func handleTap(_ gesture: UITapGestureRecognizer) {
-        guard !isZoomed else { return }
         onSingleTap?(gesture.location(in: nil))
     }
 
@@ -961,7 +968,6 @@ extension ReaderController: UICollectionViewDelegate {
 
         let direction = travelDirection(to: boundary)
         separatorDirections[boundary] = direction
-        lastDirection = direction
 
         if let model = separatorModel?(boundary, direction) {
             (cell as? SeparatorCell)?.configure(with: model)
@@ -1091,6 +1097,15 @@ extension ReaderController: UICollectionViewDelegate {
 
         guard let lower = visible.min(), let upper = visible.max() else { return }
         prefetcher.update(visible: lower..<(upper + 1), in: residentPages, revision: revision)
+    }
+}
+
+extension ReaderController: UIGestureRecognizerDelegate {
+    func gestureRecognizer(
+        _ gestureRecognizer: UIGestureRecognizer,
+        shouldRequireFailureOf otherGestureRecognizer: UIGestureRecognizer
+    ) -> Bool {
+        (otherGestureRecognizer as? UITapGestureRecognizer)?.numberOfTapsRequired == 2
     }
 }
 

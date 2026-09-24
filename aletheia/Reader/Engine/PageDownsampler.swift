@@ -63,19 +63,28 @@ struct PageDownsampler: ImageProcessor {
     }
 
     private func maxPixelSize(of source: CGImageSource) -> CGFloat {
+        guard let size = Self.displayedSize(of: source) else { return width }
+
+        let longSide = max(width, width * (size.height / size.width))
+        return min(longSide, cap)
+    }
+
+    static func displayedSize(of source: CGImageSource) -> CGSize? {
         guard
             let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
             let encodedWidth = properties[kCGImagePropertyPixelWidth] as? CGFloat,
             let encodedHeight = properties[kCGImagePropertyPixelHeight] as? CGFloat,
             encodedWidth > 0, encodedHeight > 0
-        else { return width }
+        else { return nil }
 
         let orientation = properties[kCGImagePropertyOrientation] as? UInt32 ?? 1
-        let rotated = (5...8).contains(orientation)
-        let pixelWidth = rotated ? encodedHeight : encodedWidth
-        let pixelHeight = rotated ? encodedWidth : encodedHeight
+        return (5...8).contains(orientation)
+            ? CGSize(width: encodedHeight, height: encodedWidth)
+            : CGSize(width: encodedWidth, height: encodedHeight)
+    }
 
-        let longSide = max(width, width * (pixelHeight / pixelWidth))
-        return min(longSide, cap)
+    static func displayedSize(of file: URL) -> CGSize? {
+        let options = [kCGImageSourceShouldCache: false] as CFDictionary
+        return CGImageSourceCreateWithURL(file as CFURL, options).flatMap { displayedSize(of: $0) }
     }
 }

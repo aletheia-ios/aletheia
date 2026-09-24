@@ -109,7 +109,7 @@ extension Orientation {
         case .infinite: "Continuous strip, best for webtoons"
         case .vertical: "One page at a time, top to bottom"
         case .leftToRight: "One page at a time, western order"
-        case .rightToLeft: "One page at a time, manga order"
+        case .rightToLeft: "One page at a time, right-to-left order"
         case .unknown: "One page at a time, western order"
         }
     }

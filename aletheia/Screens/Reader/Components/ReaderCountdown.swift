@@ -8,7 +8,7 @@
 import SwiftUI
 
 struct ReaderCountdown: View {
-    let progress: Double
+    let engine: ReaderEngine
 
     private enum Layout {
         static let height: CGFloat = 3
@@ -16,6 +16,8 @@ struct ReaderCountdown: View {
     }
 
     var body: some View {
+        let progress = engine.autoAdvanceProgress
+
         GeometryReader { proxy in
             ZStack(alignment: .leading) {
                 Capsule()

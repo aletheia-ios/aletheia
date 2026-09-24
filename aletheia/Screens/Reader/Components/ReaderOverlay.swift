@@ -33,10 +33,10 @@ struct ReaderOverlay: View {
     @Environment(\.dimensions) private var dimensions
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    private enum Layout {
+    fileprivate enum Layout {
         static let track: CGFloat = 6
+        static let speedStep: CGFloat = 5
         static let disabledOpacity: Double = 0.35
-        static let tintOpacity: Double = 0.2
         static let settle: Animation = .snappy(duration: 0.25)
         static let identity: Animation = .snappy(duration: 0.3)
         static let placeholderWidth: CGFloat = 84
@@ -91,8 +91,9 @@ extension ReaderOverlay {
         .overlay(alignment: .topTrailing) {
             ReaderIncognitoBadge(mode: incognitoMode)
                 .offset(
-                    x: -(dimensions.size.control + dimensions.spacing.space8) + 4,
-                    y: -4
+                    x: -(dimensions.size.control + dimensions.spacing.space8)
+                        + ReaderIncognitoBadge.overhang,
+                    y: -ReaderIncognitoBadge.overhang
                 )
         }
     }
@@ -196,7 +197,7 @@ extension ReaderOverlay {
                 HStack(spacing: dimensions.spacing.space4) {
                     LeadingActions
                     Spacer(minLength: 0)
-                    Position
+                    ReaderPosition(engine: engine)
                     Spacer(minLength: 0)
                     TrailingActions
                 }
@@ -209,7 +210,7 @@ extension ReaderOverlay {
     fileprivate var SeekRow: some View {
         HStack(spacing: dimensions.spacing.space12) {
             Step("chevron.left", enabled: engine.canGoPrevious, action: onPreviousChapter)
-            Scrubber
+            ReaderScrubber(engine: engine, onSeek: onSeek)
             Step("chevron.right", enabled: engine.canGoNext, action: onNextChapter)
         }
     }
@@ -232,25 +233,27 @@ extension ReaderOverlay {
         }
     }
 
-    fileprivate var Position: some View {
-        Text(position)
+}
+
+private struct ReaderPosition: View {
+    let engine: ReaderEngine
+
+    var body: some View {
+        Text(engine.pageCount > 0 ? "\(engine.page + 1) / \(engine.pageCount)" : "-")
             .font(.subheadline)
             .fontWeight(.semibold)
             .monospacedDigit()
             .contentTransition(.numericText())
     }
-
-    fileprivate var position: String {
-        guard engine.pageCount > 0 else { return "-" }
-        return "\(engine.page + 1) / \(engine.pageCount)"
-    }
 }
 
-// MARK: - Scrubber
+private struct ReaderScrubber: View {
+    let engine: ReaderEngine
+    let onSeek: (Int) -> Void
 
-extension ReaderOverlay {
-    @ViewBuilder
-    fileprivate var Scrubber: some View {
+    @State private var scrubbing = false
+
+    var body: some View {
         let page = engine.page
         let count = engine.pageCount
 
@@ -261,15 +264,16 @@ extension ReaderOverlay {
                     set: { onSeek(Int($0)) }
                 ),
                 in: 0...Double(count - 1),
-                step: 1
+                step: 1,
+                onEditingChanged: { scrubbing = $0 }
             )
             .disabled(engine.isLoading)
-            .opacity(engine.isLoading ? Layout.disabledOpacity : 1)
-            .sensoryFeedback(.selection, trigger: page)
+            .opacity(engine.isLoading ? ReaderOverlay.Layout.disabledOpacity : 1)
+            .sensoryFeedback(trigger: page) { _, _ in scrubbing ? .selection : nil }
         } else {
             Capsule()
                 .fill(.tertiary)
-                .frame(height: Layout.track)
+                .frame(height: ReaderOverlay.Layout.track)
                 .frame(maxWidth: .infinity)
         }
     }
@@ -327,7 +331,7 @@ extension ReaderOverlay {
                     value: speedBinding,
                     in: ReaderConfiguration.Defaults
                         .minAutoScrollSpeed...ReaderConfiguration.Defaults.maxAutoScrollSpeed,
-                    step: 5
+                    step: Layout.speedStep
                 )
             } else {
                 Slider(

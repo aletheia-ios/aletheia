@@ -27,7 +27,6 @@ final class PageCell: UICollectionViewCell {
 
     var onZoomChanged: ((Bool) -> Void)?
     var onSized: ((ReaderPage, CGSize) -> Void)?
-    var onRetry: ((ReaderPage) -> Void)?
     var onShare: ((UIImage, ReaderPage) -> Void)?
     var onSave: ((UIImage) -> Void)?
     var onCaptureSnapshot: (() -> UIImage?)?
@@ -40,6 +39,7 @@ final class PageCell: UICollectionViewCell {
         didSet {
             guard isTranslating != oldValue, isTranslating else { return }
 
+            if let page { attachTranslation(for: page) }
             resetZoom()
             reportedZoom = false
             onZoomChanged?(false)
@@ -178,6 +178,8 @@ final class PageCell: UICollectionViewCell {
 
     private func attachTranslation(for page: ReaderPage) {
         guard let translation else { return }
+        guard translationHost != nil || isTranslating || !translation.droplets(for: page).isEmpty
+        else { return }
 
         let layer = TranslationLayer(page: page, store: translation) { [weak self] in
             self?.imageView.image
@@ -222,10 +224,73 @@ final class PageCell: UICollectionViewCell {
         scrollView.isScrollEnabled = false
     }
 
+    var isZoomed: Bool {
+        scrollView.zoomScale > Layout.minimumZoom
+    }
+
+    func zoomOut() {
+        resetZoom()
+    }
+
+    func step(forward: Bool, rightToLeft: Bool, factor: CGFloat) -> Bool {
+        guard
+            let next = Self.step(
+                from: scrollView.contentOffset,
+                content: scrollView.contentSize,
+                viewport: scrollView.bounds.size,
+                forward: forward,
+                rightToLeft: rightToLeft,
+                factor: factor
+            )
+        else { return false }
+
+        scrollView.setContentOffset(next, animated: true)
+        return true
+    }
+
+    static func step(
+        from offset: CGPoint,
+        content: CGSize,
+        viewport: CGSize,
+        forward: Bool,
+        rightToLeft: Bool,
+        factor: CGFloat
+    ) -> CGPoint? {
+        let maxX = max(0, content.width - viewport.width)
+        let maxY = max(0, content.height - viewport.height)
+        let stepX = viewport.width * factor
+        let stepY = viewport.height * factor
+        let slack: CGFloat = 1
+
+        var along = rightToLeft ? maxX - offset.x : offset.x
+        var y = offset.y
+
+        if forward {
+            if along < maxX - slack {
+                along = min(along + stepX, maxX)
+            } else if y < maxY - slack {
+                y = min(y + stepY, maxY)
+                along = 0
+            } else {
+                return nil
+            }
+        } else {
+            if along > slack {
+                along = max(along - stepX, 0)
+            } else if y > slack {
+                y = max(y - stepY, 0)
+                along = maxX
+            } else {
+                return nil
+            }
+        }
+
+        return CGPoint(x: rightToLeft ? maxX - along : along, y: y)
+    }
+
     private func retry() {
         guard let page else { return }
         configure(with: page, width: width)
-        onRetry?(page)
     }
 
     @objc private func handleDoubleTap(_ gesture: UITapGestureRecognizer) {

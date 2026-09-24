@@ -67,8 +67,9 @@ struct TranslationOverlay: View {
         .overlay(alignment: .topTrailing) {
             ReaderIncognitoBadge(mode: incognitoMode)
                 .offset(
-                    x: -(dimensions.size.control + dimensions.spacing.space8) + 4,
-                    y: -4
+                    x: -(dimensions.size.control + dimensions.spacing.space8)
+                        + ReaderIncognitoBadge.overhang,
+                    y: -ReaderIncognitoBadge.overhang
                 )
         }
     }

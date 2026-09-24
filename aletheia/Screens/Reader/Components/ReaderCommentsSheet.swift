@@ -36,6 +36,7 @@ struct ReaderCommentsSheet: View {
     @State private var expanding: Set<String> = []
 
     private enum Layout {
+        static let fade: TimeInterval = 0.25
         static let skeletonRows = 6
         static let avatarSize: CGFloat = 32
         static let iconSize: CGFloat = 16
@@ -525,7 +526,7 @@ extension ReaderCommentsSheet {
                 if let avatar = author.avatar {
                     KFAnimatedImage(avatar)
                         .placeholder { Color.clear }
-                        .fade(duration: 0.25)
+                        .fade(duration: Layout.fade)
                         .configure { $0.contentMode = .scaleAspectFill }
                         .clipShape(.circle)
                 }

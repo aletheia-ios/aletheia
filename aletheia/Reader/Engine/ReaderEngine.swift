@@ -27,10 +27,23 @@ final class ReaderEngine {
     @ObservationIgnored private var preloads: [ReaderChapter.ID: Preload] = [:]
     @ObservationIgnored private var preloadTokens = 0
     @ObservationIgnored private var closed = false
+    @ObservationIgnored private var failed: Request?
 
     private struct Preload {
         let token: Int
         let task: Task<Void, Never>
+    }
+
+    private enum Request {
+        case open(ReaderChapter.ID, progress: Double?, page: Int?)
+        case jump(ReaderChapter.ID)
+        case reload(ReaderChapter.ID, discardingNeighbours: Bool)
+
+        var chapter: ReaderChapter.ID {
+            switch self {
+            case .open(let id, _, _), .jump(let id), .reload(let id, _): id
+            }
+        }
     }
 
     private var resident: Set<ReaderChapter.ID> = []
@@ -204,7 +217,7 @@ final class ReaderEngine {
             return
         }
 
-        await navigate(to: chapter) { [self] mine in
+        await navigate(.open(chapter, progress: progress, page: requestedPage)) { [self] mine in
             let load = try await window.load(chapter)
 
             try await present { [self] in
@@ -233,7 +246,7 @@ final class ReaderEngine {
             guard target.id != current?.id else { return }
         }
 
-        await navigate(to: chapter) { [self] mine in
+        await navigate(.jump(chapter)) { [self] mine in
             let load = try await window.load(chapter)
 
             try await present { [self] in
@@ -266,7 +279,8 @@ final class ReaderEngine {
         let isCurrent = chapter == current?.id
         let restore = isCurrent ? page : 0
 
-        await navigate(to: chapter) { [self] mine in
+        await navigate(.reload(chapter, discardingNeighbours: discardingNeighbours)) {
+            [self] mine in
             try await present { [self] in
                 try proceed(mine)
                 if discardingNeighbours {
@@ -328,9 +342,18 @@ final class ReaderEngine {
     }
 
     func retry() async {
-        guard let chapter = error?.chapter else { return }
+        guard let request = failed else { return }
+        failed = nil
         error = nil
-        await open(chapter, progress: nil)
+
+        switch request {
+        case .open(let chapter, let progress, let page):
+            await open(chapter, progress: progress, page: page)
+        case .jump(let chapter):
+            await jump(to: chapter)
+        case .reload(let chapter, let discardingNeighbours):
+            await reload(chapter, discardingNeighbours: discardingNeighbours)
+        }
     }
 
     // MARK: Configuration
@@ -364,11 +387,12 @@ final class ReaderEngine {
     }
 
     private func navigate(
-        to chapter: ReaderChapter.ID,
+        _ request: Request,
         _ body: @escaping @MainActor (Int) async throws -> Void
     ) async {
         guard !closed else { return }
 
+        let chapter = request.chapter
         generation += 1
         let mine = generation
         navigation?.cancel()
@@ -381,11 +405,15 @@ final class ReaderEngine {
         let task = Task { @MainActor [self] in
             do {
                 try await body(mine)
-                if generation == mine { error = nil }
+                if generation == mine {
+                    error = nil
+                    failed = nil
+                }
             } catch {
                 if !closed, generation == mine, !Failure.isCancellation(error) {
                     AppLog.shared.log("chapter \(chapter) load failed - \(error)", category: .reader)
                     self.error = Self.reason(from: error, chapter: chapter)
+                    failed = request
                 }
             }
 

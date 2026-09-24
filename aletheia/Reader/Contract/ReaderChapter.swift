@@ -13,10 +13,4 @@ struct ReaderChapter: Identifiable, Hashable, Sendable {
     let id: ID
     let number: Double
     let title: String
-
-    init(id: ID, number: Double, title: String) {
-        self.id = id
-        self.number = number
-        self.title = title
-    }
 }

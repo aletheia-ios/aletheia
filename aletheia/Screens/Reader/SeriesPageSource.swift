@@ -31,7 +31,12 @@ struct SeriesPageSource: ReaderPageSource {
             guard !files.isEmpty else { throw ReaderError.noPages(chapter) }
 
             return files.enumerated().map { index, url in
-                ReaderPage(chapter: chapter, index: index, url: url)
+                ReaderPage(
+                    chapter: chapter,
+                    index: index,
+                    url: url,
+                    size: PageDownsampler.displayedSize(of: url)
+                )
             }
         }
 

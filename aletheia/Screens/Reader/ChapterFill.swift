@@ -18,12 +18,4 @@ actor ChapterFill {
     func set(_ row: ChapterRecord.ID, for chapter: ReaderChapter.ID) {
         rows[chapter] = row.rawValue == chapter ? nil : row
     }
-
-    func isSwapped(_ chapter: ReaderChapter.ID) -> Bool {
-        rows[chapter] != nil
-    }
-
-    func clear() {
-        rows.removeAll()
-    }
 }

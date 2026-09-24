@@ -48,6 +48,12 @@ struct ReaderScreen: View {
         self.startingPage = startingPage
     }
 
+    private enum Notice {
+        static let settle: Animation = .snappy(duration: 0.25)
+        static let incognito: Duration = .seconds(1.5)
+        static let bookmark: Duration = .seconds(4)
+    }
+
     private var phase: LoadPhase {
         if vm?.engine != nil { .content } else if vm?.failure != nil { .failed } else { .pending }
     }
@@ -77,12 +83,12 @@ struct ReaderScreen: View {
 
     private func showIncognitoNotice(_ mode: IncognitoMode) {
         incognitoNoticeTask?.cancel()
-        withAnimation(.snappy(duration: 0.25)) { incognitoNotice = mode }
+        withAnimation(Notice.settle) { incognitoNotice = mode }
 
         incognitoNoticeTask = Task { @MainActor in
-            try? await Task.sleep(for: .seconds(1.5))
+            try? await Task.sleep(for: Notice.incognito)
             guard !Task.isCancelled else { return }
-            withAnimation(.snappy(duration: 0.25)) { incognitoNotice = nil }
+            withAnimation(Notice.settle) { incognitoNotice = nil }
         }
     }
 
@@ -406,7 +412,7 @@ extension ReaderScreen {
             }
 
             if engine.isAutoScrolling, engine.configuration.mode.isPaged {
-                ReaderCountdown(progress: engine.autoAdvanceProgress)
+                ReaderCountdown(engine: engine)
                     .transition(.opacity)
             }
 
@@ -509,7 +515,7 @@ extension ReaderScreen {
                 .frame(maxHeight: .infinity, alignment: .bottom)
                 .transition(.move(edge: .bottom).combined(with: .opacity))
                 .task {
-                    try? await Task.sleep(for: .seconds(4))
+                    try? await Task.sleep(for: Notice.bookmark)
                     guard vm.bookmarkOutcome == .saved(id) else { return }
                     withAnimation(.settle) { vm.bookmarkOutcome = nil }
                 }
