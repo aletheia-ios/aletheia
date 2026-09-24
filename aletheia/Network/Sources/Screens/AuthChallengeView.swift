@@ -10,6 +10,7 @@ import WebKit
 
 private enum Mount {
     static let opacity: Double = 0.015
+    static let visibleSide: CGFloat = 1
 }
 
 struct AuthChallengeView: View {
@@ -22,6 +23,9 @@ struct AuthChallengeView: View {
             if current && presenter.phase == .covert {
                 WebView(page)
                     .opacity(Mount.opacity)
+                    .mask(alignment: .topLeading) {
+                        Rectangle().frame(width: Mount.visibleSide, height: Mount.visibleSide)
+                    }
                     .accessibilityHidden(true)
                     .onDisappear { presenter.cleared() }
             } else {
