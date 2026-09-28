@@ -389,7 +389,6 @@ final class ReaderController: UIViewController {
         applySemantics()
 
         let tap = UITapGestureRecognizer(target: self, action: #selector(handleTap))
-        tap.delegate = self
         collectionView.addGestureRecognizer(tap)
 
         view.addSubview(collectionView)
@@ -1097,15 +1096,6 @@ extension ReaderController: UICollectionViewDelegate {
 
         guard let lower = visible.min(), let upper = visible.max() else { return }
         prefetcher.update(visible: lower..<(upper + 1), in: residentPages, revision: revision)
-    }
-}
-
-extension ReaderController: UIGestureRecognizerDelegate {
-    func gestureRecognizer(
-        _ gestureRecognizer: UIGestureRecognizer,
-        shouldRequireFailureOf otherGestureRecognizer: UIGestureRecognizer
-    ) -> Bool {
-        (otherGestureRecognizer as? UITapGestureRecognizer)?.numberOfTapsRequired == 2
     }
 }
 
