@@ -46,9 +46,13 @@ struct LibraryCategoryHopper: View {
     }
 
     private var subtitle: Text {
-        sections.isEmpty
-            ? Text("Group your series to find them faster")
-            : Text("Tap one to scroll straight to it")
+        if editing {
+            Text("Drag to reorder, swipe to delete")
+        } else if collections.isEmpty {
+            Text("Group your series to find them faster")
+        } else {
+            Text("^[\(collections.count) collection](inflect: true)")
+        }
     }
 
     var body: some View {
@@ -117,17 +121,6 @@ extension LibraryCategoryHopper {
                     guard let first = offsets.first else { return }
                     deleting = collections[first]
                 }
-
-                if !editing {
-                    Button {
-                        showingPicker = false
-                        onCreate()
-                    } label: {
-                        Label("New Collection", systemImage: "plus")
-                            .foregroundStyle(.brand)
-                    }
-                    .buttonStyle(.plain)
-                }
             }
             .navigationTitle("Collections")
             .navigationSubtitle(subtitle)
@@ -140,6 +133,13 @@ extension LibraryCategoryHopper {
                             withAnimation(.smooth) { editing.toggle() }
                         }
                     }
+                }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("New Collection", systemImage: "plus") {
+                        showingPicker = false
+                        onCreate()
+                    }
+                    .disabled(editing)
                 }
             }
             .alert(
@@ -164,22 +164,29 @@ extension LibraryCategoryHopper {
     }
 
     fileprivate func Row(_ section: LibraryViewModel.Section) -> some View {
-        Button {
+        let active = section.id == activeID
+
+        return Button {
             guard !editing else { return }
             onJump(section.id)
             showingPicker = false
         } label: {
             HStack {
+                Circle()
+                    .fill(.brand)
+                    .frame(width: dimensions.size.dot, height: dimensions.size.dot)
+                    .opacity(active ? 1 : 0)
+
                 if section.isLocked {
                     BrailleText(text: section.name)
-                        .foregroundStyle(.primary)
+                        .foregroundStyle(active ? AnyShapeStyle(.brand) : AnyShapeStyle(.primary))
 
                     Image(systemName: "lock.fill")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 } else {
                     Text(section.name)
-                        .foregroundStyle(.primary)
+                        .foregroundStyle(active ? AnyShapeStyle(.brand) : AnyShapeStyle(.primary))
                 }
 
                 Spacer()
@@ -191,5 +198,6 @@ extension LibraryCategoryHopper {
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
+        .accessibilityAddTraits(active ? .isSelected : [])
     }
 }

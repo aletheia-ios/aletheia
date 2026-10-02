@@ -184,7 +184,10 @@ struct SettingsScreen: View {
             .padding(.horizontal, dimensions.screenMargin)
             .padding(.vertical, dimensions.spacing.space16)
         }
-        .searchable(text: $query, placement: .navigationBarDrawer, prompt: "Search settings")
+        .searchable(
+            text: $query, placement: .navigationBarDrawer(displayMode: .always),
+            prompt: "Search settings"
+        )
         .autocorrectionDisabled()
         .textInputAutocapitalization(.never)
         .navigationTitle("Settings")

@@ -18,6 +18,7 @@ struct SourceHomeScreen: View {
     @State private var seriesRoute: SeriesStub?
     @State private var showingSearch = false
     @State private var confirmingRevert = false
+    @State private var settingsVM: SourceSettingsViewModel?
 
     private var presets: [SourcePreset] {
         source.presets.filter { !$0.hidden }.sorted { $0.order < $1.order }
@@ -60,15 +61,32 @@ struct SourceHomeScreen: View {
                 }
             }
 
-            if !isLocked, record != nil, let vm, let previous = vm.previousVersion {
+            if !isLocked, record != nil {
+                ToolbarSpacer(.fixed, placement: .topBarTrailing)
+
                 ToolbarItem(placement: .topBarTrailing) {
                     Menu("More", systemImage: "ellipsis") {
-                        Button("Revert to \(previous)", systemImage: "arrow.uturn.backward") {
-                            confirmingRevert = true
+                        Button("About & Settings", systemImage: "info.circle") {
+                            openSettings()
                         }
-                        .disabled(vm.isWorking)
+
+                        if let vm, let previous = vm.previousVersion {
+                            Button("Revert to \(previous)", systemImage: "arrow.uturn.backward") {
+                                confirmingRevert = true
+                            }
+                            .disabled(vm.isWorking)
+                        }
                     }
                 }
+            }
+        }
+        .sheet(
+            isPresented: Binding(
+                get: { settingsVM != nil },
+                set: { if !$0 { settingsVM = nil } })
+        ) {
+            if let record, let settingsVM {
+                SourceSettingsSheet(vm: settingsVM, source: record)
             }
         }
         .alert(
@@ -110,6 +128,12 @@ struct SourceHomeScreen: View {
         }
     }
 
+    private func openSettings() {
+        guard record != nil else { return }
+        settingsVM = SourceSettingsViewModel(
+            database: compositor.database, registry: compositor.registry)
+    }
+
     private var Locked: some View {
         ContentUnavailableView {
             Label("Locked", systemImage: "faceid")
@@ -134,7 +158,7 @@ struct SourceHomeScreen: View {
                     isLoading: vm?.isLoadingHero ?? true
                 )
 
-                SourceSummary(source: source, record: record, vm: vm)
+                SourceSummary(source: source, vm: vm, onSettings: openSettings)
                     .padding(.horizontal, dimensions.screenMargin)
 
                 if record != nil, let vm, let update = vm.update, update.blocked == nil {

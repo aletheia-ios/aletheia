@@ -16,6 +16,10 @@ struct ExpandableSection<Content: View>: View {
     let toggle: () -> Void
     @ViewBuilder let content: () -> Content
 
+    private enum Layout {
+        static var foldedRotation: Double { -90 }
+    }
+
     init(
         title: String,
         count: Int? = nil,
@@ -32,29 +36,31 @@ struct ExpandableSection<Content: View>: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            HStack {
-                Text(title)
-                    .font(.headline)
-                    .fontWeight(.bold)
-
-                if let count {
-                    Text("\(count)")
-                        .font(.caption)
-                        .fontWeight(.semibold)
-                        .foregroundStyle(.secondary)
-                }
-
-                Spacer()
-
+            HStack(spacing: dimensions.spacing.space12) {
                 Image(systemName: "chevron.down")
                     .font(.caption)
                     .fontWeight(.semibold)
-                    .foregroundStyle(.tertiary)
-                    .rotationEffect(.degrees(isExpanded ? 0 : -90))
+                    .foregroundStyle(.secondary)
+                    .rotationEffect(.degrees(isExpanded ? 0 : Layout.foldedRotation))
+                    .animation(.settle, value: isExpanded)
+
+                Text(title)
+                    .font(.headline)
+
+                if let count {
+                    Text("\(count)")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                        .monospacedDigit()
+                }
+
+                Spacer()
             }
             .padding(.vertical, dimensions.spacing.space8)
             .contentShape(.rect)
             .tappable(action: toggle)
+            .accessibilityAddTraits(.isHeader)
+            .accessibilityValue(isExpanded ? "Expanded" : "Collapsed")
 
             if isExpanded {
                 VStack(spacing: 0) {

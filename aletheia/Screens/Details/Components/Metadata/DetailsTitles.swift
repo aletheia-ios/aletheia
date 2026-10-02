@@ -21,7 +21,6 @@ struct DetailsTitles: View {
     @State private var staged: Int64?
     @State private var touched = false
     @State private var copies = 0
-    @State private var lastPicked: Int64?
     @State private var editing: Title?
     @State private var detent: PresentationDetent = .medium
     @State private var scrolled = false
@@ -40,17 +39,13 @@ struct DetailsTitles: View {
         self.onSearch = onSearch
         self.onRecase = onRecase
 
-        let current = titles.first(where: \.isPreferred)?.id
-        _staged = State(initialValue: current)
-        _lastPicked = State(initialValue: current)
+        _staged = State(initialValue: titles.first(where: \.isPreferred)?.id)
     }
 
     private enum Layout {
         static let iconSize: CGFloat = 22
-        static let fillOpacity: Double = 0.1
         static let tintOpacity: Double = 0.3
         static let savingOpacity: Double = 0.6
-        static let dimmedOpacity: Double = 0.4
         static let settle: Animation = .smooth(duration: 0.2)
     }
 
@@ -64,25 +59,6 @@ struct DetailsTitles: View {
 
     private var changed: Bool {
         staged != preferred
-    }
-
-    private var isAutomatic: Bool {
-        staged == nil
-    }
-
-    private var automatic: Binding<Bool> {
-        Binding(
-            get: { staged == nil },
-            set: { on in
-                touched = true
-                if on {
-                    lastPicked = staged ?? lastPicked
-                    staged = nil
-                } else {
-                    staged = lastPicked ?? preferred ?? titles.first?.id
-                }
-            }
-        )
     }
 
     var body: some View {
@@ -116,6 +92,7 @@ struct DetailsTitles: View {
         }
         .presentationDetents([.medium, .large], selection: $detent)
         .sensoryFeedback(.success, trigger: copies)
+        .sensoryFeedback(.selection, trigger: staged)
         .onChange(of: titles) { _, latest in
             guard !touched else { return }
             staged = latest.first(where: \.isPreferred)?.id
@@ -128,11 +105,9 @@ struct DetailsTitles: View {
             EmptyState
         } else {
             ScrollView {
-                Explanation
-
                 GlassEffectContainer(spacing: dimensions.spacing.space8) {
                     VStack(spacing: dimensions.spacing.space20) {
-                        AutomaticCard
+                        AutomaticRow
 
                         LazyVStack(spacing: dimensions.spacing.space8) {
                             ForEach(titles) { title in
@@ -156,76 +131,81 @@ struct DetailsTitles: View {
         }
     }
 
-    private var Explanation: some View {
-        Text("The one you pick is shown everywhere: your library, search results, and this screen.")
-            .font(.footnote)
-            .foregroundStyle(.muted)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, dimensions.screenMargin)
-            .padding(.bottom, dimensions.spacing.space12)
-    }
-
-    private var AutomaticCard: some View {
-        Toggle(isOn: automatic) {
-            VStack(alignment: .leading, spacing: dimensions.spacing.space2) {
-                Text("Automatic")
-                    .font(.subheadline)
-
-                Text("Decided by source priority, and follows it as your sources change")
-                    .font(.caption)
-                    .foregroundStyle(.muted)
-                    .multilineTextAlignment(.leading)
-            }
+    private var AutomaticRow: some View {
+        Choice(selected: staged == nil, select: nil) {
+            Image(systemName: "wand.and.stars")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .frame(width: Layout.iconSize, height: Layout.iconSize)
+        } label: {
+            Name("Automatic", caption: "Follows your source priority")
+        } trailing: {
+            MoreButton.hidden()
         }
-        .tint(.brand)
-        .padding(dimensions.spacing.space12)
-        .glassEffect(
-            isAutomatic
-                ? .regular.tint(Palette.brand.opacity(Layout.tintOpacity))
-                : .regular,
-            in: .rect(cornerRadius: dimensions.radius.radius16)
-        )
     }
 
     private func Row(_ title: Title) -> some View {
-        let selected = staged == title.id
+        Choice(selected: staged == title.id, select: title.id) {
+            SourceIcon(title.sourceIcon, size: Layout.iconSize)
+        } label: {
+            Name(title.value, caption: title.sourceName)
+        } trailing: {
+            Menu {
+                Actions(title)
+            } label: {
+                MoreButton
+            }
+            .accessibilityLabel("More for \(title.value)")
+        }
+        .contextMenu { Actions(title) }
+    }
 
-        return HStack(spacing: dimensions.spacing.space12) {
+    private func Name(_ text: String, caption: String?) -> some View {
+        VStack(alignment: .leading, spacing: dimensions.spacing.space2) {
+            Text(text)
+                .font(.subheadline)
+                .foregroundStyle(.textPrimary)
+                .multilineTextAlignment(.leading)
+
+            if let caption {
+                Text(caption)
+                    .font(.caption)
+                    .foregroundStyle(.muted)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func Choice<Icon: View, Content: View, Trailing: View>(
+        selected: Bool,
+        select id: Int64?,
+        @ViewBuilder icon: () -> Icon,
+        @ViewBuilder label: () -> Content,
+        @ViewBuilder trailing: () -> Trailing
+    ) -> some View {
+        HStack(spacing: dimensions.spacing.space4) {
             Button {
                 touched = true
-                staged = title.id
+                staged = id
             } label: {
                 HStack(spacing: dimensions.spacing.space12) {
-                    Icon(title)
+                    icon()
 
-                    Text(title.value)
-                        .font(.subheadline)
-                        .foregroundStyle(.textPrimary)
-                        .multilineTextAlignment(.leading)
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                    label()
+
+                    Image(systemName: "checkmark")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(.brand)
+                        .opacity(selected ? 1 : 0)
                 }
                 .contentShape(.rect)
             }
             .buttonStyle(.plain)
-            .disabled(isAutomatic)
-            .opacity(isAutomatic ? Layout.dimmedOpacity : 1)
 
-            Action("doc.on.doc", label: "Copy title") {
-                UIPasteboard.general.string = title.value
-                copies += 1
-            }
-
-            Action("magnifyingglass", label: "Search every source for this title") {
-                onSearch(title.value)
-                dismiss()
-            }
-
-            Action("wrench.adjustable", label: "Adjust this title's capitalisation") {
-                detent = .large
-                editing = title
-            }
+            trailing()
         }
-        .padding(dimensions.spacing.space12)
+        .padding(.leading, dimensions.spacing.space12)
+        .padding(.vertical, dimensions.spacing.space8)
         .glassEffect(
             selected
                 ? .regular.tint(Palette.brand.opacity(Layout.tintOpacity))
@@ -235,25 +215,30 @@ struct DetailsTitles: View {
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
-    private func Action(
-        _ symbol: String,
-        label: String,
-        action: @escaping () -> Void
-    ) -> some View {
-        Button(action: action) {
-            Image(systemName: symbol)
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-                .frame(width: Layout.iconSize, height: Layout.iconSize)
-                .contentShape(.rect)
-        }
-        .buttonStyle(.borderless)
-        .accessibilityLabel(label)
+    private var MoreButton: some View {
+        Image(systemName: "ellipsis")
+            .font(.subheadline)
+            .foregroundStyle(.secondary)
+            .frame(width: dimensions.touchTarget, height: dimensions.touchTarget)
+            .contentShape(.rect)
     }
 
     @ViewBuilder
-    private func Icon(_ title: Title) -> some View {
-        SourceIcon(title.sourceIcon, size: Layout.iconSize)
+    private func Actions(_ title: Title) -> some View {
+        Button("Copy", systemImage: "doc.on.doc") {
+            UIPasteboard.general.string = title.value
+            copies += 1
+        }
+
+        Button("Search Every Source", systemImage: "magnifyingglass") {
+            onSearch(title.value)
+            dismiss()
+        }
+
+        Button("Adjust Capitalisation", systemImage: "textformat") {
+            detent = .large
+            editing = title
+        }
     }
 
     private var EmptyState: some View {

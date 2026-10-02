@@ -27,6 +27,8 @@ struct SourceHero: View {
         static let shadowOpacity: Double = 0.5
         static let shadowRadius: CGFloat = 8
         static let shadowY: CGFloat = 4
+        static let pillFill: Double = 0.15
+        static let pillText: Double = 0.85
     }
 
     private enum Motion {
@@ -144,11 +146,20 @@ struct SourceHero: View {
             .opacity(record?.disabled == true ? 0.5 : 1)
 
             VStack(alignment: .leading, spacing: dimensions.spacing.space4) {
-                Text(source.descriptor.name)
-                    .font(.title2)
-                    .fontWeight(.semibold)
-                    .foregroundStyle(.white)
-                    .lineLimit(1)
+                HStack(spacing: dimensions.spacing.space8) {
+                    Text(source.descriptor.name)
+                        .font(.title2)
+                        .fontWeight(.semibold)
+                        .foregroundStyle(.white)
+                        .lineLimit(1)
+                        .layoutPriority(1)
+
+                    ViewThatFits(in: .horizontal) {
+                        Pills(facts)
+                        Pills(Array(facts.prefix(2)))
+                        Pills(Array(facts.prefix(1)))
+                    }
+                }
 
                 Text(source.descriptor.description)
                     .font(.caption)
@@ -161,5 +172,41 @@ struct SourceHero: View {
         }
         .padding(.horizontal, dimensions.screenMargin)
         .padding(.bottom, dimensions.screenMargin)
+    }
+
+    private func Pills(_ facts: [String]) -> some View {
+        HStack(spacing: dimensions.spacing.space4) {
+            ForEach(facts, id: \.self) { fact in
+                Text(fact)
+                    .font(.caption)
+                    .fontWeight(.medium)
+                    .foregroundStyle(.white.opacity(Layout.pillText))
+                    .lineLimit(1)
+                    .fixedSize()
+                    .padding(.horizontal, dimensions.spacing.space8)
+                    .padding(.vertical, dimensions.spacing.space2)
+                    .background(.white.opacity(Layout.pillFill), in: .capsule)
+            }
+        }
+    }
+
+    private var facts: [String] {
+        let installed = record?.version ?? ""
+        var facts = ["v\(installed.isEmpty ? source.descriptor.version : installed)"]
+
+        let codes = source.descriptor.languages
+        if let first = codes.first {
+            facts.append(
+                codes.count == 1 ? first.displayName : "\(first.displayName) +\(codes.count - 1)")
+        } else {
+            facts.append("All languages")
+        }
+
+        if let date = record?.installedDate {
+            facts.append(
+                "Installed \(date.formatted(.relative(presentation: .named, unitsStyle: .abbreviated)))"
+            )
+        }
+        return facts
     }
 }
