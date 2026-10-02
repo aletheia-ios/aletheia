@@ -94,6 +94,7 @@ struct LibraryScreen: View {
             .wallpaper()
             .searchable(
                 text: Binding(get: { vm?.searchText ?? "" }, set: { vm?.searchText = $0 }),
+                placement: .navigationBarDrawer(displayMode: .always),
                 prompt: "Search your library"
             )
             .autocorrectionDisabled()

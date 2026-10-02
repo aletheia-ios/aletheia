@@ -19,13 +19,4 @@ enum ChapterSort: String, Codable, Sendable, CaseIterable {
         case .dateOldest: "Oldest Release"
         }
     }
-
-    var short: String {
-        switch self {
-        case .numberDescending: "Latest"
-        case .numberAscending: "First"
-        case .dateNewest: "Newest"
-        case .dateOldest: "Oldest"
-        }
-    }
 }

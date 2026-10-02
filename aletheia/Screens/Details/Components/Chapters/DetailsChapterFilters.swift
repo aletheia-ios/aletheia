@@ -9,6 +9,9 @@ import SwiftUI
 
 struct DetailsChapterFilters: View {
     @Binding var filter: ChapterFilter
+    let numbering: ChapterNumbering
+    let numberingLocked: Bool
+    let onNumbering: (ChapterNumbering) -> Void
     let total: Int
     let matching: (ChapterFilter) -> Int
     var sources: [ChapterFilter.Option<String>] = []
@@ -19,9 +22,13 @@ struct DetailsChapterFilters: View {
     @Environment(\.dismiss) private var dismiss
 
     @State private var working: ChapterFilter
+    @State private var workingNumbering: ChapterNumbering
 
     init(
         filter: Binding<ChapterFilter>,
+        numbering: ChapterNumbering,
+        numberingLocked: Bool,
+        onNumbering: @escaping (ChapterNumbering) -> Void,
         total: Int,
         matching: @escaping (ChapterFilter) -> Int,
         sources: [ChapterFilter.Option<String>] = [],
@@ -29,6 +36,10 @@ struct DetailsChapterFilters: View {
         languages: [ChapterFilter.Option<LanguageCode>] = []
     ) {
         _filter = filter
+        self.numbering = numbering
+        self.numberingLocked = numberingLocked
+        self.onNumbering = onNumbering
+        _workingNumbering = State(initialValue: numbering)
         self.total = total
         self.matching = matching
         self.sources = sources
@@ -57,6 +68,7 @@ struct DetailsChapterFilters: View {
         NavigationStack {
             Form {
                 Progress
+                Numbering
                 Downloads
 
                 if sources.count > 1 { Sources }
@@ -75,10 +87,11 @@ struct DetailsChapterFilters: View {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Apply") {
                         filter = working
+                        if workingNumbering != numbering { onNumbering(workingNumbering) }
                         dismiss()
                     }
                     .fontWeight(.semibold)
-                    .disabled(working == filter)
+                    .disabled(working == filter && workingNumbering == numbering)
                 }
             }
         }
@@ -101,6 +114,23 @@ extension DetailsChapterFilters {
             Text("Progress")
         } footer: {
             Text("Picking nothing in a group is the same as picking everything in it.")
+        }
+    }
+
+    fileprivate var Numbering: some View {
+        Section {
+            ForEach(ChapterNumbering.allCases, id: \.self) { option in
+                SelectRow(option.label, selected: workingNumbering == option) {
+                    workingNumbering = option
+                }
+            }
+            .disabled(numberingLocked)
+        } header: {
+            Text("Numbering")
+        } footer: {
+            if numberingLocked {
+                Text("Showing every source's copy, so numbering can't narrow the list.")
+            }
         }
     }
 

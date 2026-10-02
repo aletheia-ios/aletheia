@@ -11,19 +11,13 @@ struct DetailsActions: View {
     let inLibrary: Bool
     let isSaving: Bool
     let canToggle: Bool
-    let canRefresh: Bool
-    let canRefreshMetadata: Bool
     let status: Status
     let collections: [DetailsComposer.Library.Collection]
+    let overflow: DetailsOverflowMenu
     var onToggleLibrary: () -> Void
     var onSetStatus: (Status) -> Void
     var onToggleCollection: (Int64) -> Void
     var onCreateCollection: () -> Void
-    var onRefreshChapters: () -> Void
-    var onRefreshMetadata: () -> Void
-    var onEditDetails: () -> Void
-    var onMerge: () -> Void
-    var onResetSeries: () -> Void = {}
 
     @Environment(\.dimensions) private var dimensions
 
@@ -182,16 +176,7 @@ struct DetailsActions: View {
 
     private var Overflow: some View {
         Menu {
-            DetailsOverflowMenu(
-                inLibrary: inLibrary,
-                canRefresh: canRefresh,
-                canRefreshMetadata: canRefreshMetadata,
-                onRefreshChapters: onRefreshChapters,
-                onRefreshMetadata: onRefreshMetadata,
-                onEditDetails: onEditDetails,
-                onMerge: onMerge,
-                onResetSeries: onResetSeries
-            )
+            overflow
         } label: {
             Image(systemName: "ellipsis")
                 .modifier(Square(tint: fill(true), label: label(true)))

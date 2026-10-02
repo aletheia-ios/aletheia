@@ -18,11 +18,11 @@ struct LibrarySectionHeader: View {
 
     private enum Layout {
         static let foldedRotation: Double = -90
-    }
+        static let pillHeight: CGFloat = 32    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: dimensions.spacing.space2) {
-            HStack(spacing: dimensions.spacing.space12) {
+            HStack(spacing: dimensions.spacing.space8) {
                 FoldControl
 
                 Spacer()
@@ -38,7 +38,11 @@ struct LibrarySectionHeader: View {
                         Image(systemName: "arrow.clockwise")
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
+                            .frame(width: Layout.pillHeight, height: Layout.pillHeight)
+                            .background(.surface, in: .circle)
+                            .contentShape(.circle)
                             .tappable(action: onRefresh)
+                            .accessibilityLabel("Refresh \(section.name)")
                     }
                 }
             }
@@ -55,7 +59,7 @@ struct LibrarySectionHeader: View {
     }
 
     private var FoldControl: some View {
-        HStack(spacing: dimensions.spacing.space12) {
+        HStack(spacing: dimensions.spacing.space8) {
             Image(systemName: "chevron.down")
                 .font(.caption)
                 .fontWeight(.semibold)
@@ -65,10 +69,13 @@ struct LibrarySectionHeader: View {
 
             if section.isLocked {
                 BrailleText(text: section.name)
-                    .font(.headline)
+                    .font(.title3)
+                    .fontWeight(.bold)
             } else {
                 Text(section.name)
-                    .font(.headline)
+                    .font(.title3)
+                    .fontWeight(.bold)
+                    .lineLimit(1)
             }
 
             Text("\(section.entries.count)")
@@ -76,6 +83,7 @@ struct LibrarySectionHeader: View {
                 .foregroundStyle(.secondary)
                 .monospacedDigit()
         }
+        .layoutPriority(1)
         .contentShape(.rect)
         .tappable(action: onFold)
         .accessibilityAddTraits(.isHeader)
@@ -95,7 +103,11 @@ struct LibrarySectionHeader: View {
                 .contentTransition(.opacity)
         }
         .foregroundStyle(.secondary)
-        .contentShape(.rect)
+        .padding(.horizontal, dimensions.spacing.space12)
+        .fixedSize()
+        .frame(height: Layout.pillHeight)
+        .background(.surface, in: .capsule)
+        .contentShape(.capsule)
         .tappable(action: onSort)
         .animation(.settle, value: section.sort)
         .animation(.settle, value: section.ascending)

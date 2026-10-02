@@ -13,6 +13,7 @@ struct Banner: View {
     private let systemImage: String?
     private let tone: Palette.Tone
     private let progress: Double?
+    private let accessory: AnyView?
     private let action: (() -> Void)?
 
     @Environment(\.dimensions) private var dimensions
@@ -27,6 +28,7 @@ struct Banner: View {
         systemImage: String? = nil,
         tone: Palette.Tone = .warning,
         progress: Double? = nil,
+        accessory: AnyView? = nil,
         action: (() -> Void)? = nil
     ) {
         self.title = Text(title)
@@ -34,6 +36,7 @@ struct Banner: View {
         self.systemImage = systemImage
         self.tone = tone
         self.progress = progress
+        self.accessory = accessory
         self.action = action
     }
 
@@ -43,6 +46,7 @@ struct Banner: View {
         systemImage: String? = nil,
         tone: Palette.Tone = .warning,
         progress: Double? = nil,
+        accessory: AnyView? = nil,
         action: (() -> Void)? = nil
     ) {
         self.title = title
@@ -50,6 +54,7 @@ struct Banner: View {
         self.systemImage = systemImage
         self.tone = tone
         self.progress = progress
+        self.accessory = accessory
         self.action = action
     }
 
@@ -89,7 +94,9 @@ struct Banner: View {
 
             Spacer(minLength: 0)
 
-            if action != nil {
+            if let accessory {
+                accessory
+            } else if action != nil {
                 Image(systemName: "chevron.right")
                     .font(.caption.weight(.bold))
             }

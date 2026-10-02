@@ -12,10 +12,11 @@ import Tagged
 struct DetailsChapters: View {
     let chapters: [Chapter]
     var isFetching: Bool = false
-    var cadence: DetailsComposer.Cadence?
+    var cadence: DetailsComposer.Cadence.State = .none
+    var forceGlyph: String?
+    var onForce: () -> Void = {}
     var hasFetched: Bool = true
     var sourceCount: Int = 0
-    var canRefresh: Bool = true
     var showAllChapters: Bool = false
     var numbering: ChapterNumbering = .all
     var sort: ChapterSort = .numberDescending
@@ -25,10 +26,6 @@ struct DetailsChapters: View {
     var onSources: () -> Void
     var onScanlators: () -> Void
     var onLanguages: () -> Void
-    var onDownloadUnread: () -> Void = {}
-    var onDownloadAll: () -> Void = {}
-    var onDeleteDownloads: () -> Void = {}
-    var onDeleteRead: () -> Void = {}
     var onMark: (_ read: Bool, _ numbers: [Double]) -> Void
     var downloads: Compositor.Downloads?
     var onDownload: (_ id: Int64) -> Void = { _ in }
@@ -41,6 +38,7 @@ struct DetailsChapters: View {
     @State private var isExpanded = false
     @State private var filter = ChapterFilter()
     @State private var showingFilters = false
+    @State private var forces = 0
 
     private enum Layout {
         static let collapsedLimit = 8
@@ -59,6 +57,7 @@ struct DetailsChapters: View {
         static let ringWidth: CGFloat = 2
         static let ringTrackOpacity: Double = 0.3
         static let ringDuration: Double = 0.1
+        static let pillHeight: CGFloat = 36
     }
 
     private enum DownloadPhase: Equatable {
@@ -93,6 +92,9 @@ struct DetailsChapters: View {
         .sheet(isPresented: $showingFilters) {
             DetailsChapterFilters(
                 filter: $filter,
+                numbering: numbering,
+                numberingLocked: showAllChapters,
+                onNumbering: onNumbering,
                 total: chapters.count,
                 matching: { candidate in chapters.count(where: candidate.matches) },
                 sources: ChapterFilter.sources(in: chapters),
@@ -140,61 +142,26 @@ struct DetailsChapters: View {
 
 extension DetailsChapters {
     private func Header(_ listing: Listing) -> some View {
-        VStack(alignment: .leading, spacing: dimensions.spacing.space8) {
+        VStack(alignment: .leading, spacing: dimensions.spacing.space12) {
             SectionHeader("Chapters")
 
-            if let cadence {
-                DetailsCadence(
-                    display: cadence.current.display,
-                    force: cadence.canForce
-                        ? (glyph: cadence.forceGlyph, action: { cadence.force() })
-                        : nil
-                )
-                .padding(.bottom, dimensions.spacing.space4)
-            }
-
             HStack(spacing: dimensions.spacing.space8) {
-                Count(listing)
-
-                SortChip
+                SortPill
 
                 Spacer(minLength: 0)
 
-                Visibility
+                PriorityPill
 
-                Filters
+                FilterPill
             }
         }
     }
 
-    private var Visibility: some View {
-        HStack(spacing: dimensions.spacing.space4) {
-            Icon("line.3.horizontal.decrease")
-
-            if filter.isActive {
-                Text("\(filter.count)")
-                    .font(.subheadline)
-                    .fontWeight(.semibold)
-                    .foregroundStyle(.brandText)
-                    .monospacedDigit()
-                    .padding(.trailing, dimensions.spacing.space12)
-                    .transition(.scale.combined(with: .opacity))
-            }
-        }
-        .chipBackground(Layout.fillOpacity)
-        .contentShape(.capsule)
-        .tappable { showingFilters = true }
-        .animation(.settle, value: filter)
-        .accessibilityLabel("Chapter filters")
-    }
-
-    private var Filters: some View {
+    private var PriorityPill: some View {
         Menu {
-            Section("Priority") {
-                Button(action: onLanguages) {
-                    Label("Languages", systemImage: "translate")
-                }
+            Toggle("Show Duplicates", isOn: Binding(get: { showAllChapters }, set: onShowAllChapters))
 
+            Section("Priority") {
                 Button(action: onSources) {
                     Label("Sources", systemImage: "plus.square.dashed")
                 }
@@ -203,132 +170,104 @@ extension DetailsChapters {
                 Button(action: onScanlators) {
                     Label("Scanlators", systemImage: "person.2")
                 }
-            }
 
-            Section("Downloads") {
-                Button(action: onDownloadAll) {
-                    Label("Download All", systemImage: "arrow.down.circle.fill")
+                Button(action: onLanguages) {
+                    Label("Languages", systemImage: "translate")
                 }
-                .disabled(!canRefresh)
-
-                Button(action: onDownloadUnread) {
-                    Label("Download Unread", systemImage: "arrow.down.circle")
-                }
-                .disabled(!canRefresh)
-
-                Button(role: .destructive, action: onDeleteRead) {
-                    Label("Delete Read", systemImage: "checkmark.circle.badge.xmark")
-                }
-
-                Button(role: .destructive, action: onDeleteDownloads) {
-                    Label("Delete All", systemImage: "trash")
-                }
-            }
-
-            Section("Progress") {
-                Button {
-                    onMark(true, chapters.map(\.number))
-                } label: {
-                    Label("Mark All as Read", systemImage: "checkmark.circle.fill")
-                }
-
-                Button {
-                    onMark(false, chapters.map(\.number))
-                } label: {
-                    Label("Mark All as Unread", systemImage: "x.circle.fill")
-                }
-            }
-        } label: {
-            Icon("ellipsis")
-                .chipBackground(Layout.fillOpacity)
-                .contentShape(.capsule)
-        }
-        .menuStyle(.button)
-        .buttonStyle(.plain)
-        .accessibilityLabel("Chapter settings")
-    }
-
-    private func Icon(_ name: String) -> some View {
-        Image(systemName: name)
-            .font(.subheadline)
-            .fontWeight(.medium)
-            .foregroundStyle(.muted)
-            .padding(.horizontal, dimensions.spacing.space16)
-            .frame(height: dimensions.touchTarget)
-    }
-
-    @ViewBuilder
-    private func Count(_ listing: Listing) -> some View {
-        Group {
-            if isPending {
-                Text("Loading chapters")
-            } else {
-                Text("^[\(listing.visible.count) chapter](inflect: true)")
-            }
-        }
-        .font(.subheadline)
-        .foregroundStyle(.muted)
-        .contentTransition(.numericText())
-        .animation(.settle, value: phase)
-    }
-
-    private var SortChip: some View {
-        Menu {
-            Section("Sort") {
-                Picker("Sort", selection: Binding(get: { sort }, set: onSort)) {
-                    ForEach(ChapterSort.allCases, id: \.self) { option in
-                        Text(option.label)
-                            .tag(option)
-                    }
-                }
-            }
-
-            Section("Display") {
-                Toggle("Every Source", isOn: Binding(get: { showAllChapters }, set: onShowAllChapters))
-
-                Menu {
-                    Picker(
-                        "Numbering", selection: Binding(get: { numbering }, set: onNumbering)
-                    ) {
-                        ForEach(ChapterNumbering.allCases, id: \.self) { option in
-                            Text(option.label)
-                                .tag(option)
-                        }
-                    }
-                } label: {
-                    Text(showAllChapters ? "Numbering" : "Numbering · \(numbering.short)")
-                }
-                .disabled(showAllChapters)
             }
         } label: {
             HStack(spacing: dimensions.spacing.space4) {
-                Text(chipLabel)
-                Image(systemName: "chevron.down")
-                    .font(.caption2)
-                    .fontWeight(.bold)
+                Image(systemName: "list.number")
+                    .font(.caption)
+                    .fontWeight(.semibold)
+
+                Text("Priority")
             }
-            .font(.subheadline)
-            .fontWeight(.medium)
-            .foregroundStyle(.muted)
-            .lineLimit(1)
-            .padding(.horizontal, dimensions.spacing.space12)
-            .frame(height: dimensions.touchTarget)
-            .chipBackground(Layout.fillOpacity)
+            .pill(Layout.pillHeight, dimensions.spacing.space12)
         }
         .menuStyle(.button)
         .buttonStyle(.plain)
-        .accessibilityLabel("Chapter sort and display")
+        .accessibilityLabel("Chapter priority")
     }
 
-    private var chipLabel: String {
-        if showAllChapters { return "\(sort.short) · Every source" }
-        return "\(sort.short) · \(numbering.short)"
+    private var hiddenCount: Int {
+        filter.count + (numbering != .all && !showAllChapters ? 1 : 0)
+    }
+
+    private var FilterPill: some View {
+        let active = hiddenCount > 0
+
+        return HStack(spacing: dimensions.spacing.space4) {
+            Image(systemName: active ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease")
+                .contentTransition(.symbolEffect(.replace))
+
+            Text("Filter")
+
+            if active {
+                Text("\(hiddenCount)")
+                    .fontWeight(.semibold)
+                    .monospacedDigit()
+                    .transition(.scale.combined(with: .opacity))
+            }
+        }
+        .foregroundStyle(active ? AnyShapeStyle(.brandText) : AnyShapeStyle(.muted))
+        .pill(Layout.pillHeight, dimensions.spacing.space12, tone: active ? .brand : nil)
+        .tappable { showingFilters = true }
+        .animation(.settle, value: hiddenCount)
+        .accessibilityLabel("Chapter filters")
+        .accessibilityValue(active ? "\(hiddenCount) active" : "None")
+    }
+
+    private var SortPill: some View {
+        Menu {
+            Picker("Sort", selection: Binding(get: { sort }, set: onSort)) {
+                ForEach(ChapterSort.allCases, id: \.self) { option in
+                    Text(option.label)
+                        .tag(option)
+                }
+            }
+        } label: {
+            HStack(spacing: dimensions.spacing.space4) {
+                Image(systemName: "arrow.up.arrow.down")
+                    .font(.caption)
+                    .fontWeight(.semibold)
+
+                Text(sort.label)
+                    .lineLimit(1)
+                    .contentTransition(.opacity)
+            }
+            .pill(Layout.pillHeight, dimensions.spacing.space12)
+        }
+        .menuStyle(.button)
+        .buttonStyle(.plain)
+        .animation(.settle, value: sort)
+        .accessibilityLabel("Sort chapters")
+        .accessibilityValue(sort.label)
     }
 }
 
+private enum Pill {
+    static let fillOpacity: Double = 0.05
+    static let borderOpacity: Double = 0.2
+    static let border: CGFloat = 0.5
+}
+
 extension View {
-    fileprivate func chipBackground(_ opacity: Double) -> some View {
-        background(.primary.opacity(opacity), in: .capsule)
+    fileprivate func pill(_ height: CGFloat, _ padding: CGFloat, tone: Palette.Tone? = nil) -> some View {
+        font(.subheadline)
+            .foregroundStyle(.muted)
+            .padding(.horizontal, padding)
+            .frame(height: height)
+            .background(
+                tone.map { AnyShapeStyle($0.subtle) } ?? AnyShapeStyle(.primary.opacity(Pill.fillOpacity)),
+                in: .capsule
+            )
+            .overlay {
+                if let tone {
+                    Capsule().strokeBorder(tone.text.opacity(Pill.borderOpacity), lineWidth: Pill.border)
+                }
+            }
+            .contentShape(.capsule)
     }
 }
 
@@ -356,6 +295,12 @@ extension DetailsChapters {
 
             case .content:
                 LazyVStack(spacing: 0) {
+                    if let tone = bannerTone {
+                        Divider()
+                        NextBanner(tone)
+                            .padding(.vertical, dimensions.spacing.space12)
+                    }
+
                     ForEach(listing.displayed) { chapter in
                         Divider()
                         Row(chapter)
@@ -369,6 +314,43 @@ extension DetailsChapters {
                 .transition(.opacity)
             }
         }
+    }
+
+    private var bannerTone: Palette.Tone? {
+        switch cadence {
+        case .none: nil
+        case .predicted: .brand
+        case .overdue, .hiatus: .warning
+        case .finished, .sparse, .irregular, .dormant: .neutral
+        }
+    }
+
+    private func NextBanner(_ tone: Palette.Tone) -> some View {
+        let display = cadence.display
+
+        return Banner(
+            title: display.value.map { Text("\(Text(display.label)) \(Text($0))") } ?? Text(display.label),
+            message: cadence.detail.map { Text($0) },
+            systemImage: display.glyph,
+            tone: tone,
+            accessory: forceGlyph.map { glyph in
+                AnyView(
+                    Image(systemName: glyph)
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(.brand)
+                        .symbolEffect(.rotate, value: forces)
+                        .contentTransition(.symbolEffect(.replace))
+                )
+            },
+            action: forceGlyph == nil
+                ? nil
+                : {
+                    forces += 1
+                    onForce()
+                }
+        )
+        .accessibilityHint(forceGlyph == nil ? "" : "Estimates the next chapter anyway")
+        .animation(.settle, value: cadence)
     }
 
     private var Skeleton: some View {

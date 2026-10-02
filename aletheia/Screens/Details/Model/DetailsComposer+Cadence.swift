@@ -262,6 +262,31 @@ extension DetailsComposer.Cadence.State {
         }
     }
 
+    var detail: LocalizedStringKey? {
+        switch self {
+        case .none:
+            nil
+        case .finished:
+            "No more chapters are expected"
+        case .sparse(let releases):
+            releases <= 1
+                ? "With one release there's no gap between chapters to measure"
+                : "A few more releases are needed to spot a pattern"
+        case .irregular:
+            "The gaps between chapters vary too much to predict"
+        case .hiatus:
+            "Releases are paused for now"
+        case .dormant:
+            "Much longer than this series usually goes without a chapter"
+        case .overdue:
+            "Later than the usual gap between chapters"
+        case .predicted(_, .high):
+            "Based on how steadily this series has been updating"
+        case .predicted:
+            "A rough guess, since releases have been uneven"
+        }
+    }
+
     private static func forward(_ date: Date) -> LocalizedStringKey {
         if Calendar.current.isDateInToday(date) { return "today" }
         if Calendar.current.isDateInTomorrow(date) { return "tomorrow" }

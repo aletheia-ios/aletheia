@@ -87,6 +87,24 @@ private struct ActionsSection: View {
 
     @State private var onScreen = true
 
+    private var overflow: DetailsOverflowMenu {
+        DetailsOverflowMenu(
+            inLibrary: composer.library.inLibrary,
+            canRefresh: composer.refresh.canStart,
+            canRefreshMetadata: composer.refresh.canRefreshMetadata,
+            onRefreshChapters: { Task { await composer.refreshChapters() } },
+            onRefreshMetadata: { Task { await composer.refreshMetadata() } },
+            onEditDetails: actions.openEdit,
+            onMerge: actions.openMerge,
+            onResetSeries: actions.confirmReset,
+            onDownloadAll: actions.confirmDownloadAll,
+            onDownloadUnread: actions.confirmDownloadUnread,
+            onDeleteRead: actions.confirmDeleteRead,
+            onDeleteDownloads: actions.confirmDeleteDownloads,
+            onMarkAll: { read in actions.mark(read, composer.chapters.chapters.map(\.number)) }
+        )
+    }
+
     var body: some View {
         let library = composer.library
 
@@ -96,10 +114,9 @@ private struct ActionsSection: View {
                     inLibrary: library.inLibrary,
                     isSaving: busy,
                     canToggle: library.canToggle,
-                    canRefresh: composer.refresh.canStart,
-                    canRefreshMetadata: composer.refresh.canRefreshMetadata,
                     status: library.status,
                     collections: library.collections,
+                    overflow: overflow,
                     onToggleLibrary: {
                         Task {
                             let adding = !library.inLibrary
@@ -109,12 +126,7 @@ private struct ActionsSection: View {
                     },
                     onSetStatus: { status in Task { await library.set(status: status) } },
                     onToggleCollection: { id in Task { await library.toggle(collection: id) } },
-                    onCreateCollection: actions.createCollection,
-                    onRefreshChapters: { Task { await composer.refreshChapters() } },
-                    onRefreshMetadata: { Task { await composer.refreshMetadata() } },
-                    onEditDetails: actions.openEdit,
-                    onMerge: actions.openMerge,
-                    onResetSeries: actions.confirmReset
+                    onCreateCollection: actions.createCollection
                 )
             }
 
@@ -126,16 +138,7 @@ private struct ActionsSection: View {
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Menu {
-                    DetailsOverflowMenu(
-                        inLibrary: composer.library.inLibrary,
-                        canRefresh: composer.refresh.canStart,
-                        canRefreshMetadata: composer.refresh.canRefreshMetadata,
-                        onRefreshChapters: { Task { await composer.refreshChapters() } },
-                        onRefreshMetadata: { Task { await composer.refreshMetadata() } },
-                        onEditDetails: actions.openEdit,
-                        onMerge: actions.openMerge,
-                        onResetSeries: actions.confirmReset
-                    )
+                    overflow
                 } label: {
                     Image(systemName: "ellipsis")
                 }
@@ -260,10 +263,11 @@ private struct ChaptersSection: View {
             DetailsChapters(
                 chapters: chapters.chapters,
                 isFetching: composer.refresh.fetching,
-                cadence: composer.cadence,
+                cadence: composer.cadence.current,
+                forceGlyph: composer.cadence.canForce ? composer.cadence.forceGlyph : nil,
+                onForce: { composer.cadence.force() },
                 hasFetched: composer.series.chaptersFetchedDate != nil,
                 sourceCount: composer.sources.origins.count,
-                canRefresh: composer.refresh.canStart,
                 showAllChapters: chapters.showAll,
                 numbering: chapters.numbering,
                 sort: chapters.sort,
@@ -273,10 +277,6 @@ private struct ChaptersSection: View {
                 onSources: actions.openSourceOrder,
                 onScanlators: actions.openScanlatorOrder,
                 onLanguages: actions.openLanguageOrder,
-                onDownloadUnread: actions.confirmDownloadUnread,
-                onDownloadAll: actions.confirmDownloadAll,
-                onDeleteDownloads: actions.confirmDeleteDownloads,
-                onDeleteRead: actions.confirmDeleteRead,
                 onMark: actions.mark,
                 downloads: compositor.downloads,
                 onDownload: { id in
