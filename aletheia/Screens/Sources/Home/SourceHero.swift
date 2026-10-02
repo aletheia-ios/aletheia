@@ -13,6 +13,7 @@ struct SourceHero: View {
     let record: SourceRecord?
     let entries: [SeriesStub]
     let isLoading: Bool
+    var onTitleVisibility: (Bool) -> Void = { _ in }
 
     @Environment(\.dimensions) private var dimensions
     @State private var width: CGFloat = 0
@@ -134,10 +135,6 @@ struct SourceHero: View {
                 source.descriptor.icon, size: Layout.iconSize,
                 cornerRadius: dimensions.radius.radius12
             )
-            .overlay {
-                RoundedRectangle(cornerRadius: dimensions.radius.radius12)
-                    .strokeBorder(.white.opacity(0.15), lineWidth: 1)
-            }
             .scaleEffect(Layout.iconScale)
             .shadow(
                 color: .black.opacity(Layout.shadowOpacity), radius: Layout.shadowRadius,
@@ -153,6 +150,11 @@ struct SourceHero: View {
                         .foregroundStyle(.white)
                         .lineLimit(1)
                         .layoutPriority(1)
+                        .onGeometryChange(for: Bool.self) {
+                            $0.frame(in: .named(SourceHomeScreen.safeArea)).maxY > 0
+                        } action: {
+                            onTitleVisibility($0)
+                        }
 
                     ViewThatFits(in: .horizontal) {
                         Pills(facts)
@@ -171,7 +173,6 @@ struct SourceHero: View {
             Spacer()
         }
         .padding(.horizontal, dimensions.screenMargin)
-        .padding(.bottom, dimensions.screenMargin)
     }
 
     private func Pills(_ facts: [String]) -> some View {

@@ -23,14 +23,13 @@ struct SourceSummary: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: dimensions.spacing.space12) {
-            ForEach(notices) { Banner($0) }
-
-            if let vm, vm.isAuthenticating {
-                Credential(vm)
+        let notices = notices
+        if !notices.isEmpty {
+            VStack(alignment: .leading, spacing: dimensions.spacing.space12) {
+                ForEach(notices) { Banner($0) }
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private func Banner(_ notice: Notice) -> some View {
@@ -64,27 +63,6 @@ struct SourceSummary: View {
                 content
             }
         }
-    }
-
-    private func Credential(_ vm: SourceHomeViewModel) -> some View {
-        HStack(spacing: dimensions.spacing.space4) {
-            Image(systemName: "key")
-                .font(.caption2)
-
-            Text(credential(vm))
-                .font(.caption)
-                .fontWeight(.medium)
-
-            Image(systemName: "arrow.clockwise")
-                .font(.caption2.weight(.bold))
-        }
-        .foregroundStyle(.brandText)
-        .padding(.horizontal, dimensions.spacing.space8)
-        .padding(.vertical, dimensions.spacing.space4)
-        .background(.brandSubtle, in: .capsule)
-        .contentShape(.capsule)
-        .tappable { Task { await vm.refreshCredential() } }
-        .accessibilityHint("Refreshes the sign-in")
     }
 
     private var notices: [Notice] {
@@ -127,22 +105,10 @@ struct SourceSummary: View {
         return notices
     }
 
-    private func credential(_ vm: SourceHomeViewModel) -> String {
-        if vm.isRefreshingCredential { return "Refreshing" }
-        guard let captured = vm.credentialCaptured else { return "Signed in" }
-        return "Signed in \(relative(captured))"
-    }
-
     private static func shortened(_ host: String) -> String {
         let trimmed = host.hasPrefix("www.") ? String(host.dropFirst(4)) : host
         let parts = trimmed.split(separator: ".")
         guard parts.count > 2 else { return trimmed }
         return parts.suffix(2).joined(separator: ".")
-    }
-
-    private func relative(_ date: Date) -> String {
-        let formatter = RelativeDateTimeFormatter()
-        formatter.unitsStyle = .abbreviated
-        return formatter.localizedString(for: date, relativeTo: .now)
     }
 }

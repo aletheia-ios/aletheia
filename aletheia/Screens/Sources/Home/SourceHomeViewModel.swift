@@ -13,18 +13,11 @@ import Observation
 @Observable
 final class SourceHomeViewModel {
     private let source: Source
-    private let requester: AuthRequester
     private let database: DatabaseClient
     private let installer: SourceInstaller
-    private let lists: SourceLists
 
     private(set) var heroEntries: [SeriesStub] = []
     private(set) var isLoadingHero = true
-
-    private(set) var credentialCaptured: Date?
-    private(set) var isRefreshingCredential = false
-
-    var isAuthenticating: Bool { source.capabilities.contains(.authentication) }
 
     private enum Limit {
         static let heroCovers = 8
@@ -41,25 +34,18 @@ final class SourceHomeViewModel {
 
     private(set) var successor: String?
     private(set) var previousVersion: String?
-    private(set) var update: SourceLists.Update?
     private(set) var isWorking = false
     var failure: Failure?
 
-    init(
-        source: Source, requester: AuthRequester, database: DatabaseClient,
-        installer: SourceInstaller, lists: SourceLists
-    ) {
+    init(source: Source, database: DatabaseClient, installer: SourceInstaller) {
         self.source = source
-        self.requester = requester
         self.database = database
         self.installer = installer
-        self.lists = lists
     }
 
     func loadPackage(listURL: URL?) async {
         let slug = source.descriptor.slug
         previousVersion = SourcePackage.previous(slug: slug)?.manifest.version
-        update = try? await lists.updates().first { $0.entry.slug == slug }
 
         successor =
             try? await database.reader.read { db in
@@ -84,21 +70,6 @@ final class SourceHomeViewModel {
         provenance = known == nil ? .removedList(host) : .list(host)
     }
 
-    func applyUpdate() async {
-        guard let update, !isWorking else { return }
-        isWorking = true
-        defer { isWorking = false }
-
-        do {
-            try await lists.update(update)
-            self.update = nil
-            previousVersion = SourcePackage.previous(slug: source.descriptor.slug)?.manifest.version
-        } catch {
-            AppLog.shared.log("source update failed - \(error)", category: .sources)
-            failure = Failure(presenting: error, fallback: "Couldn't Update Source")
-        }
-    }
-
     func revert() async {
         guard !isWorking else { return }
         isWorking = true
@@ -110,27 +81,6 @@ final class SourceHomeViewModel {
         } catch {
             AppLog.shared.log("source revert failed - \(error)", category: .sources)
             failure = Failure(presenting: error, fallback: "Couldn't Revert Source")
-        }
-    }
-
-    func loadCredential() async {
-        guard isAuthenticating else { return }
-        credentialCaptured = await requester.peek(slug: source.descriptor.slug)?.capturedDate
-    }
-
-    func refreshCredential() async {
-        guard isAuthenticating, let auth = source as? any AuthenticatingSource,
-            !isRefreshingCredential
-        else { return }
-        isRefreshingCredential = true
-        defer { isRefreshingCredential = false }
-        do {
-            let credential = try await requester.forceRefresh(for: auth)
-            credentialCaptured = credential.capturedDate
-        } catch {
-            AppLog.shared.log(
-                "credential refresh failed for '\(source.descriptor.slug)' - \(error)",
-                category: .auth)
         }
     }
 

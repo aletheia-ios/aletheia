@@ -19,6 +19,9 @@ struct SourceHomeScreen: View {
     @State private var showingSearch = false
     @State private var confirmingRevert = false
     @State private var settingsVM: SourceSettingsViewModel?
+    @State private var titleOnScreen = true
+
+    static let safeArea = "SourceHomeSafeArea"
 
     private var presets: [SourcePreset] {
         source.presets.filter { !$0.hidden }.sorted { $0.order < $1.order }
@@ -39,6 +42,7 @@ struct SourceHomeScreen: View {
             }
         }
         .animation(.smooth(duration: 0.35), value: isLocked)
+        .coordinateSpace(.named(Self.safeArea))
         .navigationTitle(source.descriptor.name)
         .navigationBarTitleDisplayMode(.inline)
         .navigationDestination(item: $searchPreset) { preset in
@@ -51,6 +55,16 @@ struct SourceHomeScreen: View {
             SearchScreen(source: source)
         }
         .toolbar {
+            ToolbarItem(placement: .principal) {
+                let hidden = titleOnScreen && !isLocked
+                Text(source.descriptor.name)
+                    .font(.headline)
+                    .lineLimit(1)
+                    .opacity(hidden ? 0 : 1)
+                    .accessibilityHidden(hidden)
+                    .animation(.settle, value: hidden)
+            }
+
             if !isLocked {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button {
@@ -118,11 +132,9 @@ struct SourceHomeScreen: View {
             let vm =
                 vm
                 ?? SourceHomeViewModel(
-                    source: source, requester: compositor.requester,
-                    database: compositor.database, installer: compositor.installer,
-                    lists: compositor.lists)
+                    source: source, database: compositor.database,
+                    installer: compositor.installer)
             self.vm = vm
-            await vm.loadCredential()
             await vm.loadHero()
             await vm.loadPackage(listURL: record?.listURL)
         }
@@ -155,23 +167,12 @@ struct SourceHomeScreen: View {
                     source: source,
                     record: record,
                     entries: vm?.heroEntries ?? [],
-                    isLoading: vm?.isLoadingHero ?? true
+                    isLoading: vm?.isLoadingHero ?? true,
+                    onTitleVisibility: { titleOnScreen = $0 }
                 )
 
                 SourceSummary(source: source, vm: vm, onSettings: openSettings)
                     .padding(.horizontal, dimensions.screenMargin)
-
-                if record != nil, let vm, let update = vm.update, update.blocked == nil {
-                    Button("Update to \(update.entry.version)") {
-                        Task { await vm.applyUpdate() }
-                    }
-                    .buttonStyle(.glassProminent)
-                    .tint(.brand)
-                    .controlSize(.large)
-                    .frame(maxWidth: .infinity)
-                    .disabled(vm.isWorking)
-                    .padding(.horizontal, dimensions.screenMargin)
-                }
 
                 ForEach(presets) { preset in
                     SourcePresetRow(

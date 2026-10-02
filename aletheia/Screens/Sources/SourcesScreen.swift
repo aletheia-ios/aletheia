@@ -108,6 +108,8 @@ struct SourcesScreen: View {
                         .labelStyle(.iconOnly)
                         .disabled(vm.isUpdating)
                     }
+
+                    ToolbarSpacer(.fixed, placement: .topBarTrailing)
                 }
 
                 ToolbarItem(placement: .topBarTrailing) {

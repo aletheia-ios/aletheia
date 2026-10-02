@@ -37,10 +37,6 @@ actor AuthRequester {
         return try await refresh(for: source, targeting: url)
     }
 
-    func forceRefresh(for source: any AuthenticatingSource) async throws -> SourceCredential {
-        try await refresh(for: source)
-    }
-
     func peek(slug: String) -> SourceCredential? {
         try? Keychain.sources.load(SourceCredential.self, account: slug)
     }
