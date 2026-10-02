@@ -41,7 +41,6 @@ final class AuthPresenter {
 
         teardown()
         phase = .covert
-        generation += 1
 
         let window = UIWindow(windowScene: scene)
         window.windowLevel = .alert - 1
@@ -65,6 +64,7 @@ final class AuthPresenter {
 
     private func teardown() {
         pendingTeardown = false
+        generation += 1
         window?.isHidden = true
         window = nil
     }
