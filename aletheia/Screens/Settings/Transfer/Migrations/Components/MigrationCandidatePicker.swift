@@ -91,7 +91,8 @@ struct MigrationCandidatePicker: View {
                 .padding(.top, dimensions.spacing.space8)
                 .animation(.settle, value: phase)
             }
-            .searchable(text: $query, prompt: title)
+            .searchable(
+                text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: title)
             .onSubmit(of: .search) { onSearch(query) }
             .autocorrectionDisabled()
             .textInputAutocapitalization(.never)

@@ -63,7 +63,8 @@ struct SearchScreen: View {
         if embedded {
             GlobalContent
                 .searchable(
-                    text: $vm.query, placement: .navigationBarDrawer, prompt: "Search every source")
+                    text: $vm.query, placement: .navigationBarDrawer(displayMode: .always),
+                    prompt: "Search every source")
                 .autocorrectionDisabled()
                 .textInputAutocapitalization(.never)
                 .navigationTitle(query)
@@ -76,7 +77,9 @@ struct SearchScreen: View {
                     .toolbarTitleDisplayMode(.large)
                     .wallpaper()
             }
-            .searchable(text: $vm.query, prompt: "Search every source")
+            .searchable(
+                text: $vm.query, placement: .navigationBarDrawer(displayMode: .always),
+                prompt: "Search every source")
             .autocorrectionDisabled()
             .textInputAutocapitalization(.never)
             .modifier(GlobalLifecycle(vm: vm, seed: query, compositor: compositor))
@@ -210,7 +213,8 @@ struct SearchScreen: View {
             if gvm.supportsSearch {
                 FocusedResults(source: source, gvm: gvm)
                     .searchable(
-                        text: $gvm.searchText, placement: .navigationBarDrawer,
+                        text: $gvm.searchText,
+                        placement: .navigationBarDrawer(displayMode: .always),
                         prompt: "Search \(source.descriptor.name)")
                     .autocorrectionDisabled()
                     .textInputAutocapitalization(.never)

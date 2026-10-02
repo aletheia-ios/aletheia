@@ -55,7 +55,9 @@ struct DetailsTrackerLink: View {
     var body: some View {
         NavigationStack {
             Content
-                .searchable(text: $query, prompt: "Search \(tracker.name)")
+                .searchable(
+                    text: $query, placement: .navigationBarDrawer(displayMode: .always),
+                    prompt: "Search \(tracker.name)")
                 .autocorrectionDisabled()
                 .textInputAutocapitalization(.never)
                 .navigationTitle(existing == nil ? "Link to \(tracker.name)" : "Change Link")

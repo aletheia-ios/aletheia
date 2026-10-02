@@ -48,7 +48,9 @@ struct DetailsMerge: View {
             .frame(maxHeight: .infinity, alignment: .top)
             .animation(.settle, value: phase)
             .padding(.top, dimensions.spacing.space8)
-            .searchable(text: $searchText, prompt: "Search your library")
+            .searchable(
+                text: $searchText, placement: .navigationBarDrawer(displayMode: .always),
+                prompt: "Search your library")
             .autocorrectionDisabled()
             .textInputAutocapitalization(.never)
             .navigationTitle("Merge Into")

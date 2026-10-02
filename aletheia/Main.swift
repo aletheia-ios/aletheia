@@ -105,7 +105,7 @@ struct AletheiaApp: App {
         TabView(selection: selection) {
             Tab("Home", systemImage: "house", value: .home) { HomeScreen() }
             Tab("Library", systemImage: "books.vertical", value: .library) { LibraryScreen() }
-            Tab(value: .search, role: .search) {
+            Tab("Search", systemImage: "magnifyingglass", value: .search) {
                 SearchScreen(reset: retaps[.search, default: 0])
             }
             Tab("Sources", systemImage: "plus.square.dashed", value: .sources) { SourcesScreen() }
