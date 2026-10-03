@@ -120,13 +120,13 @@ final class WebAuthCapturer: NSObject, AuthCapturing {
 
         guard specification.wall == .challenge || UIApplication.shared.applicationState == .active
         else {
-            log.log("login capture needs the app in front", level: .debug, category: .auth)
+            log.log("\(host) login capture needs the app in front", category: .auth)
             fail(.timedOut)
             return
         }
 
         guard presenter.mount(page) else {
-            log.log("no foreground scene to render the challenge in", level: .debug, category: .auth)
+            log.log("\(host) no foreground scene to render the challenge in", category: .auth)
             fail(.timedOut)
             return
         }
@@ -149,8 +149,8 @@ final class WebAuthCapturer: NSObject, AuthCapturing {
 
             guard holding || sawWidget || presented else {
                 log.log(
-                    "nothing served in \(Self.idleTimeoutSeconds)s - this wall isn't challenging",
-                    level: .debug, category: .auth)
+                    "\(host) nothing served in \(Self.idleTimeoutSeconds)s - this wall isn't challenging",
+                    category: .auth)
                 fail(.timedOut)
                 return
             }
@@ -187,8 +187,8 @@ final class WebAuthCapturer: NSObject, AuthCapturing {
 
             guard !Task.isCancelled, continuation != nil else { return }
             log.log(
-                "no wall answered - this host isn't challenging (\(elapsed))",
-                level: .debug, category: .auth)
+                "\(host) no wall answered - this host isn't challenging (\(elapsed))",
+                category: .auth)
             fail(.timedOut)
         }
     }
@@ -331,13 +331,13 @@ final class WebAuthCapturer: NSObject, AuthCapturing {
         guard UIApplication.shared.applicationState == .active else {
             if !suppressed {
                 suppressed = true
-                log.log("capture continuing without a window", level: .debug, category: .auth)
+                log.log("\(host) capture continuing without a window", category: .auth)
             }
             return
         }
 
         presented = true
-        log.log("auth window raised - \(reason)", level: .debug, category: .auth)
+        log.log("\(host) auth window raised - \(reason) (\(elapsed))", category: .auth)
         presenter.show(maneuver: specification.maneuver) { [weak self] in
             self?.fail(.cancelled)
         }
@@ -353,7 +353,7 @@ final class WebAuthCapturer: NSObject, AuthCapturing {
     private func escalation() async -> String? {
         if specification?.wall == .login { return "login" }
 
-        guard await isAwaitingHuman() else {
+        guard let tell = await awaitingHuman() else {
             guard let holdingSince,
                 ContinuousClock.now - holdingSince > .seconds(Self.stallSeconds)
             else { return nil }
@@ -362,13 +362,13 @@ final class WebAuthCapturer: NSObject, AuthCapturing {
 
         if !sawWidget {
             sawWidget = true
-            log.log("interactive challenge detected - \(elapsed)", level: .debug, category: .auth)
+            log.log("\(host) interactive challenge detected - \(tell) (\(elapsed))", category: .auth)
         }
-        return "widget on screen"
+        return "widget on screen - \(tell)"
     }
 
-    private func isAwaitingHuman() async -> Bool {
-        guard let page else { return false }
+    private func awaitingHuman() async -> String? {
+        guard let page else { return nil }
         let script = """
             if (!window.__aletheiaWatching) {
                 window.__aletheiaWatching = true
@@ -379,23 +379,27 @@ final class WebAuthCapturer: NSObject, AuthCapturing {
                     }
                 })
             }
-            if (window.__aletheiaInteractive) { return true }
+            if (window.__aletheiaInteractive) { return "interactiveBegin" }
 
             const visible = (element) => {
                 const box = element.getBoundingClientRect()
                 return box.width > 4 && box.height > 4
             }
             const frames = document.querySelectorAll('iframe[src*="challenges.cloudflare.com"]')
-            if (Array.from(frames).some(visible)) { return true }
+            if (Array.from(frames).some(visible)) { return "turnstile iframe" }
             const box = document.querySelector('input[type="checkbox"][aria-label*="Verify you are human" i]')
-            return box !== null && visible(box)
+            return box !== null && visible(box) ? "checkbox" : null
             """
         let result = try? await page.callJavaScript(script, contentWorld: .page)
-        return result as? Bool ?? false
+        return result as? String
     }
 
     private func fail(_ error: CaptureFailure) {
         finish(.failure(error))
+    }
+
+    private var host: String {
+        "[\(specification?.challengeURL.host() ?? "?")]"
     }
 
     private var elapsed: String {
@@ -408,9 +412,9 @@ final class WebAuthCapturer: NSObject, AuthCapturing {
 
         switch result {
         case .success:
-            log.log("credential capture completed - \(elapsed)", level: .debug, category: .auth)
+            log.log("\(host) credential capture completed - \(elapsed)", category: .auth)
         case .failure(let error):
-            log.log("credential capture failed - \(error)", level: .debug, category: .auth)
+            log.log("\(host) credential capture failed - \(error) (\(elapsed))", category: .auth)
         }
 
         self.continuation = nil

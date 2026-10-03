@@ -19,7 +19,7 @@ extension Constants {
 
         static let panels: URL = directory("Panels", backedUp: false)
 
-        static let logs: URL = directory("Logs", backedUp: false)
+        static let logs: URL = directory("Library/Logs", backedUp: false)
 
         static let sources: URL = directory("Sources")
 

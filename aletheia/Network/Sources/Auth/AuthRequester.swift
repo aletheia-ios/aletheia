@@ -66,13 +66,12 @@ actor AuthRequester {
 
         let slug = source.descriptor.slug
         let signal = source.challengeSignal(response: response, body: data) ?? "source override"
-        log.log(
-            "[\(slug)] request challenged - \(signal)", level: .debug, category: .auth)
+        log.log("[\(slug)] request challenged - \(signal)", category: .auth)
 
         if let last = lastRefresh[slug], Date().timeIntervalSince(last) < Self.refreshCooldown {
             log.log(
                 "[\(slug)] challenge persists after a recent refresh - not capturing again",
-                level: .debug, category: .auth)
+                category: .auth)
             return (data, response)
         }
 
