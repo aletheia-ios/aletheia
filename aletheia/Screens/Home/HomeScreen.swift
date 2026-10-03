@@ -19,6 +19,7 @@ struct HomeScreen: View {
     @Namespace private var zoom
     @State private var path = NavigationPath()
     @State private var deletingPanel: PanelBookmarkRecord?
+    @State private var scrolled = false
     @State private var panels: PanelBookmarksViewModel?
 
     init(vm: HomeViewModel? = nil) {
@@ -241,8 +242,14 @@ extension HomeScreen {
         }
         .scrollIndicators(.hidden)
         .ignoresSafeArea(.container, edges: hasHero ? .top : [])
-        .scrollEdgeEffectHidden(hasHero, for: .top)
-        .toolbarBackgroundVisibility(hasHero ? .hidden : .automatic, for: .navigationBar)
+        .onScrollGeometryChange(for: Bool.self) {
+            $0.contentOffset.y + $0.contentInsets.top > 0
+        } action: { _, scrolled in
+            self.scrolled = scrolled
+        }
+        .scrollEdgeEffectHidden(hasHero && !scrolled, for: .top)
+        .scrollEdgeEffectStyle(.soft, for: .top)
+        .toolbarBackgroundVisibility(hasHero && !scrolled ? .hidden : .automatic, for: .navigationBar)
     }
 
     fileprivate var ContinueEmpty: some View {
@@ -300,23 +307,16 @@ extension HomeScreen {
                                 cover: entry.cover,
                                 count: entry.count,
                                 latest: entry.latest,
+                                authors: entry.authors,
+                                sources: entry.sources,
+                                totalChapters: entry.totalChapters,
+                                readChapters: entry.readChapters,
+                                next: entry.target.number,
                                 zoom: ZoomSource(id: "updates-\(entry.id)", namespace: zoom)
                             )
                             .contentShape(.rect)
                         }
                         .buttonStyle(.plain)
-                        .contextMenu {
-                            Button {
-                                path.append(
-                                    Route.reading(
-                                        ReadingTarget(
-                                            seriesId: entry.id, chapterId: entry.target.chapterId)))
-                            } label: {
-                                Label(
-                                    "Read \(ReadingFormat.chapter(entry.target.number))",
-                                    systemImage: "book.pages")
-                            }
-                        }
                     }
                 }
             }

@@ -142,6 +142,10 @@ final class HomeViewModel {
         let count: Int
         let latest: Date
         let target: ContinueTarget
+        var authors: String? = nil
+        var totalChapters: Int = 0
+        var readChapters: Int = 0
+        var sources: [String] = []
     }
 
     struct EntryRow: Equatable, Sendable {
@@ -179,7 +183,8 @@ final class HomeViewModel {
         let seriesId: Int64
         let authorList: String?
         let totalChapters: Int
-        let lastReadNumber: Double?
+        var lastReadNumber: Double?
+        var readChapters: Int?
 
         var authors: String? { authorList?.isEmpty == true ? nil : authorList }
     }
@@ -256,10 +261,57 @@ final class HomeViewModel {
 
         let targets = try ContinueTarget.resolve(for: ids, canRead: canRead, in: db)
 
+        let rich =
+            try RichfulEntryView
+            .select(
+                RichfulEntryView.Columns.seriesId,
+                RichfulEntryView.Columns.authors.forKey("authorList"),
+                RichfulEntryView.Columns.totalChapterCount.forKey("totalChapters"),
+                RichfulEntryView.Columns.readChapterCount.forKey("readChapters")
+            )
+            .filter(ids.contains(RichfulEntryView.Columns.seriesId))
+            .asRequest(of: RichDetail.self)
+            .fetchAll(db)
+            .reduce(into: [Int64: RichDetail]()) { $0[$1.seriesId] = $1 }
+
+        let sources = try reporting(ids, in: db)
+
         return grouped.prefix(limit).compactMap { id, count, latest in
             guard let entry = entries[id], let target = targets[id] else { return nil }
-            return UpdateRow(entry: EntryRow(entry), count: count, latest: latest, target: target)
+            return UpdateRow(
+                entry: EntryRow(entry), count: count, latest: latest, target: target,
+                authors: rich[id]?.authors, totalChapters: rich[id]?.totalChapters ?? 0,
+                readChapters: rich[id]?.readChapters ?? 0, sources: sources[id] ?? [])
         }
+    }
+
+    nonisolated private static func reporting(_ ids: [Int64], in db: Database) throws
+        -> [Int64: [String]]
+    {
+        let marks = ids.map { _ in "?" }.joined(separator: ", ")
+        let sql = """
+            SELECT
+                bc.seriesId AS seriesId,
+                src.\(SourceRecord.Columns.slug.name) AS slug,
+                COUNT(*) AS count
+            FROM \(BestChapterView.databaseTableName) bc
+            JOIN \(ChapterRecord.databaseTableName) c ON c.id = bc.chapterId
+            JOIN \(SeriesRecord.databaseTableName) s ON s.id = bc.seriesId
+            JOIN \(OriginRecord.databaseTableName) o ON o.id = bc.originId
+            JOIN \(SourceRecord.databaseTableName) src ON src.id = o.\(OriginRecord.Columns.sourceId.name)
+            WHERE bc.seriesId IN (\(marks))
+              AND bc.isVisible = 1
+              AND c.\(ChapterRecord.Columns.publishedDate.name) > s.\(SeriesRecord.Columns.addedDate.name)
+              AND c.\(ChapterRecord.Columns.progress.name) < 1.0
+            GROUP BY bc.seriesId, src.\(SourceRecord.Columns.slug.name)
+            ORDER BY count DESC, slug
+            """
+
+        return try Row.fetchAll(db, sql: sql, arguments: StatementArguments(ids))
+            .reduce(into: [Int64: [String]]()) { out, row in
+                let seriesId: Int64 = row["seriesId"]
+                out[seriesId, default: []].append(row["slug"])
+            }
     }
 
     nonisolated static func activity(
@@ -413,17 +465,7 @@ extension HomeViewModel {
         fileprivate init(_ stored: Stored, assets: Compositor.Assets) {
             failingSources = stored.failingSources
             failingTrackers = stored.failingTrackers
-            updates = stored.updateRows.map {
-                UpdateEntry(
-                    id: SeriesRecord.ID(rawValue: $0.entry.seriesId),
-                    title: $0.entry.title,
-                    cover: assets.local(for: $0.entry.path) ?? $0.entry.cover,
-                    count: $0.count,
-                    latest: $0.latest,
-                    target: $0.target,
-                    adult: $0.entry.adult
-                )
-            }
+            updates = stored.updateRows.map { UpdateEntry($0, assets: assets) }
             continueReading = stored.continueRows.map {
                 ContinueEntry(
                     id: SeriesRecord.ID(rawValue: $0.entry.seriesId),
@@ -476,6 +518,24 @@ extension HomeViewModel {
         let latest: Date
         let target: ContinueTarget
         let adult: Bool
+        var authors: String? = nil
+        var totalChapters: Int = 0
+        var readChapters: Int = 0
+        var sources: [String] = []
+
+        init(_ row: UpdateRow, assets: Compositor.Assets) {
+            id = SeriesRecord.ID(rawValue: row.entry.seriesId)
+            title = row.entry.title
+            cover = assets.local(for: row.entry.path) ?? row.entry.cover
+            count = row.count
+            latest = row.latest
+            target = row.target
+            adult = row.entry.adult
+            authors = row.authors
+            totalChapters = row.totalChapters
+            readChapters = row.readChapters
+            sources = row.sources
+        }
     }
 
     struct AddedEntry: Identifiable, Hashable {

@@ -24,7 +24,9 @@ struct DownloadStorageSection: View {
     }
 
     private enum Layout {
-        static let coverHeight: CGFloat = 58 * 16 / 11
+        static let coverHeight: CGFloat = 100 * 16 / 11
+        static let stripHeight: CGFloat = 4
+        static let minRun: CGFloat = 2
         static let fillOpacity = 0.05
         static let skeletonRows = 6
 
@@ -133,6 +135,7 @@ extension DownloadStorageSection {
     fileprivate func Content(_ series: [SeriesStorage]) -> some View {
         let total = series.reduce(0) { $0 + $1.bytes }
         let contributors = Self.contributors(from: series, total: total)
+        let visible = contributors.first { $0.id == selectedContributor }?.members ?? series
 
         return VStack(alignment: .leading, spacing: dimensions.spacing.space12) {
             HStack(spacing: dimensions.spacing.space12) {
@@ -148,11 +151,12 @@ extension DownloadStorageSection {
                     .padding(.top, dimensions.spacing.space24)
             }
 
-            VStack(spacing: dimensions.spacing.space8) {
-                ForEach(series) { item in
+            VStack(spacing: dimensions.spacing.space16) {
+                ForEach(visible) { item in
                     Row(item, total: total)
                 }
             }
+            .animation(.settle, value: selectedContributor)
         }
     }
 
@@ -223,10 +227,9 @@ extension DownloadStorageSection {
                     .font(.title3)
                     .fontWeight(.bold)
 
-                Text(selected?.title ?? "Share of downloaded storage by series")
+                Text("Share of downloaded storage by series")
                     .font(.caption)
                     .foregroundStyle(.secondary)
-                    .contentTransition(.opacity)
             }
 
             HStack(alignment: .center, spacing: dimensions.spacing.space16) {
@@ -349,51 +352,100 @@ extension DownloadStorageSection {
     fileprivate func Row(_ item: SeriesStorage, total: Int64) -> some View {
         let percent = total > 0 ? Int((Double(item.bytes) / Double(total) * 100).rounded()) : 0
 
-        return HStack(spacing: dimensions.spacing.space8) {
-            NavigationLink {
-                DetailsScreen(entry: .library(item.id))
-                    .navigationTransition(
-                        .zoom(sourceID: "storage-\(item.id)", in: zoom))
-            } label: {
-                LibrarySeriesRow(
-                    title: item.title,
-                    detail: Text(
-                        "^[\(item.chapterCount) chapter](inflect: true) \(Text(verbatim: "·").foregroundStyle(.tertiary)) \(percent)% of total"
-                    ),
-                    cover: item.cover,
-                    zoom: ZoomSource(id: "storage-\(item.id)", namespace: zoom),
-                    titleLines: 1
-                ) {
-                    Text(
-                        ByteCountFormatter.string(fromByteCount: item.bytes, countStyle: .file)
-                    )
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .layoutPriority(1)
-                }
+        return NavigationLink {
+            DetailsScreen(entry: .library(item.id))
+                .navigationTransition(
+                    .zoom(sourceID: "storage-\(item.id)", in: zoom))
+        } label: {
+            SeriesCard(
+                title: item.title, cover: item.cover, authors: item.authors,
+                sources: item.sources,
+                zoom: ZoomSource(id: "storage-\(item.id)", namespace: zoom)
+            ) {
+                StorageFooter(item, percent: percent)
             }
-            .buttonStyle(.plain)
-
+        }
+        .buttonStyle(.plain)
+        .overlay(alignment: .bottomLeading) {
             Image(systemName: "trash")
-                .font(.subheadline)
-                .foregroundStyle(Palette.dangerText)
+                .font(.footnote)
+                .fontWeight(.semibold)
+                .foregroundStyle(.white)
+                .frame(width: dimensions.size.icon32, height: dimensions.size.icon32)
+                .glassEffect(.regular.tint(Palette.danger), in: .circle)
                 .padding(dimensions.spacing.space8)
                 .contentShape(.rect)
                 .tappable { deletingSeries = item }
                 .accessibilityLabel("Delete downloaded chapters")
         }
-        .padding(dimensions.spacing.space12)
-        .background(
-            .primary.opacity(Layout.fillOpacity),
-            in: .rect(cornerRadius: dimensions.radius.radius12))
+    }
+
+    fileprivate func StorageFooter(_ item: SeriesStorage, percent: Int) -> some View {
+        let held = item.downloaded.filter { $0 }.count
+
+        return VStack(alignment: .leading, spacing: dimensions.spacing.space8) {
+            HStack(spacing: dimensions.spacing.space4) {
+                Text(ByteCountFormatter.string(fromByteCount: item.bytes, countStyle: .file))
+                    .font(.caption2)
+                    .fontWeight(.bold)
+                    .foregroundStyle(Palette.Tone.success.text)
+                    .padding(.horizontal, dimensions.spacing.space8)
+                    .padding(.vertical, dimensions.spacing.space2)
+                    .background(Palette.Tone.success.subtle, in: .capsule)
+
+                Spacer(minLength: dimensions.spacing.space4)
+
+                Text("\(percent)% of total")
+                    .font(.caption)
+                    .fontWeight(.medium)
+                    .foregroundStyle(.secondary)
+            }
+
+            if !item.downloaded.isEmpty {
+                HStack(spacing: dimensions.spacing.space8) {
+                    Strip(item.downloaded)
+
+                    Text("\(held) of \(item.downloaded.count)")
+                        .font(.caption2)
+                        .monospacedDigit()
+                        .foregroundStyle(.secondary)
+                }
+            }
+        }
+    }
+
+    fileprivate func Strip(_ downloaded: [Bool]) -> some View {
+        Canvas { context, size in
+            let track = Capsule().path(in: CGRect(origin: .zero, size: size))
+            context.fill(track, with: .style(.quaternary))
+            context.clip(to: track)
+
+            let slot = size.width / CGFloat(downloaded.count)
+            var start: Int?
+            for index in 0...downloaded.count {
+                let held = index < downloaded.count && downloaded[index]
+                if held, start == nil {
+                    start = index
+                } else if !held, let first = start {
+                    let rect = CGRect(
+                        x: CGFloat(first) * slot, y: 0,
+                        width: max(CGFloat(index - first) * slot, Layout.minRun),
+                        height: size.height)
+                    context.fill(Path(rect), with: .color(Palette.Tone.success.text))
+                    start = nil
+                }
+            }
+        }
+        .frame(height: Layout.stripHeight)
+        .accessibilityHidden(true)
     }
 
     fileprivate var Skeleton: some View {
-        VStack(spacing: dimensions.spacing.space8) {
+        VStack(spacing: dimensions.spacing.space16) {
             ForEach(0..<Layout.skeletonRows, id: \.self) { _ in
                 RoundedRectangle(cornerRadius: dimensions.radius.radius12)
                     .fill(.primary.opacity(Layout.fillOpacity))
-                    .frame(height: Layout.coverHeight + dimensions.spacing.space16 * 2)
+                    .frame(height: Layout.coverHeight)
             }
         }
         .shimmer()

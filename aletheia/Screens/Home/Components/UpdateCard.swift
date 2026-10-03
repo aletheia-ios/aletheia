@@ -12,28 +12,85 @@ struct UpdateCard: View {
     let cover: URL?
     let count: Int
     let latest: Date
+    var authors: String? = nil
+    var sources: [String] = []
+    var totalChapters: Int = 0
+    var readChapters: Int = 0
+    var next: Double? = nil
     var obscured: Bool = false
     var zoom: ZoomSource?
 
+    @Environment(\.dimensions) private var dimensions
+
     private enum Layout {
-        static let titleLines = 2
+        static let barHeight: CGFloat = 4
+        static let barGap: CGFloat = 2
     }
 
     var body: some View {
-        LibrarySeriesRow(
-            title: title,
-            detail: Text("^[\(count) new chapter](inflect: true)")
-                .fontWeight(.medium)
-                .foregroundStyle(Palette.brandText),
-            cover: cover,
-            zoom: zoom,
-            style: .card,
-            titleLines: Layout.titleLines,
-            obscured: obscured
+        SeriesCard(
+            title: title, cover: cover, authors: authors, sources: sources, obscured: obscured,
+            zoom: zoom
         ) {
-            LiveRelativeText(date: latest)
-                .font(.caption2)
-                .foregroundStyle(.muted)
+            Footer
         }
+    }
+
+    private var Footer: some View {
+        VStack(alignment: .leading, spacing: dimensions.spacing.space8) {
+            HStack(spacing: dimensions.spacing.space4) {
+                Text("\(count) NEW")
+                    .font(.caption2)
+                    .fontWeight(.bold)
+                    .foregroundStyle(Palette.Tone.brand.text)
+                    .padding(.horizontal, dimensions.spacing.space8)
+                    .padding(.vertical, dimensions.spacing.space2)
+                    .background(Palette.Tone.brand.subtle, in: .capsule)
+
+                Spacer(minLength: dimensions.spacing.space4)
+
+                LiveRelative(date: latest) { Text("\(Image(systemName: "clock")) \($0)") }
+                    .font(.caption)
+                    .fontWeight(.medium)
+                    .foregroundStyle(.secondary)
+            }
+
+            if totalChapters > 0 {
+                HStack(spacing: dimensions.spacing.space8) {
+                    Progress
+
+                    Group {
+                        if let next {
+                            Text("Ch. \(ReadingFormat.number(next)) of \(totalChapters)")
+                        } else {
+                            Text("^[\(totalChapters) chapter](inflect: true)")
+                        }
+                    }
+                    .font(.caption2)
+                    .monospacedDigit()
+                    .foregroundStyle(.secondary)
+                }
+            }
+        }
+    }
+
+    private var Progress: some View {
+        let total = Double(totalChapters)
+        let read = min(Double(readChapters) / total, 1)
+        let new = min(Double(count) / total, 1)
+
+        return Canvas { context, size in
+            let newX = size.width * (1 - new)
+            let readWidth = min(size.width * read, max(newX - Layout.barGap, 0))
+            let track = CGRect(origin: .zero, size: size)
+            let readRect = CGRect(x: 0, y: 0, width: readWidth, height: size.height)
+            let newRect = CGRect(x: newX, y: 0, width: size.width - newX, height: size.height)
+
+            context.fill(Capsule().path(in: track), with: .style(.quaternary))
+            context.fill(Capsule().path(in: readRect), with: .style(.primary))
+            context.fill(Capsule().path(in: newRect), with: .color(Palette.Tone.brand.text))
+        }
+        .frame(height: Layout.barHeight)
+        .accessibilityHidden(true)
     }
 }

@@ -66,7 +66,9 @@ final class UpdatesViewModel {
             do {
                 for try await fetched in observation.values(in: database.reader) {
                     guard let self, !Task.isCancelled else { break }
-                    self.entries = fetched.rows.map { self.entry($0) }
+                    self.entries = fetched.rows.map {
+                        HomeViewModel.UpdateEntry($0, assets: self.assets)
+                    }
                     self.activity = fetched.activity
                     self.failure = nil
                 }
@@ -84,17 +86,5 @@ final class UpdatesViewModel {
         stream = nil
         failure = nil
         observe()
-    }
-
-    private func entry(_ row: HomeViewModel.UpdateRow) -> HomeViewModel.UpdateEntry {
-        HomeViewModel.UpdateEntry(
-            id: SeriesRecord.ID(rawValue: row.entry.seriesId),
-            title: row.entry.title,
-            cover: assets.local(for: row.entry.path) ?? row.entry.cover,
-            count: row.count,
-            latest: row.latest,
-            target: row.target,
-            adult: row.entry.adult
-        )
     }
 }

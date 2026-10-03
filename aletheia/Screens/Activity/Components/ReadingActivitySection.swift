@@ -154,7 +154,9 @@ extension ReadingActivitySection {
 
             Group {
                 if let bucket = activeBucket(snapshot) {
-                    BucketSessions(bucket, sessions: snapshot.recent, granularity: activeGranularity)
+                    BucketSessions(
+                        bucket, sessions: snapshot.recent, details: snapshot.details,
+                        granularity: activeGranularity)
                         .transition(.replace(reduceMotion: reduceMotion))
                 }
             }
@@ -275,7 +277,7 @@ extension ReadingActivitySection {
 
     fileprivate func BucketSessions(
         _ bucket: ReadingBuckets.Bucket, sessions: [ReadingSessionEntry],
-        granularity: Calendar.Component
+        details: [Int64: StatsViewModel.SessionDetail], granularity: Calendar.Component
     ) -> some View {
         let rows = ReadingBuckets.sittings(sessions, in: bucket, of: granularity)
 
@@ -301,6 +303,7 @@ extension ReadingActivitySection {
                     ForEach(rows) { session in
                         SessionRow(
                             session: session,
+                            detail: details[session.id],
                             open: {
                                 zoomSource = "session-\(session.id)"
                                 route = $0

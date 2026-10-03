@@ -14,7 +14,6 @@ struct UpdatesScreen: View {
     @Environment(\.dimensions) private var dimensions
 
     @State private var vm: UpdatesViewModel?
-    @State private var reading: ReadingTarget?
     @Namespace private var zoom
     @State private var selectedDay: Date?
 
@@ -81,9 +80,6 @@ struct UpdatesScreen: View {
         .animation(.settle, value: phase)
         .navigationTitle("Updates")
         .navigationBarTitleDisplayMode(.inline)
-        .navigationDestination(item: $reading) { target in
-            ReaderScreen(seriesId: target.seriesId, chapterId: target.chapterId)
-        }
         .task {
             guard vm == nil else { return }
             let model = UpdatesViewModel(
@@ -221,22 +217,17 @@ extension UpdatesScreen {
                                         cover: entry.cover,
                                         count: entry.count,
                                         latest: entry.latest,
+                                        authors: entry.authors,
+                                        sources: entry.sources,
+                                        totalChapters: entry.totalChapters,
+                                        readChapters: entry.readChapters,
+                                        next: entry.target.number,
                                         zoom: ZoomSource(
                                             id: "updates-\(entry.id)", namespace: zoom)
                                     )
                                     .contentShape(.rect)
                                 }
                                 .buttonStyle(.plain)
-                                .contextMenu {
-                                    Button {
-                                        reading = ReadingTarget(
-                                            seriesId: entry.id, chapterId: entry.target.chapterId)
-                                    } label: {
-                                        Label(
-                                            "Read \(ReadingFormat.chapter(entry.target.number))",
-                                            systemImage: "book.pages")
-                                    }
-                                }
                             }
                         }
                     }

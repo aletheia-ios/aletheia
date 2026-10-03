@@ -92,6 +92,7 @@ struct SourcesScreen: View {
                 .padding(.vertical, dimensions.spacing.space8)
             }
             .frame(maxHeight: .infinity, alignment: .top)
+            .scrollEdgeEffectStyle(.soft, for: .top)
             .wallpaper()
             .refreshable {
                 pingToken += 1

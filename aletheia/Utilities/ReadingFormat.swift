@@ -17,12 +17,14 @@ enum ReadingFormat {
     }
 
     static func chapter(_ number: Double) -> String {
+        "Chapter \(Self.number(number))"
+    }
+
+    static func number(_ number: Double) -> String {
         let rounded = number.rounded()
-        let value =
-            abs(number - rounded) < 0.001
+        return abs(number - rounded) < 0.001
             ? String(Int(rounded))
             : String(format: "%g", number)
-        return "Chapter \(value)"
     }
 
     static func dayLabel(for key: Int) -> String {

@@ -147,6 +147,7 @@ final class StatsViewModel {
             limit: Rule.chartLimit,
             in: db
         )
+        let details = try details(for: recent, in: db)
 
         return Snapshot(
             chaptersAllTime: chapters,
@@ -157,8 +158,62 @@ final class StatsViewModel {
             heat: heat,
             heatChapters: heatChapters,
             heatStartKey: heatKey,
-            recent: recent
+            recent: recent,
+            details: details
         )
+    }
+
+    nonisolated private static func details(
+        for sessions: [ReadingSessionEntry], in db: Database
+    ) throws -> [Int64: SessionDetail] {
+        guard !sessions.isEmpty else { return [:] }
+
+        let seriesIds = Array(Set(sessions.map(\.seriesId)))
+        let series = try Row.fetchAll(
+            db,
+            RichfulEntryView
+                .select(
+                    RichfulEntryView.Columns.seriesId,
+                    RichfulEntryView.Columns.authors,
+                    RichfulEntryView.Columns.totalChapterCount)
+                .filter(seriesIds.contains(RichfulEntryView.Columns.seriesId))
+        )
+        .reduce(into: [Int64: (authors: String?, total: Int)]()) { out, row in
+            let authors: String? = row[RichfulEntryView.Columns.authors]
+            out[row[RichfulEntryView.Columns.seriesId]] = (
+                authors?.isEmpty == true ? nil : authors,
+                row[RichfulEntryView.Columns.totalChapterCount]
+            )
+        }
+
+        let marks = sessions.map { _ in "?" }.joined(separator: ", ")
+        let finished = try Row.fetchAll(
+            db,
+            sql: """
+                SELECT rs.id AS sessionId, ev.\(ReadingEventRecord.Columns.chapterNumber.name) AS number
+                FROM \(ReadingSessionRecord.databaseTableName) rs
+                JOIN \(ReadingEventRecord.databaseTableName) ev
+                  ON ev.\(ReadingEventRecord.Columns.seriesId.name) = rs.\(ReadingSessionRecord.Columns.seriesId.name)
+                 AND ev.\(ReadingEventRecord.Columns.occurredDate.name)
+                     BETWEEN rs.\(ReadingSessionRecord.Columns.startedDate.name)
+                         AND rs.\(ReadingSessionRecord.Columns.endedDate.name)
+                WHERE rs.id IN (\(marks))
+                  AND ev.\(ReadingEventRecord.Columns.kind.name) = ?
+                """,
+            arguments: StatementArguments(sessions.map(\.id))
+                + [ReadingEventRecord.Kind.chapterCompleted.rawValue]
+        )
+        .reduce(into: [Int64: [Double]]()) { out, row in
+            out[row["sessionId"], default: []].append(row["number"])
+        }
+
+        return sessions.reduce(into: [Int64: SessionDetail]()) { out, session in
+            let info = series[session.seriesId]
+            out[session.id] = SessionDetail(
+                authors: info?.authors,
+                totalChapters: info?.total ?? 0,
+                finished: (finished[session.id] ?? []).sorted())
+        }
     }
 }
 
@@ -182,10 +237,16 @@ extension StatsViewModel {
             }
         }
         let recent: [ReadingSessionEntry]
+        var details: [Int64: SessionDetail] = [:]
 
         var isEmpty: Bool {
             chaptersAllTime == 0 && secondsAllTime == 0 && recent.isEmpty
         }
     }
 
+    struct SessionDetail: Equatable, Sendable {
+        let authors: String?
+        let totalChapters: Int
+        let finished: [Double]
+    }
 }
