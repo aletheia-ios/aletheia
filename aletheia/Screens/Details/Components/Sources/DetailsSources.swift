@@ -12,6 +12,7 @@ struct DetailsSources: View {
     var retrying: Set<Int64> = []
     var onSetPrimary: (Int64) -> Void
     var onReorder: ([Int64]) -> Void
+    var onSplit: (Int64) -> Void
     var onRemove: (Int64) -> Void
     var onRetry: (Int64) -> Void = { _ in }
 
@@ -236,6 +237,13 @@ struct DetailsSources: View {
             }
 
             Divider()
+
+            Button {
+                onSplit(origin.id)
+            } label: {
+                Label("Split into New Series", systemImage: "arrow.triangle.branch")
+            }
+            .disabled(origins.count <= 1)
 
             Button(role: .destructive) {
                 onRemove(origin.id)

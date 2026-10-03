@@ -513,6 +513,8 @@ extension DetailsComposer.Identity {
             sql: "DELETE FROM \(SeriesRecord.databaseTableName) WHERE id = ?",
             arguments: [series]
         )
+
+        try SeriesFTS5View.reindex([target], in: db)
     }
 
     nonisolated static func propagate(

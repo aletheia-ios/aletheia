@@ -29,6 +29,7 @@ struct DetailsScreen: View {
     @State private var creatingCollection = false
     @State private var showingSetup = false
     @State private var removing: DetailsComposer.Sources.Origin?
+    @State private var splitting: DetailsComposer.Sources.Origin?
     @State private var linking: Tracker?
     @State private var managing: DetailsComposer.Tracking.Link?
     @State private var showingTracking = false
@@ -85,6 +86,21 @@ struct DetailsScreen: View {
         }
         .navigationDestination(item: $searchingAll) { search in
             SearchScreen(query: search.text, embedded: true)
+        }
+        .navigationDestination(item: $splitting) { origin in
+            if let composer {
+                DetailsSplit(
+                    origin: origin,
+                    series: composer.series.title,
+                    cover: composer.series.cover,
+                    referer: composer.series.referer,
+                    onPrepare: { try await composer.prepareSplit(origin.id) },
+                    onSplit: { split in
+                        try await composer.split(split)
+                        splitting = nil
+                    }
+                )
+            }
         }
         .sheet(isPresented: $showingTracking) {
             NavigationStack {
@@ -578,6 +594,7 @@ struct DetailsScreen: View {
             openSourceOrder: { showingSourceOrder = true },
             openScanlatorOrder: { showingScanlatorOrder = true },
             openLanguageOrder: { showingLanguageOrder = true },
+            openSplit: { splitting = $0 },
             confirmRemove: { removing = $0 },
             link: { linking = $0 },
             manage: { managing = $0 },

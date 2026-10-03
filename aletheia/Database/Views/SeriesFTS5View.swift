@@ -7,6 +7,7 @@
 
 import Foundation
 import GRDB
+import Tagged
 
 internal struct SeriesFTS5View: ViewRecord {
     let rowid: Int64
@@ -190,5 +191,19 @@ extension SeriesFTS5View {
     static func rebuild(db: Database) throws {
         try db.execute(
             sql: "INSERT INTO \(databaseTableName)(\(databaseTableName)) VALUES('rebuild')")
+    }
+
+    static func reindex(_ ids: [SeriesRecord.ID], in db: Database) throws {
+        for id in ids {
+            let key = "\(id.rawValue)"
+            try db.execute(
+                sql: """
+                    UPDATE \(databaseTableName)
+                    SET titles = \(titlesSQL(for: key)),
+                        synopses = \(synopsesSQL(for: key)),
+                        tags = \(tagsSQL(for: key))
+                    WHERE rowid = \(key)
+                    """)
+        }
     }
 }

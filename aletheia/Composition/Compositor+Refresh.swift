@@ -967,7 +967,7 @@ actor OriginRefresher {
 // MARK: - Writes
 
 extension OriginRefresher {
-    nonisolated fileprivate static func write(
+    nonisolated static func write(
         _ detail: SeriesDetail,
         for originId: OriginRecord.ID,
         source: String,

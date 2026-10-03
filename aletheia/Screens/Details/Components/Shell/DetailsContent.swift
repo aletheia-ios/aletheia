@@ -47,6 +47,7 @@ extension DetailsContent {
         var openSourceOrder: () -> Void
         var openScanlatorOrder: () -> Void
         var openLanguageOrder: () -> Void
+        var openSplit: (DetailsComposer.Sources.Origin) -> Void
         var confirmRemove: (DetailsComposer.Sources.Origin) -> Void
         var link: (Tracker) -> Void
         var manage: (DetailsComposer.Tracking.Link) -> Void
@@ -221,6 +222,12 @@ private struct SourcesSection: View {
                     retrying: refresh.retrying,
                     onSetPrimary: { id in Task { await sources.promote(id) } },
                     onReorder: { ids in Task { await sources.reorder(ids) } },
+                    onSplit: { id in
+                        guard let origin = sources.origins.first(where: { $0.id == id }) else {
+                            return
+                        }
+                        actions.openSplit(origin)
+                    },
                     onRemove: { id in
                         guard let origin = sources.origins.first(where: { $0.id == id }) else {
                             return

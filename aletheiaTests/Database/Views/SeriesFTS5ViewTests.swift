@@ -81,6 +81,22 @@ struct SeriesFTS5ViewTests {
     }
 
     @Test
+    func reindex() throws {
+        let client = try DatabaseClient(inMemory: ())
+        try client.writer.write { db in
+            let from = try Seed.series(title: "Solo Leveling", in: db)
+            let to = try Seed.series(title: "Tower of God", in: db)
+            _ = try TitleRecord
+                .filter(TitleRecord.Columns.seriesId == from.id!)
+                .updateAll(db, TitleRecord.Columns.seriesId.set(to: to.id!))
+
+            try SeriesFTS5View.reindex([from.id!, to.id!], in: db)
+
+            #expect(try search("solo", in: db) == [to.id!.rawValue])
+        }
+    }
+
+    @Test
     func diacritics() throws {
         let client = try DatabaseClient(inMemory: ())
         try client.writer.write { db in
