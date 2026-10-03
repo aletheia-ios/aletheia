@@ -15,6 +15,7 @@ struct TrackerCredential: Sendable, Codable, Equatable {
     var username: String
     var avatar: URL?
     var scoreFormat: ScoreFormat
+    var stats: TrackerStats?
 
     var issuedDate: Date = .now
 

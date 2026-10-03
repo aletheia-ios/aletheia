@@ -23,10 +23,18 @@ extension Compositor {
         private(set) var pending = 0
         private(set) var failing = 0
         private(set) var active: Set<Sync> = []
+        private(set) var summaries: [Tracker: Summary] = [:]
 
         struct Sync: Hashable, Sendable {
             let series: Int64
             let tracker: Tracker
+        }
+
+        struct Summary: Equatable, Sendable {
+            let linked: Int
+            let pending: Int
+            let failing: Int
+            let synced: Date?
         }
 
         private(set) var deadAccounts: Set<Tracker> = []
@@ -86,6 +94,30 @@ extension Compositor {
             deadAccounts.remove(tracker)
             strandedAccounts.remove(tracker)
             schedule()
+        }
+
+        func refreshProfiles() async {
+            let refreshed = await withTaskGroup(of: (Tracker, TrackerCredential)?.self) { group in
+                for tracker in accounts.keys where !needingSignIn.contains(tracker) {
+                    group.addTask { [authority, log] in
+                        do {
+                            return (tracker, try await authority.refreshProfile(tracker))
+                        } catch {
+                            log.log(
+                                "[\(tracker.rawValue)] profile refresh failed - \(error)",
+                                category: .trackers)
+                            return nil
+                        }
+                    }
+                }
+                return await group.reduce(into: [Tracker: TrackerCredential]()) {
+                    if let pair = $1 { $0[pair.0] = pair.1 }
+                }
+            }
+
+            for (tracker, credential) in refreshed where accounts[tracker] != nil {
+                accounts[tracker] = credential
+            }
         }
 
         func signOut(_ tracker: Tracker) async {
@@ -280,12 +312,39 @@ extension Compositor {
                                 return nil
                             }
                             return (tracker, row["seriesId"])
+                        },
+                        summaries: try Row.fetchAll(
+                            db,
+                            SeriesTrackerRecord
+                                .select(
+                                    SeriesTrackerRecord.Columns.tracker,
+                                    count(SeriesTrackerRecord.Columns.id).forKey("linked"),
+                                    sum(
+                                        SeriesTrackerRecord.Columns.pendingProgress != nil
+                                            || SeriesTrackerRecord.Columns.pendingStatus != nil
+                                    ).forKey("pending"),
+                                    sum(SeriesTrackerRecord.Columns.syncError != nil)
+                                        .forKey("failing"),
+                                    max(SeriesTrackerRecord.Columns.syncedDate).forKey("synced")
+                                )
+                                .group(SeriesTrackerRecord.Columns.tracker)
+                        )
+                        .reduce(into: [Tracker: Summary]()) { result, row in
+                            guard let tracker = Tracker(rawValue: row["tracker"]) else { return }
+                            let synced: Date? = row["synced"]
+                            result[tracker] = Summary(
+                                linked: row["linked"],
+                                pending: row["pending"] ?? 0,
+                                failing: row["failing"] ?? 0,
+                                synced: synced.flatMap { $0 > .distantPast ? $0 : nil }
+                            )
                         }
                     )
                 }
                 guard let self, let counts else { return }
                 if counts.pending != self.pending { self.pending = counts.pending }
                 if counts.failing != self.failing { self.failing = counts.failing }
+                if counts.summaries != self.summaries { self.summaries = counts.summaries }
 
                 let stranded = Set(
                     counts.waiting.map(\.tracker).filter { self.accounts[$0] == nil }

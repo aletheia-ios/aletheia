@@ -20,11 +20,13 @@ struct MangaBakaService: TrackerService, BulkListingTracker {
 
     func viewer(token: String) async throws -> TrackerViewer {
         let profile: Profile = try await get("/v1/my/profile", token: token)
+        let entries = try? await list(token: token)
 
         return TrackerViewer(
             name: profile.displayName,
             avatar: nil,
-            scoreFormat: profile.format
+            scoreFormat: profile.format,
+            stats: entries.map(TrackerStats.init)
         )
     }
 
@@ -321,6 +323,7 @@ private struct ListItem: Decodable {
     struct Entry: Decodable {
         let state: String?
         let progress_chapter: Double?
+        let rating: Double?
     }
 
     struct SeriesLite: Decodable {
@@ -361,7 +364,8 @@ private struct ListItem: Decodable {
             totalChapters: series.total_chapters.map { Int($0) },
             progress: entry?.progress_chapter.map { Int($0) } ?? 0,
             status: entry?.state,
-            adult: series.content_rating == "erotica" || series.content_rating == "pornographic"
+            adult: series.content_rating == "erotica" || series.content_rating == "pornographic",
+            score: entry?.rating.flatMap { $0 > 0 ? Int($0.rounded()) : nil }
         )
     }
 }

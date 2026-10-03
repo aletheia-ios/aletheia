@@ -174,7 +174,8 @@ actor TrackerAuthority {
             expiresDate: expiresDate,
             username: viewer.name,
             avatar: viewer.avatar,
-            scoreFormat: tracker.fixedScoreFormat ?? viewer.scoreFormat
+            scoreFormat: tracker.fixedScoreFormat ?? viewer.scoreFormat,
+            stats: viewer.stats
         )
 
         try store(credential, for: tracker)
@@ -195,11 +196,26 @@ actor TrackerAuthority {
             expiresDate: nil,
             username: viewer.name,
             avatar: viewer.avatar,
-            scoreFormat: tracker.fixedScoreFormat ?? viewer.scoreFormat
+            scoreFormat: tracker.fixedScoreFormat ?? viewer.scoreFormat,
+            stats: viewer.stats
         )
 
         try store(credential, for: tracker)
         log.log("[\(tracker.rawValue)] signed in", category: .trackers)
+        return credential
+    }
+
+    func refreshProfile(_ tracker: Tracker) async throws -> TrackerCredential {
+        guard let service = services[tracker] else { throw TrackerError.unavailable }
+        let viewer = try await service.viewer(token: token(for: tracker))
+        guard var credential = peek(tracker) else { throw TrackerError.signedOut }
+
+        credential.username = viewer.name
+        credential.avatar = viewer.avatar
+        credential.scoreFormat = tracker.fixedScoreFormat ?? viewer.scoreFormat
+        credential.stats = viewer.stats
+
+        try store(credential, for: tracker)
         return credential
     }
 

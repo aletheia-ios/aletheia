@@ -27,10 +27,12 @@ struct MyAnimeListService: TrackerService, BulkListingTracker {
 
     func viewer(token: String) async throws -> TrackerViewer {
         let user: User = try await get("/users/@me", token: token)
+        let entries = try? await list(token: token)
         return TrackerViewer(
             name: user.name,
             avatar: user.picture.flatMap(URL.init(string:)),
-            scoreFormat: .point10
+            scoreFormat: .point10,
+            stats: entries.map(TrackerStats.init)
         )
     }
 
@@ -106,7 +108,10 @@ struct MyAnimeListService: TrackerService, BulkListingTracker {
                         totalChapters: item.node.chapters,
                         progress: item.list_status?.num_chapters_read ?? 0,
                         status: item.list_status?.status,
-                        adult: item.node.nsfw == "black"
+                        adult: item.node.nsfw == "black",
+                        score: item.list_status?.score.flatMap {
+                            $0 > 0 ? ScoreFormat.raw(fromMal: $0) : nil
+                        }
                     )
                 })
 

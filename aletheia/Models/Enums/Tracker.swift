@@ -48,6 +48,14 @@ enum Tracker: String, Codable, Sendable, CaseIterable, Identifiable {
         }
     }
 
+    func profile(for username: String) -> URL? {
+        switch self {
+        case .anilist: URL(string: "https://\(host)/user")?.appending(path: username)
+        case .myAnimeList: URL(string: "https://\(host)/profile")?.appending(path: username)
+        case .mangaBaka: URL(string: "https://\(host)/my/library")
+        }
+    }
+
     func url(for remoteId: Int64) -> URL? {
         switch self {
         case .anilist, .myAnimeList: URL(string: "https://\(host)/manga/\(remoteId)")

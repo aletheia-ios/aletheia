@@ -20,16 +20,29 @@ struct AniListService: TrackerService, BulkListingTracker {
 
     func viewer(token: String) async throws -> TrackerViewer {
         let query = """
-            query { Viewer { id name avatar { large } mediaListOptions { scoreFormat } } }
+            query {
+              Viewer {
+                id name avatar { large } mediaListOptions { scoreFormat }
+                statistics { manga { count chaptersRead meanScore } }
+              }
+            }
             """
 
         let response: ViewerResponse = try await send(query: query, token: token)
         let viewer = response.Viewer
+        let manga = viewer.statistics?.manga
 
         return TrackerViewer(
             name: viewer.name,
             avatar: viewer.avatar?.large.flatMap(URL.init(string:)),
-            scoreFormat: viewer.mediaListOptions?.scoreFormat ?? .point10
+            scoreFormat: viewer.mediaListOptions?.scoreFormat ?? .point10,
+            stats: manga.map {
+                TrackerStats(
+                    series: $0.count,
+                    chapters: $0.chaptersRead,
+                    meanScore: $0.meanScore.flatMap { $0 > 0 ? $0 : nil }
+                )
+            }
         )
     }
 
@@ -348,9 +361,16 @@ private struct ViewerResponse: Decodable {
         let name: String
         let avatar: Avatar?
         let mediaListOptions: Options?
+        let statistics: Statistics?
 
         struct Avatar: Decodable { let large: String? }
         struct Options: Decodable { let scoreFormat: ScoreFormat? }
+        struct Statistics: Decodable { let manga: Manga? }
+        struct Manga: Decodable {
+            let count: Int?
+            let chaptersRead: Int?
+            let meanScore: Double?
+        }
     }
 }
 

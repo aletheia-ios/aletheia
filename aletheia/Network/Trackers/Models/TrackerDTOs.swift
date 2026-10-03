@@ -11,6 +11,24 @@ struct TrackerViewer: Sendable, Equatable {
     let name: String
     var avatar: URL?
     var scoreFormat: ScoreFormat = .point10
+    var stats: TrackerStats?
+}
+
+struct TrackerStats: Codable, Sendable, Equatable {
+    var series: Int?
+    var chapters: Int?
+    var meanScore: Double?
+}
+
+extension TrackerStats {
+    init(_ entries: [TrackerListEntry]) {
+        let scores = entries.compactMap(\.score)
+        self.init(
+            series: entries.count,
+            chapters: entries.reduce(0) { $0 + $1.progress },
+            meanScore: scores.isEmpty ? nil : Double(scores.reduce(0, +)) / Double(scores.count)
+        )
+    }
 }
 
 struct TrackerCandidate: Sendable, Hashable, Identifiable {
@@ -78,6 +96,7 @@ struct TrackerListEntry: Sendable, Equatable {
     var progress: Int = 0
     var status: String?
     var adult: Bool = false
+    var score: Int?
 }
 
 struct TrackerUpdate: Sendable, Equatable {
