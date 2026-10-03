@@ -248,7 +248,6 @@ extension HomeScreen {
             self.scrolled = scrolled
         }
         .scrollEdgeEffectHidden(hasHero && !scrolled, for: .top)
-        .scrollEdgeEffectStyle(.soft, for: .top)
         .toolbarBackgroundVisibility(hasHero && !scrolled ? .hidden : .automatic, for: .navigationBar)
     }
 

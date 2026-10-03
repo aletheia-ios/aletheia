@@ -8,7 +8,7 @@
 import Foundation
 
 enum Changelog {
-    enum Kind: String, Sendable {
+    enum Kind: String, CaseIterable, Sendable {
         case added = "Added"
         case changed = "Changed"
         case fixed = "Fixed"
@@ -16,9 +16,11 @@ enum Changelog {
 
     struct Note: Identifiable, Sendable {
         let kind: Kind
+        let symbol: String
+        let title: String
         let text: String
 
-        var id: String { "\(kind.rawValue) \(text)" }
+        var id: String { "\(kind.rawValue) \(title)" }
     }
 
     struct Release: Identifiable, Sendable {
@@ -31,37 +33,154 @@ enum Changelog {
 
     static let releases: [Release] = [
         Release(
+            version: DatabaseVersion(1, 5, 0),
+            date: day(2026, 10, 3),
+            notes: [
+                .init(
+                    kind: .added, symbol: "eye.slash", title: "Incognito Mode",
+                    text:
+                        "Read without saving history or progress. Bookmarks, saved panels and Mark Completed still save."
+                ),
+                .init(
+                    kind: .added, symbol: "faceid", title: "Lock a source",
+                    text: "Face ID lock for sources. Locked ones are hidden from search until unlocked."
+                ),
+                .init(
+                    kind: .added, symbol: "arrow.triangle.branch", title: "Split a series",
+                    text: "Move one of a series' sources out into a series of its own."
+                ),
+                .init(
+                    kind: .added, symbol: "arrow.triangle.merge", title: "Possible duplicates",
+                    text:
+                        "See likely duplicates from a series' menu, and merge even when it is not in your library."
+                ),
+                .init(
+                    kind: .added, symbol: "chart.bar.xaxis", title: "Tracker stats",
+                    text: "Tracker account details and stats, on the tracking screen."
+                ),
+                .init(
+                    kind: .added, symbol: "magnifyingglass", title: "Search settings",
+                    text: "Choose which sources global search includes."
+                ),
+                .init(
+                    kind: .added, symbol: "internaldrive", title: "Storage",
+                    text:
+                        "See what Aletheia keeps on your device, clear series you only browsed, and search settings."
+                ),
+                .init(
+                    kind: .added, symbol: "arrow.down.app", title: "Source updates",
+                    text:
+                        "Home shows when sources have updates. New version is shown before updating or rolling back."
+                ),
+                .init(
+                    kind: .added, symbol: "clock.arrow.circlepath", title: "Backup versions",
+                    text: "See which app version made a backup, with a warning when it does not match."
+                ),
+                .init(
+                    kind: .added, symbol: "rectangle.compress.vertical", title: "Fold sections",
+                    text: "Fold library sections from their header."
+                ),
+                .init(
+                    kind: .changed, symbol: "house", title: "New home carousel",
+                    text: "Redesigned. Shows tracker status per series."
+                ),
+                .init(
+                    kind: .changed, symbol: "rectangle.grid.1x2", title: "New series cards",
+                    text: "Redesigned cards in new chapters, downloads and reading history."
+                ),
+                .init(
+                    kind: .changed, symbol: "line.3.horizontal.decrease.circle",
+                    title: "Library filter",
+                    text: "Quick choices, and filters by source details."
+                ),
+                .init(
+                    kind: .changed, symbol: "bookmark", title: "Saved panels",
+                    text: "Easier to save, browse and view full screen."
+                ),
+                .init(
+                    kind: .changed, symbol: "folder", title: "Screen cleanup",
+                    text:
+                        "Cleaner collection, chapter and source screens. Add a series to a collection from its page."
+                ),
+                .init(
+                    kind: .changed, symbol: "arrow.up.left.and.arrow.down.right",
+                    title: "Cover zoom",
+                    text: "Series page zooms out of the cover you tapped."
+                ),
+                .init(
+                    kind: .changed, symbol: "book", title: "Faster reader",
+                    text:
+                        "Loads faster and responds to taps right away. Controls work while a chapter is loading."
+                ),
+                .init(
+                    kind: .changed, symbol: "checkmark.shield", title: "Cloudflare checks",
+                    text: "Protected sources get through quicker."
+                ),
+                .init(
+                    kind: .changed, symbol: "exclamationmark.bubble", title: "Source errors",
+                    text: "Says what went wrong instead of dumping the raw error."
+                ),
+                .init(
+                    kind: .changed, symbol: "list.bullet.rectangle", title: "Logs",
+                    text: "Filter by level and follow new entries live."
+                ),
+                .init(
+                    kind: .fixed, symbol: "book.closed", title: "Reader position",
+                    text:
+                        "Reader lost its place when chapters updated, or jumped back a chapter."
+                ),
+                .init(
+                    kind: .fixed, symbol: "xmark.octagon", title: "Verification crash",
+                    text: "Crash when swiping away a source's verification sheet."
+                ),
+                .init(
+                    kind: .fixed, symbol: "eye.slash", title: "Hidden Cloudflare check",
+                    text: "Background Cloudflare check showing on top of the app."
+                ),
+                .init(
+                    kind: .fixed, symbol: "arrow.up.arrow.down", title: "Search jumping",
+                    text: "Results jumping around when the next page loads."
+                ),
+                .init(
+                    kind: .fixed, symbol: "photo", title: "Missing covers",
+                    text: "Covers not loading for sources behind a login."
+                ),
+                .init(
+                    kind: .fixed, symbol: "textformat", title: "Restored titles",
+                    text: "Restore overwrote custom titles with the source's."
+                ),
+            ]
+        ),
+        Release(
             version: DatabaseVersion(1, 4, 0),
             date: day(2026, 9, 7),
             notes: [
                 .init(
-                    kind: .changed,
-                    text:
-                        "Sources now come from source lists, not app updates."
+                    kind: .changed, symbol: "list.bullet", title: "Source lists",
+                    text: "Install sources from source lists instead of waiting for an app update."
                 ),
                 .init(
-                    kind: .added,
+                    kind: .added, symbol: "info.circle", title: "Source details",
                     text:
-                        "Each source shows who published it, what it connects to and its version. Update, roll back or remove it from there."
+                        "Shows a source's publisher, version and the sites it contacts. Update, roll back or remove from there."
                 ),
                 .init(
-                    kind: .added,
-                    text:
-                        "Sources can ask for a server URL or API key."
+                    kind: .added, symbol: "key", title: "Source settings",
+                    text: "Sources can ask for a server URL or API key."
                 ),
                 .init(
-                    kind: .changed,
+                    kind: .changed, symbol: "arrow.clockwise.icloud", title: "Backups and sources",
                     text:
-                        "Backups remember your sources and relink series once they're reinstalled."
+                        "Backups remember sources and relink series once they're reinstalled."
                 ),
                 .init(
-                    kind: .changed,
+                    kind: .changed, symbol: "shippingbox", title: "Missing sources",
                     text:
-                        "Series with a missing source keep their progress and collections."
+                        "A series keeps its details, progress and collections while its source is missing."
                 ),
                 .init(
-                    kind: .added,
-                    text: "Fix title capitalisation."
+                    kind: .added, symbol: "textformat", title: "Fix capitalisation",
+                    text: "Correct a title's capitalisation when a source gets it wrong."
                 ),
             ]
         ),
@@ -70,58 +189,52 @@ enum Changelog {
             date: day(2026, 9, 5),
             notes: [
                 .init(
-                    kind: .added,
+                    kind: .added, symbol: "character.bubble", title: "Translate a page",
                     text:
-                        "Translate a whole page at once. Works offline after a ~38 MB download."
+                        "Translates all the bubbles on a page at once. Works offline after a 38 MB model download."
                 ),
                 .init(
-                    kind: .added,
-                    text:
-                        "Bubble detection sensitivity setting."
+                    kind: .added, symbol: "slider.horizontal.3", title: "Tune bubble detection",
+                    text: "Adjust it when it misses text or mistakes artwork for a bubble."
                 ),
                 .init(
-                    kind: .added,
+                    kind: .added, symbol: "externaldrive.badge.timemachine", title: "Automatic backups",
                     text:
-                        "Automatic backups to a folder. Missed ones run on next launch."
+                        "Backs up to a folder of your choice. Missed backups run next time the app opens."
                 ),
                 .init(
-                    kind: .added,
-                    text:
-                        "Progress ring while restoring."
+                    kind: .added, symbol: "circle.dashed", title: "Restore progress",
+                    text: "Restore shows progress now, plus a count of what came back."
                 ),
                 .init(
-                    kind: .added,
-                    text: "Filter library by author. Sort by reading language."
+                    kind: .added, symbol: "line.3.horizontal.decrease.circle",
+                    title: "Filter by author",
+                    text: "Filter your library by author, or sort by what you read and in which language."
                 ),
                 .init(
-                    kind: .changed,
-                    text:
-                        "Reorganised settings."
+                    kind: .changed, symbol: "gearshape", title: "Settings layout",
+                    text: "Regrouped, and each option has a short explanation."
                 ),
                 .init(
-                    kind: .changed,
-                    text:
-                        "Smart collections say when a rule breaks."
+                    kind: .changed, symbol: "sparkles.rectangle.stack", title: "Smart collection errors",
+                    text: "Smart collections say when a rule breaks."
                 ),
                 .init(
-                    kind: .fixed,
+                    kind: .fixed, symbol: "arrow.counterclockwise", title: "Restoring sources",
                     text:
-                        "Restores dropping secondary sources and asking for Wi-Fi for no reason."
+                        "A restore could lose secondary sources and ask for Wi-Fi when it was not needed."
                 ),
                 .init(
-                    kind: .fixed,
-                    text:
-                        "Fresh install sometimes failing on first launch."
+                    kind: .fixed, symbol: "sparkle", title: "Fresh installs",
+                    text: "Fresh install sometimes failing on first launch."
                 ),
                 .init(
-                    kind: .fixed,
-                    text:
-                        "Recommendation models stuck as unavailable after downloading."
+                    kind: .fixed, symbol: "cpu", title: "Recommendation models",
+                    text: "Models could stay unavailable after their download finished."
                 ),
                 .init(
-                    kind: .fixed,
-                    text:
-                        "Empty library after clearing search."
+                    kind: .fixed, symbol: "magnifyingglass", title: "Library search",
+                    text: "Empty library after clearing search."
                 ),
             ]
         ),
@@ -130,59 +243,54 @@ enum Changelog {
             date: day(2026, 9, 2),
             notes: [
                 .init(
-                    kind: .added,
+                    kind: .added, symbol: "sparkles.rectangle.stack", title: "Smart collections",
                     text:
-                        "Smart collections. Set some rules (language, time read, sittings) and they fill themselves."
+                        "Collections built from rules (chapter language, reading time, sittings) that update on their own."
                 ),
                 .init(
-                    kind: .added,
+                    kind: .added, symbol: "pencil", title: "Edit collections",
                     text:
-                        "Collections can be renamed and given a description. New searchable collection screen."
+                        "Rename a collection, edit its description, and browse it from one searchable screen."
                 ),
                 .init(
-                    kind: .added,
+                    kind: .added, symbol: "arrow.triangle.2.circlepath", title: "Skip chapter checks",
                     text:
-                        "Option to skip a collection in library refresh."
+                        "Exclude a collection from library chapter checks. Its own refresh still works."
                 ),
                 .init(
-                    kind: .added,
-                    text:
-                        "Mark/download/delete a range of chapters from the context menu."
+                    kind: .added, symbol: "checklist", title: "Chapter ranges",
+                    text: "Mark, download or remove a range of chapters from a chapter's menu."
                 ),
                 .init(
-                    kind: .added,
-                    text:
-                        "Chapter comments, for sources that have them."
+                    kind: .added, symbol: "text.bubble", title: "Chapter comments",
+                    text: "Read per-chapter comments from supported sources, embedded media included."
                 ),
                 .init(
-                    kind: .added,
+                    kind: .added, symbol: "lasso", title: "Translate a bubble",
                     text:
-                        "Draw around a bubble to translate it. Pick the service in settings."
+                        "Draw around a bubble to translate it. Service is selectable, old translations stay in the chapter."
                 ),
                 .init(
-                    kind: .added,
+                    kind: .added, symbol: "book", title: "Reader controls",
                     text:
-                        "Reader: preload setting, reload chapter, quick info sheet."
+                        "Set how many pages to preload, reload a broken chapter, see what you're reading."
                 ),
                 .init(
-                    kind: .changed,
+                    kind: .changed, symbol: "clock.arrow.circlepath", title: "Backups",
                     text:
-                        "Backups now include reading history."
+                        "Backups include reading history and explain what stays on the original device."
                 ),
                 .init(
-                    kind: .fixed,
-                    text:
-                        "Last chapter not saved when leaving the reader."
+                    kind: .fixed, symbol: "book.closed", title: "Finished chapters",
+                    text: "Last chapter not saved when leaving the reader."
                 ),
                 .init(
-                    kind: .fixed,
-                    text:
-                        "Disabled sources still showing up in global search."
+                    kind: .fixed, symbol: "magnifyingglass", title: "Disabled sources",
+                    text: "Disabled sources still showing up in global search."
                 ),
                 .init(
-                    kind: .fixed,
-                    text:
-                        "Page actions broken in paged mode."
+                    kind: .fixed, symbol: "hand.tap", title: "Page actions",
+                    text: "Page actions broken in paged mode."
                 ),
             ]
         ),
@@ -191,74 +299,63 @@ enum Changelog {
             date: day(2026, 8, 30),
             notes: [
                 .init(
-                    kind: .added,
-                    text:
-                        "Library export and restore. Can also rebuild from a tracker."
+                    kind: .added, symbol: "square.and.arrow.up", title: "Export and restore",
+                    text: "Library export and restore. Can also rebuild from a tracker."
                 ),
                 .init(
-                    kind: .added,
-                    text:
-                        "Migrate a series to another source, even if the old one is gone."
+                    kind: .added, symbol: "arrow.left.arrow.right", title: "Migrate sources",
+                    text: "Move a series to another source, even when its old one is gone."
                 ),
                 .init(
-                    kind: .added,
-                    text:
-                        "On-device recommendation models."
+                    kind: .added, symbol: "wand.and.stars", title: "Recommendations",
+                    text: "Download an on-device recommendation model and choose which one to use."
                 ),
                 .init(
-                    kind: .added,
+                    kind: .added, symbol: "arrow.clockwise", title: "Refresh details",
                     text:
-                        "Refresh metadata by hand or in the background."
+                        "Refresh series details by hand or in the background, for the library or one collection."
                 ),
                 .init(
-                    kind: .added,
-                    text:
-                        "Hide collections and sources, or lock them behind Face ID."
+                    kind: .added, symbol: "lock", title: "Hide and lock",
+                    text: "Hide collections and sources, or require Face ID to show them."
                 ),
                 .init(
-                    kind: .added,
-                    text:
-                        "Panel bookmarks."
+                    kind: .added, symbol: "bookmark", title: "Saved panels",
+                    text: "Panel bookmarks."
                 ),
                 .init(
-                    kind: .added,
+                    kind: .added, symbol: "list.number", title: "Chapter options",
                     text:
-                        "Per-series chapter numbering and sort. Chapter filters for source/scanlator/language."
+                        "Numbering and sorting per series, and filters by source, scanlator or language."
                 ),
                 .init(
-                    kind: .added,
-                    text:
-                        "Search sources using any of a series' alt titles."
+                    kind: .added, symbol: "magnifyingglass", title: "Alternative titles",
+                    text: "Search every source for any of a series' alternative titles."
                 ),
                 .init(
-                    kind: .changed,
+                    kind: .changed, symbol: "house", title: "Home and Activity",
                     text:
-                        "New Home layout. Reading stats in Activity, storage per series in Downloads."
+                        "Home highlights what you are reading. Activity shows reading stats and Downloads shows storage."
                 ),
                 .init(
-                    kind: .changed,
-                    text:
-                        "Reworked collection sorting and reordering."
+                    kind: .changed, symbol: "folder", title: "Collection controls",
+                    text: "Reworked collection sorting and reordering."
                 ),
                 .init(
-                    kind: .fixed,
-                    text:
-                        "Read state lost after adding a source to a series."
+                    kind: .fixed, symbol: "checkmark.circle", title: "Read state",
+                    text: "Lost read state after adding another source to a series."
                 ),
                 .init(
-                    kind: .fixed,
-                    text:
-                        "Library search returning nothing."
+                    kind: .fixed, symbol: "magnifyingglass", title: "Library search",
+                    text: "Library search could match nothing, even on a fresh install."
                 ),
                 .init(
-                    kind: .fixed,
-                    text:
-                        "Home showing the wrong chapter as current."
+                    kind: .fixed, symbol: "house", title: "Reading position on Home",
+                    text: "Home showed the last chapter opened, not how far you'd read."
                 ),
                 .init(
-                    kind: .fixed,
-                    text:
-                        "Slow status/collection updates."
+                    kind: .fixed, symbol: "hourglass", title: "Slow updates",
+                    text: "Slow status/collection updates."
                 ),
             ]
         ),
@@ -266,7 +363,10 @@ enum Changelog {
             version: DatabaseVersion(1, 0, 0),
             date: day(2026, 8, 6),
             notes: [
-                .init(kind: .added, text: "First release.")
+                .init(
+                    kind: .added, symbol: "books.vertical", title: "First release",
+                    text: "First release."
+                )
             ]
         ),
     ]

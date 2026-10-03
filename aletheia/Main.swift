@@ -78,6 +78,7 @@ struct AletheiaApp: App {
 
     private func Session(_ compositor: Compositor) -> some View {
         Tabs
+            .scrollEdgeEffectStyle(.soft, for: .top)
             .environment(\.compositor, compositor)
             .environment(\.database, compositor.database)
             .environment(\.router, router)
@@ -95,6 +96,7 @@ struct AletheiaApp: App {
             }
             .sheet(item: $pendingList) { list in
                 TrustListSheet(url: list.url)
+                    .scrollEdgeEffectStyle(.soft, for: .top)
                     .environment(\.compositor, compositor)
                     .environment(\.database, compositor.database)
                     .environment(\.router, router)

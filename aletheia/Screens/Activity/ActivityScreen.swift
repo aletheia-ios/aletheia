@@ -71,7 +71,6 @@ struct ActivityScreen: View {
                         .transition(.opacity)
                 }
             }
-            .scrollEdgeEffectStyle(.soft, for: .top)
             .navigationTitle("Activity")
             .toolbarTitleDisplayMode(.large)
             .navigationDestination(for: SeriesEntry.self) { DetailsScreen(entry: $0) }
