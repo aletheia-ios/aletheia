@@ -1,0 +1,266 @@
+//
+//  DetailsComposer+IdentityTests.swift
+//  aletheiaTests
+//
+//  Created by Angelo Carasig on 19/9/2026.
+//
+
+import Foundation
+import GRDB
+import Tagged
+import Testing
+@testable import aletheia
+
+@Suite("DetailsComposer.Identity")
+struct DetailsComposerIdentityTests {
+
+    private typealias Identity = DetailsComposer.Identity
+
+    private func merge(_ merged: SeriesRecord, into target: SeriesRecord, in client: DatabaseClient)
+        throws
+    {
+        try client.writer.write { db in
+            try Identity.merge(from: merged.id!, into: target.id!, in: db)
+        }
+    }
+
+    private func progress(of origin: OriginRecord, in db: Database) throws -> [Double] {
+        try ChapterRecord
+            .filter(ChapterRecord.Columns.originId == origin.id!)
+            .order(ChapterRecord.Columns.number)
+            .fetchAll(db)
+            .map(\.progress)
+    }
+
+    private func stored(_ series: SeriesRecord, in client: DatabaseClient) throws -> DetailsComposer.Stored {
+        try client.reader.read { db in
+            try Seed.stored(series.id!, registry: Seed.registry(client), in: db)
+        }
+    }
+
+    @MainActor
+    @Test
+    func duplicateTitle() throws {
+        let client = try DatabaseClient(inMemory: ())
+        let series = try client.writer.write { db in
+            let series = try Seed.series(title: "Main", inLibrary: false, in: db)
+            _ = try TitleRecord.findOrCreate(
+                TitleRecord(id: nil, seriesId: series.id!, metadataId: nil, value: "Alt"), in: db)
+            try Seed.series(title: "alt", in: db)
+            return series
+        }
+        let identity = Identity(
+            registry: Seed.registry(client),
+            assets: Compositor.Assets(
+                database: client, registry: Seed.registry(client), network: NetworkService()),
+            database: client)
+
+        identity.apply(try stored(series, in: client))
+
+        #expect(identity.duplicates == 1)
+    }
+
+    @Test
+    func duplicateOutsideLibrary() throws {
+        let client = try DatabaseClient(inMemory: ())
+        let series = try client.writer.write { db in
+            let series = try Seed.series(title: "Shared", in: db)
+            try Seed.series(title: "Shared", inLibrary: false, in: db)
+            return series
+        }
+
+        let stored = try stored(series, in: client)
+
+        #expect(stored.duplicates == 0)
+    }
+
+    @Test
+    func duplicateTracker() throws {
+        let client = try DatabaseClient(inMemory: ())
+        let series = try client.writer.write { db in
+            let series = try Seed.series(title: "One", in: db)
+            let other = try Seed.series(title: "Two", in: db)
+            for linked in [series, other] {
+                var link = SeriesTrackerRecord(
+                    seriesId: linked.id!, tracker: .anilist, remoteId: 7, remoteTitle: "",
+                    remoteStatus: .planning)
+                try link.insert(db)
+            }
+            return series
+        }
+
+        let stored = try stored(series, in: client)
+
+        #expect(stored.duplicates == 1)
+    }
+
+    @Test
+    func duplicateRenders() throws {
+        let client = try DatabaseClient(inMemory: ())
+        let series = try client.writer.write { db in try Seed.series(title: "Shared", in: db) }
+        let before = try stored(series, in: client)
+        try client.writer.write { db in try Seed.series(title: "Shared", in: db) }
+
+        let after = try stored(series, in: client)
+
+        #expect(after.duplicates == 1)
+        #expect(!DetailsComposer.Stored.renders(same: before, to: after))
+    }
+
+    @Test
+    func origins() throws {
+        let client = try DatabaseClient(inMemory: ())
+        let (target, merged, expected) = try client.writer.write { db in
+            let source = try Seed.source(in: db)
+            let target = try Seed.series(title: "Target", in: db)
+            let merged = try Seed.series(title: "Merged", in: db)
+            let first = try Seed.origin("t0", series: target, source: source, priority: 0, in: db)
+            let second = try Seed.origin("t1", series: target, source: source, priority: 1, in: db)
+            let fourth = try Seed.origin("m1", series: merged, source: source, priority: 1, in: db)
+            let third = try Seed.origin("m0", series: merged, source: source, priority: 0, in: db)
+            return (target, merged, [first.id, second.id, third.id, fourth.id])
+        }
+
+        try merge(merged, into: target, in: client)
+
+        let origins = try client.reader.read { db in try target.origins.fetchAll(db) }
+        #expect(origins.map(\.id) == expected)
+        #expect(origins.map(\.priority) == [0, 1, 2, 3])
+    }
+
+    @Test
+    func children() throws {
+        let client = try DatabaseClient(inMemory: ())
+        let (target, merged) = try client.writer.write { db in
+            let target = try Seed.series(title: "Shared", in: db)
+            let merged = try Seed.series(title: "Shared", in: db)
+            _ = try TitleRecord.findOrCreate(
+                TitleRecord(id: nil, seriesId: merged.id!, metadataId: nil, value: "Other"), in: db)
+
+            for (series, url) in [
+                (target, "https://a.test/1"), (merged, "https://a.test/1"), (merged, "https://a.test/2"),
+            ] {
+                var cover = CoverRecord(
+                    id: nil, seriesId: series.id!, metadataId: nil, url: URL(string: url)!, path: nil)
+                try cover.insert(db)
+            }
+
+            for (series, supplier) in [(target, "anilist"), (merged, "anilist"), (merged, "mal")] {
+                var metadata = MetadataRecord(
+                    seriesId: series.id!, supplier: supplier, synopsis: "", classification: .Safe,
+                    publication: .Ongoing)
+                try metadata.insert(db)
+            }
+            return (target, merged)
+        }
+
+        try merge(merged, into: target, in: client)
+
+        let (titles, covers, suppliers) = try client.reader.read { db in
+            (
+                try target.titles.fetchAll(db).map(\.value).sorted(),
+                try target.covers.fetchAll(db).map(\.url.absoluteString).sorted(),
+                try target.metadata.fetchAll(db).map(\.supplier).sorted()
+            )
+        }
+        #expect(titles == ["Other", "Shared"])
+        #expect(covers == ["https://a.test/1", "https://a.test/2"])
+        #expect(suppliers == ["anilist", "mal"])
+    }
+
+    @Test
+    func deletes() throws {
+        let client = try DatabaseClient(inMemory: ())
+        let (target, merged) = try client.writer.write { db in
+            (try Seed.series(title: "Target", in: db), try Seed.series(title: "Merged", in: db))
+        }
+
+        try merge(merged, into: target, in: client)
+
+        let (mergedRow, targetRow) = try client.reader.read { db in
+            (
+                try SeriesRecord.fetchOne(db, key: merged.id!.rawValue),
+                try SeriesRecord.fetchOne(db, key: target.id!.rawValue)
+            )
+        }
+        #expect(mergedRow == nil)
+        #expect(targetRow != nil)
+    }
+
+    @Test
+    func search() throws {
+        let client = try DatabaseClient(inMemory: ())
+        let (target, merged) = try client.writer.write { db in
+            (try Seed.series(title: "Target", in: db), try Seed.series(title: "Solo Leveling", in: db))
+        }
+
+        try merge(merged, into: target, in: client)
+
+        let found = try client.reader.read { db in
+            try Int64.fetchAll(
+                db,
+                sql: "SELECT rowid FROM \(SeriesFTS5View.databaseTableName) WHERE \(SeriesFTS5View.databaseTableName) MATCH ?",
+                arguments: [FTS5Pattern(matchingAllPrefixesIn: "solo")])
+        }
+        #expect(found == [target.id!.rawValue])
+    }
+
+    @Test
+    func collections() throws {
+        let client = try DatabaseClient(inMemory: ())
+        let (target, merged, collection) = try client.writer.write { db in
+            let target = try Seed.series(title: "Target", in: db)
+            let merged = try Seed.series(title: "Merged", in: db)
+            let collection = try Seed.collection("Faves", in: db)
+            try Seed.member(merged, of: collection, in: db)
+            return (target, merged, collection)
+        }
+
+        try merge(merged, into: target, in: client)
+
+        let ids = try client.reader.read { db in try target.collections.fetchAll(db).map(\.id) }
+        #expect(ids == [collection.id])
+    }
+
+    @Test
+    func readState() throws {
+        let client = try DatabaseClient(inMemory: ())
+        let (target, merged, kept, moved) = try client.writer.write { db in
+            let source = try Seed.source(in: db)
+            let target = try Seed.series(title: "Target", in: db)
+            let merged = try Seed.series(title: "Merged", in: db)
+            let kept = try Seed.origin("t", series: target, source: source, in: db)
+            let moved = try Seed.origin("m", series: merged, source: source, in: db)
+            for number in 1...4 {
+                try Seed.chapter(Double(number), origin: kept, in: db)
+                try Seed.chapter(Double(number), origin: moved, progress: number <= 2 ? 1 : 0, in: db)
+            }
+            return (target, merged, kept, moved)
+        }
+
+        try merge(merged, into: target, in: client)
+
+        let (keptProgress, movedProgress) = try client.reader.read { db in
+            (try progress(of: kept, in: db), try progress(of: moved, in: db))
+        }
+        #expect(keptProgress == [1, 1, 0, 0])
+        #expect(movedProgress == [1, 1, 0, 0])
+    }
+
+    @Test
+    func rank() {
+        let pools: [Int64: [String]] = [1: ["Something Else"], 2: ["Other", "Solo Leveling"]]
+
+        let ranked = Identity.rank(own: ["solo  leveling!"], pools: pools)
+
+        #expect(ranked.map(\.id.rawValue) == [2, 1])
+        #expect(ranked.first?.score == 1)
+    }
+
+    @Test
+    func rankEmpty() {
+        let ranked = Identity.rank(own: [], pools: [1: ["Solo Leveling"]])
+
+        #expect(ranked.isEmpty)
+    }
+}
