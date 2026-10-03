@@ -65,7 +65,7 @@ struct SeriesCard<Footer: View>: View {
     private var Backdrop: some View {
         if !obscured {
             CoverImage(url: cover, downsampleSize: Layout.backdropSample)
-                .blur(radius: Layout.backdropBlur, opaque: true)
+                .blur(radius: Layout.backdropBlur, opaque: false)
                 .overlay(Palette.surface.opacity(Layout.backdropTint))
                 .clipped()
                 .accessibilityHidden(true)
