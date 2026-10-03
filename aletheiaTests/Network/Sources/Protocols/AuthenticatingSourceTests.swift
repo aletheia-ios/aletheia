@@ -90,6 +90,7 @@ struct AuthenticatingSourceTests {
             (200, ["Server": "cloudflare"], "<html>ok</html>"),
             (403, ["Server": "nginx"], "forbidden"),
             (404, [:], ""),
+            (200, ["Server": "cloudflare"], "a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js'"),
         ])
     func notChallenge(status: Int, headers: [String: String], body: String) {
         let isChallenge = Walled().isCloudflareChallenge(

@@ -52,6 +52,10 @@ struct SourcesScreen: View {
                         let disabled = filtered(vm.disabled)
                         let disconnected = filtered(vm.disconnected)
 
+                        if searchText.isEmpty {
+                            Notices
+                        }
+
                         if !pinned.isEmpty {
                             ExpandableSection(
                                 title: "Pinned", isExpanded: isExpanded("pinned"),
@@ -173,6 +177,9 @@ struct SourcesScreen: View {
                 SearchScreen(query: search.text, embedded: true)
             }
             .animation(.spring(response: 0.35, dampingFraction: 0.8), value: searchText)
+            .animation(
+                .spring(response: 0.35, dampingFraction: 0.8),
+                value: [compositor.connection.usesVPN, compositor.connection.usesCellular])
             .task {
                 let vm =
                     vm
@@ -206,6 +213,29 @@ struct SourcesScreen: View {
                 .tint(.brand)
         }
         .padding(.top, dimensions.spacing.space32)
+    }
+
+    @ViewBuilder
+    private var Notices: some View {
+        if compositor.connection.usesVPN {
+            Banner(
+                "VPN connected",
+                message: "Some sources block VPN traffic. If one stops loading, try turning the VPN off.",
+                systemImage: "network.badge.shield.half.filled",
+                tone: .warning
+            )
+            .transition(.move(edge: .top).combined(with: .opacity))
+        }
+
+        if compositor.connection.usesCellular {
+            Banner(
+                "Using mobile data",
+                message: "Browsing and downloads use your data plan",
+                systemImage: "antenna.radiowaves.left.and.right",
+                tone: .neutral
+            )
+            .transition(.move(edge: .top).combined(with: .opacity))
+        }
     }
 
     @ViewBuilder

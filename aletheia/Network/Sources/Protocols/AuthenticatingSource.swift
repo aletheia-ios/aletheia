@@ -37,7 +37,7 @@ extension AuthenticatingSource {
 
         if let html = String(data: body, encoding: .utf8) {
             let markers = [
-                "__cf_chl", "cf-browser-verification", "challenge-platform", "Just a moment",
+                "__cf_chl", "cf-browser-verification", "challenge-platform/h/", "Just a moment",
             ]
             if let marker = markers.first(where: html.contains) {
                 return "body:\(marker)"

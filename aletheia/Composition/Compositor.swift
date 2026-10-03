@@ -32,6 +32,7 @@ struct Compositor: Sendable {
     let recommendations: Recommendations
 
     let privacy: Privacy
+    let connection: Connection
     let backups: Backups
     let rules: Rules
 
@@ -88,6 +89,7 @@ struct Compositor: Sendable {
         self.recommendations = Recommendations(database: database)
 
         self.privacy = Privacy()
+        self.connection = Connection()
         self.backups = Backups(database: database)
         self.rules = Rules()
     }
