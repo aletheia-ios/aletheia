@@ -92,6 +92,7 @@ private struct ActionsSection: View {
             inLibrary: composer.library.inLibrary,
             canRefresh: composer.refresh.canStart,
             canRefreshMetadata: composer.refresh.canRefreshMetadata,
+            duplicates: composer.identity.duplicates,
             onRefreshChapters: { Task { await composer.refreshChapters() } },
             onRefreshMetadata: { Task { await composer.refreshMetadata() } },
             onEditDetails: actions.openEdit,
@@ -142,6 +143,7 @@ private struct ActionsSection: View {
                 } label: {
                     Image(systemName: "ellipsis")
                 }
+                .modifier(DetailsOverflowFlag(shown: overflow.flagged))
                 .opacity(onScreen ? 0 : 1)
                 .scaleEffect(onScreen ? Layout.hiddenScale : 1)
                 .disabled(onScreen)

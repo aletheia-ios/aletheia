@@ -180,6 +180,7 @@ struct DetailsActions: View {
         } label: {
             Image(systemName: "ellipsis")
                 .modifier(Square(tint: fill(true), label: label(true)))
+                .modifier(DetailsOverflowFlag(shown: overflow.flagged))
         }
         .menuStyle(.button)
         .buttonStyle(.plain)

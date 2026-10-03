@@ -13,10 +13,11 @@ import Tagged
 extension DetailsComposer {
     @MainActor
     @Observable
-    final class Identity: DetailsWriting {
+    final class Identity: DetailsApplying, DetailsWriting {
         private(set) var candidates: [Candidate] = []
         private(set) var matches: [Match] = []
         private(set) var isSearching = false
+        private(set) var duplicates = 0
 
         private(set) var saving = false
         private(set) var failure: Failure?
@@ -35,6 +36,10 @@ extension DetailsComposer {
             self.registry = registry
             self.assets = assets
             self.database = database
+        }
+
+        func apply(_ stored: Stored) {
+            if duplicates != stored.duplicates { duplicates = stored.duplicates }
         }
 
         func clear() {

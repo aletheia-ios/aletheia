@@ -21,6 +21,7 @@ extension DetailsComposer {
         let collections: [Collection]
         let trackers: [SeriesTrackerRecord]
         let furthest: Int
+        let duplicates: Int
     }
 }
 
@@ -83,6 +84,7 @@ extension DetailsComposer.Stored {
         guard sync else { return false }
 
         return lhs.chapters == rhs.chapters && lhs.furthest == rhs.furthest
+            && lhs.duplicates == rhs.duplicates
     }
 }
 
@@ -174,6 +176,7 @@ extension DetailsComposer {
                     .filter(SeriesTrackerRecord.Columns.seriesId == id.rawValue)
                     .fetchAll(db)
                 let furthest = try SeriesTrackerRecord.furthest(for: id, in: db)
+                let duplicates = try Identity.definite(for: id, in: db).count
 
                 guard let series, let entry else { return nil }
 
@@ -187,7 +190,8 @@ extension DetailsComposer {
                     titles: titles,
                     collections: collections,
                     trackers: trackers,
-                    furthest: furthest
+                    furthest: furthest,
+                    duplicates: duplicates
                 )
             }
 
@@ -223,6 +227,7 @@ extension DetailsComposer {
         chapters.apply(stored)
         sources.apply(stored)
         tracking.apply(stored)
+        identity.apply(stored)
         refresh.apply(stored)
         recommendations.apply(stored)
         cadence.apply(stored)

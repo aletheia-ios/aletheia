@@ -11,6 +11,7 @@ struct DetailsOverflowMenu: View {
     let inLibrary: Bool
     let canRefresh: Bool
     let canRefreshMetadata: Bool
+    let duplicates: Int
     var onRefreshChapters: () -> Void
     var onRefreshMetadata: () -> Void
     var onEditDetails: () -> Void
@@ -21,6 +22,11 @@ struct DetailsOverflowMenu: View {
     var onDeleteRead: () -> Void
     var onDeleteDownloads: () -> Void
     var onMarkAll: (_ read: Bool) -> Void
+
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.dimensions) private var dimensions
+
+    var flagged: Bool { duplicates > 0 }
 
     var body: some View {
         Button(action: onEditDetails) {
@@ -38,7 +44,16 @@ struct DetailsOverflowMenu: View {
         .disabled(!canRefresh)
 
         Button(action: onMerge) {
-            Label("Merge Into", systemImage: "arrow.triangle.merge")
+            if flagged {
+                Label {
+                    Text("Merge Into")
+                } icon: {
+                    FlaggedMergeIcon
+                }
+                Text("^[\(duplicates) possible match](inflect: true)")
+            } else {
+                Label("Merge Into", systemImage: "arrow.triangle.merge")
+            }
         }
 
         Menu {
@@ -81,5 +96,46 @@ struct DetailsOverflowMenu: View {
             Label("Reset Series", systemImage: "arrow.counterclockwise")
         }
         .disabled(!inLibrary)
+    }
+
+    private var FlaggedMergeIcon: Image {
+        let traits = UITraitCollection(userInterfaceStyle: colorScheme == .dark ? .dark : .light)
+        guard
+            let symbol = UIImage(
+                systemName: "arrow.triangle.merge",
+                withConfiguration: UIImage.SymbolConfiguration(textStyle: .body))
+        else { return Image(systemName: "arrow.triangle.merge") }
+
+        let glyph = symbol.withTintColor(
+            .label.resolvedColor(with: traits), renderingMode: .alwaysOriginal)
+        let dot = dimensions.size.dot
+        let size = CGSize(width: symbol.size.width + dot / 2, height: symbol.size.height + dot / 2)
+
+        let image = UIGraphicsImageRenderer(size: size).image { _ in
+            glyph.draw(at: CGPoint(x: 0, y: dot / 2))
+            UIColor(Palette.dangerVivid).setFill()
+            UIBezierPath(ovalIn: CGRect(x: size.width - dot, y: 0, width: dot, height: dot)).fill()
+        }
+        return Image(uiImage: image.withRenderingMode(.alwaysOriginal))
+    }
+}
+
+struct DetailsOverflowFlag: ViewModifier {
+    let shown: Bool
+
+    @Environment(\.dimensions) private var dimensions
+
+    func body(content: Content) -> some View {
+        content
+            .overlay(alignment: .topTrailing) {
+                if shown {
+                    Circle()
+                        .fill(.dangerVivid)
+                        .frame(width: dimensions.size.dot, height: dimensions.size.dot)
+                        .transition(.scale.combined(with: .opacity))
+                }
+            }
+            .animation(.settle, value: shown)
+            .accessibilityValue(shown ? "Possible duplicate" : "")
     }
 }

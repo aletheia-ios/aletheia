@@ -37,7 +37,8 @@ extension Seed {
             collections: try DetailsComposer.collections(for: id, in: db),
             trackers: try SeriesTrackerRecord.filter(SeriesTrackerRecord.Columns.seriesId == id.rawValue)
                 .fetchAll(db),
-            furthest: try SeriesTrackerRecord.furthest(for: id, in: db)
+            furthest: try SeriesTrackerRecord.furthest(for: id, in: db),
+            duplicates: try DetailsComposer.Identity.definite(for: id, in: db).count
         )
     }
 }
