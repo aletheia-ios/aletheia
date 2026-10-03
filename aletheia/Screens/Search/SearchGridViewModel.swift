@@ -308,6 +308,13 @@ final class SearchGridViewModel {
     private func performSearch(loadingMore: Bool) async {
         if loadingMore { isLoadingMore = true } else { isLoading = true }
 
+        let slug = source.descriptor.slug
+        let requested = loadingMore ? batch + 1 : 1
+        let startedAt = ContinuousClock.now
+        AppLog.shared.log(
+            "page \(requested) requested for '\(slug)' - \(entries.count) entries loaded",
+            category: .search)
+
         do {
             try Task.checkCancellation()
 
@@ -322,8 +329,13 @@ final class SearchGridViewModel {
 
             try Task.checkCancellation()
 
-            let arriving = loadingMore ? batch + 1 : 1
-            let fetched = result.items.map { GridEntry(stub: $0, page: arriving) }
+            let fetched = result.items.map { GridEntry(stub: $0, page: requested) }
+            let shown = loadingMore ? Set(entries.map(\.stub.slug)) : []
+            let inPage = fetched.count - Set(fetched.map(\.stub.slug)).count
+            let repeated = fetched.count { shown.contains($0.stub.slug) }
+            AppLog.shared.log(
+                "page \(requested) landed for '\(slug)' - \(fetched.count) series, \(inPage) repeated in page, \(repeated) already shown, more \(result.next != nil), \((ContinuousClock.now - startedAt).milliseconds)ms",
+                category: .search)
             if loadingMore {
                 await correlator.prime(fetched.map(\.stub))
                 try Task.checkCancellation()
@@ -333,7 +345,7 @@ final class SearchGridViewModel {
                 entries = fetched
             }
             prefetchIDs = Set(entries.suffix(prefetchDistance).map(\.id))
-            batch = arriving
+            batch = requested
             cursor = result.next
             hasMore = result.next != nil
             failure = nil

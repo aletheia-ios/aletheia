@@ -128,7 +128,18 @@ struct SearchResultsGrid: View {
                 )
                 .equatable()
                 .onScrollVisibilityChange(threshold: Layout.pageVisibility) { visible in
-                    if visible, currentPage != page { currentPage = page }
+                    guard visible, currentPage != page else { return }
+                    AppLog.shared.log(
+                        "page indicator for '\(vm.source.descriptor.slug)' \(currentPage) -> \(page)",
+                        category: .search)
+                    currentPage = page
+                }
+                .onGeometryChange(for: Int.self) { Int($0.size.height.rounded()) } action: {
+                    old, new in
+                    guard old != new else { return }
+                    AppLog.shared.log(
+                        "page \(page) height for '\(vm.source.descriptor.slug)' \(old) -> \(new)",
+                        category: .search)
                 }
             }
 

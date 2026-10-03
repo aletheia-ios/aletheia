@@ -24,6 +24,7 @@ struct SearchScreen: View {
     @State private var observing = false
     @State private var showingRefine = false
     @State private var showingSettings = false
+    @State private var gridScroll = GridScrollPhase()
     @State private var recents: [String] = []
 
     private enum Layout {
@@ -257,6 +258,34 @@ struct SearchScreen: View {
             .frame(maxWidth: .infinity)
         }
         .defaultScrollAnchor(.top, for: .sizeChanges)
+        .onScrollGeometryChange(for: GridScroll.self) { geometry in
+            GridScroll(
+                offset: Int(geometry.contentOffset.y.rounded()),
+                content: Int(geometry.contentSize.height.rounded()),
+                viewport: Int(geometry.containerSize.height.rounded()))
+        } action: { old, new in
+            let slug = source.descriptor.slug
+            if old.content != new.content {
+                AppLog.shared.log(
+                    "grid content for '\(slug)' \(old.content) -> \(new.content), offset \(old.offset) -> \(new.offset)",
+                    category: .search)
+            }
+            if abs(new.offset - old.offset) > new.viewport {
+                AppLog.shared.log(
+                    "grid offset jumped for '\(slug)' \(old.offset) -> \(new.offset)",
+                    category: .search)
+            } else if gridScroll.phase == .idle || gridScroll.phase == .animating,
+                old.content == new.content, old.offset != new.offset,
+                new.content > new.viewport
+            {
+                AppLog.shared.log(
+                    "grid offset moved without a finger for '\(slug)' \(old.offset) -> \(new.offset), phase \(gridScroll.phase)",
+                    category: .search)
+            }
+        }
+        .onScrollPhaseChange { _, phase in
+            gridScroll.phase = phase
+        }
     }
 
     private var Hero: some View {
@@ -502,4 +531,14 @@ struct SearchScreen: View {
         .background(.surface)
         .clipShape(.rect(cornerRadius: dimensions.radius.radius12))
     }
+}
+
+private final class GridScrollPhase {
+    var phase: ScrollPhase = .idle
+}
+
+private struct GridScroll: Equatable {
+    let offset: Int
+    let content: Int
+    let viewport: Int
 }
