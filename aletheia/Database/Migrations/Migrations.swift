@@ -15,6 +15,7 @@ enum Migrations {
     ) {
         registerV1_0_0(with: &migrator, records: records, views: views)
         registerV1_0_1(with: &migrator, records: records, views: views)
+        registerV1_5_1_dropRecommendations(with: &migrator)
     }
 
     // MARK: - v1.0.0: initial schema (all tables + views). CLOSED - do not edit
@@ -50,6 +51,14 @@ enum Migrations {
             for view in views {
                 try view.createIndexes(db: db)
             }
+        }
+    }
+
+    private static func registerV1_5_1_dropRecommendations(with migrator: inout DatabaseMigrator) {
+        let name = DatabaseVersion(1, 5, 1).createMigrationName(description: "drop_recommendations")
+        migrator.registerMigration(name) { db in
+            try db.execute(sql: "DROP TABLE IF EXISTS recommendation_impression")
+            try db.execute(sql: "DROP TABLE IF EXISTS series_recommendation")
         }
     }
 }

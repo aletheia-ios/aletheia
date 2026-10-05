@@ -32,7 +32,6 @@ final class DetailsComposer {
     let tracking: Tracking
     let identity: Identity
     let refresh: Refresh
-    let recommendations: Recommendations
     let cadence: Cadence
 
     let entry: SeriesEntry
@@ -60,9 +59,6 @@ final class DetailsComposer {
         assets: Compositor.Assets,
         refresher: Compositor.Refresh,
         trackers: Compositor.Trackers,
-        recommender: Recommender,
-        impressions: Compositor.Impressions,
-        recommendationsCache: Compositor.Recommendations,
         database: DatabaseClient
     ) {
         self.entry = entry
@@ -88,12 +84,6 @@ final class DetailsComposer {
             refresher: refresher,
             registry: registry,
             trackers: trackers
-        )
-        recommendations = Recommendations(
-            recommender: recommender,
-            impressions: impressions,
-            recommendationsCache: recommendationsCache,
-            assets: assets
         )
         cadence = Cadence()
     }

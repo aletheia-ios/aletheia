@@ -27,7 +27,6 @@ struct AletheiaApp: App {
     @State private var bootstrap = Bootstrap()
     @State private var router = Router()
     @State private var retaps: [AppTab: Int] = [:]
-    @State private var recommenderRestartPending = false
     @State private var pendingList: PendingList?
     @AppStorage(ReaderSettings.incognitoModeKey) private var incognitoMode: IncognitoMode = .off
 
@@ -82,18 +81,6 @@ struct AletheiaApp: App {
             .environment(\.compositor, compositor)
             .environment(\.database, compositor.database)
             .environment(\.router, router)
-            .task {
-                for await pending in await compositor.recommendationsService.pendingRestartUpdates {
-                    recommenderRestartPending = pending
-                }
-            }
-            .alert("Recommendation Model Updated", isPresented: $recommenderRestartPending) {
-                Button("OK", role: .cancel) {}
-            } message: {
-                Text(
-                    "Similar Titles uses the new model next time you open \(Constants.App.name)."
-                )
-            }
             .sheet(item: $pendingList) { list in
                 TrustListSheet(url: list.url)
                     .scrollEdgeEffectStyle(.soft, for: .top)

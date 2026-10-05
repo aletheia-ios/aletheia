@@ -97,7 +97,6 @@ final class StorageViewModel {
             browsed = 0
             compositor.assets.sweep()
             compositor.downloads.sweep()
-            compositor.recommendations.sweep()
         } catch {
             AppLog.shared.log("storage clear failed - \(error)", category: .assets)
             failure = Failure(presenting: error, fallback: "Couldn't Clear")

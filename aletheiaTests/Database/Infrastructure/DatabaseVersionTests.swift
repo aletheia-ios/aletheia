@@ -69,6 +69,6 @@ struct DatabaseVersionTests {
 
         let applied = try client.appliedSchema()
 
-        #expect(applied == DatabaseVersion(1, 0, 1))
+        #expect(applied == DatabaseVersion(1, 5, 1))
     }
 }

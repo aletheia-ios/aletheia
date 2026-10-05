@@ -70,7 +70,6 @@ final class Bootstrap {
 
             compositor.assets.sweep()
             compositor.downloads.sweep()
-            compositor.recommendations.sweep()
 
             compositor.refresh.register()
             compositor.downloads.register()
@@ -89,17 +88,6 @@ final class Bootstrap {
 
             self.compositor = compositor
             phase = .ready
-
-            Task(priority: .utility) {
-                await compositor.recommender.warm()
-
-                #if DEBUG
-                    await Task.detached { ModelBundle.probe() }.value
-                    await ModelBundle.probe(compositor.recommender)
-                #endif
-
-                await compositor.recommendationsService.followUpdates()
-            }
         } catch {
             AppLog.shared.log("bootstrap failed - \(error)", level: .error, category: .app)
             phase = .failed(Failure(error, fallback: "Couldn't Start"))

@@ -36,7 +36,6 @@ struct DetailsScreen: View {
     @State private var marking: DetailsComposer.Chapters.Request?
     @State private var markCommitted: UUID?
     @State private var showingDisambiguation = false
-    @State private var inspecting: Recommendation?
     @State private var showingResetConfirmation = false
     @State private var downloadingUnread: Int?
     @State private var downloadingAll: Int?
@@ -118,12 +117,6 @@ struct DetailsScreen: View {
             if let composer {
                 TrackerManage(link, composer, onFinish: { managing = nil })
             }
-        }
-        .sheet(item: $inspecting) { result in
-            DetailsRecommendationSheet(
-                result: result,
-                onSearch: { text in searchingAll = GlobalSearch(text) }
-            )
         }
         .sheet(isPresented: $showingDisambiguation) {
             if let composer {
@@ -438,9 +431,6 @@ struct DetailsScreen: View {
                 assets: compositor.assets,
                 refresher: compositor.refresh,
                 trackers: compositor.trackers,
-                recommender: compositor.recommender,
-                impressions: compositor.impressions,
-                recommendationsCache: compositor.recommendations,
                 database: database
             )
             self.composer = composer
@@ -602,7 +592,6 @@ struct DetailsScreen: View {
             catchUp: { progress in Task { await composer.catchUp(to: progress) } },
             mark: { read, numbers in requestMark(composer, read: read, numbers: numbers) },
             read: { chapter in open(chapter, in: composer) },
-            inspect: { inspecting = $0 },
             confirmReset: { showingResetConfirmation = true },
             confirmDownloadUnread: { requestDownloadUnread(composer) },
             confirmDownloadAll: { requestDownloadAll(composer) },

@@ -42,8 +42,6 @@ final class DatabaseClient: Sendable {
         ReadingEventRecord.self,
         ReadingSessionRecord.self,
         PanelBookmarkRecord.self,
-        RecommendationImpressionRecord.self,
-        SeriesRecommendationRecord.self,
         SourceListRecord.self,
         SourceSettingRecord.self,
         SourceClaimRecord.self,

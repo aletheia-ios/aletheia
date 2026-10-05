@@ -229,7 +229,6 @@ extension DetailsComposer {
         tracking.apply(stored)
         identity.apply(stored)
         refresh.apply(stored)
-        recommendations.apply(stored)
         cadence.apply(stored)
 
         if !applied { applied = true }

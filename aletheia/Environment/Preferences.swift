@@ -51,8 +51,6 @@ enum Preferences {
         static let autoBackupInterval = "backup.autoInterval"
         static let autoBackupKeep = "backup.autoKeep"
         static let autoBackupRanDate = "backup.autoLastRun"
-
-        static let recommenderPackId = "recommender.packId"
     }
 
     enum Default {
