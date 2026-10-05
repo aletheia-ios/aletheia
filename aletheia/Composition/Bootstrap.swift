@@ -73,6 +73,7 @@ final class Bootstrap {
 
             compositor.refresh.register()
             compositor.downloads.register()
+            compositor.recommendations.register()
             compositor.refresh.catchUp()
             compositor.metadata.catchUp()
 
@@ -88,6 +89,11 @@ final class Bootstrap {
 
             self.compositor = compositor
             phase = .ready
+
+            Task(priority: .utility) {
+                await RecommendationsService.removeLegacyPacks()
+                await compositor.recommendations.service.warm()
+            }
         } catch {
             AppLog.shared.log("bootstrap failed - \(error)", level: .error, category: .app)
             phase = .failed(Failure(error, fallback: "Couldn't Start"))

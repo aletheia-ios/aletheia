@@ -1,0 +1,90 @@
+//
+//  DetailsComposer+Recommendations.swift
+//  aletheia
+//
+//  Created by Angelo Carasig on 6/10/2026.
+//
+
+import Foundation
+import Observation
+
+enum RecommendationsPhase: Hashable {
+    case pending
+    case content
+    case empty
+    case noModel
+    case failed
+}
+
+extension DetailsComposer {
+    @MainActor
+    @Observable
+    final class Recommendations: DetailsApplying {
+        static let ceiling: Int32 = 1
+        static let limit = 20
+
+        private(set) var phase: RecommendationsPhase = .pending
+        private(set) var results: [Recommendation] = []
+
+        @ObservationIgnored private var seed: V3Seed?
+        @ObservationIgnored private var running: Task<Void, Never>?
+        @ObservationIgnored private let service: RecommendationsService
+        @ObservationIgnored private let assets: Compositor.Assets
+
+        init(service: RecommendationsService, assets: Compositor.Assets) {
+            self.service = service
+            self.assets = assets
+        }
+
+        func apply(_ stored: Stored) {
+            let next = Self.seed(from: stored, cover: assets.local(for: stored.entry.path))
+            guard next != seed else { return }
+            seed = next
+            load(next)
+        }
+
+        nonisolated static func seed(from stored: Stored, cover: URL?) -> V3Seed {
+            let titles = [stored.entry.title] + stored.titles.map(\.value)
+            let tags = Series.split(stored.entry.tags)
+            let earliest = stored.chapters.map(\.publishedDate)
+                .filter { $0.timeIntervalSince1970 > 0 }.min()
+
+            return V3Seed(
+                titles: titles,
+                tags: tags,
+                creators: Series.split(stored.entry.authors),
+                synopsis: stored.entry.synopsis ?? "",
+                type: .guess(tags: tags, titles: titles),
+                classification: stored.entry.classification ?? .Unknown,
+                publication: stored.entry.publication ?? .Unknown,
+                year: earliest.map { Calendar(identifier: .gregorian).component(.year, from: $0) },
+                chapters: stored.chapters.map(\.number).max().map { Int($0.rounded()) },
+                cover: cover)
+        }
+
+        private func load(_ seed: V3Seed) {
+            running?.cancel()
+            running = Task { [service] in
+                guard await service.isAvailable else {
+                    results = []
+                    phase = .noModel
+                    return
+                }
+                if results.isEmpty { phase = .pending }
+                do {
+                    let next = try await service.recommend(
+                        seed, ceiling: Self.ceiling, limit: Self.limit)
+                    guard !Task.isCancelled else { return }
+                    results = next
+                    phase = next.isEmpty ? .empty : .content
+                } catch {
+                    guard !Task.isCancelled, !Failure.isCancellation(error) else { return }
+                    AppLog.shared.log(
+                        "recommendations failed - \((error as? RecommenderError)?.detail ?? "\(error)")",
+                        level: .error, category: .recommendations)
+                    phase = .failed
+                }
+            }
+        }
+    }
+}

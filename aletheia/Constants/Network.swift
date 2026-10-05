@@ -25,5 +25,7 @@ extension Constants {
         ]
 
         static let connectionsPerHost = 6
+
+        static let transferTimeout: TimeInterval = 6 * 60 * 60
     }
 }

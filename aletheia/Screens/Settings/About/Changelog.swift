@@ -33,6 +33,21 @@ enum Changelog {
 
     static let releases: [Release] = [
         Release(
+            version: DatabaseVersion(1, 5, 1),
+            date: day(2026, 10, 6),
+            notes: [
+                .init(
+                    kind: .added, symbol: "sparkle.magnifyingglass", title: "Similar Titles",
+                    text:
+                        "A new on-device model, v3. Download it in Settings > Recommendations to see titles like the one you're viewing."
+                ),
+                .init(
+                    kind: .changed, symbol: "trash", title: "Older recommendation models",
+                    text: "Protostar and Orihime are gone. Any you downloaded are deleted to free up space."
+                ),
+            ]
+        ),
+        Release(
             version: DatabaseVersion(1, 5, 0),
             date: day(2026, 10, 3),
             notes: [

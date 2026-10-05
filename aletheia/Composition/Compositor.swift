@@ -26,6 +26,8 @@ struct Compositor: Sendable {
     let trackers: Trackers
     let metadata: Metadata
 
+    let recommendations: Recommendations
+
     let privacy: Privacy
     let connection: Connection
     let backups: Backups
@@ -75,6 +77,8 @@ struct Compositor: Sendable {
         self.trackers = trackers
         self.metadata = Metadata(
             database: database, registry: registry, refresher: refresh, trackers: trackers)
+
+        self.recommendations = Recommendations(network: network)
 
         self.privacy = Privacy()
         self.connection = Connection()

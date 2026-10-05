@@ -1,0 +1,147 @@
+//
+//  ModelDownloaderTests.swift
+//  aletheiaTests
+//
+//  Created by Angelo Carasig on 6/10/2026.
+//
+
+import CryptoKit
+import Foundation
+import Synchronization
+import Testing
+@testable import aletheia
+
+@Suite("ModelDownloader", .serialized)
+struct ModelDownloaderTests {
+    private final class FileServer: NetworkConfiguration {
+        private let files: Mutex<[URL: Data]>
+        private let log = Mutex<[URL]>([])
+
+        init(_ files: [URL: Data]) {
+            self.files = Mutex(files)
+        }
+
+        var fetched: [URL] { log.withLock { $0 } }
+
+        func get<Model: Decodable>(url: URL, headers: [String: String]?) async throws -> Model {
+            try JSONDecoder().decode(Model.self, from: try await get(url: url, headers: headers))
+        }
+
+        func get(url: URL, headers: [String: String]?) async throws -> Data {
+            log.withLock { $0.append(url) }
+            guard let data = files.withLock({ $0[url] }) else { throw NetworkError.offline }
+            return data
+        }
+
+        func post<Request: Encodable, Response: Decodable>(
+            url: URL, body: Request, headers: [String: String]?
+        ) async throws -> Response {
+            throw NetworkError.offline
+        }
+
+        func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
+            throw NetworkError.offline
+        }
+    }
+
+    private let option = RecommendationModelOption(
+        packId: "test-\(UUID().uuidString)", name: "Test", subtitle: "",
+        manifest: URL(string: "https://models.test/manifest.json")!, package: "test.mlpackage")
+    private let base = URL(string: "https://models.test/2026.10/remote.mlpackage/")!
+    private let contents: [String: Data] = [
+        "Manifest.json": Data("{}".utf8),
+        "Data/aletheia/display.sqlite": Data(repeating: 7, count: 4096),
+    ]
+
+    private func manifest(version: String = "2026.10", corrupt: String? = nil) -> String {
+        let files = contents.keys.sorted().map { path in
+            let data = contents[path]!
+            let digest = path == corrupt ? String(repeating: "0", count: 64) : Self.sha(data)
+            return #"{"path": "\#(path)", "bytes": \#(data.count), "sha256": "\#(digest)"}"#
+        }
+        return #"{"version": "\#(version)", "base": "\#(base.absoluteString)", "files": [\#(files.joined(separator: ","))]}"#
+    }
+
+    private func server(_ manifest: String) -> FileServer {
+        var files = [option.manifest: Data(manifest.utf8)]
+        for (path, data) in contents { files[base.appending(path: path)] = data }
+        return FileServer(files)
+    }
+
+    private static func sha(_ data: Data) -> String {
+        SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
+    }
+
+    @Test
+    func installs() async throws {
+        let downloader = ModelDownloader(network: server(manifest()))
+        defer { try? FileManager.default.removeItem(at: try! option.directory()) }
+
+        let manifest = try await downloader.manifest(for: option)
+        let package = try await downloader.download(option, manifest) { _ in }
+
+        let installed = try #require(ModelDownloader.installed(option))
+        #expect(installed.version == "2026.10")
+        #expect(installed.package == package)
+        for (path, data) in contents {
+            #expect(try Data(contentsOf: package.appending(path: path)) == data)
+        }
+    }
+
+    @Test
+    func rejectsCorruption() async throws {
+        let downloader = ModelDownloader(
+            network: server(manifest(corrupt: "Data/aletheia/display.sqlite")))
+        defer { try? FileManager.default.removeItem(at: try! option.directory()) }
+        let manifest = try await downloader.manifest(for: option)
+
+        await #expect(throws: RecommenderError.self) {
+            _ = try await downloader.download(option, manifest) { _ in }
+        }
+
+        #expect(ModelDownloader.installed(option) == nil)
+    }
+
+    @Test
+    func refusesTraversal() async throws {
+        let hostile = #"{"version": "1", "base": "\#(base.absoluteString)", "files": [{"path": "../../escape", "bytes": 1, "sha256": "00"}]}"#
+        let downloader = ModelDownloader(network: server(hostile))
+
+        await #expect(throws: RecommenderError.self) {
+            _ = try await downloader.manifest(for: option)
+        }
+    }
+
+    @Test
+    func resumes() async throws {
+        let network = server(manifest())
+        let downloader = ModelDownloader(network: network)
+        defer { try? FileManager.default.removeItem(at: try! option.directory()) }
+        let staged = try option.directory()
+            .appending(path: "packages/.2026.10/\(option.package)/Manifest.json")
+        try FileManager.default.createDirectory(
+            at: staged.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try contents["Manifest.json"]!.write(to: staged)
+        let manifest = try await downloader.manifest(for: option)
+
+        _ = try await downloader.download(option, manifest) { _ in }
+
+        #expect(!network.fetched.contains(base.appending(path: "Manifest.json")))
+        #expect(network.fetched.contains(base.appending(path: "Data/aletheia/display.sqlite")))
+    }
+
+    @Test
+    func replacesOlder() async throws {
+        defer { try? FileManager.default.removeItem(at: try! option.directory()) }
+        let old = ModelDownloader(network: server(manifest(version: "2026.09")))
+        _ = try await old.download(option, try await old.manifest(for: option)) { _ in }
+        let new = ModelDownloader(network: server(manifest(version: "2026.10")))
+
+        _ = try await new.download(option, try await new.manifest(for: option)) { _ in }
+
+        let versions = try FileManager.default.contentsOfDirectory(
+            atPath: option.directory().appending(path: "packages").path(percentEncoded: false))
+        #expect(versions == ["2026.10"])
+        #expect(ModelDownloader.installed(option)?.version == "2026.10")
+    }
+}

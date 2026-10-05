@@ -52,6 +52,8 @@ extension Constants {
 
         static let downloads = "moe.aletheia.downloads"
 
+        static let models = "moe.aletheia.models"
+
         static let scheduledMetadataRefresh = "moe.aletheia.metadata.scheduled"
     }
 

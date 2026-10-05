@@ -28,6 +28,7 @@
 		<string>moe.aletheia.refresh</string>
 		<string>moe.aletheia.refresh.scheduled</string>
 		<string>moe.aletheia.downloads</string>
+		<string>moe.aletheia.models</string>
 		<string>moe.aletheia.metadata.scheduled</string>
 		<string>moe.aletheia.backup.scheduled</string>
 	</array>

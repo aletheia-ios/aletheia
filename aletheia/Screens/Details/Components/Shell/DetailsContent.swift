@@ -28,6 +28,11 @@ struct DetailsContent: View {
             SourcesSection(sources: composer.sources, refresh: composer.refresh, actions: actions)
             MetadataSection(series: composer.series)
             ChaptersSection(composer: composer, actions: actions)
+            DetailsRecommendations(
+                phase: composer.recommendations.phase,
+                results: composer.recommendations.results,
+                onOpen: actions.inspect
+            )
         }
         .padding(.horizontal, dimensions.spacing.space8)
         .padding(.bottom, dimensions.spacing.space48)
@@ -54,6 +59,7 @@ extension DetailsContent {
         var catchUp: (Int) -> Void
         var mark: (Bool, [Double]) -> Void
         var read: (DetailsComposer.Chapters.Row) -> Void
+        var inspect: (Recommendation) -> Void
         var confirmReset: () -> Void
         var confirmDownloadUnread: () -> Void
         var confirmDownloadAll: () -> Void

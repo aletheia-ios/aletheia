@@ -1,0 +1,216 @@
+//
+//  Compositor+Recommendations.swift
+//  aletheia
+//
+//  Created by Angelo Carasig on 6/10/2026.
+//
+
+import Foundation
+import Observation
+import os
+
+extension Compositor {
+    @MainActor
+    @Observable
+    final class Recommendations {
+        enum Operation: Equatable {
+            case downloading
+            case installing
+            case removing
+
+            var label: String {
+                switch self {
+                case .downloading: "Downloading"
+                case .installing: "Preparing"
+                case .removing: "Removing"
+                }
+            }
+        }
+
+        struct ModelState: Equatable {
+            var installed: String?
+            var available: ModelDownloader.Manifest?
+            var done: Int64 = 0
+            var total: Int64 = 0
+            var operation: Operation?
+            var failure: Failure?
+
+            var progress: Double? {
+                guard operation == .downloading, total > 0 else { return nil }
+                return min(1, Double(done) / Double(total))
+            }
+
+            var hasUpdate: Bool {
+                guard let installed, let available else { return false }
+                return installed != available.version
+            }
+        }
+
+        let service: RecommendationsService
+        private let downloader: ModelDownloader
+        private let log: AppLog
+
+        private(set) var states: [String: ModelState] = [:]
+        private(set) var selectedPackId: String?
+
+        private static let progressSteps: Int64 = 200
+
+        @ObservationIgnored private var running: Task<Void, Never>?
+        @ObservationIgnored private lazy var task = ContinuedTask(
+            identifier: Constants.Tasks.models,
+            log: log,
+            tick: { [weak self] in
+                guard let self,
+                    let state = self.states.values.first(where: { $0.operation == .downloading }),
+                    state.total > 0
+                else { return nil }
+                return ContinuedTask.Tick(
+                    done: state.done, total: state.total,
+                    subtitle:
+                        "\(state.done.formatted(.byteCount(style: .file))) of \(state.total.formatted(.byteCount(style: .file)))"
+                )
+            }
+        )
+
+        nonisolated init(network: NetworkConfiguration, log: AppLog = .shared) {
+            self.service = RecommendationsService(options: RecommendationModelOption.all)
+            self.downloader = ModelDownloader(network: network)
+            self.log = log
+        }
+
+        var isBusy: Bool {
+            states.values.contains { $0.operation != nil }
+        }
+
+        func state(_ option: RecommendationModelOption) -> ModelState {
+            states[option.packId] ?? ModelState()
+        }
+
+        func isSelected(_ option: RecommendationModelOption) -> Bool {
+            option.packId == selectedPackId
+        }
+
+        func register() {
+            task.register { [weak self] in self?.running?.cancel() }
+        }
+
+        func refresh() async {
+            selectedPackId = await service.selectedPackId
+            for option in RecommendationModelOption.all {
+                update(option) { $0.installed = ModelDownloader.installed(option)?.version }
+                do {
+                    let manifest = try await downloader.manifest(for: option)
+                    update(option) { $0.available = manifest }
+                } catch {
+                    guard !Failure.isCancellation(error) else { return }
+                    log.log(
+                        "\(option.packId) manifest check failed - \(error)", level: .error,
+                        category: .recommendations)
+                }
+            }
+        }
+
+        func download(_ option: RecommendationModelOption) {
+            start(option, download: true)
+        }
+
+        func select(_ option: RecommendationModelOption) {
+            start(option, download: false)
+        }
+
+        func remove(_ option: RecommendationModelOption) {
+            guard !isBusy else { return }
+            update(option) {
+                $0.operation = .removing
+                $0.failure = nil
+            }
+            running = Task {
+                defer { finish(option) }
+                do {
+                    try await service.remove(option)
+                    update(option) { $0.installed = nil }
+                    selectedPackId = await service.selectedPackId
+                } catch {
+                    log.log(
+                        "\(option.packId) removal failed - \(error)", level: .error,
+                        category: .recommendations)
+                    update(option) {
+                        $0.failure = Failure(presenting: error, fallback: "Couldn't Remove Model")
+                    }
+                }
+            }
+        }
+
+        private func start(_ option: RecommendationModelOption, download: Bool) {
+            guard !isBusy else { return }
+            update(option) {
+                $0.operation = download ? .downloading : .installing
+                $0.failure = nil
+                $0.done = 0
+                $0.total = 0
+            }
+            running = Task {
+                defer { finish(option) }
+                do {
+                    if download {
+                        let manifest = try await downloader.manifest(for: option)
+                        update(option) {
+                            $0.available = manifest
+                            $0.total = manifest.bytes
+                        }
+                        task.submit(
+                            title: "Downloading \(option.name)",
+                            subtitle: manifest.bytes.formatted(.byteCount(style: .file)))
+                        _ = try await downloader.download(
+                            option, manifest, progress: reporter(option, total: manifest.bytes))
+                        update(option) { $0.installed = manifest.version }
+                        log.log(
+                            "\(option.packId) \(manifest.version) downloaded",
+                            category: .recommendations)
+                    }
+                    update(option) { $0.operation = .installing }
+                    try await service.install(option)
+                    selectedPackId = option.packId
+                } catch {
+                    guard !Failure.isCancellation(error) else { return }
+                    log.log(
+                        "\(option.packId) \(download ? "download" : "install") failed - \(error)",
+                        level: .error, category: .recommendations)
+                    update(option) {
+                        $0.failure = Failure(
+                            presenting: error,
+                            fallback: download ? "Couldn't Download Model" : "Couldn't Install Model")
+                    }
+                }
+            }
+        }
+
+        private func reporter(_ option: RecommendationModelOption, total: Int64)
+            -> @Sendable (Int64) -> Void
+        {
+            let step = max(total / Self.progressSteps, 1)
+            let reported = OSAllocatedUnfairLock(initialState: Int64(0))
+            return { [weak self] done in
+                let publish = reported.withLock { last in
+                    guard abs(done - last) >= step || done == total else { return false }
+                    last = done
+                    return true
+                }
+                guard publish else { return }
+                Task { @MainActor [weak self] in
+                    self?.update(option) { $0.done = done }
+                }
+            }
+        }
+
+        private func finish(_ option: RecommendationModelOption) {
+            update(option) { $0.operation = nil }
+            running = nil
+            task.finish()
+        }
+
+        private func update(_ option: RecommendationModelOption, _ change: (inout ModelState) -> Void) {
+            change(&states[option.packId, default: ModelState()])
+        }
+    }
+}

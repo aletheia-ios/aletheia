@@ -25,7 +25,7 @@ struct SettingsScreen: View {
     }
 
     private enum Door: CaseIterable, Identifiable, Hashable {
-        case reader, tracking, translations
+        case reader, tracking, translations, recommendations
         case manageSources, sourceLists
         case collections, chapterUpdates, detailUpdates
         case storage, backup
@@ -38,7 +38,7 @@ struct SettingsScreen: View {
 
         var area: Area {
             switch self {
-            case .reader, .tracking, .translations: .reading
+            case .reader, .tracking, .translations, .recommendations: .reading
             case .manageSources, .sourceLists: .sources
             case .collections, .chapterUpdates, .detailUpdates: .library
             case .storage, .backup: .data
@@ -54,6 +54,7 @@ struct SettingsScreen: View {
             case .reader: "Reader"
             case .tracking: "Tracking"
             case .translations: "Translations"
+            case .recommendations: "Recommendations"
             case .manageSources: "Manage Sources"
             case .sourceLists: "Source Lists"
             case .collections: "Collections"
@@ -75,6 +76,7 @@ struct SettingsScreen: View {
             case .reader: "book.pages"
             case .tracking: "arrow.trianglehead.2.clockwise.rotate.90"
             case .translations: "translate"
+            case .recommendations: "sparkle.magnifyingglass"
             case .manageSources: "puzzlepiece.extension"
             case .sourceLists: "list.bullet.rectangle"
             case .collections: "rectangle.stack.badge.person.crop"
@@ -96,6 +98,7 @@ struct SettingsScreen: View {
             case .reader: "Reading controls and privacy"
             case .tracking: "Sign in to sync your progress"
             case .translations: "Translate speech bubbles while reading"
+            case .recommendations: "Series content data-based suggestions"
             case .manageSources: "Per-source privacy and controls"
             case .sourceLists: "Where your sources come from"
             case .collections: "Control and group your library"
@@ -117,6 +120,7 @@ struct SettingsScreen: View {
             case .reader: "reader incognito privacy history trackers"
             case .tracking: "anilist myanimelist mangabaka sync account"
             case .translations: "translate ocr language deepl google"
+            case .recommendations: "similar suggestions model download"
             case .manageSources: "face id hide search privacy"
             case .sourceLists: "repository index install"
             case .collections: "smart filter rule privacy face id"
@@ -199,6 +203,7 @@ struct SettingsScreen: View {
         case .reader: ReaderPreferencesScreen()
         case .tracking: TrackingScreen()
         case .translations: TranslationScreen()
+        case .recommendations: RecommendationsScreen()
         case .manageSources: SourceSettingsListScreen()
         case .sourceLists: SourceListsScreen()
         case .collections: CollectionSettingsListScreen()
