@@ -110,11 +110,7 @@ actor V3Pack {
         let started = Date.now
         let compiled = try await compiledModel(package, in: cache)
         let configuration = MLModelConfiguration()
-        #if targetEnvironment(simulator)
-            configuration.computeUnits = .cpuOnly
-        #else
-            configuration.computeUnits = .all
-        #endif
+        configuration.computeUnits = .cpuOnly
         let model = try await MLModel.load(contentsOf: compiled, configuration: configuration)
 
         let metadata =
