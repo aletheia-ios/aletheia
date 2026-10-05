@@ -24,17 +24,34 @@ private struct Shimmer: ViewModifier {
             content.opacity(0.55)
         } else {
             content
-                .mask(
-                    LinearGradient(
-                        colors: [.black.opacity(0.4), .black, .black.opacity(0.4)],
-                        startPoint: isInitial ? .init(x: -0.3, y: -0.3) : .init(x: 1, y: 1),
-                        endPoint: isInitial ? .init(x: 0, y: 0) : .init(x: 1.3, y: 1.3)
-                    )
-                    .animation(
-                        .linear(duration: 1.5).delay(0.25).repeatForever(autoreverses: false),
-                        value: isInitial)
-                )
+                .mask {
+                    Rectangle()
+                        .animation(
+                            .linear(duration: 1.5).delay(0.25).repeatForever(autoreverses: false)
+                        ) {
+                            $0.modifier(Sweep(progress: isInitial ? 0 : 1))
+                        }
+                }
                 .onAppear { isInitial = false }
         }
+    }
+}
+
+private struct Sweep: ViewModifier, Animatable {
+    var progress: CGFloat
+
+    var animatableData: CGFloat {
+        get { progress }
+        set { progress = newValue }
+    }
+
+    func body(content: Content) -> some View {
+        let start = -0.3 + progress * 1.3
+        content.foregroundStyle(
+            LinearGradient(
+                colors: [.black.opacity(0.4), .black, .black.opacity(0.4)],
+                startPoint: .init(x: start, y: start),
+                endPoint: .init(x: start + 0.3, y: start + 0.3)
+            ))
     }
 }

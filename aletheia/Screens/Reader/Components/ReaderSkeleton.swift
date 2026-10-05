@@ -15,7 +15,7 @@ struct ReaderSkeleton: View {
     var body: some View {
         Rectangle()
             .fill(.white.opacity(Layout.fill))
-            .ignoresSafeArea()
             .shimmer()
+            .ignoresSafeArea()
     }
 }

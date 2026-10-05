@@ -10,6 +10,8 @@ import SwiftUI
 import UIKit
 
 struct DetailsHeader: View {
+    static let coverWidth: CGFloat = 160
+
     let cover: URL?
     let referer: URL?
     let source: Source?
@@ -23,10 +25,9 @@ struct DetailsHeader: View {
     @Environment(\.displayScale) private var displayScale
 
     private enum Layout {
-        static let coverWidth: CGFloat = 160
         static let coverAspect: CGFloat = 11 / 16
         static let coverMaxWidth: CGFloat = 200
-        static var coverMaxHeight: CGFloat { coverWidth / coverAspect }
+        static var coverMaxHeight: CGFloat { DetailsHeader.coverWidth / coverAspect }
         static let fadeDuration: Double = 0.25
         static let placeholderOpacity: Double = 0.1
         static var coverTarget: CGSize { CGSize(width: coverMaxWidth, height: coverMaxHeight) }
@@ -37,7 +38,7 @@ struct DetailsHeader: View {
 
     private var coverFrame: CGSize {
         guard measured.width > 0, measured.height > 0 else {
-            return CGSize(width: Layout.coverWidth, height: Layout.coverMaxHeight)
+            return CGSize(width: Self.coverWidth, height: Layout.coverMaxHeight)
         }
 
         let scale = min(

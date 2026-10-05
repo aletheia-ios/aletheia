@@ -13,11 +13,11 @@ struct DetailsSkeleton: View {
     private enum Layout {
         static let heroSpacer: CGFloat = DetailsBackdrop.heroHeight
         static let lastLineInset: CGFloat = 200
-        static let coverWidth: CGFloat = 140
+        static let backdropHeight: CGFloat = 480
         static let coverAspect: CGFloat = 11 / 16
         static let titleHeight: CGFloat = 24
         static let lineHeight: CGFloat = 12
-        static let actionHeight: CGFloat = 50
+        static let squareActions = 3
         static let chipHeight: CGFloat = 28
         static let rowHeight: CGFloat = 56
         static let synopsisLines = 4
@@ -42,6 +42,15 @@ struct DetailsSkeleton: View {
             .padding(.bottom, dimensions.spacing.space48)
         }
         .shimmer()
+        .background(alignment: .top) {
+            LinearGradient(
+                colors: [.primary.opacity(Layout.fillOpacity), .clear],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+            .frame(height: Layout.backdropHeight)
+            .ignoresSafeArea()
+        }
         .allowsHitTesting(false)
         .accessibilityHidden(true)
     }
@@ -50,21 +59,27 @@ struct DetailsSkeleton: View {
         VStack(alignment: .leading, spacing: dimensions.spacing.space12) {
             Block(cornerRadius: dimensions.radius.radius16)
                 .aspectRatio(Layout.coverAspect, contentMode: .fit)
-                .frame(width: Layout.coverWidth)
+                .frame(width: DetailsHeader.coverWidth)
 
-            Block().frame(height: Layout.titleHeight)
-            Block().frame(width: Layout.coverWidth, height: Layout.lineHeight)
+            VStack(alignment: .leading, spacing: dimensions.spacing.space4) {
+                Block().frame(height: Layout.titleHeight)
+                Block()
+                    .frame(height: Layout.titleHeight)
+                    .padding(.trailing, Layout.lastLineInset)
+                Block().frame(width: DetailsHeader.coverWidth, height: Layout.lineHeight)
+            }
         }
     }
 
     private var Actions: some View {
         HStack(spacing: dimensions.spacing.space8) {
             Block(cornerRadius: dimensions.radius.radius12)
-            Block(cornerRadius: dimensions.radius.radius12)
-            Block(cornerRadius: dimensions.radius.radius12)
-                .frame(width: Layout.actionHeight)
+            ForEach(0..<Layout.squareActions, id: \.self) { _ in
+                Block(cornerRadius: dimensions.radius.radius12)
+                    .frame(width: dimensions.size.controlL)
+            }
         }
-        .frame(height: Layout.actionHeight)
+        .frame(height: dimensions.size.controlL)
     }
 
     private var Synopsis: some View {

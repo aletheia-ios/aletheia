@@ -83,10 +83,27 @@ extension ReaderPendingChrome {
     }
 
     fileprivate var Controls: some View {
-        RoundedRectangle(cornerRadius: dimensions.radius.radius28, style: .continuous)
-            .fill(.white.opacity(Layout.placeholderFill))
-            .frame(height: Layout.controls)
-            .shimmer()
+        VStack(spacing: dimensions.spacing.space12) {
+            HStack(spacing: dimensions.spacing.space12) {
+                Icon("chevron.left")
+                    .opacity(Layout.disabledOpacity)
+                Capsule()
+                    .fill(.white.opacity(Layout.placeholderFill))
+                    .frame(height: ReaderOverlay.track)
+                    .shimmer()
+                Icon("chevron.right")
+                    .opacity(Layout.disabledOpacity)
+            }
+
+            Capsule()
+                .fill(.white.opacity(Layout.placeholderFill))
+                .frame(width: Layout.placeholderWidth / 2, height: Layout.placeholderHeight)
+                .shimmer()
+        }
+        .padding(dimensions.spacing.space16)
+        .frame(maxWidth: .infinity)
+        .frame(height: Layout.controls)
+        .glassEffect(surface, in: .rect(cornerRadius: dimensions.radius.radius28))
     }
 
     fileprivate func Satellite(

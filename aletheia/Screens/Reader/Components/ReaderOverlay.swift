@@ -8,6 +8,8 @@
 import SwiftUI
 
 struct ReaderOverlay: View {
+    static let track: CGFloat = 6
+
     let engine: ReaderEngine
     let translation: TranslationStore
     let sourceIcon: URL?
@@ -34,7 +36,6 @@ struct ReaderOverlay: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     fileprivate enum Layout {
-        static let track: CGFloat = 6
         static let speedStep: CGFloat = 5
         static let disabledOpacity: Double = 0.35
         static let settle: Animation = .snappy(duration: 0.25)
@@ -273,7 +274,7 @@ private struct ReaderScrubber: View {
         } else {
             Capsule()
                 .fill(.tertiary)
-                .frame(height: ReaderOverlay.Layout.track)
+                .frame(height: ReaderOverlay.track)
                 .frame(maxWidth: .infinity)
         }
     }

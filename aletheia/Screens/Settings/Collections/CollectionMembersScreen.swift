@@ -22,7 +22,7 @@ struct CollectionMembersScreen: View {
     }
 
     private enum Layout {
-        static let coverWidth: CGFloat = 58
+        static let coverWidth: CGFloat = 78
         static let coverAspect: CGFloat = 11 / 16
         static let skeletonRows = 4
         static let skeletonTitleWidths: [CGFloat] = [140, 96, 172, 118]
@@ -227,8 +227,8 @@ extension CollectionMembersScreen {
                         cornerRadius: dimensions.radius.radius8, style: .continuous
                     )
                     .fill(.quaternary)
-                    .frame(width: Layout.coverWidth)
                     .aspectRatio(Layout.coverAspect, contentMode: .fit)
+                    .frame(width: Layout.coverWidth)
 
                     Capsule()
                         .fill(.quaternary)

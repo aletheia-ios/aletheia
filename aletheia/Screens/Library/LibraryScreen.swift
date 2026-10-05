@@ -32,6 +32,11 @@ struct LibraryScreen: View {
 
     private enum Layout {
         static let placeholderCards = 12
+        static let placeholderSort = "Last Read"
+        static let placeholderOpacity = 0.1
+        static let placeholderChevron: CGFloat = 12
+        static let placeholderTitleWidth: CGFloat = 160
+        static let placeholderTitleHeight: CGFloat = 18
     }
 
     private var columns: [GridItem] {
@@ -307,15 +312,46 @@ extension LibraryScreen {
     }
 
     fileprivate var Skeleton: some View {
-        LazyVGrid(columns: columns, spacing: dimensions.spacing.space16) {
-            ForEach(0..<Layout.placeholderCards, id: \.self) { _ in
-                LibraryCard()
+        VStack(alignment: .leading, spacing: 0) {
+            SkeletonHeader
+
+            LazyVGrid(columns: columns, spacing: dimensions.spacing.space16) {
+                ForEach(0..<Layout.placeholderCards, id: \.self) { _ in
+                    LibraryCard()
+                }
             }
         }
         .padding(.horizontal, dimensions.screenMargin)
         .shimmer()
         .allowsHitTesting(false)
         .accessibilityHidden(true)
+    }
+
+    fileprivate var SkeletonHeader: some View {
+        HStack(spacing: dimensions.spacing.space8) {
+            SkeletonBar(width: Layout.placeholderChevron, height: Layout.placeholderChevron)
+            SkeletonBar(width: Layout.placeholderTitleWidth, height: Layout.placeholderTitleHeight)
+
+            Spacer()
+
+            Text(verbatim: Layout.placeholderSort)
+                .font(.subheadline)
+                .hidden()
+                .padding(.horizontal, dimensions.spacing.space12)
+                .frame(height: LibrarySectionHeader.pillHeight)
+                .background(.surface, in: .capsule)
+            Color.clear
+                .frame(width: LibrarySectionHeader.pillHeight, height: LibrarySectionHeader.pillHeight)
+                .background(.surface, in: .circle)
+        }
+        .padding(.top, dimensions.spacing.space12)
+        .padding(.bottom, dimensions.spacing.space8)
+    }
+
+    fileprivate func SkeletonBar(width: CGFloat, height: CGFloat) -> some View {
+        RoundedRectangle(cornerRadius: dimensions.radius.radius4)
+            .fill(.primary.opacity(Layout.placeholderOpacity))
+            .frame(width: width, height: height)
     }
 }
 

@@ -386,7 +386,6 @@ extension DetailsChapters {
             .padding(.vertical, dimensions.spacing.space12)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .shimmer()
     }
 
     private func Bar(_ width: CGFloat?) -> some View {

@@ -26,7 +26,7 @@ struct PanelBookmarksScreen: View {
 
     private enum Layout {
         static let skeletonCards = 9
-        static let fillOpacity = 0.05
+        static let fillOpacity = 0.1
     }
 
     private enum PanelSort: CaseIterable {

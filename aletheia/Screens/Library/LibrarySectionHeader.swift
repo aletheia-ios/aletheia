@@ -8,6 +8,8 @@
 import SwiftUI
 
 struct LibrarySectionHeader: View {
+    static let pillHeight: CGFloat = 32
+
     let section: LibraryViewModel.Section
     let folded: Bool
     var onFold: () -> Void
@@ -18,7 +20,7 @@ struct LibrarySectionHeader: View {
 
     private enum Layout {
         static let foldedRotation: Double = -90
-        static let pillHeight: CGFloat = 32    }
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: dimensions.spacing.space2) {
@@ -38,7 +40,7 @@ struct LibrarySectionHeader: View {
                         Image(systemName: "arrow.clockwise")
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
-                            .frame(width: Layout.pillHeight, height: Layout.pillHeight)
+                            .frame(width: Self.pillHeight, height: Self.pillHeight)
                             .background(.surface, in: .circle)
                             .contentShape(.circle)
                             .tappable(action: onRefresh)
@@ -105,7 +107,7 @@ struct LibrarySectionHeader: View {
         .foregroundStyle(.secondary)
         .padding(.horizontal, dimensions.spacing.space12)
         .fixedSize()
-        .frame(height: Layout.pillHeight)
+        .frame(height: Self.pillHeight)
         .background(.surface, in: .capsule)
         .contentShape(.capsule)
         .tappable(action: onSort)

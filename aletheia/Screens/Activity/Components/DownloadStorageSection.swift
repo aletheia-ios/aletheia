@@ -28,6 +28,7 @@ struct DownloadStorageSection: View {
         static let stripHeight: CGFloat = 4
         static let minRun: CGFloat = 2
         static let fillOpacity = 0.05
+        static let skeletonFillOpacity = 0.1
         static let skeletonRows = 6
 
         static let maxContributors = 6
@@ -444,7 +445,7 @@ extension DownloadStorageSection {
         VStack(spacing: dimensions.spacing.space16) {
             ForEach(0..<Layout.skeletonRows, id: \.self) { _ in
                 RoundedRectangle(cornerRadius: dimensions.radius.radius12)
-                    .fill(.primary.opacity(Layout.fillOpacity))
+                    .fill(.primary.opacity(Layout.skeletonFillOpacity))
                     .frame(height: Layout.coverHeight)
             }
         }

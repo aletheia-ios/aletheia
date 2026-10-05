@@ -11,6 +11,8 @@ import Tagged
 struct HeroCard: View {
     static let panelHeight: CGFloat = 700
     static let footerHeight: CGFloat = Dimensions.Spacing.space48
+    static let pillMinWidth: CGFloat = 176
+    static let trackerSize: CGFloat = 28
 
     let entry: HomeViewModel.ContinueEntry
     var obscured: Bool = false
@@ -36,8 +38,6 @@ struct HeroCard: View {
         static let dividerWidth: CGFloat = 1
         static let dividerHeight: CGFloat = 14
         static let dividerOpacity: Double = 0.5
-        static let pillMinWidth: CGFloat = 176
-        static let trackerSize: CGFloat = 28
         static let untrackedOpacity: Double = 0.35
         static let ringWidth: CGFloat = 2
         static let ringGap: CGFloat = 3
@@ -184,7 +184,7 @@ extension HeroCard {
                 Image(tracker.icon)
                     .resizable()
                     .scaledToFit()
-                    .frame(width: Layout.trackerSize, height: Layout.trackerSize)
+                    .frame(width: Self.trackerSize, height: Self.trackerSize)
                     .clipShape(.rect(cornerRadius: dimensions.radius.radius4))
                     .grayscale(linked ? 0 : 1)
                     .opacity(linked ? 1 : Layout.untrackedOpacity)
@@ -201,7 +201,7 @@ extension HeroCard {
                 .foregroundStyle(.canvas)
                 .lineLimit(1)
                 .padding(.horizontal, dimensions.spacing.space32)
-                .frame(minWidth: Layout.pillMinWidth)
+                .frame(minWidth: Self.pillMinWidth)
                 .frame(height: dimensions.size.control)
                 .background(.textPrimary, in: .capsule)
                 .overlay { Progress }

@@ -366,7 +366,7 @@ struct ReadingActivitySkeleton: View {
     @Environment(\.dimensions) private var dimensions
 
     private enum Layout {
-        static let fillOpacity = 0.05
+        static let fillOpacity = 0.1
         static let tiles = 3
         static let tileHeight: CGFloat = 66
         static let heatmapHeight: CGFloat = 133

@@ -49,6 +49,10 @@ struct HomeScreen: View {
         static let panelLimit = 8
         static let panelAspect: CGFloat = 11 / 16
         static let skeletonUpdates = 3
+        static let skeletonFillOpacity = 0.1
+        static let skeletonTitle = "Placeholder series title"
+        static let skeletonAuthor = "Author name"
+        static let skeletonFacts = "Chapter 10 of 40"
         static let backupTick: TimeInterval = 60
         static let emptyFillOpacity = 0.05
     }
@@ -562,27 +566,78 @@ extension HomeScreen {
 
     fileprivate var Skeleton: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: dimensions.spacing.space24) {
-                RoundedRectangle(cornerRadius: dimensions.radius.radius20, style: .continuous)
-                    .fill(.primary.opacity(Layout.emptyFillOpacity))
-                    .frame(height: HeroCard.panelHeight)
+            VStack(alignment: .leading, spacing: dimensions.spacing.space16) {
+                HeroSkeleton
 
                 VStack(alignment: .leading, spacing: dimensions.spacing.space12) {
                     SectionHeader("New Chapters")
 
-                    VStack(spacing: dimensions.spacing.space16) {
+                    VStack(spacing: dimensions.spacing.space12) {
                         ForEach(0..<Layout.skeletonUpdates, id: \.self) { _ in
-                            UpdateCard(title: "", cover: nil, count: 0, latest: .distantPast)
+                            UpdateCard(
+                                title: Layout.skeletonTitle, cover: nil, count: 1, latest: .now,
+                                authors: Layout.skeletonAuthor)
                         }
                     }
+                    .redacted(reason: .placeholder)
                 }
+                .padding(.horizontal, dimensions.screenMargin)
             }
-            .padding(.horizontal, dimensions.screenMargin)
-            .padding(.vertical, dimensions.spacing.space16)
+            .padding(.bottom, dimensions.spacing.space16)
         }
         .scrollDisabled(true)
         .shimmer()
         .allowsHitTesting(false)
         .accessibilityHidden(true)
+        .ignoresSafeArea(.container, edges: .top)
+        .scrollEdgeEffectHidden(true, for: .top)
+        .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
+    }
+
+    fileprivate var HeroSkeleton: some View {
+        LinearGradient(
+            colors: [.primary.opacity(Layout.skeletonFillOpacity), .clear],
+            startPoint: .top,
+            endPoint: .bottom
+        )
+        .frame(height: HeroCard.panelHeight)
+        .overlay(alignment: .bottom) {
+            VStack(alignment: .leading, spacing: dimensions.spacing.space16) {
+                VStack(alignment: .leading, spacing: dimensions.spacing.space4) {
+                    Text(verbatim: Layout.skeletonTitle)
+                        .font(.title.bold())
+                    Text(verbatim: Layout.skeletonAuthor)
+                        .font(.body)
+
+                    HStack(spacing: dimensions.spacing.space12) {
+                        Text(verbatim: Layout.skeletonFacts)
+                            .font(.footnote)
+                        Spacer(minLength: 0)
+                        HStack(spacing: dimensions.spacing.space8) {
+                            ForEach(Tracker.allCases) { _ in
+                                SkeletonFill(.rect(cornerRadius: dimensions.radius.radius4))
+                                    .frame(width: HeroCard.trackerSize, height: HeroCard.trackerSize)
+                            }
+                        }
+                    }
+                }
+                .redacted(reason: .placeholder)
+
+                HStack {
+                    SkeletonFill(.capsule)
+                        .frame(width: HeroCard.pillMinWidth, height: dimensions.size.control)
+                    Spacer(minLength: 0)
+                    SkeletonFill(.circle)
+                        .frame(width: dimensions.size.control, height: dimensions.size.control)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, dimensions.screenMargin)
+            .padding(.bottom, HeroCard.footerHeight)
+        }
+    }
+
+    fileprivate func SkeletonFill(_ shape: some Shape) -> some View {
+        shape.fill(.primary.opacity(Layout.skeletonFillOpacity))
     }
 }

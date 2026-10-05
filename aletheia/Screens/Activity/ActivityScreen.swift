@@ -24,7 +24,7 @@ struct ActivityScreen: View {
     @State private var path = NavigationPath()
 
     private enum Layout {
-        static let fillOpacity = 0.05
+        static let fillOpacity = 0.1
         static let skeletonRows = 3
         static let skeletonRowHeight: CGFloat = 62
     }
@@ -172,9 +172,9 @@ extension ActivityScreen {
             }
             .padding(.horizontal, dimensions.screenMargin)
             .padding(.vertical, dimensions.spacing.space16)
+            .shimmer()
         }
         .scrollDisabled(true)
-        .shimmer()
         .allowsHitTesting(false)
         .accessibilityHidden(true)
     }
