@@ -31,7 +31,7 @@ struct SourceRecordReconcileTests {
     @Test
     func missingIsMarked() async throws {
         let client = try DatabaseClient(inMemory: ())
-        try await client.writer.write { db in try Seed.source("moe.test.gone", in: db) }
+        _ = try await client.writer.write { db in try Seed.source("moe.test.gone", in: db) }
 
         try await client.writer.write { db in try SourceRecord.reconcile(with: [], in: db) }
 

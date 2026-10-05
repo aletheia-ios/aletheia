@@ -203,7 +203,7 @@ final class NetworkService: NetworkConfiguration {
         if existing > 0 {
             request.setValue("bytes=\(existing)-", forHTTPHeaderField: "Range")
         }
-        try await gate.execute(host: url.host()) { [transfers] in
+        try await gate.execute(host: url.host()) { [transfers, request] in
             do {
                 try await FileTransfer(file: file, offset: Int64(existing), progress: progress)
                     .run(request, in: transfers)

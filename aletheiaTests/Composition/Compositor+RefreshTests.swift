@@ -20,9 +20,9 @@ struct CompositorRefreshTests {
         let origin: OriginRecord
     }
 
-    private static let published = Date(timeIntervalSince1970: 1_000_000)
-    private static let read = Date(timeIntervalSince1970: 2_000_000)
-    private static let added = Date(timeIntervalSince1970: 3_000_000)
+    private nonisolated static let published = Date(timeIntervalSince1970: 1_000_000)
+    private nonisolated static let read = Date(timeIntervalSince1970: 2_000_000)
+    private nonisolated static let added = Date(timeIntervalSince1970: 3_000_000)
 
     private static func entry(_ number: Double, slug: String? = nil, title: String = "",
         published: Date = published) -> ChapterEntry

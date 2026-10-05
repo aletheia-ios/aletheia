@@ -476,7 +476,7 @@ struct ReaderViewModelProgressTests {
             try SeriesRecord.fetchOne(db, key: reader.series.id!.rawValue)!
         }
         #expect(series.status == .reading)
-        #expect(series.lastReadDate != nil)
+        #expect(series.lastReadDate > .distantPast)
     }
 
     @Test

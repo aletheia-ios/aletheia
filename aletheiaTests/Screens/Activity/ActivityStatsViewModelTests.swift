@@ -14,7 +14,7 @@ import Testing
 @Suite("StatsViewModel")
 struct ActivityStatsViewModelTests {
 
-    private static let start = Date(timeIntervalSince1970: 1_577_880_000)
+    private nonisolated static let start = Date(timeIntervalSince1970: 1_577_880_000)
 
     private func eventually(_ condition: () throws -> Bool) async rethrows -> Bool {
         for _ in 0..<200 {

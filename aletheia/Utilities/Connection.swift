@@ -17,7 +17,7 @@ final class Connection {
 
     @ObservationIgnored private let monitor = NWPathMonitor()
 
-    private static let tunnelPrefixes = ["utun", "ipsec", "ppp", "tun", "tap"]
+    private nonisolated static let tunnelPrefixes = ["utun", "ipsec", "ppp", "tun", "tap"]
 
     nonisolated init() {
         monitor.pathUpdateHandler = { [weak self] path in
@@ -25,7 +25,7 @@ final class Connection {
                 $0.type == .other && Connection.isTunnel(name: $0.name)
             }
             let cellular = path.usesInterfaceType(.cellular)
-            Task { @MainActor in
+            Task { @MainActor [weak self] in
                 self?.usesVPN = vpn
                 self?.usesCellular = cellular
             }

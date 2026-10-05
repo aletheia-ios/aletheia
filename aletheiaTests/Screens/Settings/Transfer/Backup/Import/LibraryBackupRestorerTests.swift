@@ -20,8 +20,8 @@ final class LibraryBackupRestorerTests {
     private let credentials = KeychainStore(service: "moe.aletheia.tests.\(UUID())")
     private let tokens = KeychainStore(service: "moe.aletheia.tests.\(UUID())")
 
-    private static let readDate = Date(timeIntervalSince1970: 1_700_000_000)
-    private static let addedDate = Date(timeIntervalSince1970: 1_600_000_000)
+    private nonisolated static let readDate = Date(timeIntervalSince1970: 1_700_000_000)
+    private nonisolated static let addedDate = Date(timeIntervalSince1970: 1_600_000_000)
     private static let stamp = Int64(readDate.timeIntervalSince1970)
 
     init() throws {
@@ -70,7 +70,7 @@ final class LibraryBackupRestorerTests {
             onProgress: onProgress)
     }
 
-    private static func library(in db: Database) throws {
+    private nonisolated static func library(in db: Database) throws {
         let source = try Seed.source(in: db)
         let series = try Seed.series(
             title: "Solo Leveling",
@@ -121,7 +121,7 @@ final class LibraryBackupRestorerTests {
         try session.insert(db)
     }
 
-    private static func twoSources(in db: Database) throws {
+    private nonisolated static func twoSources(in db: Database) throws {
         let old = try Seed.source("moe.test.old", in: db)
         let new = try Seed.source("moe.test.new", in: db)
         var claim = SourceClaimRecord(slug: "moe.test.old", claimantSlug: "moe.test.new")

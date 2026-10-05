@@ -138,9 +138,7 @@ struct HostGateTests {
         let occupant = Task {
             try? await gate.execute(host: "example.com") { await latch.wait() }
         }
-        var ran = false
-
-        try await gate.execute(host: nil) { ran = true }
+        let ran = try await gate.execute(host: nil) { true }
 
         #expect(ran)
 

@@ -162,7 +162,7 @@ struct DetailsComposerSplitTests {
             originId: fixture.split.id!, sourceSlug: "moe.test.source", detail: detail("X"),
             others: [supply(fixture.kept)], unchecked: ["D"])
 
-        try client.writer.write { db in
+        _ = try client.writer.write { db in
             try Split.commit(split, from: fixture.series.id!, in: db)
         }
 
@@ -194,7 +194,7 @@ struct DetailsComposerSplitTests {
             originId: fixture.split.id!, sourceSlug: "moe.test.source", detail: detail("X"),
             others: [supply(fixture.kept)], unchecked: ["AniList"])
 
-        try client.writer.write { db in
+        _ = try client.writer.write { db in
             try Split.commit(split, from: fixture.series.id!, in: db)
         }
 
@@ -327,7 +327,7 @@ struct DetailsComposerSplitTests {
             originId: fixture.split.id!, sourceSlug: "moe.test.source", detail: detail("X"),
             others: [supply(fixture.kept)], unchecked: [])
 
-        try client.writer.write { db in
+        _ = try client.writer.write { db in
             try Split.commit(split, from: fixture.series.id!, in: db)
         }
 

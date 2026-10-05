@@ -57,7 +57,7 @@ struct LibraryBackupBuilderTests {
     @Test(arguments: ChapterNumbering.allCases)
     func showHalfChapters(numbering: ChapterNumbering) async throws {
         let client = try DatabaseClient(inMemory: ())
-        try await client.writer.write { db in
+        _ = try await client.writer.write { db in
             try Seed.series(configure: { $0.numbering = numbering }, in: db)
         }
 

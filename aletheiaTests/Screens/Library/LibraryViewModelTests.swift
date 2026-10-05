@@ -162,7 +162,7 @@ final class LibraryViewModelTests {
     @Test
     func loadNoTrackers() async throws {
         let client = try DatabaseClient(inMemory: ())
-        try await client.writer.write { db in
+        _ = try await client.writer.write { db in
             try Seed.series(title: "Solo Leveling", in: db)
         }
         let vm = model(client)

@@ -99,7 +99,7 @@ struct DetailsComposerIdentityTests {
         let client = try DatabaseClient(inMemory: ())
         let series = try client.writer.write { db in try Seed.series(title: "Shared", in: db) }
         let before = try stored(series, in: client)
-        try client.writer.write { db in try Seed.series(title: "Shared", in: db) }
+        _ = try client.writer.write { db in try Seed.series(title: "Shared", in: db) }
 
         let after = try stored(series, in: client)
 

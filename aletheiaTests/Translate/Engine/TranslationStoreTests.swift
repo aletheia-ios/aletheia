@@ -53,7 +53,7 @@ struct TranslationStoreTests {
         let store = TranslationStore()
         let target = page(0)
         let first = store.commit(strokes(1), on: target, in: Self.size)
-        store.commit(strokes(3), on: target, in: Self.size)
+        _ = store.commit(strokes(3), on: target, in: Self.size)
 
         store.undo()
 
@@ -87,8 +87,8 @@ struct TranslationStoreTests {
     @Test
     func eraseIsOneStep() {
         let store = TranslationStore()
-        store.commit(strokes(1), on: page(0), in: Self.size)
-        store.commit(strokes(1), on: page(1), in: Self.size)
+        _ = store.commit(strokes(1), on: page(0), in: Self.size)
+        _ = store.commit(strokes(1), on: page(1), in: Self.size)
 
         store.erase()
 
@@ -102,7 +102,7 @@ struct TranslationStoreTests {
     @Test
     func clearResets() {
         let store = TranslationStore()
-        store.commit(strokes(2), on: page(0), in: Self.size)
+        _ = store.commit(strokes(2), on: page(0), in: Self.size)
         store.wandFailed = true
         let generation = store.generation
 
@@ -144,7 +144,7 @@ struct TranslationStoreTests {
     func updateUnknownIsIgnored() {
         let store = TranslationStore()
         let target = page(0)
-        store.commit(strokes(1), on: target, in: Self.size)
+        _ = store.commit(strokes(1), on: target, in: Self.size)
 
         store.update(UUID(), on: target, to: .blank)
 

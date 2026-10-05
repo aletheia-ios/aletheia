@@ -442,7 +442,7 @@ private struct ResponseWatcher: WebPage.NavigationDeciding {
 
     func decidePolicy(for response: WebPage.NavigationResponse) async -> WKNavigationResponsePolicy {
         if let http = response.response as? HTTPURLResponse {
-            await onResponse(http)
+            onResponse(http)
         }
         return .allow
     }
