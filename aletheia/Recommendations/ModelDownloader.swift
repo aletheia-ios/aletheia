@@ -10,6 +10,7 @@ import Foundation
 
 struct ModelDownloader: Sendable {
     let network: NetworkConfiguration
+    var available: @Sendable (URL) -> Int64? = Self.availableCapacity
 
     private static let hashChunk = 4 << 20
 
@@ -63,6 +64,11 @@ struct ModelDownloader: Sendable {
         let staging = packages.appending(path: ".\(manifest.version)", directoryHint: .isDirectory)
         let root = staging.appending(path: option.package, directoryHint: .isDirectory)
 
+        let needed = Self.spaceNeeded(manifest, in: root)
+        if let free = available(packages), free < needed {
+            throw RecommenderError.notEnoughSpace(needed: needed)
+        }
+
         var done: Int64 = 0
         for file in manifest.files {
             try Task.checkCancellation()
@@ -102,6 +108,18 @@ struct ModelDownloader: Sendable {
             try? FileManager.default.removeItem(at: entry)
         }
         return destination.appending(path: option.package)
+    }
+
+    static func spaceNeeded(_ manifest: Manifest, in root: URL) -> Int64 {
+        let remaining = manifest.files.reduce(Int64(0)) { total, file in
+            total + max(file.bytes - size(of: root.appending(path: file.path)), 0)
+        }
+        return remaining + (manifest.files.map(\.bytes).max() ?? 0)
+    }
+
+    static func availableCapacity(_ url: URL) -> Int64? {
+        try? url.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey])
+            .volumeAvailableCapacityForImportantUsage
     }
 
     static func sha256(of url: URL) throws -> String {

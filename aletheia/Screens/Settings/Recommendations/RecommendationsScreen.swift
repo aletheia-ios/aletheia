@@ -12,6 +12,7 @@ struct RecommendationsScreen: View {
     @Environment(\.dimensions) private var dimensions
 
     @State private var removing: RecommendationModelOption?
+    @State private var confirmingCellular: RecommendationModelOption?
 
     private var models: Compositor.Recommendations { compositor.recommendations }
 
@@ -41,6 +42,32 @@ struct RecommendationsScreen: View {
             Text(
                 "Removes this model and its prepared files. Similar Titles stays hidden until a model is downloaded again."
             )
+        }
+        .alert(
+            cellularTitle(confirmingCellular),
+            isPresented: Binding(
+                get: { confirmingCellular != nil }, set: { if !$0 { confirmingCellular = nil } }),
+            presenting: confirmingCellular
+        ) { option in
+            Button("Download") { models.download(option) }
+            Button("Wait for Wi-Fi", role: .cancel) {}
+        } message: { option in
+            Text("\(option.name) is stored on this device once downloaded.")
+        }
+    }
+
+    private func cellularTitle(_ option: RecommendationModelOption?) -> String {
+        guard let option, let bytes = models.state(option).available?.bytes else {
+            return "Download over Mobile Data?"
+        }
+        return "Download \(bytes.formatted(.byteCount(style: .file))) over Mobile Data?"
+    }
+
+    private func requestDownload(_ option: RecommendationModelOption) {
+        if compositor.connection.usesCellular {
+            confirmingCellular = option
+        } else {
+            models.download(option)
         }
     }
 
@@ -73,7 +100,7 @@ struct RecommendationsScreen: View {
                         .foregroundStyle(.secondary)
                         .lineLimit(2)
 
-                    if let detail = Detail(state) {
+                    if let detail = detailLine(state) {
                         Text(detail)
                             .font(.caption2)
                             .foregroundStyle(.secondary)
@@ -108,7 +135,7 @@ struct RecommendationsScreen: View {
         )
     }
 
-    private func Detail(_ state: Compositor.Recommendations.ModelState) -> String? {
+    private func detailLine(_ state: Compositor.Recommendations.ModelState) -> String? {
         if state.operation == .downloading, state.total > 0 {
             let done = state.done.formatted(.byteCount(style: .file))
             let total = state.total.formatted(.byteCount(style: .file))
@@ -134,11 +161,11 @@ struct RecommendationsScreen: View {
                 .font(.caption)
                 .controlSize(.small)
         } else if state.installed == nil {
-            Pill("Download") { models.download(option) }
+            Pill("Download") { requestDownload(option) }
         } else {
             HStack(spacing: dimensions.spacing.space12) {
                 if state.hasUpdate {
-                    Pill("Update") { models.download(option) }
+                    Pill("Update") { requestDownload(option) }
                 } else if !selected {
                     Pill("Use") { models.select(option) }
                 }

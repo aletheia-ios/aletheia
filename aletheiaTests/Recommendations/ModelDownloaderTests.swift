@@ -136,6 +136,40 @@ struct ModelDownloaderTests {
     }
 
     @Test
+    func spaceNeeded() async throws {
+        let downloader = ModelDownloader(network: server(manifest()))
+        defer { try? FileManager.default.removeItem(at: try! option.directory()) }
+        let manifest = try await downloader.manifest(for: option)
+        let root = try option.directory()
+            .appending(path: "packages/.2026.10/\(option.package)")
+        let staged = root.appending(path: "Manifest.json")
+        try FileManager.default.createDirectory(
+            at: staged.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try contents["Manifest.json"]!.write(to: staged)
+
+        let needed = ModelDownloader.spaceNeeded(manifest, in: root)
+
+        let sqlite = Int64(contents["Data/aletheia/display.sqlite"]!.count)
+        #expect(needed == sqlite + sqlite)
+    }
+
+    @Test
+    func refusesWithoutSpace() async throws {
+        let network = server(manifest())
+        var downloader = ModelDownloader(network: network)
+        downloader.available = { _ in 0 }
+        defer { try? FileManager.default.removeItem(at: try! option.directory()) }
+        let manifest = try await downloader.manifest(for: option)
+
+        await #expect(throws: RecommenderError.self) {
+            _ = try await downloader.download(option, manifest) { _ in }
+        }
+
+        #expect(network.fetched == [option.manifest])
+        #expect(ModelDownloader.installed(option) == nil)
+    }
+
+    @Test
     func resumes() async throws {
         let network = server(manifest())
         let downloader = ModelDownloader(network: network)
