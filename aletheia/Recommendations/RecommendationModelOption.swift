@@ -23,7 +23,14 @@ struct RecommendationModelOption: Identifiable, Sendable, Hashable {
             subtitle: "Title matching, with scoring for unlisted series",
             manifest: URL(string: "https://assets.aletheia.moe/models/v3/manifest.json")!,
             package: "v3.mlpackage"
-        )
+        ),
+        RecommendationModelOption(
+            packId: "v3.5",
+            name: "v3.5",
+            subtitle: "Like v3, with fewer picks from a different setting",
+            manifest: URL(string: "https://assets.aletheia.moe/models/v3.5/manifest.json")!,
+            package: "v3.5.mlpackage"
+        ),
     ]
 
     func packageURL() throws -> URL {

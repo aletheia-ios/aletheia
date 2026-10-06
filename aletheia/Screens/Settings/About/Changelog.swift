@@ -39,7 +39,7 @@ enum Changelog {
                 .init(
                     kind: .added, symbol: "sparkle.magnifyingglass", title: "Similar Titles",
                     text:
-                        "A new on-device model, v3. Download it in Settings > Recommendations to see titles like the one you're viewing."
+                        "Two on-device models, v3 and v3.5. Download one in Settings > Recommendations to see titles like the one you're viewing."
                 ),
                 .init(
                     kind: .changed, symbol: "trash", title: "Older recommendation models",
