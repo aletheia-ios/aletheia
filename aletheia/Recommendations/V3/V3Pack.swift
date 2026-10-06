@@ -188,6 +188,13 @@ actor V3Pack {
             try? FileManager.default.removeItem(at: staging)
         }
         try FileManager.default.copyItem(at: compiled, to: staging)
+        do {
+            try shareWeights(from: package, into: staging)
+        } catch {
+            AppLog.shared.log(
+                "weights not shared, keeping the compiled copy - \(error)", level: .warning,
+                category: .recommendations)
+        }
         try FileManager.default.moveItem(at: staging, to: destination)
         for entry in try FileManager.default.contentsOfDirectory(
             at: directory, includingPropertiesForKeys: nil)
@@ -200,6 +207,21 @@ actor V3Pack {
             "\(package.lastPathComponent) compiled in \(Int(Date.now.timeIntervalSince(started)))s",
             category: .recommendations)
         return destination
+    }
+
+    static func shareWeights(from package: URL, into compiled: URL) throws {
+        let source = package.appending(path: "Data/com.apple.CoreML/weights/weight.bin")
+        let target = compiled.appending(path: "weights/weight.bin")
+        let sizes = try [source, target].map {
+            try $0.resourceValues(forKeys: [.fileSizeKey]).fileSize
+        }
+        guard sizes[0] == sizes[1],
+            try ModelDownloader.sha256(of: source) == ModelDownloader.sha256(of: target)
+        else { return }
+        let clone = target.deletingLastPathComponent().appending(path: ".weight.bin.clone")
+        try? FileManager.default.removeItem(at: clone)
+        try FileManager.default.copyItem(at: source, to: clone)
+        _ = try FileManager.default.replaceItemAt(target, withItemAt: clone)
     }
 
     private static func image(_ url: URL) -> CGImage? {

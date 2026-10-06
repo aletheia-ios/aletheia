@@ -9,6 +9,48 @@ import Foundation
 import Testing
 @testable import aletheia
 
+@Suite("V3Pack.shareWeights")
+struct V3PackShareWeightsTests {
+    private func layout(package bytes: Data, compiled: Data) throws -> (URL, URL, URL) {
+        let root = FileManager.default.temporaryDirectory.appending(path: "ShareWeights-\(UUID())")
+        let package = root.appending(path: "v3.mlpackage")
+        let model = root.appending(path: "x.mlmodelc")
+        let source = package.appending(path: "Data/com.apple.CoreML/weights/weight.bin")
+        let target = model.appending(path: "weights/weight.bin")
+        for (url, data) in [(source, bytes), (target, compiled)] {
+            try FileManager.default.createDirectory(
+                at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try data.write(to: url)
+        }
+        return (root, package, model)
+    }
+
+    @Test
+    func sharesIdentical() throws {
+        let bytes = Data(repeating: 9, count: 8192)
+        let (root, package, model) = try layout(package: bytes, compiled: bytes)
+        defer { try? FileManager.default.removeItem(at: root) }
+
+        try V3Pack.shareWeights(from: package, into: model)
+
+        let weights = model.appending(path: "weights")
+        #expect(try Data(contentsOf: weights.appending(path: "weight.bin")) == bytes)
+        #expect(try FileManager.default.contentsOfDirectory(atPath: weights.path(percentEncoded: false)) == ["weight.bin"])
+    }
+
+    @Test
+    func keepsDifferent() throws {
+        let compiled = Data(repeating: 2, count: 8192)
+        let (root, package, model) = try layout(
+            package: Data(repeating: 1, count: 8192), compiled: compiled)
+        defer { try? FileManager.default.removeItem(at: root) }
+
+        try V3Pack.shareWeights(from: package, into: model)
+
+        #expect(try Data(contentsOf: model.appending(path: "weights/weight.bin")) == compiled)
+    }
+}
+
 @Suite(
     "V3Pack parity",
     .enabled(
