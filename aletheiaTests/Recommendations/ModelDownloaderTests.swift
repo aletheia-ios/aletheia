@@ -53,13 +53,16 @@ struct ModelDownloaderTests {
         "Data/aletheia/display.sqlite": Data(repeating: 7, count: 4096),
     ]
 
-    private func manifest(version: String = "2026.10", corrupt: String? = nil) -> String {
+    private func manifest(
+        version: String = "2026.10", corrupt: String? = nil, contract: String? = nil
+    ) -> String {
         let files = contents.keys.sorted().map { path in
             let data = contents[path]!
             let digest = path == corrupt ? String(repeating: "0", count: 64) : Self.sha(data)
             return #"{"path": "\#(path)", "bytes": \#(data.count), "sha256": "\#(digest)"}"#
         }
-        return #"{"version": "\#(version)", "base": "\#(base.absoluteString)", "files": [\#(files.joined(separator: ","))]}"#
+        let label = contract.map { #", "contract": "\#($0)""# } ?? ""
+        return #"{"version": "\#(version)", "base": "\#(base.absoluteString)", "files": [\#(files.joined(separator: ","))]\#(label)}"#
     }
 
     private func server(_ manifest: String) -> FileServer {
@@ -110,6 +113,26 @@ struct ModelDownloaderTests {
         await #expect(throws: RecommenderError.self) {
             _ = try await downloader.manifest(for: option)
         }
+    }
+
+    @Test
+    func refusesOtherContract() async throws {
+        let network = server(manifest(contract: "aletheia.recommender/4"))
+        let downloader = ModelDownloader(network: network)
+
+        await #expect(throws: RecommenderError.self) {
+            _ = try await downloader.manifest(for: option)
+        }
+        #expect(network.fetched == [option.manifest])
+    }
+
+    @Test
+    func acceptsOwnContract() async throws {
+        let downloader = ModelDownloader(network: server(manifest(contract: V3Pack.contract)))
+
+        let manifest = try await downloader.manifest(for: option)
+
+        #expect(manifest.contract == V3Pack.contract)
     }
 
     @Test

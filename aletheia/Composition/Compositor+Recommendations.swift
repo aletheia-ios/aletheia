@@ -106,6 +106,11 @@ extension Compositor {
                     log.log(
                         "\(option.packId) manifest check failed - \(error)", level: .error,
                         category: .recommendations)
+                    if case RecommenderError.unsupportedContract = error {
+                        update(option) {
+                            $0.failure = Failure(presenting: error, fallback: "Couldn't Download Model")
+                        }
+                    }
                 }
             }
         }

@@ -26,7 +26,7 @@ enum RecommenderError: DescribableError {
         case .unavailable:
             "Download a recommendation model in Settings."
         case .unsupportedContract:
-            "This model was built for a different version of \(Constants.App.name)."
+            "Update \(Constants.App.name) to use this model."
         case .sideFile, .malformed:
             "The model's files appear to be incomplete. Remove it and download it again."
         }

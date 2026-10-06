@@ -17,6 +17,7 @@ struct ModelDownloader: Sendable {
         let version: String
         let base: URL
         let files: [File]
+        let contract: String?
 
         struct File: Decodable, Sendable, Equatable {
             let path: String
@@ -32,6 +33,9 @@ struct ModelDownloader: Sendable {
         for file in manifest.files
         where file.path.hasPrefix("/") || file.path.split(separator: "/").contains("..") {
             throw RecommenderError.malformed("manifest path \(file.path) leaves the package")
+        }
+        if let contract = manifest.contract, contract != V3Pack.contract {
+            throw RecommenderError.unsupportedContract(found: contract)
         }
         return manifest
     }
