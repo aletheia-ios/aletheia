@@ -91,7 +91,7 @@ struct V3InputsTests {
 
 enum V3Reference {
     static let package = URL(
-        fileURLWithPath: "/Volumes/Main/Repositories/ml-models/export/v3i.mlpackage")
+        fileURLWithPath: "/Volumes/Main/Repositories/ml-models/export/v3-5.mlpackage")
     static let sentencepiece = package.appending(path: "Data/aletheia/sentencepiece.bpe.model")
     static let cases = URL(
         fileURLWithPath: "/Volumes/Main/Repositories/ml-models/data/coreml/reference.json")
