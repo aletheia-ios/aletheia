@@ -9,6 +9,7 @@ import CoreML
 import CryptoKit
 import Foundation
 import ImageIO
+import os
 import SentencepieceTokenizer
 
 actor V3Pack {
@@ -115,6 +116,9 @@ actor V3Pack {
     private static func open(name: String, package: URL, cache: URL) async throws -> Loaded {
         let started = Date.now
         let label = "\(name) \(package.deletingLastPathComponent().lastPathComponent)"
+        AppLog.shared.log(
+            "\(label) loading - \(Int64(os_proc_available_memory()).formatted(.byteCount(style: .memory))) free",
+            category: .recommendations)
         let compiled = try await compiledModel(package, in: cache, label: label)
         let configuration = MLModelConfiguration()
         configuration.computeUnits = .cpuOnly

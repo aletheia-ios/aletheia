@@ -57,7 +57,9 @@ struct AletheiaApp: App {
                 .task { await bootstrap.run() }
                 .onOpenURL { open($0) }
                 .onChange(of: scenePhase) { _, phase in
-                    if phase == .background { bootstrap.compositor?.recommendations.release() }
+                    if phase == .background {
+                        bootstrap.compositor?.recommendations.release("background")
+                    }
                     guard phase == .active else { return }
                     bootstrap.compositor?.refresh.catchUp()
                     bootstrap.compositor?.metadata.catchUp()
@@ -67,7 +69,7 @@ struct AletheiaApp: App {
                     for await _ in NotificationCenter.default.notifications(
                         named: UIApplication.didReceiveMemoryWarningNotification)
                     {
-                        bootstrap.compositor?.recommendations.release()
+                        bootstrap.compositor?.recommendations.release("memory warning")
                     }
                 }
                 .overlay { IncognitoBorder(mode: incognitoMode) }

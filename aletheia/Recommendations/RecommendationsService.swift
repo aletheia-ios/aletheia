@@ -29,8 +29,11 @@ actor RecommendationsService {
         return ModelDownloader.installed(selected) != nil
     }
 
-    func release() {
+    func release(_ reason: String) {
+        guard !packs.isEmpty else { return }
         packs.removeAll()
+        AppLog.shared.log(
+            "\(selected?.name ?? "model") released - \(reason)", category: .recommendations)
     }
 
     func install(_ option: RecommendationModelOption) async throws {

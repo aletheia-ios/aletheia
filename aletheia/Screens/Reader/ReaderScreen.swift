@@ -147,7 +147,7 @@ struct ReaderScreen: View {
                 assets: compositor.assets
             )
             vm = model
-            compositor.recommendations.release()
+            compositor.recommendations.release("reader opened")
 
             await load(model)
         }

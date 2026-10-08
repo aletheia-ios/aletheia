@@ -91,8 +91,8 @@ extension Compositor {
             task.register { [weak self] in self?.running?.cancel() }
         }
 
-        func release() {
-            Task { [service] in await service.release() }
+        func release(_ reason: String) {
+            Task { [service] in await service.release(reason) }
         }
 
         func refresh() async {
