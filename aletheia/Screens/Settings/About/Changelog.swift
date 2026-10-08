@@ -33,6 +33,44 @@ enum Changelog {
 
     static let releases: [Release] = [
         Release(
+            version: DatabaseVersion(1, 5, 2),
+            date: day(2026, 10, 8),
+            notes: [
+                .init(
+                    kind: .added, symbol: "arrow.clockwise", title: "Reload Page",
+                    text: "Long-press a page to load it again, even one that never appeared."
+                ),
+                .init(
+                    kind: .added, symbol: "ladybug", title: "Crash reports in Logs",
+                    text:
+                        "If the app closes unexpectedly, the next launch adds what happened to Settings > Logs, under crash."
+                ),
+                .init(
+                    kind: .changed, symbol: "wand.and.sparkles", title: "Panel Detector",
+                    text:
+                        "The bubble detector is now the Panel Detector. Get it again in Settings > Translations to keep using the wand."
+                ),
+                .init(
+                    kind: .changed, symbol: "memorychip", title: "Lighter Similar Titles",
+                    text:
+                        "The model now loads when you open a series and steps aside while you read, leaving more memory for pages."
+                ),
+                .init(
+                    kind: .changed, symbol: "doc.text.magnifyingglass", title: "Clearer logs",
+                    text:
+                        "Logs now say which step failed when a model or a page doesn't load, and note any page that never drew."
+                ),
+                .init(
+                    kind: .fixed, symbol: "book.pages", title: "Crashes while reading",
+                    text: "Fixed a crash that could close the app while scrolling through a chapter."
+                ),
+                .init(
+                    kind: .fixed, symbol: "rectangle.portrait", title: "Black pages",
+                    text: "Long strips that came up as plain black pages in infinite scrolling now load properly."
+                ),
+            ]
+        ),
+        Release(
             version: DatabaseVersion(1, 5, 1),
             date: day(2026, 10, 6),
             notes: [
@@ -44,11 +82,6 @@ enum Changelog {
                 .init(
                     kind: .changed, symbol: "trash", title: "Older recommendation models",
                     text: "Protostar and Orihime are gone. Any you downloaded are deleted to free up space."
-                ),
-                .init(
-                    kind: .changed, symbol: "wand.and.sparkles", title: "Panel Detector",
-                    text:
-                        "The bubble detector is now the Panel Detector. Get it again in Settings > Translations to keep using the wand."
                 ),
             ]
         ),
