@@ -68,6 +68,7 @@ struct AuthChallengeSheet: View {
                 WebView(page)
             }
             .navigationTitle("Verify")
+            .navigationSubtitle(Text(verbatim: page.url?.host() ?? ""))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {

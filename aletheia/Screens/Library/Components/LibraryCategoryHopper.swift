@@ -57,11 +57,11 @@ struct LibraryCategoryHopper: View {
 
     var body: some View {
         HStack(spacing: dimensions.spacing.space4) {
-            Chevron("chevron.up", enabled: true) {
+            Chevron("chevron.up", label: "Previous Collection", enabled: true) {
                 if let previousID { onJump(previousID) } else { onTop() }
             }
             CategoryButton
-            Chevron("chevron.down", enabled: nextID != nil) {
+            Chevron("chevron.down", label: "Next Collection", enabled: nextID != nil) {
                 if let nextID { onJump(nextID) }
             }
         }
@@ -77,6 +77,7 @@ struct LibraryCategoryHopper: View {
 extension LibraryCategoryHopper {
     fileprivate func Chevron(
         _ systemImage: String,
+        label: LocalizedStringKey,
         enabled: Bool,
         action: @escaping () -> Void
     ) -> some View {
@@ -87,6 +88,7 @@ extension LibraryCategoryHopper {
             .contentShape(.circle)
             .tappable(action: action)
             .disabled(!enabled)
+            .accessibilityLabel(label)
     }
 
     fileprivate var CategoryButton: some View {

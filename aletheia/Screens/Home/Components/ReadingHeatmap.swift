@@ -131,6 +131,7 @@ struct ReadingHeatmap: View {
             .defaultScrollAnchor(.trailing)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("Reading activity over the last \(weeks) weeks")
+            .accessibilityValue(Text("Read on ^[\(heat.values.filter { $0 > 0 }.count) day](inflect: true)"))
 
             Legend(data)
         }

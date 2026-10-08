@@ -146,10 +146,12 @@ struct SourceRow<Trailing: View, Badges: View>: View {
                 .font(.footnote)
                 .foregroundStyle(.secondary)
                 .frame(width: dimensions.size.icon24, height: dimensions.size.icon24)
+                .frame(width: dimensions.touchTarget, height: dimensions.touchTarget)
                 .contentShape(.rect)
         }
         .menuStyle(.button)
         .buttonStyle(.plain)
+        .accessibilityLabel("More")
     }
 
     @ViewBuilder
@@ -166,7 +168,18 @@ struct SourceRow<Trailing: View, Badges: View>: View {
                     .fill(color(for: ping.status))
                     .frame(width: dimensions.size.dot, height: dimensions.size.dot)
             }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Status")
+            .accessibilityValue(label(for: ping.status))
             .transition(.opacity.combined(with: .scale))
+        }
+    }
+
+    private func label(for status: PingStatus) -> Text {
+        switch status {
+        case .healthy: Text("Responding")
+        case .slow: Text("Slow")
+        case .down: Text("Not responding")
         }
     }
 
