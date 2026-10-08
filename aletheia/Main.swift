@@ -5,6 +5,7 @@
 //  Created by Angelo Carasig on 18/7/2026.
 //
 
+import Kingfisher
 import SwiftUI
 
 final class AppDelegate: NSObject, UIApplicationDelegate {
@@ -37,6 +38,7 @@ struct AletheiaApp: App {
 
     init() {
         AppLog.shared.start()
+        KingfisherManager.shared.defaultOptions = [.cacheSerializer(DownloadedBytesSerializer())]
     }
 
     private var selection: Binding<AppTab> {
