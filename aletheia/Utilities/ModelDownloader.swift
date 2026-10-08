@@ -95,12 +95,13 @@ struct ModelDownloader: Sendable {
 
         let needed = Self.spaceNeeded(manifest, in: root)
         if let free = available(packages), free < needed {
-            throw ModelError.notEnoughSpace(needed: needed)
+            throw ModelError.notEnoughSpace(needed: needed, free: free)
         }
 
         var done: Int64 = 0
         for file in manifest.files {
             try Task.checkCancellation()
+            let name = URL(filePath: file.path).lastPathComponent
             let target = root.appending(path: file.path)
             try FileManager.default.createDirectory(
                 at: target.deletingLastPathComponent(), withIntermediateDirectories: true)
@@ -108,21 +109,26 @@ struct ModelDownloader: Sendable {
 
             if Self.size(of: target) != file.bytes {
                 let before = done
-                try await network.download(
-                    url: manifest.base.appending(path: file.path), to: target
-                ) { written in progress(before + written) }
+                do {
+                    try await network.download(
+                        url: manifest.base.appending(path: file.path), to: target
+                    ) { written in progress(before + written) }
+                } catch where !Failure.isCancellation(error) {
+                    throw ModelError.download(
+                        file: name, done: before + Self.size(of: target), total: manifest.bytes,
+                        underlying: error)
+                }
             }
 
             let size = Self.size(of: target)
             guard size == file.bytes else {
                 try? FileManager.default.removeItem(at: target)
                 throw ModelError.sideFile(
-                    name: file.path, reason: "expected \(file.bytes) bytes, got \(size)")
+                    name: name, reason: "expected \(file.bytes) bytes, got \(size)")
             }
-            let digest = try Self.sha256(of: target)
-            guard digest == file.sha256 else {
+            guard try Self.sha256(of: target) == file.sha256 else {
                 try? FileManager.default.removeItem(at: target)
-                throw ModelError.sideFile(name: file.path, reason: "sha256 \(digest)")
+                throw ModelError.sideFile(name: name, reason: "sha256 mismatch")
             }
             done += file.bytes
             progress(done)
@@ -155,10 +161,32 @@ struct ModelDownloader: Sendable {
     }
 
     static func spaceNeeded(_ manifest: Manifest, in root: URL) -> Int64 {
-        let remaining = manifest.files.reduce(Int64(0)) { total, file in
+        remaining(manifest, in: root) + (manifest.files.map(\.bytes).max() ?? 0)
+    }
+
+    static func summary(_ model: some DownloadableModel, _ manifest: Manifest) -> String {
+        let size = manifest.bytes.formatted(.byteCount(style: .file))
+        let staged = staged(model, manifest)
+        let resumed = staged > 0 ? ", \(staged.formatted(.byteCount(style: .file))) already on device" : ""
+        return "\(manifest.files.count) files, \(size)\(resumed)"
+    }
+
+    static func elapsed(since start: ContinuousClock.Instant) -> String {
+        (ContinuousClock.now - start).formatted(
+            .units(allowed: [.hours, .minutes, .seconds], width: .narrow))
+    }
+
+    private static func staged(_ model: some DownloadableModel, _ manifest: Manifest) -> Int64 {
+        guard let packages = try? packages(model) else { return 0 }
+        let root = packages.appending(
+            path: ".\(manifest.version)/\(model.package)", directoryHint: .isDirectory)
+        return manifest.bytes - remaining(manifest, in: root)
+    }
+
+    private static func remaining(_ manifest: Manifest, in root: URL) -> Int64 {
+        manifest.files.reduce(Int64(0)) { total, file in
             total + max(file.bytes - size(of: root.appending(path: file.path)), 0)
         }
-        return remaining + (manifest.files.map(\.bytes).max() ?? 0)
     }
 
     static func availableCapacity(_ url: URL) -> Int64? {

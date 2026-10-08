@@ -13,6 +13,7 @@ actor BubbleFinder {
     static let shared = BubbleFinder()
 
     private enum Detection {
+        static let side = 640
         static let queries = 300
         static let classes = 3
 
@@ -40,7 +41,12 @@ actor BubbleFinder {
         revision = nil
         let configuration = MLModelConfiguration()
         configuration.computeUnits = .cpuAndNeuralEngine
-        let loaded = try MLModel(contentsOf: url, configuration: configuration)
+        let loaded: MLModel
+        do {
+            loaded = try MLModel(contentsOf: url, configuration: configuration)
+        } catch {
+            throw ModelError.load(error)
+        }
         constraint = try Self.validated(loaded)
         model = loaded
         revision = url
@@ -54,13 +60,22 @@ actor BubbleFinder {
         }
         guard let image = description.inputDescriptionsByName["image"]?.imageConstraint,
               let logits = description.outputDescriptionsByName["logits"]?.multiArrayConstraint,
-              let boxes = description.outputDescriptionsByName["boxes"]?.multiArrayConstraint,
-              image.pixelsWide == 640, image.pixelsHigh == 640,
-              logits.shape.map(\.intValue) == [1, Detection.queries, Detection.classes],
-              boxes.shape.map(\.intValue) == [1, Detection.queries, 4],
-              logits.dataType == boxes.dataType,
+              let boxes = description.outputDescriptionsByName["boxes"]?.multiArrayConstraint
+        else { throw ModelError.malformed("missing an image input or a logits or boxes output") }
+        guard image.pixelsWide == Detection.side, image.pixelsHigh == Detection.side else {
+            throw ModelError.malformed(
+                "image \(image.pixelsWide)x\(image.pixelsHigh), expected \(Detection.side)x\(Detection.side)")
+        }
+        for (name, array, expected) in [
+            ("logits", logits, [1, Detection.queries, Detection.classes]),
+            ("boxes", boxes, [1, Detection.queries, 4]),
+        ] where array.shape.map(\.intValue) != expected {
+            throw ModelError.malformed(
+                "\(name) shape \(array.shape.map(\.intValue)), expected \(expected)")
+        }
+        guard logits.dataType == boxes.dataType,
               logits.dataType == .float16 || logits.dataType == .float32
-        else { throw TranslationError.undetectable }
+        else { throw ModelError.malformed("logits and boxes are not both float16 or float32") }
         return image
     }
 

@@ -12,7 +12,10 @@ enum ModelError: DescribableError {
     case unsupportedContract(found: String?)
     case sideFile(name: String, reason: String)
     case malformed(String)
-    case notEnoughSpace(needed: Int64)
+    case notEnoughSpace(needed: Int64, free: Int64)
+    case download(file: String, done: Int64, total: Int64, underlying: any Error)
+    case compile(any Error)
+    case load(any Error)
 
     var errorDescription: String? {
         switch self {
@@ -20,6 +23,9 @@ enum ModelError: DescribableError {
         case .unsupportedContract: "Update Needed"
         case .sideFile, .malformed: "Couldn't Read the Model"
         case .notEnoughSpace: "Not Enough Space"
+        case .download(_, _, _, let underlying):
+            (underlying as? LocalizedError)?.errorDescription ?? "Couldn't Download the Model"
+        case .compile, .load: "Couldn't Prepare the Model"
         }
     }
 
@@ -29,25 +35,20 @@ enum ModelError: DescribableError {
             "Download it in Settings."
         case .unsupportedContract:
             "Update \(Constants.App.name) to use this model."
-        case .sideFile, .malformed:
+        case .sideFile, .malformed, .compile, .load:
             "The model's files appear to be incomplete. Remove it and download it again."
-        case .notEnoughSpace(let needed):
+        case .notEnoughSpace(let needed, _):
             "This model needs \(needed.formatted(.byteCount(style: .file))) free. Clear some space and try again."
+        case .download(_, _, _, let underlying):
+            (underlying as? LocalizedError)?.failureReason ?? "Check your connection and try again."
         }
     }
 
     var isRetryable: Bool {
-        if case .notEnoughSpace = self { return true }
-        return false
-    }
-
-    var detail: String {
         switch self {
-        case .unavailable: "no model downloaded"
-        case .unsupportedContract(let found): "contract \(found ?? "missing")"
-        case .sideFile(let name, let reason): "\(name): \(reason)"
-        case .malformed(let reason): reason
-        case .notEnoughSpace(let needed): "needs \(needed) bytes free"
+        case .notEnoughSpace: true
+        case .download(_, _, _, let underlying): (underlying as? DescribableError)?.isRetryable ?? true
+        default: false
         }
     }
 }

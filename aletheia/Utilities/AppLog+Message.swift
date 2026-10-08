@@ -6,6 +6,7 @@
 //
 
 import BackgroundTasks
+import CoreML
 import Foundation
 import Synchronization
 
@@ -99,6 +100,12 @@ extension AppLog {
             case .timedOut: return "verification timed out"
             case .cancelled: return "verification cancelled"
             }
+        case let model as ModelError:
+            return describeModel(model)
+        case let translation as TranslationError:
+            return "translation \(translation)"
+        case let coreML as MLModelError:
+            return "core ml error \(coreML.code.rawValue)"
         case is DecodingError: return "response decoding failed"
         case is EncodingError: return "encoding failed"
         default:
@@ -107,8 +114,30 @@ extension AppLog {
         }
     }
 
+    private nonisolated static func describeModel(_ error: ModelError) -> String {
+        func size(_ bytes: Int64) -> String { bytes.formatted(.byteCount(style: .file)) }
+        switch error {
+        case .unavailable: return "no model downloaded"
+        case .unsupportedContract(let found): return "contract \(found ?? "missing")"
+        case .sideFile(let name, let reason): return "\(name) \(reason)"
+        case .malformed(let reason): return reason
+        case .notEnoughSpace(let needed, let free): return "needs \(size(needed)), \(size(free)) free"
+        case .download(let file, let done, let total, let underlying):
+            return "\(file) at \(size(done)) of \(size(total)), \(describe(underlying))"
+        case .compile(let underlying): return "compile, \(describe(underlying))"
+        case .load(let underlying): return "load, \(describe(underlying))"
+        }
+    }
+
     nonisolated static func level(for error: Error) -> Level {
         if error is BGTaskScheduler.Error { return .info }
+        if let model = error as? ModelError {
+            switch model {
+            case .download(_, _, _, let underlying): return level(for: underlying)
+            case .unavailable, .unsupportedContract, .notEnoughSpace: return .warning
+            default: return .error
+            }
+        }
         if error is PackageError || error is SourceLists.ListError || error is SourceInstaller.InstallError {
             return .warning
         }

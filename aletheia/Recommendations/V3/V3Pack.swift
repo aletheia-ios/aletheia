@@ -15,6 +15,7 @@ actor V3Pack {
     static let contract = "aletheia.recommender/3"
     static let required = ["display.sqlite", "sentencepiece.bpe.model"]
 
+    private let name: String
     private let locate: @Sendable () throws -> URL
     private let cache: @Sendable () throws -> URL
 
@@ -30,7 +31,7 @@ actor V3Pack {
         let tokenizer: SentencepieceTokenizer
         let side: URL
         let files: [String: SideFile]
-        let version: String
+        let label: String
     }
 
     struct SideFile: Decodable, Sendable {
@@ -44,24 +45,27 @@ actor V3Pack {
     }
 
     init(
+        name: String,
         package locate: @escaping @Sendable () throws -> URL,
         cache: @escaping @Sendable () throws -> URL
     ) {
+        self.name = name
         self.locate = locate
         self.cache = cache
     }
 
     init(option: RecommendationModelOption) {
-        self.init(package: { try option.packageURL() }, cache: { try option.directory() })
+        self.init(
+            name: option.name, package: { try option.packageURL() }, cache: { try option.directory() })
     }
 
     func prepare(verifying: Bool) async throws {
         let loaded = try await load()
         guard verifying, !verified else { return }
         for (name, file) in loaded.files {
-            let digest = try ModelDownloader.sha256(of: loaded.side.appending(path: name))
-            guard digest == file.sha256 else {
-                throw ModelError.sideFile(name: name, reason: "sha256 \(digest)")
+            guard try ModelDownloader.sha256(of: loaded.side.appending(path: name)) == file.sha256
+            else {
+                throw ModelError.sideFile(name: name, reason: "sha256 mismatch")
             }
         }
         verified = true
@@ -90,7 +94,7 @@ actor V3Pack {
             ids: (0..<ids.count).map { ids[$0].int32Value }.filter { $0 >= 0 })
         let path = prediction.matched >= 0 ? "catalogue \(prediction.matched)" : "raw"
         AppLog.shared.log(
-            "\(loaded.version) \(path) as \(seed.type.rawValue) in \(Int(Date.now.timeIntervalSince(started) * 1000))ms",
+            "\(loaded.label) \(path) as \(seed.type.rawValue) in \(Int(Date.now.timeIntervalSince(started) * 1000))ms",
             level: .debug, category: .recommendations)
         return prediction
     }
@@ -98,7 +102,9 @@ actor V3Pack {
     private func load() async throws -> Loaded {
         if let loaded { return loaded }
         if let loading { return try await loading.value }
-        let task = Task { [locate, cache] in try await Self.open(package: locate(), cache: cache()) }
+        let task = Task { [name, locate, cache] in
+            try await Self.open(name: name, package: locate(), cache: cache())
+        }
         loading = task
         defer { loading = nil }
         let opened = try await task.value
@@ -106,12 +112,18 @@ actor V3Pack {
         return opened
     }
 
-    private static func open(package: URL, cache: URL) async throws -> Loaded {
+    private static func open(name: String, package: URL, cache: URL) async throws -> Loaded {
         let started = Date.now
-        let compiled = try await compiledModel(package, in: cache)
+        let label = "\(name) \(package.deletingLastPathComponent().lastPathComponent)"
+        let compiled = try await compiledModel(package, in: cache, label: label)
         let configuration = MLModelConfiguration()
         configuration.computeUnits = .cpuOnly
-        let model = try await MLModel.load(contentsOf: compiled, configuration: configuration)
+        let model: MLModel
+        do {
+            model = try await MLModel.load(contentsOf: compiled, configuration: configuration)
+        } catch {
+            throw ModelError.load(error)
+        }
 
         let metadata =
             model.modelDescription.metadata[.creatorDefinedKey] as? [String: String] ?? [:]
@@ -142,14 +154,13 @@ actor V3Pack {
         let tokenizer = try SentencepieceTokenizer(
             modelPath: side.appending(path: "sentencepiece.bpe.model").path(percentEncoded: false),
             tokenOffset: 0)
-        let version = metadata["version"] ?? package.lastPathComponent
         AppLog.shared.log(
-            "\(version) loaded in \(Int(Date.now.timeIntervalSince(started) * 1000))ms",
+            "\(label) loaded in \(Int(Date.now.timeIntervalSince(started) * 1000))ms",
             category: .recommendations)
 
         return Loaded(
             model: model, constraint: constraint, display: display, tags: try display.tags(),
-            tokenizer: tokenizer, side: side, files: files, version: version)
+            tokenizer: tokenizer, side: side, files: files, label: label)
     }
 
     private static func sideFiles(_ json: String?) throws -> [String: SideFile] {
@@ -163,7 +174,9 @@ actor V3Pack {
         }
     }
 
-    private static func compiledModel(_ package: URL, in directory: URL) async throws -> URL {
+    private static func compiledModel(_ package: URL, in directory: URL, label: String) async throws
+        -> URL
+    {
         let parts = [
             "Manifest.json", "Data/com.apple.CoreML/model.mlmodel",
             "Data/com.apple.CoreML/weights/weight.bin",
@@ -181,7 +194,12 @@ actor V3Pack {
         }
 
         let started = Date.now
-        let compiled = try await MLModel.compileModel(at: package)
+        let compiled: URL
+        do {
+            compiled = try await MLModel.compileModel(at: package)
+        } catch {
+            throw ModelError.compile(error)
+        }
         let staging = directory.appending(path: ".\(UUID().uuidString).mlmodelc")
         defer {
             try? FileManager.default.removeItem(at: compiled)
@@ -192,8 +210,8 @@ actor V3Pack {
             try shareWeights(from: package, into: staging)
         } catch {
             AppLog.shared.log(
-                "weights not shared, keeping the compiled copy - \(error)", level: .warning,
-                category: .recommendations)
+                "\(label) weights not shared, keeping the compiled copy - \(AppLog.describe(error))",
+                level: .warning, category: .recommendations)
         }
         try FileManager.default.moveItem(at: staging, to: destination)
         for entry in try FileManager.default.contentsOfDirectory(
@@ -204,7 +222,7 @@ actor V3Pack {
             try? FileManager.default.removeItem(at: entry)
         }
         AppLog.shared.log(
-            "\(package.lastPathComponent) compiled in \(Int(Date.now.timeIntervalSince(started)))s",
+            "\(label) compiled in \(Int(Date.now.timeIntervalSince(started) * 1000))ms",
             category: .recommendations)
         return destination
     }

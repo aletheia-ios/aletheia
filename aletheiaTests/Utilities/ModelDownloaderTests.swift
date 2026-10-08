@@ -106,6 +106,59 @@ struct ModelDownloaderTests {
     }
 
     @Test
+    func describesCorruption() async throws {
+        let downloader = ModelDownloader(
+            network: server(manifest(corrupt: "Data/aletheia/display.sqlite")))
+        defer { try? FileManager.default.removeItem(at: try! option.directory()) }
+        let manifest = try await downloader.manifest(for: option)
+
+        let error = await #expect(throws: ModelError.self) {
+            _ = try await downloader.download(option, manifest) { _ in }
+        }
+
+        let failure = try #require(error)
+        #expect(AppLog.describe(failure) == "display.sqlite sha256 mismatch")
+        #expect(AppLog.level(for: failure) == .error)
+    }
+
+    @Test
+    func describesStoppedTransfer() async throws {
+        let network = FileServer([
+            option.manifest: Data(manifest().utf8),
+            base.appending(path: "Manifest.json"): contents["Manifest.json"]!,
+        ])
+        let downloader = ModelDownloader(network: network)
+        defer { try? FileManager.default.removeItem(at: try! option.directory()) }
+        let manifest = try await downloader.manifest(for: option)
+
+        let error = await #expect(throws: ModelError.self) {
+            _ = try await downloader.download(option, manifest) { _ in }
+        }
+
+        let description = AppLog.describe(try #require(error))
+        #expect(description.hasPrefix("display.sqlite at "))
+        #expect(description.hasSuffix(", network offline"))
+        #expect(AppLog.level(for: try #require(error)) == .warning)
+    }
+
+    @Test
+    func summarisesStaged() async throws {
+        let downloader = ModelDownloader(network: server(manifest()))
+        defer { try? FileManager.default.removeItem(at: try! option.directory()) }
+        let manifest = try await downloader.manifest(for: option)
+        let staged = try option.directory()
+            .appending(path: "packages/.2026.10/\(option.package)/Data/aletheia/display.sqlite")
+        try FileManager.default.createDirectory(
+            at: staged.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try contents["Data/aletheia/display.sqlite"]!.write(to: staged)
+
+        let summary = ModelDownloader.summary(option, manifest)
+
+        #expect(summary.hasPrefix("2 files, "))
+        #expect(summary.hasSuffix(" already on device"))
+    }
+
+    @Test
     func refusesTraversal() async throws {
         let hostile = #"{"version": "1", "base": "\#(base.absoluteString)", "files": [{"path": "../../escape", "bytes": 1, "sha256": "00"}]}"#
         let downloader = ModelDownloader(network: server(hostile))
@@ -161,12 +214,16 @@ struct ModelDownloaderTests {
         defer { try? FileManager.default.removeItem(at: try! option.directory()) }
         let manifest = try await downloader.manifest(for: option)
 
-        await #expect(throws: ModelError.self) {
+        let error = await #expect(throws: ModelError.self) {
             _ = try await downloader.download(option, manifest) { _ in }
         }
 
         #expect(network.fetched == [option.manifest])
         #expect(ModelDownloader.installed(option) == nil)
+        let failure = try #require(error)
+        #expect(AppLog.describe(failure).hasPrefix("needs "))
+        #expect(AppLog.describe(failure).hasSuffix(" free"))
+        #expect(AppLog.level(for: failure) == .warning)
     }
 
     @Test

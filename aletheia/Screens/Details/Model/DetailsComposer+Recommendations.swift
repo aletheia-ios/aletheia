@@ -80,7 +80,7 @@ extension DetailsComposer {
                 } catch {
                     guard !Task.isCancelled, !Failure.isCancellation(error) else { return }
                     AppLog.shared.log(
-                        "recommendations failed - \((error as? ModelError)?.detail ?? "\(error)")",
+                        "recommendations failed - \(error)",
                         level: .error, category: .recommendations)
                     phase = .failed
                 }

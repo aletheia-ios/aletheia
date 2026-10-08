@@ -78,9 +78,7 @@ extension Compositor {
                 available = try await downloader.manifest(for: PanelDetector.model)
             } catch {
                 guard !Failure.isCancellation(error) else { return }
-                log.log(
-                    "panel detector manifest check failed - \(error)", level: .error,
-                    category: .translate)
+                log.log("\(subject(installed)) update check failed - \(error)", category: .translate)
                 if case ModelError.unsupportedContract = error {
                     available = nil
                     present(error)
@@ -96,19 +94,30 @@ extension Compositor {
             total = 0
             Task {
                 defer { operation = nil }
+                var subject = self.subject(nil)
                 do {
                     let manifest = try await downloader.manifest(for: PanelDetector.model)
+                    subject = self.subject(manifest.version)
                     available = manifest
                     total = manifest.bytes
+                    log.log(
+                        "\(subject) download started - \(ModelDownloader.summary(PanelDetector.model, manifest))",
+                        category: .translate)
+                    let started = ContinuousClock.now
                     _ = try await downloader.download(
                         PanelDetector.model, manifest, progress: reporter(total: manifest.bytes))
                     installed = manifest.version
-                    log.log("panel detector \(manifest.version) downloaded", category: .translate)
-                    operation = .preparing
-                    await prepare()
+                    log.log(
+                        "\(subject) downloaded in \(ModelDownloader.elapsed(since: started))",
+                        category: .translate)
                 } catch {
+                    guard !Failure.isCancellation(error) else { return }
+                    log.log("\(subject) download failed - \(error)", category: .translate)
                     present(error)
+                    return
                 }
+                operation = .preparing
+                await prepare()
             }
         }
 
@@ -124,25 +133,35 @@ extension Compositor {
                     installed = nil
                 } catch {
                     installed = ModelDownloader.installed(PanelDetector.model)?.version
+                    guard !Failure.isCancellation(error) else { return }
+                    log.log("\(subject(installed)) remove failed - \(error)", category: .translate)
                     present(error)
                 }
             }
         }
 
         private func prepare() async {
+            let started = Date.now
             do {
                 try await BubbleFinder.shared.prepare()
                 isReady = true
                 errorMessage = nil
+                log.log(
+                    "\(subject(installed)) loaded in \(Int(Date.now.timeIntervalSince(started) * 1000))ms",
+                    category: .translate)
             } catch {
                 isReady = false
+                guard !Failure.isCancellation(error) else { return }
+                log.log("\(subject(installed)) prepare failed - \(error)", category: .translate)
                 present(error)
             }
         }
 
+        private func subject(_ version: String?) -> String {
+            version.map { "panel detector \($0)" } ?? "panel detector"
+        }
+
         private func present(_ error: Error) {
-            guard !Failure.isCancellation(error) else { return }
-            log.log("panel detector failed - \(error)", level: .error, category: .translate)
             errorMessage =
                 (error as? DescribableError)?.failureReason
                 ?? "Couldn't prepare the Panel Detector. Try again, or remove it and download it again."

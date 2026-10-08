@@ -123,7 +123,7 @@ struct V3PackTests {
         let cache = FileManager.default.temporaryDirectory.appending(path: "V3PackTests-\(UUID())")
         try FileManager.default.createDirectory(at: cache, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: cache) }
-        let pack = V3Pack(package: { V3Reference.package }, cache: { cache })
+        let pack = V3Pack(name: "v3.5", package: { V3Reference.package }, cache: { cache })
 
         var overlaps: [Double] = []
         var wrongPath: [String] = []

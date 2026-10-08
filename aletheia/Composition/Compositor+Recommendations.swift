@@ -101,8 +101,7 @@ extension Compositor {
                 } catch {
                     guard !Failure.isCancellation(error) else { return }
                     log.log(
-                        "\(option.packId) manifest check failed - \(error)", level: .error,
-                        category: .recommendations)
+                        "\(option.name) update check failed - \(error)", category: .recommendations)
                     if case ModelError.unsupportedContract = error {
                         update(option) {
                             $0.failure = Failure(presenting: error, fallback: "Couldn't Download Model")
@@ -133,9 +132,7 @@ extension Compositor {
                     update(option) { $0.installed = nil }
                     selectedPackId = await service.selectedPackId
                 } catch {
-                    log.log(
-                        "\(option.packId) removal failed - \(error)", level: .error,
-                        category: .recommendations)
+                    log.log("\(option.name) remove failed - \(error)", category: .recommendations)
                     update(option) {
                         $0.failure = Failure(presenting: error, fallback: "Couldn't Remove Model")
                     }
@@ -153,9 +150,12 @@ extension Compositor {
             }
             running = Task {
                 defer { finish(option) }
+                var subject = option.name
+                var step = download ? "download" : "prepare"
                 do {
                     if download {
                         let manifest = try await downloader.manifest(for: option)
+                        subject = "\(option.name) \(manifest.version)"
                         update(option) {
                             $0.available = manifest
                             $0.total = manifest.bytes
@@ -163,21 +163,26 @@ extension Compositor {
                         task.submit(
                             title: "Downloading \(option.name)",
                             subtitle: manifest.bytes.formatted(.byteCount(style: .file)))
+                        log.log(
+                            "\(subject) download started - \(ModelDownloader.summary(option, manifest))",
+                            category: .recommendations)
+                        let started = ContinuousClock.now
                         _ = try await downloader.download(
                             option, manifest, progress: reporter(option, total: manifest.bytes))
                         update(option) { $0.installed = manifest.version }
                         log.log(
-                            "\(option.packId) \(manifest.version) downloaded",
+                            "\(subject) downloaded in \(ModelDownloader.elapsed(since: started))",
                             category: .recommendations)
+                    } else {
+                        subject = "\(option.name) \(ModelDownloader.installed(option)?.version ?? "unknown")"
                     }
+                    step = "prepare"
                     update(option) { $0.operation = .installing }
                     try await service.install(option)
                     selectedPackId = option.packId
                 } catch {
                     guard !Failure.isCancellation(error) else { return }
-                    log.log(
-                        "\(option.packId) \(download ? "download" : "install") failed - \(error)",
-                        level: .error, category: .recommendations)
+                    log.log("\(subject) \(step) failed - \(error)", category: .recommendations)
                     update(option) {
                         $0.failure = Failure(
                             presenting: error,

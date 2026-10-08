@@ -58,7 +58,13 @@ actor PanelDetector {
                 memo = (stamp, destination)
                 return destination
             }
-            let compiled = try await MLModel.compileModel(at: source)
+            let started = Date.now
+            let compiled: URL
+            do {
+                compiled = try await MLModel.compileModel(at: source)
+            } catch {
+                throw ModelError.compile(error)
+            }
             let staging = directory.appending(path: ".\(UUID().uuidString).mlmodelc")
             defer {
                 try? FileManager.default.removeItem(at: compiled)
@@ -73,6 +79,10 @@ actor PanelDetector {
             {
                 try? FileManager.default.removeItem(at: entry)
             }
+            let version = source.deletingLastPathComponent().lastPathComponent
+            AppLog.shared.log(
+                "panel detector \(version) compiled in \(Int(Date.now.timeIntervalSince(started) * 1000))ms",
+                category: .translate)
             memo = (stamp, destination)
             return destination
         }

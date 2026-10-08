@@ -34,9 +34,9 @@ actor RecommendationsService {
         do {
             try await pack(for: selected).prepare(verifying: false)
         } catch {
+            let version = ModelDownloader.installed(selected)?.version ?? "unknown"
             AppLog.shared.log(
-                "\(selected.packId) failed to load - \(Self.describe(error))", level: .error,
-                category: .recommendations)
+                "\(selected.name) \(version) load failed - \(error)", category: .recommendations)
         }
     }
 
@@ -47,9 +47,6 @@ actor RecommendationsService {
             try await pack.prepare(verifying: true)
         } catch {
             packs[option.packId] = nil
-            AppLog.shared.log(
-                "\(option.packId) install failed - \(Self.describe(error))", level: .error,
-                category: .recommendations)
             throw error
         }
         selectedPackId = option.packId
@@ -80,9 +77,5 @@ actor RecommendationsService {
         let pack = V3Pack(option: option)
         packs[option.packId] = pack
         return pack
-    }
-
-    private static func describe(_ error: Error) -> String {
-        (error as? ModelError)?.detail ?? "\(error)"
     }
 }

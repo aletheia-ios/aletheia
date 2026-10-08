@@ -5,6 +5,7 @@
 //  Created by Angelo Carasig on 19/9/2026.
 //
 
+import CoreML
 import Foundation
 import Testing
 @testable import aletheia
@@ -74,11 +75,32 @@ struct AppLogMessageTests {
     }
 
     @Test(arguments: [
+            (ModelError.sideFile(name: "weight.bin", reason: "sha256 mismatch"), "weight.bin sha256 mismatch"),
+            (.unsupportedContract(found: "aletheia.panel-detector/2"), "contract aletheia.panel-detector/2"),
+            (.malformed("logits shape [1, 300, 4], expected [1, 300, 3]"), "logits shape [1, 300, 4], expected [1, 300, 3]"),
+            (.compile(MLModelError(.io)), "compile, core ml error \(MLModelError.Code.io.rawValue)"),
+            (.load(MLModelError(.generic)), "load, core ml error \(MLModelError.Code.generic.rawValue)"),
+        ])
+    func modelDescriptions(error: ModelError, expected: String) {
+        #expect(AppLog.describe(error) == expected)
+    }
+
+    @Test
+    func translationDescription() {
+        #expect(AppLog.describe(TranslationError.undetectable) == "translation undetectable")
+    }
+
+    @Test(arguments: [
             (URLError(.timedOut) as any Error, AppLog.Level.warning),
             (TranslationError.offline, .warning), (TranslationError.undetectable, .error),
             (NetworkError.encoding(Opaque()), .error), (NetworkError.offline, .warning),
             (CocoaError(.fileWriteOutOfSpace), .warning), (CocoaError(.fileWriteUnknown), .error),
             (TrackerError.unavailable, .warning), (Opaque(), .error),
+            (ModelError.download(file: "weight.bin", done: 0, total: 1, underlying: NetworkError.offline), .warning),
+            (ModelError.notEnoughSpace(needed: 2, free: 1), .warning),
+            (ModelError.unsupportedContract(found: nil), .warning),
+            (ModelError.sideFile(name: "weight.bin", reason: "sha256 mismatch"), .error),
+            (ModelError.compile(Opaque()), .error),
         ])
     func levels(error: any Error, expected: AppLog.Level) {
         #expect(AppLog.level(for: error) == expected)
