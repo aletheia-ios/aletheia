@@ -345,6 +345,8 @@ struct ReadingChart: View {
 
     @ViewBuilder
     private func WindowDetail(_ data: RenderData) -> some View {
+        let seconds = data.buckets.reduce(0) { $0 + $1.seconds }
+
         if data.previousTotal > 0 {
             HStack(spacing: dimensions.spacing.space4) {
                 Text(data.total >= data.previousTotal ? "up from" : "down from")
@@ -353,6 +355,8 @@ struct ReadingChart: View {
             }
         } else if data.total > 0 {
             EmptyView()
+        } else if seconds > 0 {
+            Text("\(ReadingFormat.duration(seconds)) read")
         } else {
             Text("No reading")
         }

@@ -422,6 +422,8 @@ final class ReaderEngine {
             destination = nil
             isLoading = false
 
+            if failed == nil, let current { onPageChanged?(current, page, pageCount) }
+
             preload(.end)
             preload(.start)
         }

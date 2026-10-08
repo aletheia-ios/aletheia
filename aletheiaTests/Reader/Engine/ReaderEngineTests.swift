@@ -71,6 +71,43 @@ struct ReaderEngineTests {
     }
 
     @Test
+    func openReportsLanding() async {
+        let engine = engine([1, 2], pages: 10)
+        var reports: [(ReaderChapter.ID, Int, Int)] = []
+        engine.onPageChanged = { chapter, page, total in reports.append((chapter.id, page, total)) }
+
+        await engine.open(2, progress: 0.5)
+
+        #expect(reports.map(\.0) == [2])
+        #expect(reports.map(\.1) == [4])
+        #expect(reports.map(\.2) == [10])
+    }
+
+    @Test
+    func jumpReportsLanding() async {
+        let engine = engine([1, 2, 3])
+        await engine.open(1, progress: 0.8)
+        var reports: [(ReaderChapter.ID, Int)] = []
+        engine.onPageChanged = { chapter, page, _ in reports.append((chapter.id, page)) }
+
+        await engine.jump(to: 3)
+
+        #expect(reports.map(\.0) == [3])
+        #expect(reports.map(\.1) == [0])
+    }
+
+    @Test
+    func openMissingReportsNothing() async {
+        let engine = engine([1, 2])
+        var reports = 0
+        engine.onPageChanged = { _, _, _ in reports += 1 }
+
+        await engine.open(9, progress: nil)
+
+        #expect(reports == 0)
+    }
+
+    @Test
     func edgesFirst() async {
         let engine = engine([1, 2, 3])
 
