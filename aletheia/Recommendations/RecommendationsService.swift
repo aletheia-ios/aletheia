@@ -29,15 +29,8 @@ actor RecommendationsService {
         return ModelDownloader.installed(selected) != nil
     }
 
-    func warm() async {
-        guard let selected else { return }
-        do {
-            try await pack(for: selected).prepare(verifying: false)
-        } catch {
-            let version = ModelDownloader.installed(selected)?.version ?? "unknown"
-            AppLog.shared.log(
-                "\(selected.name) \(version) load failed - \(error)", category: .recommendations)
-        }
+    func release() {
+        packs.removeAll()
     }
 
     func install(_ option: RecommendationModelOption) async throws {

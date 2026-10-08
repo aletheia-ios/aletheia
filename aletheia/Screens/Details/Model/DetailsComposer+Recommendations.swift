@@ -7,6 +7,7 @@
 
 import Foundation
 import Observation
+import Tagged
 
 enum RecommendationsPhase: Hashable {
     case pending
@@ -40,7 +41,7 @@ extension DetailsComposer {
             let next = Self.seed(from: stored, cover: assets.local(for: stored.entry.path))
             guard next != seed else { return }
             seed = next
-            load(next)
+            load(next, series: stored.series.id?.rawValue)
         }
 
         nonisolated static func seed(from stored: Stored, cover: URL?) -> V3Seed {
@@ -62,7 +63,7 @@ extension DetailsComposer {
                 cover: cover)
         }
 
-        private func load(_ seed: V3Seed) {
+        private func load(_ seed: V3Seed, series: Int64?) {
             running?.cancel()
             running = Task { [service] in
                 guard await service.isAvailable else {
@@ -80,7 +81,7 @@ extension DetailsComposer {
                 } catch {
                     guard !Task.isCancelled, !Failure.isCancellation(error) else { return }
                     AppLog.shared.log(
-                        "recommendations failed - \(error)",
+                        "series \(series.map { "\($0)" } ?? "unsaved") recommendations failed - \(error)",
                         level: .error, category: .recommendations)
                     phase = .failed
                 }

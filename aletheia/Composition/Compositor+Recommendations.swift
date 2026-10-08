@@ -91,6 +91,10 @@ extension Compositor {
             task.register { [weak self] in self?.running?.cancel() }
         }
 
+        func release() {
+            Task { [service] in await service.release() }
+        }
+
         func refresh() async {
             selectedPackId = await service.selectedPackId
             for option in RecommendationModelOption.all {

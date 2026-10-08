@@ -92,7 +92,6 @@ final class Bootstrap {
 
             Task(priority: .utility) {
                 await AssetPacks.removeLegacy()
-                await compositor.recommendations.service.warm()
             }
         } catch {
             AppLog.shared.log("bootstrap failed - \(error)", level: .error, category: .app)

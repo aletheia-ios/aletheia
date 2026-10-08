@@ -141,6 +141,7 @@ struct ReaderScreen: View {
                 assets: compositor.assets
             )
             vm = model
+            compositor.recommendations.release()
 
             model.translation.detectorReady = detector.isReady
 
