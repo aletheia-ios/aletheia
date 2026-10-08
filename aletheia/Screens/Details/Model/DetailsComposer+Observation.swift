@@ -350,7 +350,7 @@ extension DetailsComposer {
         guard let origin = sources.origins.first, let sourceSlug = origin.sourceSlug,
             let opener = registry.source(slug: sourceSlug)
         else {
-            failure = Failure(
+            resetFailure = Failure(
                 title: "Source Unavailable",
                 message: "No installed source can open this series.",
                 isRetryable: false
@@ -365,7 +365,7 @@ extension DetailsComposer {
             }
         } catch {
             AppLog.shared.log("series reset failed - \(error)", category: .details)
-            failure = Failure(error, fallback: "Couldn't Reset Series")
+            resetFailure = Failure(error, fallback: "Couldn't Reset Series")
             return
         }
 

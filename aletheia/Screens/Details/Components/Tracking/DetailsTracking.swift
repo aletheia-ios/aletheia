@@ -77,7 +77,7 @@ struct DetailsTracking: View {
         .animation(Layout.settle, value: localProgress)
         .trackerReconcile(
             $confirming,
-            subject: pushSubject,
+            subject: links.count == 1 ? pushSubject : "Your Trackers",
             onCatchUp: onCatchUp,
             onPushLocal: onPushLocal
         )
@@ -263,7 +263,7 @@ struct DetailsTracking: View {
     @ViewBuilder
     private func State(_ tracker: Tracker, link: Link?) -> some View {
         if link != nil, unavailable(tracker) || link?.failing == true {
-            Badge(text: "SYNC FAILED", tone: .warning, size: .compact)
+            Badge(text: "NOT SYNCING", tone: .warning, size: .compact)
         } else if let status = link?.status {
             Badge(text: status.label.uppercased(), tone: status.tone, size: .compact)
         }
@@ -327,7 +327,11 @@ struct DetailsTracking: View {
             Group {
                 if link.attemptedDate > .distantPast {
                     LiveRelative(date: link.attemptedDate) { relative in
-                        Text("\(reason) Last tried \(relative).")
+                        Text(
+                            reason.hasSuffix(".")
+                                ? "\(reason) Last tried \(relative)."
+                                : "\(reason). Last tried \(relative)."
+                        )
                     }
                 } else {
                     Text(reason)
@@ -435,7 +439,9 @@ struct DetailsTracking: View {
     private func facts(for candidate: TrackerCandidate) -> String {
         var parts: [String] = []
         if let year = candidate.year { parts.append(String(year)) }
-        if let total = candidate.totalChapters { parts.append("\(total) chapters") }
+        if let total = candidate.totalChapters, total > 0 {
+            parts.append(total == 1 ? "1 chapter" : "\(total) chapters")
+        }
         return parts.isEmpty ? "Match found" : parts.joined(separator: " · ")
     }
 

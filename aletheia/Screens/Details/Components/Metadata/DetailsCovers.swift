@@ -11,7 +11,9 @@ import SwiftUI
 struct DetailsCovers: View {
     let covers: [Cover]
     let isSaving: Bool
+    let canRefresh: Bool
     var onSetPreferred: (Int64?) -> Void
+    var onRefresh: () -> Void
 
     @Environment(\.dimensions) private var dimensions
     @Environment(\.dismiss) private var dismiss
@@ -25,10 +27,18 @@ struct DetailsCovers: View {
     @State private var saveFailed = false
     @Namespace private var zoom
 
-    init(covers: [Cover], isSaving: Bool, onSetPreferred: @escaping (Int64?) -> Void) {
+    init(
+        covers: [Cover],
+        isSaving: Bool,
+        canRefresh: Bool,
+        onSetPreferred: @escaping (Int64?) -> Void,
+        onRefresh: @escaping () -> Void
+    ) {
         self.covers = covers
         self.isSaving = isSaving
+        self.canRefresh = canRefresh
         self.onSetPreferred = onSetPreferred
+        self.onRefresh = onRefresh
         let preferred = covers.first(where: \.isPreferred)?.id
         _automatic = State(initialValue: preferred == nil)
         _viewing = State(initialValue: preferred ?? covers.first?.id)
@@ -94,7 +104,7 @@ struct DetailsCovers: View {
                     }
 
                     ToolbarItem(placement: .topBarTrailing) {
-                        Button("Save") {
+                        Button("Done") {
                             if changed { onSetPreferred(staged) }
                             dismiss()
                         }
@@ -362,11 +372,15 @@ extension DetailsCovers {
     }
 
     fileprivate var EmptyState: some View {
-        ContentUnavailableView(
-            "No Covers",
-            systemImage: "photo.on.rectangle",
-            description: Text("This series has no covers stored yet")
-        )
+        ContentUnavailableView {
+            Label("No Covers", systemImage: "photo.on.rectangle")
+        } description: {
+            Text("This series contains no covers yet.")
+        } actions: {
+            Button("Refresh Details", action: onRefresh)
+                .disabled(!canRefresh)
+        }
+        .environment(\.colorScheme, .dark)
     }
 
     fileprivate func save(_ cover: Cover) {

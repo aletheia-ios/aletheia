@@ -33,6 +33,7 @@ struct DetailsScreen: View {
     @State private var linking: Tracker?
     @State private var managing: DetailsComposer.Tracking.Link?
     @State private var showingTracking = false
+    @State private var showingRecommendations = false
     @State private var marking: DetailsComposer.Chapters.Request?
     @State private var markCommitted: UUID?
     @State private var showingDisambiguation = false
@@ -56,6 +57,8 @@ struct DetailsScreen: View {
     }
 
     var body: some View {
+        let actionFailure = composer?.actionFailure
+
         ZStack(alignment: .bottom) {
             Palette.canvas
                 .ignoresSafeArea()
@@ -105,6 +108,21 @@ struct DetailsScreen: View {
         .sheet(isPresented: $showingTracking) {
             NavigationStack {
                 TrackingScreen()
+            }
+            .presentationDetents([.medium, .large])
+            .presentationDragIndicator(.visible)
+        }
+        .sheet(
+            isPresented: $showingRecommendations,
+            onDismiss: { composer?.recommendations.retry() }
+        ) {
+            NavigationStack {
+                RecommendationsScreen()
+                    .toolbar {
+                        ToolbarItem(placement: .topBarTrailing) {
+                            Button(role: .close) { showingRecommendations = false }
+                        }
+                    }
             }
             .presentationDetents([.medium, .large])
             .presentationDragIndicator(.visible)
@@ -191,15 +209,11 @@ struct DetailsScreen: View {
             Button("Cancel", role: .cancel) { marking = nil }
         } message: {
             if let request = marking, request.affected > 0 {
-                if request.read {
-                    Text(
-                        "\(request.affected) \(request.affected == 1 ? "chapter" : "chapters") you're partway through will be marked finished, losing your page position."
-                    )
-                } else {
-                    Text(
-                        "This clears your reading progress on \(request.affected) of them. This can't be undone."
-                    )
-                }
+                Text(
+                    request.read
+                        ? "\(request.affected) \(request.affected == 1 ? "chapter" : "chapters") you're partway through will be marked as read, losing your page position."
+                        : "This clears your reading progress on \(request.affected) of them. This can't be undone."
+                )
             }
         }
         .sensoryFeedback(.impact(weight: .heavy), trigger: markCommitted)
@@ -263,6 +277,17 @@ struct DetailsScreen: View {
             Button("OK", role: .cancel) {}
         } message: {
             Text(nothingToDelete ?? "")
+        }
+        .alert(
+            actionFailure?.title ?? "",
+            isPresented: Binding(
+                get: { actionFailure != nil },
+                set: { if !$0 { composer?.dismissActionFailure() } }),
+            presenting: actionFailure
+        ) { _ in
+            Button("OK", role: .cancel) {}
+        } message: { failure in
+            Text(failure.message)
         }
         .sheet(isPresented: $creatingCollection) {
             if let composer {
@@ -373,11 +398,13 @@ struct DetailsScreen: View {
                     DetailsTitles(
                         titles: series.titles,
                         isSaving: busy,
+                        canRefresh: composer.refresh.canRefreshMetadata,
                         onSetPreferred: { id in Task { await series.prefer(title: id) } },
                         onSearch: { text in searchingAll = GlobalSearch(text) },
                         onRecase: { id, value in
                             Task { await series.recase(title: id, to: value) }
-                        }
+                        },
+                        onRefresh: { Task { await composer.refreshMetadata() } }
                     )
                 }
             }
@@ -424,7 +451,9 @@ struct DetailsScreen: View {
                     DetailsCovers(
                         covers: series.covers,
                         isSaving: busy,
-                        onSetPreferred: { id in Task { await series.prefer(cover: id) } }
+                        canRefresh: composer.refresh.canRefreshMetadata,
+                        onSetPreferred: { id in Task { await series.prefer(cover: id) } },
+                        onRefresh: { Task { await composer.refreshMetadata() } }
                     )
                 }
             }
@@ -601,6 +630,7 @@ struct DetailsScreen: View {
             mark: { read, numbers in requestMark(composer, read: read, numbers: numbers) },
             read: { chapter in open(chapter, in: composer) },
             inspect: { inspecting = $0 },
+            openRecommendations: { showingRecommendations = true },
             confirmReset: { showingResetConfirmation = true },
             confirmDownloadUnread: { requestDownloadUnread(composer) },
             confirmDownloadAll: { requestDownloadAll(composer) },
@@ -673,22 +703,22 @@ struct DetailsScreen: View {
 
     private var downloadUnreadTitle: String {
         let count = downloadingUnread ?? 0
-        return "Download \(count) unread \(count == 1 ? "chapter" : "chapters")?"
+        return "Download \(count) Unread \(count == 1 ? "Chapter" : "Chapters")?"
     }
 
     private var downloadAllTitle: String {
         let count = downloadingAll ?? 0
-        return "Download \(count) \(count == 1 ? "chapter" : "chapters")?"
+        return "Download \(count) \(count == 1 ? "Chapter" : "Chapters")?"
     }
 
     private var deleteDownloadsTitle: String {
         let count = deletingDownloads ?? 0
-        return "Delete \(count) downloaded \(count == 1 ? "chapter" : "chapters")?"
+        return "Delete \(count) Downloaded \(count == 1 ? "Chapter" : "Chapters")?"
     }
 
     private var deleteReadTitle: String {
         let count = deletingRead ?? 0
-        return "Delete \(count) read \(count == 1 ? "chapter" : "chapters")?"
+        return "Delete \(count) Read \(count == 1 ? "Chapter" : "Chapters")?"
     }
 
     private func requestDownloadUnread(_ composer: DetailsComposer) {

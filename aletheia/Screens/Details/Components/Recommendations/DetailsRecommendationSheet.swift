@@ -101,11 +101,11 @@ struct DetailsRecommendationSheet: View {
                 FlowLayout(spacing: dimensions.spacing.space4) {
                     Badge(text: result.type.label, tone: .neutral, size: .compact)
                     Badge(
-                        text: result.publication.rawValue,
+                        text: result.publication.label,
                         tone: result.publication.tone,
                         size: .compact)
                     Badge(
-                        text: result.classification.rawValue,
+                        text: result.classification.label,
                         tone: result.classification.tone,
                         size: .compact)
                     if let year = result.year {

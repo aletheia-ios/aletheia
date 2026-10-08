@@ -313,7 +313,9 @@ extension DetailsComposer.Series {
             switch self {
             case .cover: "Couldn't Set Cover"
             case .title: "Couldn't Set Title"
-            case .synopsis, .classification, .publication: "Couldn't Save Preference"
+            case .synopsis: "Couldn't Set Synopsis"
+            case .classification: "Couldn't Set Rating"
+            case .publication: "Couldn't Set Publication"
             }
         }
     }

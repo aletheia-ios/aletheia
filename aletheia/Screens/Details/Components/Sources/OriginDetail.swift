@@ -42,8 +42,7 @@ struct OriginDetail: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button("Done") { dismiss() }
-                        .fontWeight(.semibold)
+                    Button("Close", systemImage: "xmark") { dismiss() }
                 }
             }
         }

@@ -25,7 +25,7 @@ struct DetailsMetadata: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: dimensions.spacing.space16) {
-            SectionHeader("Metadata")
+            SectionHeader("Details")
             Badges
             Stats
         }
@@ -36,11 +36,11 @@ struct DetailsMetadata: View {
         if classification != nil || publication != nil {
             HStack(spacing: dimensions.spacing.space8) {
                 if let classification {
-                    Badge(text: classification.rawValue, tone: classification.tone)
+                    Badge(text: classification.label, tone: classification.tone)
                 }
 
                 if let publication {
-                    Badge(text: publication.rawValue, tone: publication.tone)
+                    Badge(text: publication.label, tone: publication.tone)
                 }
             }
         }
@@ -53,7 +53,7 @@ struct DetailsMetadata: View {
                 value: progress,
                 subtitle: progressSubtitle
             )
-            Cell(label: "Fetched", subtitle: "Up to date") {
+            Cell(label: "Refreshed", subtitle: fresh ? "Up to date" : "-") {
                 Elapsed(lastFetchedDate)
             }
             Cell(label: "Last Read", subtitle: "-") {
@@ -103,6 +103,11 @@ struct DetailsMetadata: View {
             .primary.opacity(Layout.fillOpacity),
             in: .rect(cornerRadius: dimensions.radius.radius8)
         )
+    }
+
+    private var fresh: Bool {
+        guard let lastFetchedDate else { return false }
+        return Date.now.timeIntervalSince(lastFetchedDate) < Constants.Refresh.staleAfter
     }
 
     private var progress: String {

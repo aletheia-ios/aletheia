@@ -31,7 +31,9 @@ struct DetailsContent: View {
             DetailsRecommendations(
                 phase: composer.recommendations.phase,
                 results: composer.recommendations.results,
-                onOpen: actions.inspect
+                onOpen: actions.inspect,
+                onChooseModel: actions.openRecommendations,
+                onRetry: { composer.recommendations.retry() }
             )
         }
         .padding(.horizontal, dimensions.spacing.space8)
@@ -60,6 +62,7 @@ extension DetailsContent {
         var mark: (Bool, [Double]) -> Void
         var read: (DetailsComposer.Chapters.Row) -> Void
         var inspect: (Recommendation) -> Void
+        var openRecommendations: () -> Void
         var confirmReset: () -> Void
         var confirmDownloadUnread: () -> Void
         var confirmDownloadAll: () -> Void

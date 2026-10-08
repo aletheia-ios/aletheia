@@ -190,8 +190,12 @@ extension DetailsChapters {
         .accessibilityLabel("Chapter priority")
     }
 
+    private var numberingHides: Bool {
+        numbering != .all && !showAllChapters
+    }
+
     private var hiddenCount: Int {
-        filter.count + (numbering != .all && !showAllChapters ? 1 : 0)
+        filter.count + (numberingHides ? 1 : 0)
     }
 
     private var FilterPill: some View {
@@ -280,8 +284,14 @@ extension DetailsChapters {
                     .transition(.opacity)
 
             case .empty, .failed:
-                EmptyState
-                    .transition(.opacity)
+                Group {
+                    if hasFetched && numberingHides {
+                        NoMatches
+                    } else {
+                        EmptyState
+                    }
+                }
+                .transition(.opacity)
 
             case .content where listing.visible.isEmpty:
                 Group {
@@ -433,11 +443,16 @@ extension DetailsChapters {
     }
 
     private var AllRead: some View {
-        ContentUnavailableView(
-            "All Caught Up",
-            systemImage: "checkmark.circle",
-            description: Text("Every chapter here is marked read.")
-        )
+        ContentUnavailableView {
+            Label("All Caught Up", systemImage: "checkmark.circle")
+        } description: {
+            Text("Every chapter here is marked as read.")
+        } actions: {
+            Button("Show Read Chapters") {
+                withAnimation(.settle) { filter.clear() }
+            }
+            .buttonStyle(.glassProminent)
+        }
         .frame(height: Layout.emptyStateHeight)
     }
 
@@ -445,10 +460,15 @@ extension DetailsChapters {
         ContentUnavailableView {
             Label("No Matching Chapters", systemImage: "line.3.horizontal.decrease")
         } description: {
-            Text("This series has chapters, but none of them match the filters you've set.")
+            Text(
+                chapters.isEmpty
+                    ? "\(numbering.label) hides every chapter of this series."
+                    : "This series has chapters, but none of them match the filters you've set."
+            )
         } actions: {
             Button("Clear Filters") {
                 withAnimation(.settle) { filter.clear() }
+                if chapters.isEmpty { onNumbering(.all) }
             }
             .buttonStyle(.glassProminent)
         }

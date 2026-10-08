@@ -57,11 +57,11 @@ struct DetailsChapterFilters: View {
     }
 
     private var subtitle: Text {
-        if working.isActive {
-            Text("Showing \(matching(working)) of ^[\(total) chapter](inflect: true)")
-        } else {
-            Text("Showing all ^[\(total) chapter](inflect: true)")
-        }
+        Text(
+            working.isActive
+                ? "Showing \(matching(working)) of ^[\(total) chapter](inflect: true)"
+                : "Showing all ^[\(total) chapter](inflect: true)"
+        )
     }
 
     var body: some View {
@@ -129,7 +129,7 @@ extension DetailsChapterFilters {
             Text("Numbering")
         } footer: {
             if numberingLocked {
-                Text("Showing every source's copy, so numbering can't narrow the list.")
+                Text("Turn off Show Duplicates under Priority to filter by numbering.")
             }
         }
     }

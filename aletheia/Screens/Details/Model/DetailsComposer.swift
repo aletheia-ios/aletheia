@@ -46,6 +46,8 @@ final class DetailsComposer {
 
     var failure: Failure?
 
+    var resetFailure: Failure?
+
     @ObservationIgnored nonisolated(unsafe) var stream: Task<Void, Never>?
 
     var held: SeriesRecord.ID?
@@ -92,6 +94,14 @@ final class DetailsComposer {
     }
 
     var ready: Bool { applied && !identity.isAmbiguous }
+
+    var actionFailure: Failure? { resetFailure ?? series.failure ?? identity.failure }
+
+    func dismissActionFailure() {
+        resetFailure = nil
+        series.clear()
+        identity.clear()
+    }
 
     var opener: Source? { Self.opener(in: entry, registry: registry) }
 

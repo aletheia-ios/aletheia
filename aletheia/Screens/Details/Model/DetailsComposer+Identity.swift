@@ -218,7 +218,11 @@ extension DetailsComposer {
             return
         }
 
-        guard await identity.reparent(held, into: id) else { return }
+        guard await identity.reparent(held, into: id) else {
+            failure = identity.failure
+            identity.clear()
+            return
+        }
 
         self.held = nil
         observe(id)

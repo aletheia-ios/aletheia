@@ -28,6 +28,7 @@ extension DetailsComposer {
         private(set) var results: [Recommendation] = []
 
         @ObservationIgnored private var seed: V3Seed?
+        @ObservationIgnored private var seriesId: Int64?
         @ObservationIgnored private var running: Task<Void, Never>?
         @ObservationIgnored private let service: RecommendationsService
         @ObservationIgnored private let assets: Compositor.Assets
@@ -41,7 +42,13 @@ extension DetailsComposer {
             let next = Self.seed(from: stored, cover: assets.local(for: stored.entry.path))
             guard next != seed else { return }
             seed = next
-            load(next, series: stored.series.id?.rawValue)
+            seriesId = stored.series.id?.rawValue
+            load(next, series: seriesId)
+        }
+
+        func retry() {
+            guard let seed else { return }
+            load(seed, series: seriesId)
         }
 
         nonisolated static func seed(from stored: Stored, cover: URL?) -> V3Seed {

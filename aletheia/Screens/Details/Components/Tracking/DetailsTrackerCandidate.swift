@@ -60,7 +60,7 @@ struct DetailsTrackerCandidate: View {
         case idle
         case saving
         case saved
-        case failed(String)
+        case failed(title: String, message: String)
     }
 
     private enum Layout {
@@ -297,7 +297,7 @@ struct DetailsTrackerCandidate: View {
     @ViewBuilder
     private var Entry: some View {
         VStack(alignment: .leading, spacing: dimensions.spacing.space12) {
-            SectionHeader("On Record")
+            SectionHeader("Your Entry")
 
             switch phase {
             case .content:
@@ -389,13 +389,11 @@ struct DetailsTrackerCandidate: View {
                         .fontWeight(.medium)
                         .foregroundStyle(.secondary)
 
-                    Group {
-                        if localProgress > 0 {
-                            Text("Linking adds it at chapter \(localProgress).")
-                        } else {
-                            Text("Linking adds it with no progress yet.")
-                        }
-                    }
+                    Text(
+                        localProgress > 0
+                            ? "Linking adds it at chapter \(localProgress)."
+                            : "Linking adds it with no progress yet."
+                    )
                     .font(.footnote)
                     .foregroundStyle(.muted)
                 }
@@ -522,6 +520,10 @@ struct DetailsTrackerCandidate: View {
                 )
 
                 Save
+
+                if linked {
+                    FailureReason
+                }
             }
             .animation(.settle, value: changed)
             .animation(.settle, value: saving)
@@ -734,8 +736,19 @@ struct DetailsTrackerCandidate: View {
                 .symbolEffect(.rotate, options: .repeat(.continuous), isActive: !reduceMotion)
         case .saved:
             Label("Saved", systemImage: "checkmark")
-        case .failed(let reason):
-            Label(reason, systemImage: "exclamationmark.triangle")
+        case .failed(let title, _):
+            Label(title, systemImage: "exclamationmark.triangle")
+        }
+    }
+
+    @ViewBuilder
+    private var FailureReason: some View {
+        if case .failed(_, let message) = saving, !message.isEmpty {
+            Text(message)
+                .font(.caption)
+                .foregroundStyle(Palette.dangerText)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .transition(.opacity)
         }
     }
 
@@ -760,7 +773,8 @@ struct DetailsTrackerCandidate: View {
                 if saving == .saved { saving = .idle }
             } catch {
                 if !linked { AppLog.shared.log("tracker save failed - \(error)", category: .trackers) }
-                saving = .failed(Failure(error, fallback: "Couldn't save").title)
+                let failure = Failure(error, fallback: "Couldn't Save")
+                saving = .failed(title: failure.title, message: failure.message)
             }
         }
     }
@@ -779,7 +793,7 @@ struct DetailsTrackerCandidate: View {
                 Fact(
                     "Chapters",
                     subject.totalChapters.flatMap { $0 > 0 ? String($0) : nil }
-                        ?? "Still publishing"
+                        ?? (subject.status == .Ongoing ? "Still publishing" : "Unknown")
                 )
 
                 if let format = subject.format {
@@ -817,8 +831,14 @@ struct DetailsTrackerCandidate: View {
     // MARK: Commit
 
     private var Commit: some View {
-        HStack(spacing: dimensions.spacing.space8) {
-            Primary
+        VStack(spacing: dimensions.spacing.space8) {
+            HStack(spacing: dimensions.spacing.space8) {
+                Primary
+            }
+
+            if !linked || committed {
+                FailureReason
+            }
         }
         .padding(.horizontal, dimensions.screenMargin)
         .padding(.bottom, dimensions.spacing.space8)
@@ -868,8 +888,8 @@ struct DetailsTrackerCandidate: View {
             case .saving:
                 Label("Linking", systemImage: "progress.indicator")
                     .symbolEffect(.rotate, options: .repeat(.continuous), isActive: !reduceMotion)
-            case .failed(let reason):
-                Label(reason, systemImage: "exclamationmark.triangle")
+            case .failed(let title, _):
+                Label(title, systemImage: "exclamationmark.triangle")
             default:
                 Text("Link to \(tracker.name)")
             }
@@ -889,7 +909,8 @@ struct DetailsTrackerCandidate: View {
                 committed = true
             } catch {
                 AppLog.shared.log("tracker link failed - \(error)", category: .trackers)
-                saving = .failed(Failure(error, fallback: "Couldn't link").title)
+                let failure = Failure(error, fallback: "Couldn't Link")
+                saving = .failed(title: failure.title, message: failure.message)
             }
         }
     }

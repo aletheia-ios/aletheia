@@ -11,6 +11,8 @@ struct DetailsRecommendations: View {
     let phase: RecommendationsPhase
     let results: [Recommendation]
     let onOpen: (Recommendation) -> Void
+    let onChooseModel: () -> Void
+    let onRetry: () -> Void
 
     @Environment(\.dimensions) private var dimensions
 
@@ -54,18 +56,22 @@ struct DetailsRecommendations: View {
                     )
                     .transition(.opacity)
                 case .noModel:
-                    ContentUnavailableView(
-                        "No Recommendation Model",
-                        systemImage: "sparkles",
-                        description: Text("Download a model in Settings to see titles like this one.")
-                    )
+                    ContentUnavailableView {
+                        Label("No Recommendation Model", systemImage: "sparkles")
+                    } description: {
+                        Text("Download a model in Settings > Recommendations to see titles like this one.")
+                    } actions: {
+                        Button("Choose a Model", action: onChooseModel)
+                    }
                     .transition(.opacity)
                 case .failed:
-                    ContentUnavailableView(
-                        "Couldn't Load Recommendations",
-                        systemImage: "exclamationmark.triangle",
-                        description: Text("Something went wrong reading the recommendation model.")
-                    )
+                    ContentUnavailableView {
+                        Label("Couldn't Load Recommendations", systemImage: "exclamationmark.triangle")
+                    } description: {
+                        Text("Something went wrong reading the recommendation model.")
+                    } actions: {
+                        Button("Try Again", action: onRetry)
+                    }
                     .transition(.opacity)
                 }
             }

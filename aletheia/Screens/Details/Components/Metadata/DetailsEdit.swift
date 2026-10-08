@@ -66,7 +66,7 @@ struct DetailsEdit: View {
         case title = "Title"
         case synopsis = "Synopsis"
         case rating = "Rating"
-        case status = "Status"
+        case status = "Publication"
 
         var id: Self { self }
     }
@@ -312,10 +312,10 @@ extension DetailsEdit {
 
                         if answering == .rating {
                             Badge(
-                                text: entry.classification.rawValue, tone: entry.classification.tone
+                                text: entry.classification.label, tone: entry.classification.tone
                             )
                         } else {
-                            Badge(text: entry.publication.rawValue, tone: entry.publication.tone)
+                            Badge(text: entry.publication.label, tone: entry.publication.tone)
                         }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -327,7 +327,7 @@ extension DetailsEdit {
     }
 
     private func Source(_ name: String?, preferred: Bool, detached: Bool = false) -> some View {
-        Text(detached ? "\(name ?? "Unknown source") (removed)" : (name ?? "Unknown source"))
+        Text(detached ? "\(name ?? "Unknown Source") (removed)" : (name ?? "Unknown Source"))
             .font(.subheadline)
             .fontWeight(preferred ? .semibold : .medium)
     }

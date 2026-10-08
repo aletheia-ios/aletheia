@@ -11,9 +11,11 @@ import UIKit
 struct DetailsTitles: View {
     let titles: [Title]
     let isSaving: Bool
+    let canRefresh: Bool
     var onSetPreferred: (Int64?) -> Void
     var onSearch: (String) -> Void
     var onRecase: (Int64, String) -> Void
+    var onRefresh: () -> Void
 
     @Environment(\.dimensions) private var dimensions
     @Environment(\.dismiss) private var dismiss
@@ -29,15 +31,19 @@ struct DetailsTitles: View {
     init(
         titles: [Title],
         isSaving: Bool,
+        canRefresh: Bool,
         onSetPreferred: @escaping (Int64?) -> Void,
         onSearch: @escaping (String) -> Void,
-        onRecase: @escaping (Int64, String) -> Void
+        onRecase: @escaping (Int64, String) -> Void,
+        onRefresh: @escaping () -> Void
     ) {
         self.titles = titles
         self.isSaving = isSaving
+        self.canRefresh = canRefresh
         self.onSetPreferred = onSetPreferred
         self.onSearch = onSearch
         self.onRecase = onRecase
+        self.onRefresh = onRefresh
 
         _staged = State(initialValue: titles.first(where: \.isPreferred)?.id)
     }
@@ -242,11 +248,14 @@ struct DetailsTitles: View {
     }
 
     private var EmptyState: some View {
-        ContentUnavailableView(
-            "No Titles",
-            systemImage: "textformat",
-            description: Text("This series has no alternative titles stored yet")
-        )
+        ContentUnavailableView {
+            Label("No Titles", systemImage: "textformat")
+        } description: {
+            Text("This series has no alternative titles stored yet.")
+        } actions: {
+            Button("Refresh Details", action: onRefresh)
+                .disabled(!canRefresh)
+        }
     }
 }
 

@@ -47,7 +47,7 @@ struct DetailsDisambiguation: View {
 
     private var subtitle: String {
         single
-            ? "Adding it keeps your progress."
+            ? "Adding it keeps your place and fills any gaps"
             : "\(candidates.count) series share this title"
     }
 
