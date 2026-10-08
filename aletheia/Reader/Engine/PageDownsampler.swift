@@ -15,6 +15,8 @@ struct PageDownsampler: ImageProcessor {
     private let width: CGFloat
     private let cap: CGFloat
 
+    static var texture: CGFloat { Limit.texture }
+
     private enum Limit {
         static let texture: CGFloat = 16384
         static let budget: CGFloat = 64 * 1024 * 1024

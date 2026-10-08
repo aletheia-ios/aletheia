@@ -57,6 +57,19 @@ struct PageCellTests {
     }
 
     @Test
+    func reportsTimeOnScreen() {
+        let cell = PageCell(frame: .zero)
+        cell.appeared()
+
+        let first = cell.disappeared()
+        let second = cell.disappeared()
+
+        #expect(first?.outcome == .idle)
+        #expect((first?.seconds ?? -1) >= 0)
+        #expect(second == nil)
+    }
+
+    @Test
     func clampsToEdge() {
         let next = PageCell.step(
             from: CGPoint(x: 80, y: 0), content: Self.content, viewport: Self.viewport,

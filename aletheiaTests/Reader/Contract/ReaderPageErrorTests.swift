@@ -18,6 +18,7 @@ struct ReaderPageErrorTests {
             (.timedOut, true),
             (.failed, true),
             (.corrupt, false),
+            (.tooLarge, true),
             (.unavailable(status: 404), false),
             (.unavailable(status: 503), true),
         ])

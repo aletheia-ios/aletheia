@@ -7,6 +7,7 @@
 
 import CoreML
 import Foundation
+import Kingfisher
 import Testing
 @testable import aletheia
 
@@ -83,6 +84,35 @@ struct AppLogMessageTests {
         ])
     func modelDescriptions(error: ModelError, expected: String) {
         #expect(AppLog.describe(error) == expected)
+    }
+
+    @Test
+    func coreMLUnderlying() {
+        let inner = NSError(
+            domain: NSPOSIXErrorDomain, code: 12, userInfo: [NSLocalizedDescriptionKey: "secret detail"])
+        let error = MLModelError(.generic, userInfo: [NSUnderlyingErrorKey: inner])
+
+        let description = AppLog.describe(error)
+
+        #expect(description == "core ml error \(MLModelError.Code.generic.rawValue) (NSPOSIXErrorDomain 12)")
+    }
+
+    @Test
+    func imageHTTPError() throws {
+        let response = try #require(HTTPURLResponse(
+            url: URL(string: "https://pages.test/1.jpg")!, statusCode: 404, httpVersion: nil, headerFields: nil))
+        let error = KingfisherError.responseError(reason: .invalidHTTPStatusCode(response: response))
+
+        #expect(AppLog.describe(error) == "http 404")
+        #expect(AppLog.level(for: error) == .warning)
+    }
+
+    @Test
+    func imageTransportError() {
+        let error = KingfisherError.responseError(reason: .URLSessionError(error: URLError(.timedOut)))
+
+        #expect(AppLog.describe(error) == "url error \(URLError.Code.timedOut.rawValue)")
+        #expect(AppLog.level(for: error) == .warning)
     }
 
     @Test

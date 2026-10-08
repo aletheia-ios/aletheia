@@ -22,6 +22,22 @@ final class PageCell: UICollectionViewCell {
     private(set) var page: ReaderPage?
     private var width: CGFloat = .zero
     private var reportedZoom = false
+    private(set) var outcome = Outcome.idle
+    private var shownSince: Date?
+
+    enum Outcome: String {
+        case idle
+        case loading
+        case loaded
+        case failed
+        case cancelled
+    }
+
+    enum Event {
+        case failed(KingfisherError)
+        case oversized(CGSize)
+        case reloaded
+    }
     private var contextSnapshot: UIImage?
     private var contextAnchor: CGPoint?
 
@@ -31,6 +47,7 @@ final class PageCell: UICollectionViewCell {
     var onSave: ((UIImage) -> Void)?
     var onCaptureSnapshot: (() -> UIImage?)?
     var onBookmark: ((ReaderPage, UIImage?) -> Void)?
+    var onEvent: ((ReaderPage, Event) -> Void)?
 
     var translation: TranslationStore?
     weak var container: UIViewController?
@@ -54,6 +71,7 @@ final class PageCell: UICollectionViewCell {
         static let minimumZoom: CGFloat = 1
         static let maximumZoom: CGFloat = 4
         static let doubleTapZoom: CGFloat = 2.5
+        static let emptyPreview: CGFloat = 240
     }
 
     override init(frame: CGRect) {
@@ -72,6 +90,8 @@ final class PageCell: UICollectionViewCell {
         imageView.image = nil
         token = nil
         page = nil
+        outcome = .idle
+        shownSince = nil
         reportedZoom = false
         contextSnapshot = nil
         contextAnchor = nil
@@ -91,10 +111,11 @@ final class PageCell: UICollectionViewCell {
         resetZoom()
     }
 
-    func configure(with page: ReaderPage, width: CGFloat) {
+    func configure(with page: ReaderPage, width: CGFloat, refresh: Bool = false) {
         self.page = page
         self.width = width
         self.token = page.url
+        outcome = .loading
 
         attachTranslation(for: page)
 
@@ -106,7 +127,8 @@ final class PageCell: UICollectionViewCell {
             options: ReaderImage.options(
                 headers: page.headers,
                 width: width,
-                scale: traitCollection.displayScale
+                scale: traitCollection.displayScale,
+                refresh: refresh
             ),
             progressBlock: { [weak self] received, total in
                 guard let self, self.token == page.url else { return }
@@ -119,11 +141,31 @@ final class PageCell: UICollectionViewCell {
 
             switch result {
             case .success(let value):
+                let pixels = CGSize(
+                    width: value.image.size.width * value.image.scale,
+                    height: value.image.size.height * value.image.scale)
+                if max(pixels.width, pixels.height) > PageDownsampler.texture {
+                    self.onEvent?(page, .oversized(pixels))
+                    self.imageView.image = nil
+                    guard !refresh else {
+                        self.outcome = .failed
+                        self.setFailure(.tooLarge)
+                        return
+                    }
+                    self.configure(with: page, width: width, refresh: true)
+                    return
+                }
+                self.outcome = .loaded
                 self.setFailure(nil)
                 self.onSized?(page, value.image.size)
                 self.setNeedsLayout()
             case .failure(let error):
-                guard !error.isTaskCancelled else { return }
+                guard !error.isTaskCancelled else {
+                    self.outcome = .cancelled
+                    return
+                }
+                self.outcome = .failed
+                self.onEvent?(page, .failed(error))
                 self.setFailure(ReaderPageError(error))
             }
         }
@@ -157,7 +199,7 @@ final class PageCell: UICollectionViewCell {
         contentView.addSubview(progress)
 
         failure.translatesAutoresizingMaskIntoConstraints = false
-        failure.onRetry = { [weak self] in self?.retry() }
+        failure.onRetry = { [weak self] in self?.reload() }
         contentView.addSubview(failure)
 
         let doubleTap = UITapGestureRecognizer(target: self, action: #selector(handleDoubleTap))
@@ -288,9 +330,20 @@ final class PageCell: UICollectionViewCell {
         return CGPoint(x: rightToLeft ? maxX - along : along, y: y)
     }
 
-    private func retry() {
+    private func reload() {
         guard let page else { return }
-        configure(with: page, width: width)
+        onEvent?(page, .reloaded)
+        imageView.image = nil
+        configure(with: page, width: width, refresh: true)
+    }
+
+    func appeared() {
+        shownSince = .now
+    }
+
+    func disappeared() -> (seconds: TimeInterval, outcome: Outcome)? {
+        defer { shownSince = nil }
+        return shownSince.map { (Date.now.timeIntervalSince($0), outcome) }
     }
 
     @objc private func handleDoubleTap(_ gesture: UITapGestureRecognizer) {
@@ -354,9 +407,19 @@ extension PageCell: UIContextMenuInteractionDelegate {
         _ interaction: UIContextMenuInteraction,
         configurationForMenuAtLocation location: CGPoint
     ) -> UIContextMenuConfiguration? {
-        guard !isTranslating else { return nil }
+        guard !isTranslating, let page else { return nil }
 
-        guard !imageView.isHidden, let image = imageView.image, let page else { return nil }
+        let reload = UIAction(title: "Reload Page", image: UIImage(systemName: "arrow.clockwise")) {
+            [weak self] _ in self?.reload()
+        }
+
+        guard !imageView.isHidden, let image = imageView.image else {
+            contextSnapshot = nil
+            contextAnchor = imageView.convert(location, to: contentView)
+            return UIContextMenuConfiguration(identifier: nil, previewProvider: nil) { _ in
+                UIMenu(children: [reload])
+            }
+        }
 
         let snapshot = onCaptureSnapshot?()
         contextSnapshot = snapshot
@@ -383,6 +446,7 @@ extension PageCell: UIContextMenuInteractionDelegate {
                 UIAction(title: "Save to Panels", image: UIImage(systemName: "bookmark")) { _ in
                     self?.onBookmark?(page, payload)
                 },
+                reload,
             ])
         }
     }
@@ -406,7 +470,7 @@ extension PageCell: UIContextMenuInteractionDelegate {
         parameters.backgroundColor = .clear
 
         guard let contextSnapshot else {
-            parameters.visiblePath = UIBezierPath(rect: drawn)
+            parameters.visiblePath = UIBezierPath(rect: imageView.image == nil ? pressed : drawn)
             return UITargetedPreview(view: imageView, parameters: parameters)
         }
 
@@ -417,6 +481,19 @@ extension PageCell: UIContextMenuInteractionDelegate {
         let target = UIPreviewTarget(
             container: contentView, center: contextAnchor ?? contentView.center)
         return UITargetedPreview(view: previewView, parameters: parameters, target: target)
+    }
+
+    private var pressed: CGRect {
+        let bounds = imageView.bounds
+        let center = contextAnchor.map { contentView.convert($0, to: imageView) }
+            ?? CGPoint(x: bounds.midX, y: bounds.midY)
+        let size = CGSize(
+            width: min(bounds.width, Layout.emptyPreview),
+            height: min(bounds.height, Layout.emptyPreview))
+        return CGRect(
+            x: center.x - size.width / 2, y: center.y - size.height / 2,
+            width: size.width, height: size.height
+        ).intersection(bounds)
     }
 
     private var drawn: CGRect {

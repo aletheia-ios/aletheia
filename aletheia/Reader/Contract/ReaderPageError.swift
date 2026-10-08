@@ -13,13 +13,14 @@ enum ReaderPageError: Error, Equatable, Sendable {
     case timedOut
     case unavailable(status: Int)
     case corrupt
+    case tooLarge
     case failed
 }
 
 extension ReaderPageError {
     var isRetryable: Bool {
         switch self {
-        case .offline, .timedOut, .failed: true
+        case .offline, .timedOut, .failed, .tooLarge: true
         case .corrupt: false
         case .unavailable(let status): !(400..<500).contains(status)
         }
@@ -33,6 +34,7 @@ extension ReaderPageError: DescribableError {
         case .timedOut: "Took Too Long"
         case .unavailable: "Page Unavailable"
         case .corrupt: "Couldn't Read Page"
+        case .tooLarge: "Page Too Large"
         case .failed: "Couldn't Load Page"
         }
     }
@@ -49,6 +51,8 @@ extension ReaderPageError: DescribableError {
                 : "The source's server is having trouble. Try again in a moment."
         case .corrupt:
             "The file arrived damaged and can't be displayed."
+        case .tooLarge:
+            "This page is taller than the screen can draw."
         case .failed:
             "Something went wrong fetching this page."
         }

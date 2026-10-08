@@ -12,18 +12,20 @@ enum ReaderImage {
     static func options(
         headers: [String: String],
         width: CGFloat,
-        scale: CGFloat
+        scale: CGFloat,
+        refresh: Bool = false
     ) -> KingfisherOptionsInfo {
         let scale = max(scale, 1)
 
         let target = max(width, 1) * scale
 
-        return [
+        var options: KingfisherOptionsInfo = [
             .backgroundDecode,
             .processor(PageDownsampler(width: target)),
             .scaleFactor(scale),
             .requestModifier(AnyModifier.headers(headers)),
-            .cacheOriginalImage,
         ]
+        if refresh { options.append(.forceRefresh) }
+        return options
     }
 }

@@ -8,6 +8,7 @@
 import BackgroundTasks
 import CoreML
 import Foundation
+import Kingfisher
 import Synchronization
 
 extension AppLog {
@@ -105,12 +106,38 @@ extension AppLog {
         case let translation as TranslationError:
             return "translation \(translation)"
         case let coreML as MLModelError:
-            return "core ml error \(coreML.code.rawValue)"
+            return "core ml error \(coreML.code.rawValue)\(underlyingCodes(coreML as NSError))"
+        case let image as KingfisherError:
+            return describeImage(image)
+        case let url as URLError:
+            return "url error \(url.code.rawValue)"
         case is DecodingError: return "response decoding failed"
         case is EncodingError: return "encoding failed"
         default:
             let bridged = error as NSError
             return "\(String(reflecting: type(of: error))) code \(bridged.code)"
+        }
+    }
+
+    private nonisolated static func underlyingCodes(_ error: NSError) -> String {
+        var codes: [String] = []
+        var next = error.userInfo[NSUnderlyingErrorKey] as? NSError
+        while let current = next, codes.count < 3 {
+            codes.append("\(current.domain) \(current.code)")
+            next = current.userInfo[NSUnderlyingErrorKey] as? NSError
+        }
+        return codes.isEmpty ? "" : " (\(codes.joined(separator: ", ")))"
+    }
+
+    private nonisolated static func describeImage(_ error: KingfisherError) -> String {
+        switch error {
+        case .responseError(.invalidHTTPStatusCode(let response)): "http \(response.statusCode)"
+        case .responseError(.URLSessionError(let underlying)): describe(underlying)
+        case .responseError: "image response error \(error.errorCode)"
+        case .requestError: "image request error \(error.errorCode)"
+        case .cacheError: "image cache error \(error.errorCode)"
+        case .processorError: "image processing failed"
+        case .imageSettingError: "image setting error \(error.errorCode)"
         }
     }
 
@@ -131,6 +158,13 @@ extension AppLog {
 
     nonisolated static func level(for error: Error) -> Level {
         if error is BGTaskScheduler.Error { return .info }
+        if let image = error as? KingfisherError {
+            switch image {
+            case .responseError(.URLSessionError(let underlying)): return level(for: underlying)
+            case .responseError: return .warning
+            default: return .error
+            }
+        }
         if let model = error as? ModelError {
             switch model {
             case .download(_, _, _, let underlying): return level(for: underlying)

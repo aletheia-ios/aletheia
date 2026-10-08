@@ -53,6 +53,7 @@ final class ReaderController: UIViewController {
     private var autoScroller: AutoScroller?
     private var autoAdvancer: AutoAdvancer?
     private var prefetcher: PagePrefetcher
+    private let pageLog = PageLog()
 
     private var order: [ReaderChapter.ID] = []
     private var slots: [ReaderChapter.ID: Int] = [:]
@@ -137,8 +138,16 @@ final class ReaderController: UIViewController {
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
         collectionView.frame = view.bounds
+        prefetcher.configure(count: configuration.prefetchCount, width: pageWidth, scale: pageScale)
 
         applyScrolling()
+    }
+
+    override func viewDidDisappear(_ animated: Bool) {
+        super.viewDidDisappear(animated)
+        for line in pageLog.flush() {
+            AppLog.shared.log("\(line)", category: .reader)
+        }
     }
 
     // MARK: Content
@@ -420,6 +429,9 @@ final class ReaderController: UIViewController {
                 cell.onSized = { [weak self] page, size in
                     self?.record(size: size, for: page)
                 }
+                cell.onEvent = { [weak self] page, event in
+                    self?.report(event, for: page)
+                }
                 cell.onShare = { [weak self] image, page in
                     self?.share(image, page: page)
                 }
@@ -522,6 +534,22 @@ final class ReaderController: UIViewController {
 
     private func applyScrolling() {
         collectionView?.isScrollEnabled = !(translationMode == .painting || isZoomed)
+    }
+
+    private func report(_ event: PageCell.Event, for page: ReaderPage) {
+        let subject = "chapter \(page.chapter) page \(page.index + 1)"
+        switch event {
+        case .failed(let error):
+            guard pageLog.record(.failed, in: page.chapter) else { return }
+            AppLog.shared.log("\(subject) failed - \(error)", category: .reader)
+        case .oversized(let pixels):
+            guard pageLog.record(.oversized, in: page.chapter) else { return }
+            AppLog.shared.log(
+                "\(subject) decoded \(Int(pixels.width))x\(Int(pixels.height)), past the \(Int(PageDownsampler.texture)) texture limit",
+                level: .warning, category: .reader)
+        case .reloaded:
+            _ = pageLog.record(.reloaded, in: page.chapter)
+        }
     }
 
     private func record(size: CGSize, for page: ReaderPage) {
@@ -961,6 +989,8 @@ extension ReaderController: UICollectionViewDelegate {
         willDisplay cell: UICollectionViewCell,
         forItemAt indexPath: IndexPath
     ) {
+        (cell as? PageCell)?.appeared()
+
         guard case .separator(let boundary) = dataSource.itemIdentifier(for: indexPath) else {
             return
         }
@@ -972,6 +1002,22 @@ extension ReaderController: UICollectionViewDelegate {
             (cell as? SeparatorCell)?.configure(with: model)
         }
         onSeparatorReached?(boundary, direction)
+    }
+
+    func collectionView(
+        _ collectionView: UICollectionView,
+        didEndDisplaying cell: UICollectionViewCell,
+        forItemAt indexPath: IndexPath
+    ) {
+        guard let cell = cell as? PageCell, let page = cell.page, let shown = cell.disappeared(),
+            shown.seconds >= PageLog.abandonFloor,
+            shown.outcome != .loaded, shown.outcome != .failed,
+            pageLog.record(.abandoned, in: page.chapter)
+        else { return }
+
+        AppLog.shared.log(
+            "chapter \(page.chapter) page \(page.index + 1) left the screen without loading - on screen \(String(format: "%.1f", shown.seconds))s, last state \(shown.outcome.rawValue)",
+            level: .warning, category: .reader)
     }
 
     func scrollViewDidScroll(_ scrollView: UIScrollView) {
