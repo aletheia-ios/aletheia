@@ -83,6 +83,7 @@ struct TermsSheet: View {
         }
         .presentationDetents([.large])
         .animation(Layout.settle, value: acknowledged)
+        .sensoryFeedback(.selection, trigger: acknowledged)
     }
 
     private var Header: some View {
