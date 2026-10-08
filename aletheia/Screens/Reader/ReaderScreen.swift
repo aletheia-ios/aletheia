@@ -27,7 +27,7 @@ struct ReaderScreen: View {
     @State private var showingTranslationTerms = false
     @State private var showingTranslationOptions = false
     @State private var showingTranslationEngines = false
-    @State private var showingWandUnavailable = false
+    @State private var wandUnavailable: WandUnavailableSheet.Reason?
     @State private var showingTranslationMarkers = false
     @State private var confirmingReload = false
     @State private var translationEngine = TranslationConfiguration.engine
@@ -143,8 +143,6 @@ struct ReaderScreen: View {
             vm = model
             compositor.recommendations.release()
 
-            model.translation.detectorReady = detector.isReady
-
             await model.load()
             if model.incognitoMode != .off { showIncognitoNotice(model.incognitoMode) }
             model.flashTapZones()
@@ -152,9 +150,6 @@ struct ReaderScreen: View {
         .task(id: scenePhase) {
             guard scenePhase == .active else { return }
             await detector.load()
-        }
-        .onChange(of: detector.isReady) { _, ready in
-            vm?.translation.detectorReady = ready
         }
         .sheet(
             isPresented: Binding(
@@ -324,11 +319,11 @@ struct ReaderScreen: View {
                 TranslationOptionsSheet(translation: vm.translation)
             }
         }
-        .sheet(isPresented: $showingWandUnavailable) {
-            WandUnavailableSheet { showingWandUnavailable = false }
+        .sheet(item: $wandUnavailable) { reason in
+            WandUnavailableSheet(reason: reason)
         }
         .alert(
-            detector.phase == .downloading ? "Panel Detector Downloading" : "Couldn't Find Bubbles",
+            "Couldn't Find Bubbles",
             isPresented: Binding(
                 get: { wandFailed },
                 set: { if !$0 { vm?.translation.wandFailed = false } }
@@ -336,11 +331,7 @@ struct ReaderScreen: View {
         ) {
             Button("OK", role: .cancel) {}
         } message: {
-            if detector.phase == .downloading {
-                Text("The wand works again once the download finishes.")
-            } else {
-                Text("Try the wand again. If it keeps failing, remove the Panel Detector in Settings > Translations, then get it again.")
-            }
+            Text("Try the wand again. If it keeps failing, remove the Panel Detector in Settings > Translations, then get it again.")
         }
         .sheet(isPresented: $showingTranslationMarkers) {
             if let vm {
@@ -446,12 +437,10 @@ extension ReaderScreen {
                     engineChoice: translationEngine,
                     incognitoMode: vm.incognitoMode,
                     onWand: {
-                        guard vm.translation.detectorReady else {
-                            if detector.phase == .missing {
-                                showingWandUnavailable = true
-                            } else {
-                                vm.translation.wandFailed = true
-                            }
+                        guard !vm.translation.wanding else { return }
+
+                        if let reason = WandUnavailableSheet.Reason(detector) {
+                            wandUnavailable = reason
                             return
                         }
 

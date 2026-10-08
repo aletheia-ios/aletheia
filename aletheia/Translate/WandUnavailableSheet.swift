@@ -8,31 +8,69 @@
 import SwiftUI
 
 struct WandUnavailableSheet: View {
-    var onDismiss: () -> Void
+    enum Reason: Hashable, Identifiable {
+        case missing
+        case downloading
+        case preparing
+        case failed(String)
+
+        var id: Self { self }
+
+        @MainActor
+        init?(_ detector: Compositor.Detector) {
+            switch detector.phase {
+            case .ready: return nil
+            case .missing: self = .missing
+            case .downloading: self = .downloading
+            case .preparing: self = .preparing
+            case .failed: self = .failed(detector.errorMessage ?? "")
+            }
+        }
+    }
+
+    let reason: Reason
 
     var body: some View {
-        TermsSheet(
-            title: "Panel Detector Needed",
-            systemImage: "wand.and.sparkles",
-            summary:
-                "The wand needs the bubble detector, which is a separate download.",
-            terms: [
-                .init(
-                    "Where to get it",
-                    "Settings > Translations, under Wand, which shows its size before it downloads."
-                ),
-                .init(
-                    "Works offline",
-                    "Runs on device, pages aren't uploaded."
-                ),
-                .init(
-                    "Drawing still works",
-                    "You can still circle bubbles by hand without it."
-                ),
-            ],
-            confirm: "Got It",
-            confirmIcon: "checkmark",
-            onConfirm: onDismiss
-        )
+        NavigationStack {
+            ContentUnavailableView {
+                Label(title, systemImage: systemImage)
+            } description: {
+                Text(description)
+            }
+            .toolbarTitleDisplayMode(.inline)
+            .containerBackground(.clear, for: .navigation)
+        }
+        .presentationDetents([.medium])
+        .presentationDragIndicator(.visible)
+    }
+
+    private var title: String {
+        switch reason {
+        case .missing: "Panel Detector Needed"
+        case .downloading: "Panel Detector Downloading"
+        case .preparing: "Panel Detector Loading"
+        case .failed: "Panel Detector Unavailable"
+        }
+    }
+
+    private var systemImage: String {
+        switch reason {
+        case .missing, .preparing: "wand.and.sparkles"
+        case .downloading: "arrow.down.circle"
+        case .failed: "exclamationmark.triangle"
+        }
+    }
+
+    private var description: String {
+        switch reason {
+        case .missing:
+            "The wand needs a one-off download to find speech bubbles. Get it in Settings > Translations, under Wand. You can still draw around bubbles by hand."
+        case .downloading:
+            "The wand starts working once the download finishes. Settings > Translations shows how much is left."
+        case .preparing:
+            "The wand starts working in a moment, once the Panel Detector has loaded."
+        case .failed(let message):
+            "\(message) Fix it in Settings > Translations, under Wand."
+        }
     }
 }

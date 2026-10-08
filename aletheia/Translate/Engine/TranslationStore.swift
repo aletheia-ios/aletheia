@@ -41,8 +41,6 @@ final class TranslationStore {
 
     var termsSeen = false
 
-    var detectorReady = false
-
     private(set) var droplets: [ReaderPage: [Droplet]] = [:]
 
     private var history: [[ReaderPage: [Droplet]]] = []

@@ -15,6 +15,7 @@ extension Compositor {
         enum Phase {
             case missing
             case downloading
+            case preparing
             case failed
             case ready
         }
@@ -56,8 +57,9 @@ extension Compositor {
 
         var phase: Phase {
             if isReady { return .ready }
-            guard isDownloaded else { return operation == .downloading ? .downloading : .missing }
-            return errorMessage == nil ? .downloading : .failed
+            if operation == .downloading { return .downloading }
+            guard isDownloaded else { return .missing }
+            return errorMessage == nil ? .preparing : .failed
         }
 
         func load() async {

@@ -114,6 +114,7 @@ struct TranslationOverlay: View {
                 }
                 .padding(.horizontal, dimensions.spacing.space4)
                 .glassEffect(surface, in: .capsule)
+                .contentShape(.capsule)
             }
 
             Spacer(minLength: 0)
@@ -122,6 +123,7 @@ struct TranslationOverlay: View {
                 List
                     .padding(.horizontal, dimensions.spacing.space4)
                     .glassEffect(surface, in: .capsule)
+                    .contentShape(.capsule)
             }
         }
     }
@@ -133,8 +135,6 @@ struct TranslationOverlay: View {
                 options: .repeating,
                 isActive: translation.wanding
             )
-            .opacity(translation.detectorReady ? 1 : Layout.disabledOpacity)
-            .disabled(translation.wanding)
     }
 
     private var Undo: some View {

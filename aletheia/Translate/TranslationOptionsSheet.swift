@@ -209,6 +209,8 @@ struct TranslationOptionsSheet: View {
         switch detector.phase {
         case .downloading:
             ("Panel Detector downloading", "The wand is available once the download finishes")
+        case .preparing:
+            ("Panel Detector loading", "The wand is available once loading finishes")
         case .failed:
             ("Panel Detector unavailable", "Try again in Settings > Translations")
         case .missing, .ready:
