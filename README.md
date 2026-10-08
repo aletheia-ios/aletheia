@@ -87,6 +87,9 @@ Needs Xcode with an iOS 26 SDK. Dependencies are Swift packages.
    extension. Both targets must share an App Group available to your team; keep its identifier
    consistent in the entitlements, app Info.plist, and `Constants/App.swift`.
 4. Select your iPhone as the destination and build from Xcode.
+5. Before committing, install the git hooks once with `brew install lefthook && lefthook install`.
+   They check new comments against [Comments](aletheia/Aletheia.docc/Architecture/Comments.md) and
+   the commit message format.
 
 The interface uses SwiftUI and UIKit, with GRDB and SQLite for local persistence.
 

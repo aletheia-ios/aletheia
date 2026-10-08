@@ -1,0 +1,7 @@
+pre-commit:
+  jobs:
+
+commit-msg:
+  jobs:
+    - name: subject
+      run: scripts/hooks/commit-msg.sh {1}
