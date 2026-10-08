@@ -30,9 +30,11 @@ struct ReaderPreferencesScreen: View {
             } header: {
                 Text("Privacy")
             } footer: {
-                Text(
-                    "\(incognitoMode.summary) Saved panels and Mark as Completed still save."
-                )
+                if incognitoMode == .off {
+                    Text(incognitoMode.summary)
+                } else {
+                    Text("\(incognitoMode.summary) Saved panels and Mark as Completed still save.")
+                }
             }
 
             Section {
@@ -43,7 +45,10 @@ struct ReaderPreferencesScreen: View {
                         value: $horizontalPadding,
                         in: 0...ReaderConfiguration.Defaults.maxHorizontalPadding,
                         step: Layout.paddingStep
-                    )
+                    ) {
+                        Text("Side Padding")
+                    }
+                    .accessibilityValue("\(Int(horizontalPadding))")
                 }
 
                 VStack(alignment: .leading) {
@@ -58,7 +63,10 @@ struct ReaderPreferencesScreen: View {
                             ReaderConfiguration.Defaults.maxPrefetchCount
                         ),
                         step: 1
-                    )
+                    ) {
+                        Text("Preload")
+                    }
+                    .accessibilityValue("\(prefetchCount)")
                 }
 
                 Toggle("Keep Screen On", isOn: $keepScreenOn)
@@ -70,15 +78,15 @@ struct ReaderPreferencesScreen: View {
 
             Section {
                 VStack(alignment: .leading) {
-                    LabeledContent(
-                        "Menu Darkness",
-                        value: chromeTint.formatted(.percent.precision(.fractionLength(0)))
-                    )
+                    LabeledContent("Menu Darkness", value: ReaderConfiguration.darkness(chromeTint))
 
                     Slider(
                         value: $chromeTint,
                         in: 0...ReaderConfiguration.Defaults.maxChromeTint
-                    )
+                    ) {
+                        Text("Menu Darkness")
+                    }
+                    .accessibilityValue(ReaderConfiguration.darkness(chromeTint))
                 }
             } header: {
                 Text("Interface")

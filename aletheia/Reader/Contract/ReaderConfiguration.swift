@@ -52,6 +52,11 @@ struct ReaderConfiguration: Equatable, Sendable {
         static let ratioSampleMinimum = 4
         static let ratioSampleCap = 12
     }
+
+    static func darkness(_ tint: Double) -> String {
+        let share = min(max(tint / Defaults.maxChromeTint, 0), 1)
+        return share.formatted(.percent.precision(.fractionLength(0)))
+    }
 }
 
 extension Orientation {

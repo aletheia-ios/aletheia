@@ -76,8 +76,8 @@ extension ReaderSettingsSheet {
 
                 Spacer(minLength: dimensions.spacing.space8)
 
-                Image(systemName: "eye.slash")
-                    .foregroundStyle(Palette.privacy)
+                Image(systemName: incognitoMode == .off ? "eye" : "eye.slash")
+                    .foregroundStyle(incognitoMode == .off ? AnyShapeStyle(.secondary) : AnyShapeStyle(Palette.privacy))
             }
 
             Picker(
@@ -96,10 +96,12 @@ extension ReaderSettingsSheet {
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
 
-            Text("Saved panels and Mark as Completed still save.")
-                .font(.caption2)
-                .foregroundStyle(.tertiary)
-                .fixedSize(horizontal: false, vertical: true)
+            if incognitoMode != .off {
+                Text("Saved panels and Mark as Completed still save.")
+                    .font(.caption2)
+                    .foregroundStyle(.tertiary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
     }
 
@@ -136,7 +138,7 @@ extension ReaderSettingsSheet {
             SliderHeader(
                 "Menu Darkness",
                 "How dark the reader's menu glass is over the page.",
-                value: tint.formatted(.percent.precision(.fractionLength(0)))
+                value: ReaderConfiguration.darkness(tint)
             )
 
             Slider(

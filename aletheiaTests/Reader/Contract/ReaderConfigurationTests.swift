@@ -89,4 +89,15 @@ struct ReaderConfigurationTests {
         #expect(Orientation.infinite.fallbackPageRatio == ReaderConfiguration.Defaults.stripPageRatio)
         #expect(Orientation.rightToLeft.fallbackPageRatio == ReaderConfiguration.Defaults.pagedPageRatio)
     }
+
+    @Test
+    func darkness() {
+        let max = ReaderConfiguration.Defaults.maxChromeTint
+        let percent = { (value: Double) in value.formatted(.percent.precision(.fractionLength(0))) }
+
+        #expect(ReaderConfiguration.darkness(0) == percent(0))
+        #expect(ReaderConfiguration.darkness(max / 2) == percent(0.5))
+        #expect(ReaderConfiguration.darkness(max) == percent(1))
+        #expect(ReaderConfiguration.darkness(max * 2) == percent(1))
+    }
 }
