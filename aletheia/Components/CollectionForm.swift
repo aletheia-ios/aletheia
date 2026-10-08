@@ -119,7 +119,8 @@ struct CollectionForm: View {
                     Section {
                         Banner(
                             "Smart Filters",
-                            message: "Turn this on in the collection's settings.",
+                            message:
+                                "Add smart filters to automatically add series that fit the criteria into a collection",
                             systemImage: "line.3.horizontal.decrease",
                             tone: .neutral
                         )

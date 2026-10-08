@@ -20,7 +20,7 @@ struct LiveRelativeText: View {
 
     fileprivate static func format(_ date: Date, relativeTo now: Date) -> String {
         let formatter = RelativeDateTimeFormatter()
-        formatter.unitsStyle = .abbreviated
+        formatter.unitsStyle = .full
         return formatter.localizedString(for: date, relativeTo: now)
     }
 }

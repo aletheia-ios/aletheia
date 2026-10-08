@@ -13,7 +13,7 @@ enum ZipArchive {
         case notAZip
         case unsafePath(String)
         case tooLarge
-        case corrupt(String)
+        case corrupt
 
         var errorDescription: String? { "Source Download Is Damaged" }
 
@@ -22,7 +22,7 @@ enum ZipArchive {
             case .notAZip: "It isn't a zip archive."
             case .unsafePath(let name): "It contains an unsafe path: \(name)"
             case .tooLarge: "It's larger than a source should be."
-            case .corrupt(let detail): "It couldn't be read. \(detail)"
+            case .corrupt: "It couldn't be read."
             }
         }
 
@@ -68,7 +68,10 @@ enum ZipArchive {
             do {
                 _ = try zip.extract(entry, to: destination)
             } catch {
-                throw Failure.corrupt("\(entry.path) - \(error)")
+                AppLog.shared.log(
+                    "source archive entry unreadable - \(entry.path), \(error)", level: .debug,
+                    category: .sources)
+                throw Failure.corrupt
             }
         }
     }

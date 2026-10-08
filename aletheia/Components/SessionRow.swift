@@ -49,13 +49,12 @@ struct SessionRow: View {
     private var Footer: some View {
         VStack(alignment: .leading, spacing: dimensions.spacing.space8) {
             HStack(spacing: dimensions.spacing.space4) {
-                Group {
-                    if session.chaptersRead > 0 {
-                        Text("\(session.chaptersRead) FINISHED")
-                    } else {
-                        Text("\(session.pagesRead) PAGES")
-                    }
-                }
+                Text(
+                    session.chaptersRead > 0
+                        ? "\(session.chaptersRead) finished"
+                        : "^[\(session.pagesRead) page](inflect: true)"
+                )
+                .textCase(.uppercase)
                 .font(.caption2)
                 .fontWeight(.bold)
                 .foregroundStyle(Palette.Tone.brand.text)

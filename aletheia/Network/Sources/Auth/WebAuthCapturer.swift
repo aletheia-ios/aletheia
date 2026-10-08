@@ -17,7 +17,7 @@ enum CaptureFailure: DescribableError {
     var errorDescription: String? {
         switch self {
         case .timedOut: "Verification Timed Out"
-        case .cancelled: "Verification Cancelled"
+        case .cancelled: "Couldn't Verify"
         }
     }
 

@@ -31,7 +31,7 @@ extension ReaderPageError: DescribableError {
     var errorDescription: String? {
         switch self {
         case .offline: "You're Offline"
-        case .timedOut: "Took Too Long"
+        case .timedOut: "Page Timed Out"
         case .unavailable: "Page Unavailable"
         case .corrupt: "Couldn't Read Page"
         case .tooLarge: "Page Too Large"

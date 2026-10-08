@@ -165,6 +165,10 @@ enum RuleField: String, Codable, CaseIterable, Identifiable, Hashable {
 
     func label(for choice: String) -> String {
         switch self {
+        case .status: Status(rawValue: choice)?.label ?? choice
+        case .publication: Publication(rawValue: choice)?.label ?? choice
+        case .rating: Classification(rawValue: choice)?.label ?? choice
+        case .tracker: Tracker(rawValue: choice)?.name ?? choice
         case .language: LanguageCode(rawValue: choice)?.displayName ?? choice
         default: choice
         }

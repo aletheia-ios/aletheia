@@ -51,7 +51,7 @@ actor ScriptEngine {
             try await self.run(export, arguments: argsJSON, settings: settingsJSON)
         }
 
-        return try ScriptEngine.decode(payload, as: Result.self)
+        return try decode(payload, as: Result.self)
     }
 
     nonisolated func exports() async throws -> Set<String> {
@@ -203,7 +203,10 @@ extension ScriptEngine {
         context.evaluateScript(script)
 
         guard context.objectForKeyedSubscript("__source")?.isObject == true else {
-            throw ScriptError.badResult("the bundle left no __source object")
+            log.log(
+                "[\(slug)] script bundle invalid - no __source object", level: .debug,
+                category: .sources)
+            throw ScriptError.badResult
         }
 
         self.machine = machine
@@ -221,9 +224,12 @@ extension ScriptEngine {
     }
 
     private func settle(_ promise: JSValue, into box: Resumption, in context: JSContext) {
-        let fulfilled: @convention(block) (JSValue) -> Void = { value in
+        let fulfilled: @convention(block) (JSValue) -> Void = { [log, slug] value in
             guard let text = value.toString() else {
-                box.finish(.failure(ScriptError.badResult("no envelope")))
+                log.log(
+                    "[\(slug)] script result invalid - no envelope", level: .debug,
+                    category: .sources)
+                box.finish(.failure(ScriptError.badResult))
                 return
             }
             box.finish(.success(text))
@@ -258,14 +264,16 @@ extension ScriptEngine {
         }
     }
 
-    private static func decode<Result: Decodable>(
+    private nonisolated func decode<Result: Decodable>(
         _ payload: String, as type: Result.Type
     ) throws -> Result {
         let envelope: Envelope<Result>
         do {
-            envelope = try decoder.decode(Envelope<Result>.self, from: Data(payload.utf8))
+            envelope = try ScriptEngine.decoder.decode(Envelope<Result>.self, from: Data(payload.utf8))
         } catch {
-            throw ScriptError.badResult(String(describing: error))
+            log.log(
+                "[\(slug)] script result invalid - \(error)", level: .debug, category: .sources)
+            throw ScriptError.badResult
         }
 
         guard envelope.ok, let value = envelope.value else { throw envelope.error }

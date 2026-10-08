@@ -36,5 +36,6 @@ struct TranslationTermsSheet: View {
                 "If a language isn't available, add it in the Settings app, under Apps > Translate > Languages.",
             onConfirm: onContinue
         )
+        .environment(\.colorScheme, .dark)
     }
 }

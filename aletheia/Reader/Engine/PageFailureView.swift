@@ -57,7 +57,7 @@ final class PageFailureView: UIView {
         message.textAlignment = .center
         message.numberOfLines = Layout.messageLines
 
-        action.configuration?.title = "Retry"
+        action.configuration?.title = "Try Again"
         action.configuration?.image = UIImage(systemName: "arrow.clockwise")
         action.configuration?.imagePadding = Dimensions.Spacing.space4
         action.addTarget(self, action: #selector(retry), for: .touchUpInside)

@@ -810,9 +810,9 @@ actor TrackerSyncer {
         guard let id = link.id else { return }
 
         let reason =
-            (failure as? TrackerError)?.errorDescription
+            (failure as? TrackerError)?.statusLine
             ?? (failure as? LocalizedError)?.errorDescription
-            ?? "Sync failed"
+            ?? "Couldn't sync"
 
         let blames = (failure as? TrackerError)?.isTerminal != true
 

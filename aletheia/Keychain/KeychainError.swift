@@ -14,12 +14,17 @@ enum KeychainError: DescribableError {
 
     var errorDescription: String? {
         switch self {
-        case .unexpectedStatus(let status):
-            return "Keychain operation failed (status \(status))"
+        case .unexpectedStatus:
+            return "Couldn't Access the Keychain"
         case .encodingFailed:
-            return "Failed to encode the value for storage"
+            return "Couldn't Save to the Keychain"
         case .decodingFailed:
-            return "Failed to decode the stored value"
+            return "Couldn't Read from the Keychain"
         }
+    }
+
+    var failureReason: String? {
+        guard case .unexpectedStatus(let status) = self else { return nil }
+        return "iOS returned status \(status)."
     }
 }

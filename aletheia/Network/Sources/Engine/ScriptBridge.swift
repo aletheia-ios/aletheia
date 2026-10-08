@@ -84,6 +84,9 @@ extension ScriptBridge {
             do {
                 request = try HostRequest(descriptor)
             } catch {
+                log.log(
+                    "[\(slug)] script request invalid - no url", level: .debug,
+                    category: .sources)
                 deferred.reject(code: "parse", message: "bad request", queue: queue)
                 return deferred.promise
             }

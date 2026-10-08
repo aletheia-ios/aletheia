@@ -63,11 +63,13 @@ struct TranslationOptionsSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button("Done") { dismiss() }
+                    Button("Close", systemImage: "xmark") { dismiss() }
+                        .labelStyle(.iconOnly)
                 }
             }
         }
         .presentationDetents([.large])
+        .environment(\.colorScheme, .dark)
         .animation(.settle, value: engine)
         .task { await load() }
         .onChange(of: scenePhase) { _, phase in
@@ -222,14 +224,14 @@ struct TranslationOptionsSheet: View {
     private var Readiness: some View {
         if !languages.isEmpty {
             VStack(alignment: .leading, spacing: dimensions.spacing.space12) {
-                SectionHeader("Available")
+                SectionHeader("Apple Languages")
 
                 VStack(spacing: dimensions.spacing.space12) {
                     ForEach(Array(languages.enumerated()), id: \.element.id) { index, entry in
                         if index > 0 { Divider() }
 
                         Row(entry.name) {
-                            Text(entry.installed ? "Ready" : "Unavailable")
+                            Text(entry.installed ? "Ready" : "Not downloaded")
                                 .font(.subheadline.weight(.semibold))
                                 .fontDesign(.rounded)
                                 .foregroundStyle(

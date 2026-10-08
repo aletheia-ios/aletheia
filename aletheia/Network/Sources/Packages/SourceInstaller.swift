@@ -64,7 +64,7 @@ struct SourceInstaller: Sendable {
 
         var errorDescription: String? {
             switch self {
-            case .shaMismatch: "Source Package Doesn't Match"
+            case .shaMismatch: "Couldn't Verify Source"
             case .slugConflict: "Already Installed"
             case .nothingToRevert: "No Earlier Version"
             }

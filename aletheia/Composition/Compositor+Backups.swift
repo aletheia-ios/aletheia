@@ -112,7 +112,7 @@ extension Compositor {
                     "automatic backup failed - folder unreachable", level: .warning,
                     category: .backup)
             } catch {
-                failure = Failure(error, fallback: "Couldn't Back Up").message
+                failure = Failure(error, fallback: "Couldn't Back Up").sentence
                 log.log("automatic backup failed - \(error)", level: .error, category: .backup)
             }
 

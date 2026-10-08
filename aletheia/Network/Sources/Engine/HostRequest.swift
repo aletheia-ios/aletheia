@@ -17,7 +17,7 @@ struct HostRequest {
 
     init(_ value: JSValue) throws {
         guard let url = value.objectForKeyedSubscript("url")?.toString(), !url.isEmpty else {
-            throw ScriptError.badResult("request has no url")
+            throw ScriptError.badResult
         }
         self.url = url
         self.method = value.objectForKeyedSubscript("method")?.toStringOrNil()

@@ -30,6 +30,8 @@ struct WandUnavailableSheet: View {
 
     let reason: Reason
 
+    @Environment(\.dismiss) private var dismiss
+
     var body: some View {
         NavigationStack {
             ContentUnavailableView {
@@ -39,9 +41,16 @@ struct WandUnavailableSheet: View {
             }
             .toolbarTitleDisplayMode(.inline)
             .containerBackground(.clear, for: .navigation)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Close", systemImage: "xmark") { dismiss() }
+                        .labelStyle(.iconOnly)
+                }
+            }
         }
         .presentationDetents([.medium])
         .presentationDragIndicator(.visible)
+        .environment(\.colorScheme, .dark)
     }
 
     private var title: String {

@@ -37,7 +37,6 @@ struct TranslationEngineSwitcher: View {
             }
             .scrollContentBackground(.hidden)
             .navigationTitle("Translate With")
-            .navigationSubtitle(engine.detail)
             .navigationBarTitleDisplayMode(.inline)
             .containerBackground(.clear, for: .navigation)
             .toolbar {

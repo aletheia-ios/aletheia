@@ -11,7 +11,7 @@ enum ScriptError: DescribableError {
     case timedOut
     case forbiddenHost(String)
     case missingExport(String)
-    case badResult(String)
+    case badResult
     case settingsIncomplete([SourceSetting])
     case contractUnsupported(ContractVersion)
     case outdated(String)
@@ -23,7 +23,8 @@ enum ScriptError: DescribableError {
         case .forbiddenHost: "Blocked Request"
         case .missingExport, .badResult, .failed: "Source Unavailable"
         case .settingsIncomplete: "Source Needs Setting Up"
-        case .contractUnsupported, .outdated: "Source Needs Updating"
+        case .contractUnsupported: "Aletheia Needs Updating"
+        case .outdated: "Source Needs Updating"
         }
     }
 
@@ -35,11 +36,11 @@ enum ScriptError: DescribableError {
             "It tried to contact \(host), which it didn't declare."
         case .missingExport(let name):
             "It doesn't provide \(name)."
-        case .badResult(let detail):
+        case .badResult:
             "It returned something unexpected."
         case .settingsIncomplete(let settings):
             "Fill in \(settings.map(\.name).joined(separator: ", ")) first."
-        case .contractUnsupported(let version):
+        case .contractUnsupported:
             "It was built for a newer version of Aletheia."
         case .outdated(let message):
             "The site changed in a way this version can't handle. \(message)"

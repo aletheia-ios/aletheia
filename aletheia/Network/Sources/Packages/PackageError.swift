@@ -21,8 +21,7 @@ enum PackageError: DescribableError {
         switch self {
         case .missingFile, .badManifest, .badSlug, .badHost, .unresolvedURL:
             "Source Package Is Damaged"
-        case .contractUnsupported: "Source Needs Updating"
-        case .appTooOld: "Aletheia Needs Updating"
+        case .contractUnsupported, .appTooOld: "Aletheia Needs Updating"
         case .tooLarge: "Source Is Too Large"
         }
     }
@@ -31,7 +30,7 @@ enum PackageError: DescribableError {
         switch self {
         case .missingFile, .badManifest, .badSlug, .badHost, .unresolvedURL:
             "It isn't put together the way Aletheia expects. Whoever publishes it will need to fix it."
-        case .contractUnsupported(let version):
+        case .contractUnsupported:
             "It was built for a newer version of Aletheia."
         case .appTooOld(let version):
             "This source needs Aletheia \(version) or later."

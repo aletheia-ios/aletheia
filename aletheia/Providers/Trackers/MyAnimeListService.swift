@@ -370,7 +370,7 @@ private struct Manga: Decodable {
         switch media_type {
         case "manga", nil: nil
         case "one_shot": "One-shot"
-        case "light_novel": "Light novel"
+        case "light_novel": "Light Novel"
         case "novel": "Novel"
         case let other: other?.replacingOccurrences(of: "_", with: " ").capitalized
         }

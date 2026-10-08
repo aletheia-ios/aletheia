@@ -92,7 +92,7 @@ extension AppLog {
             case .missingExport: return "script export missing"
             case .badResult: return "script result invalid"
             case .settingsIncomplete: return "script settings incomplete"
-            case .contractUnsupported: return "script contract unsupported"
+            case .contractUnsupported(let version): return "script contract \(version) unsupported"
             case .outdated: return "script outdated"
             case .failed: return "script failed"
             }

@@ -629,7 +629,7 @@ final class ReaderEngine {
     private static func reason(from error: Error, chapter: ReaderChapter.ID) -> ReaderError {
         if let error = error as? ReaderError { return error }
         if let error = error as? NetworkError, case .offline = error { return .offline(chapter) }
-        return .fetchFailed(chapter, reason: Failure(error, fallback: "Failed to Load").sentence)
+        return .fetchFailed(chapter, reason: Failure(error, fallback: "Something went wrong loading this chapter.").sentence)
     }
 
     static func startingPage(progress: Double?, of total: Int) -> Int {

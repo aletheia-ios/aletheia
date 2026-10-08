@@ -14,7 +14,7 @@ enum SourceError: DescribableError {
 
     var errorDescription: String? {
         switch self {
-        case .noPages: "Nothing to Read"
+        case .noPages: "Empty Chapter"
         case .notFound: "No Longer Available"
         }
     }

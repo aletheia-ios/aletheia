@@ -38,7 +38,7 @@ extension ReaderError: DescribableError {
         case .notFound: "Chapter Unavailable"
         case .noPages: "Empty Chapter"
         case .unavailable: "Source Unavailable"
-        case .fetchFailed: "Failed to Load"
+        case .fetchFailed: "Couldn't Load Chapter"
         case .offline: "You're Offline"
         }
     }
