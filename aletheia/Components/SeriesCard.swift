@@ -31,13 +31,15 @@ struct SeriesCard<Footer: View>: View {
     @Environment(\.dimensions) private var dimensions
     @Environment(\.compositor) private var compositor
 
+    @ScaledMetric(relativeTo: .subheadline) private var height = Layout.height
+
     var body: some View {
         HStack(spacing: 0) {
             CoverImage(
                 url: cover,
                 downsampleSize: CGSize(width: Layout.coverWidth, height: Layout.height)
             )
-            .frame(width: Layout.coverWidth, height: Layout.height)
+            .frame(width: Layout.coverWidth, height: height)
             .clipped()
             .obscured(obscured)
             .zoomSource(zoom)
@@ -53,7 +55,7 @@ struct SeriesCard<Footer: View>: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .background { Backdrop }
         }
-        .frame(height: Layout.height)
+        .frame(height: height)
         .background(
             Palette.surface,
             in: .rect(cornerRadius: dimensions.radius.radius12, style: .continuous))
