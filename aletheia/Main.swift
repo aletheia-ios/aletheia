@@ -54,7 +54,6 @@ struct AletheiaApp: App {
     var body: some Scene {
         WindowGroup {
             Root
-                .statusBarHidden()
                 .task { await bootstrap.run() }
                 .onOpenURL { open($0) }
                 .onChange(of: scenePhase) { _, phase in
