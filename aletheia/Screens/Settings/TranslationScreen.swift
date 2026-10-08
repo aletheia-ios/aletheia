@@ -82,7 +82,6 @@ struct TranslationScreen: View {
                 Engines
                 Wand
                 AppleLanguages
-                Footnote
             }
             .padding(.horizontal, dimensions.screenMargin)
             .padding(.top, dimensions.spacing.space16)
@@ -219,9 +218,17 @@ struct TranslationScreen: View {
                 in: .rect(cornerRadius: dimensions.radius.radius16, style: .continuous)
             )
 
+            Footnote
+
             Text("Only used by Apple. Google and DeepL don't need them.")
                 .font(.caption)
                 .foregroundStyle(.muted)
+
+            if !isReady {
+                Text("Reopen the app if a language doesn't show up here.")
+                    .font(.caption)
+                    .foregroundStyle(.muted)
+            }
         }
     }
 
@@ -333,20 +340,12 @@ struct TranslationScreen: View {
     @ViewBuilder
     private var Footnote: some View {
         if !isReady {
-            VStack(spacing: dimensions.spacing.space12) {
-                Banner(
-                    title: Text("How to Download"),
-                    message: Text(instructions),
-                    systemImage: "info.circle",
-                    tone: installed > 0 ? .neutral : .warning
-                )
-
-                Text("Reopen the app if a language doesn't show up here.")
-                    .font(.caption)
-                    .foregroundStyle(.muted)
-                    .multilineTextAlignment(.center)
-                    .padding(.horizontal, dimensions.spacing.space8)
-            }
+            Banner(
+                title: Text("How to Download"),
+                message: Text(instructions),
+                systemImage: "info.circle",
+                tone: installed > 0 ? .neutral : .warning
+            )
         }
     }
 
