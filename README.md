@@ -49,8 +49,9 @@ source, tracking and download state. A title can be in more than one collection.
 Explore **Similar Titles** from a series' details screen. Recommendations run on your device
 using a model you download in Settings.
 
-Select text on a page to translate it in the reader, using Apple (on device), Google or DeepL.
-Google and DeepL get the recognised text. An optional bubble detector model helps pick text regions.
+Select text on a page to translate it without leaving the reader. Choose Apple's on-device
+translation, or Google and DeepL, which receive the recognised text through their services.
+An optional downloadable Panel Detector runs on device and finds the speech bubbles for you.
 
 ### Tracking
 
