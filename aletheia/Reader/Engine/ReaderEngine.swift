@@ -273,7 +273,9 @@ final class ReaderEngine {
         }
     }
 
-    func reload(_ chapter: ReaderChapter.ID, discardingNeighbours: Bool = false) async {
+    func reload(
+        _ chapter: ReaderChapter.ID, discardingNeighbours: Bool = false, bypassingCache: Bool = false
+    ) async {
         guard let target = self.chapter(chapter) else { return }
 
         let isCurrent = chapter == current?.id
@@ -298,6 +300,7 @@ final class ReaderEngine {
 
             try await present { [self] in
                 try proceed(mine)
+                if bypassingCache { controller?.bypassCache(for: load.pages) }
                 await controller?.apply(load.pages, for: chapter)
                 resident.insert(chapter)
                 failures[chapter] = nil

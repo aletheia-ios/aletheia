@@ -81,6 +81,7 @@ final class ReaderController: UIViewController {
     private var requestedNext = false
     private var requestedPrevious = false
     private var lastReportedPage: ReaderPage?
+    private var bypassingCache: Set<URL> = []
     private var settledAdvance = false
 
     private var mutations = 0
@@ -159,6 +160,10 @@ final class ReaderController: UIViewController {
             uniquingKeysWith: { first, _ in first }
         )
         rebuildIndex()
+    }
+
+    func bypassCache(for chapterPages: [ReaderPage]) {
+        bypassingCache.formUnion(chapterPages.map(\.url))
     }
 
     func apply(_ chapterPages: [ReaderPage], for chapter: ReaderChapter.ID) async {
@@ -449,7 +454,9 @@ final class ReaderController: UIViewController {
                 cell.container = self
                 cell.isTranslating = self.translationMode.isActive
                 cell.onToggleMode = { [weak self] in self?.onToggleTranslationMode?() }
-                cell.configure(with: page, width: self.pageWidth)
+                cell.configure(
+                    with: page, width: self.pageWidth,
+                    refresh: self.bypassingCache.remove(page.url) != nil)
                 return cell
 
             case .separator(let boundary):

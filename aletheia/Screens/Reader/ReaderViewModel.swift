@@ -374,7 +374,7 @@ final class ReaderViewModel {
         guard let engine, let chapter = engine.current?.id else { return }
 
         translation.clear()
-        await engine.reload(chapter, discardingNeighbours: true)
+        await engine.reload(chapter, discardingNeighbours: true, bypassingCache: true)
     }
 
     // MARK: Chapter list
