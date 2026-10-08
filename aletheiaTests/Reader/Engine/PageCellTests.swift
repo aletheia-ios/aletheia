@@ -6,6 +6,8 @@
 //
 
 import CoreGraphics
+import Foundation
+import Kingfisher
 import Testing
 @testable import aletheia
 
@@ -76,5 +78,35 @@ struct PageCellTests {
             forward: true, rightToLeft: false, factor: 0.9)
 
         #expect(next == CGPoint(x: 100, y: 0))
+    }
+
+    @Test
+    func supersededIgnored() throws {
+        let url = try #require(URL(string: "https://example.com/7.jpg"))
+        let error = KingfisherError.imageSettingError(
+            reason: .notCurrentSourceTask(result: nil, error: nil, source: .network(url)))
+
+        let response = PageCell.response(to: error, refreshed: false)
+
+        #expect(response == .superseded)
+    }
+
+    @Test
+    func missingCacheRefetches() {
+        let error = KingfisherError.cacheError(reason: .imageNotExisting(key: "7"))
+
+        let first = PageCell.response(to: error, refreshed: false)
+        let second = PageCell.response(to: error, refreshed: true)
+
+        #expect(first == .refetch)
+        #expect(second == .fail)
+    }
+
+    @Test
+    func otherFails() {
+        let response = PageCell.response(
+            to: .imageSettingError(reason: .emptySource), refreshed: false)
+
+        #expect(response == .fail)
     }
 }

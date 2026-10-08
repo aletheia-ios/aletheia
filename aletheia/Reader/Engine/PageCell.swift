@@ -160,13 +160,18 @@ final class PageCell: UICollectionViewCell {
                 self.onSized?(page, value.image.size)
                 self.setNeedsLayout()
             case .failure(let error):
-                guard !error.isTaskCancelled else {
+                switch Self.response(to: error, refreshed: refresh) {
+                case .cancelled:
                     self.outcome = .cancelled
+                case .superseded:
                     return
+                case .refetch:
+                    self.configure(with: page, width: width, refresh: true)
+                case .fail:
+                    self.outcome = .failed
+                    self.onEvent?(page, .failed(error))
+                    self.setFailure(ReaderPageError(error))
                 }
-                self.outcome = .failed
-                self.onEvent?(page, .failed(error))
-                self.setFailure(ReaderPageError(error))
             }
         }
     }
@@ -288,6 +293,20 @@ final class PageCell: UICollectionViewCell {
 
         scrollView.setContentOffset(next, animated: true)
         return true
+    }
+
+    enum FailureResponse: Equatable {
+        case cancelled
+        case superseded
+        case refetch
+        case fail
+    }
+
+    static func response(to error: KingfisherError, refreshed: Bool) -> FailureResponse {
+        if error.isTaskCancelled { return .cancelled }
+        if error.isNotCurrentTask { return .superseded }
+        if case .cacheError(reason: .imageNotExisting) = error, !refreshed { return .refetch }
+        return .fail
     }
 
     static func step(
