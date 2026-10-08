@@ -5,3 +5,9 @@ commit-msg:
   jobs:
     - name: subject
       run: scripts/hooks/commit-msg.sh {1}
+
+pre-push:
+  jobs:
+    - name: release tag
+      run: scripts/hooks/pre-push.sh
+      use_stdin: true
