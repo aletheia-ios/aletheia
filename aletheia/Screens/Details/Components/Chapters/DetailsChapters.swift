@@ -766,6 +766,7 @@ extension DetailsChapters {
         .contentShape(.rect)
         .tappable { onOpen(chapter) }
         .disabled(!chapter.canRead)
+        .accessibilityValue(chapter.finished ? Text("Read") : Text(verbatim: ""))
     }
 
     private func Meta(_ chapter: Chapter) -> some View {
@@ -784,6 +785,12 @@ extension DetailsChapters {
 
             if isNew(chapter) {
                 Badge(text: "NEW", size: .compact)
+            }
+
+            if chapter.finished {
+                Image(systemName: "checkmark")
+                    .foregroundStyle(.secondary)
+                    .accessibilityHidden(true)
             }
         }
         .font(.caption)

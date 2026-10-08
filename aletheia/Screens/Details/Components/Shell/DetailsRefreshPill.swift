@@ -10,6 +10,7 @@ import SwiftUI
 struct DetailsRefreshPill: View {
     let outcomes: [DetailsComposer.Refresh.Outcome]
     let refresher: Compositor.Refresh
+    var inLibrary = true
 
     @Environment(\.dimensions) private var dimensions
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -94,7 +95,11 @@ struct DetailsRefreshPill: View {
     private func Message(_ result: OriginRefresher.Outcome?, started: Bool) -> some View {
         switch result {
         case nil: Text(started ? "Checking" : "Queued")
-        case .added(let count): Text("^[\(count) new chapter](inflect: true)")
+        case .added(let count):
+            Text(
+                inLibrary
+                    ? "^[\(count) new chapter](inflect: true)"
+                    : "^[\(count) chapter](inflect: true) found")
         case .unchanged: Text("Up to date")
         case .failed(let reason): Text(reason)
         case .cancelled: Text("Stopped")

@@ -15,6 +15,7 @@ struct DetailsScreen: View {
     @Environment(\.dimensions) private var dimensions
     @Environment(\.compositor) private var compositor
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @State private var composer: DetailsComposer?
     @State private var reading: DetailsComposer.Chapters.Target?
@@ -54,6 +55,10 @@ struct DetailsScreen: View {
         } else {
             .pending
         }
+    }
+
+    private var pillTransition: AnyTransition {
+        reduceMotion ? .opacity : .move(edge: .trailing).combined(with: .opacity)
     }
 
     var body: some View {
@@ -583,15 +588,18 @@ struct DetailsScreen: View {
             if composer.refresh.state != .idle {
                 DetailsRefreshPill(
                     outcomes: composer.refresh.state.outcomes,
-                    refresher: compositor.refresh
+                    refresher: compositor.refresh,
+                    inLibrary: composer.library.inLibrary
                 )
-                .transition(.move(edge: .trailing).combined(with: .opacity))
+                .transition(pillTransition)
             } else if composer.refresh.metadataState != .idle {
                 DetailsMetadataRefreshPill(outcomes: composer.refresh.metadataState.outcomes)
-                    .transition(.move(edge: .trailing).combined(with: .opacity))
+                    .transition(pillTransition)
             } else if case let rebuilt = live(composer), !rebuilt.isEmpty {
-                DetailsRefreshPill(outcomes: rebuilt, refresher: compositor.refresh)
-                    .transition(.move(edge: .trailing).combined(with: .opacity))
+                DetailsRefreshPill(
+                    outcomes: rebuilt, refresher: compositor.refresh,
+                    inLibrary: composer.library.inLibrary)
+                    .transition(pillTransition)
             }
         }
         .safeAreaInset(edge: .bottom) {
