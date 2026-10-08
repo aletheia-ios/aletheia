@@ -45,6 +45,11 @@ enum Changelog {
                     kind: .changed, symbol: "trash", title: "Older recommendation models",
                     text: "Protostar and Orihime are gone. Any you downloaded are deleted to free up space."
                 ),
+                .init(
+                    kind: .changed, symbol: "wand.and.sparkles", title: "Panel Detector",
+                    text:
+                        "The bubble detector is now the Panel Detector. Get it again in Settings > Translations to keep using the wand."
+                ),
             ]
         ),
         Release(

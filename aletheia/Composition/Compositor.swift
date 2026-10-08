@@ -27,6 +27,7 @@ struct Compositor: Sendable {
     let metadata: Metadata
 
     let recommendations: Recommendations
+    let detector: Detector
 
     let privacy: Privacy
     let connection: Connection
@@ -79,6 +80,7 @@ struct Compositor: Sendable {
             database: database, registry: registry, refresher: refresh, trackers: trackers)
 
         self.recommendations = Recommendations(network: network)
+        self.detector = Detector(network: network)
 
         self.privacy = Privacy()
         self.connection = Connection()

@@ -91,7 +91,7 @@ final class Bootstrap {
             phase = .ready
 
             Task(priority: .utility) {
-                await RecommendationsService.removeLegacyPacks()
+                await AssetPacks.removeLegacy()
                 await compositor.recommendations.service.warm()
             }
         } catch {

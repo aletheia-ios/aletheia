@@ -1,57 +1,44 @@
 //
-//  DetectorPack.swift
+//  PanelDetector.swift
 //  aletheia
 //
 //  Created by Angelo Carasig on 4/9/2026.
 //
 
-import BackgroundAssets
 import CoreML
 import CryptoKit
 import Foundation
-import System
 
-actor DetectorPack {
-    static let shared = DetectorPack()
-    static let id = "bubble-detector-v1"
-    static let root = "bubble-detector-v1"
+actor PanelDetector {
+    static let shared = PanelDetector()
+    static let model = Model()
 
-    private static let model = "BubbleDetector.mlpackage"
+    struct Model: DownloadableModel {
+        let manifest = URL(string: "https://assets.aletheia.moe/models/panel-detector/manifest.json")!
+        let package = "panel-detector.mlpackage"
+        let contract = "aletheia.panel-detector/1"
+        let folder = "PanelDetector"
+    }
+
     private var compiling: Task<URL, Error>?
     private var removing = false
     private var memo: (stamp: [String], url: URL)?
 
-    static var isSupported: Bool { AssetPacks.isSupported }
-
-    static func status() async -> AssetPack.Status? {
-        guard isSupported else { return nil }
-        return try? await AssetPackManager.shared.status(ofAssetPackWithID: id)
-    }
-
-    static func download() async throws {
-        guard isSupported else { throw AssetPacks.Unsupported() }
-        let pack = try await AssetPackManager.shared.assetPack(withID: id)
-        try await AssetPackManager.shared.ensureLocalAvailability(of: pack)
-    }
-
     func remove() async throws {
-        guard Self.isSupported else { throw AssetPacks.Unsupported() }
         guard !removing else { throw CancellationError() }
         removing = true
         defer { removing = false }
         if let compiling { _ = await compiling.result }
         memo = nil
-        try FileManager.default.removeItem(at: cacheDirectory())
-        try await AssetPackManager.shared.remove(assetPackWithID: Self.id)
+        try FileManager.default.removeItem(at: Self.model.directory())
     }
 
     func compiled() async throws -> URL {
-        guard Self.isSupported else { throw AssetPacks.Unsupported() }
         guard !removing else { throw CancellationError() }
         if let compiling { return try await compiling.value }
         let task = Task {
-            let source = try AssetPackManager.shared.url(for: FilePath("\(Self.root)/\(Self.model)"))
-            let directory = try cacheDirectory()
+            let source = try Self.model.packageURL()
+            let directory = try Self.model.directory()
             let files = ["Manifest.json", "Data/com.apple.CoreML/model.mlmodel",
                          "Data/com.apple.CoreML/weights/weight.bin"].map { source.appending(path: $0) }
             let stamp = try files.map { file in
@@ -81,7 +68,9 @@ actor DetectorPack {
             try FileManager.default.moveItem(at: staging, to: destination)
             for entry in try FileManager.default.contentsOfDirectory(
                 at: directory, includingPropertiesForKeys: nil)
-            where entry != destination && entry.pathExtension == "mlmodelc" {
+            where entry.lastPathComponent != destination.lastPathComponent
+                && entry.pathExtension == "mlmodelc"
+            {
                 try? FileManager.default.removeItem(at: entry)
             }
             memo = (stamp, destination)
@@ -90,20 +79,5 @@ actor DetectorPack {
         compiling = task
         defer { compiling = nil }
         return try await task.value
-    }
-
-    private func cacheDirectory() throws -> URL {
-        let base = try FileManager.default.url(
-            for: .applicationSupportDirectory, in: .userDomainMask,
-            appropriateFor: nil, create: true)
-
-        var directory = base.appending(path: "BubbleDetector", directoryHint: .isDirectory)
-        try FileManager.default.createDirectory(
-            at: directory, withIntermediateDirectories: true)
-
-        var values = URLResourceValues()
-        values.isExcludedFromBackup = true
-        try directory.setResourceValues(values)
-        return directory
     }
 }

@@ -7,7 +7,6 @@
 
 import Foundation
 import Observation
-import os
 
 extension Compositor {
     @MainActor
@@ -52,8 +51,6 @@ extension Compositor {
 
         private(set) var states: [String: ModelState] = [:]
         private(set) var selectedPackId: String?
-
-        private static let progressSteps: Int64 = 200
 
         @ObservationIgnored private var running: Task<Void, Never>?
         @ObservationIgnored private lazy var task = ContinuedTask(
@@ -106,7 +103,7 @@ extension Compositor {
                     log.log(
                         "\(option.packId) manifest check failed - \(error)", level: .error,
                         category: .recommendations)
-                    if case RecommenderError.unsupportedContract = error {
+                    if case ModelError.unsupportedContract = error {
                         update(option) {
                             $0.failure = Failure(presenting: error, fallback: "Couldn't Download Model")
                         }
@@ -193,15 +190,7 @@ extension Compositor {
         private func reporter(_ option: RecommendationModelOption, total: Int64)
             -> @Sendable (Int64) -> Void
         {
-            let step = max(total / Self.progressSteps, 1)
-            let reported = OSAllocatedUnfairLock(initialState: Int64(0))
-            return { [weak self] done in
-                let publish = reported.withLock { last in
-                    guard abs(done - last) >= step || done == total else { return false }
-                    last = done
-                    return true
-                }
-                guard publish else { return }
+            ModelDownloader.throttled(total: total) { [weak self] done in
                 Task { @MainActor [weak self] in
                     self?.update(option) { $0.done = done }
                 }

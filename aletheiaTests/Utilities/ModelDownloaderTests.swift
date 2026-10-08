@@ -98,7 +98,7 @@ struct ModelDownloaderTests {
         defer { try? FileManager.default.removeItem(at: try! option.directory()) }
         let manifest = try await downloader.manifest(for: option)
 
-        await #expect(throws: RecommenderError.self) {
+        await #expect(throws: ModelError.self) {
             _ = try await downloader.download(option, manifest) { _ in }
         }
 
@@ -110,7 +110,7 @@ struct ModelDownloaderTests {
         let hostile = #"{"version": "1", "base": "\#(base.absoluteString)", "files": [{"path": "../../escape", "bytes": 1, "sha256": "00"}]}"#
         let downloader = ModelDownloader(network: server(hostile))
 
-        await #expect(throws: RecommenderError.self) {
+        await #expect(throws: ModelError.self) {
             _ = try await downloader.manifest(for: option)
         }
     }
@@ -120,7 +120,7 @@ struct ModelDownloaderTests {
         let network = server(manifest(contract: "aletheia.recommender/4"))
         let downloader = ModelDownloader(network: network)
 
-        await #expect(throws: RecommenderError.self) {
+        await #expect(throws: ModelError.self) {
             _ = try await downloader.manifest(for: option)
         }
         #expect(network.fetched == [option.manifest])
@@ -161,7 +161,7 @@ struct ModelDownloaderTests {
         defer { try? FileManager.default.removeItem(at: try! option.directory()) }
         let manifest = try await downloader.manifest(for: option)
 
-        await #expect(throws: RecommenderError.self) {
+        await #expect(throws: ModelError.self) {
             _ = try await downloader.download(option, manifest) { _ in }
         }
 
@@ -185,6 +185,21 @@ struct ModelDownloaderTests {
 
         #expect(!network.fetched.contains(base.appending(path: "Manifest.json")))
         #expect(network.fetched.contains(base.appending(path: "Data/aletheia/display.sqlite")))
+    }
+
+    @Test
+    func throttles() {
+        let published = Mutex<[Int64]>([])
+        let total: Int64 = 1_000_000
+        let report = ModelDownloader.throttled(total: total) { done in
+            published.withLock { $0.append(done) }
+        }
+
+        for done in stride(from: Int64(1), through: total, by: 1) { report(done) }
+
+        let steps = published.withLock { $0 }
+        #expect(steps.count <= 201)
+        #expect(steps.last == total)
     }
 
     @Test

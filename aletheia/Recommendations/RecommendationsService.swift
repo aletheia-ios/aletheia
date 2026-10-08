@@ -5,16 +5,12 @@
 //  Created by Angelo Carasig on 6/10/2026.
 //
 
-import BackgroundAssets
 import Foundation
 
 actor RecommendationsService {
     private let options: [RecommendationModelOption]
     private var packs: [String: V3Pack] = [:]
     private(set) var selectedPackId: String?
-
-    private static let legacyPackIds = ["protostar-v1", "orihime-v2"]
-    private static let legacyCache = "OrihimeModels"
 
     init(options: [RecommendationModelOption]) {
         self.options = options
@@ -71,32 +67,8 @@ actor RecommendationsService {
     }
 
     func recommend(_ seed: V3Seed, ceiling: Int32, limit: Int) async throws -> [Recommendation] {
-        guard let selected else { throw RecommenderError.unavailable }
+        guard let selected else { throw ModelError.unavailable }
         return try await pack(for: selected).recommend(seed, ceiling: ceiling, limit: limit)
-    }
-
-    static func removeLegacyPacks() async {
-        if let base = try? FileManager.default.url(
-            for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil,
-            create: false)
-        {
-            try? FileManager.default.removeItem(at: base.appending(path: legacyCache))
-        }
-        guard AssetPacks.isSupported else { return }
-        for packId in legacyPackIds {
-            guard
-                let status = try? await AssetPackManager.shared.status(ofAssetPackWithID: packId),
-                status.contains(.downloaded)
-            else { continue }
-            do {
-                try await AssetPackManager.shared.remove(assetPackWithID: packId)
-                AppLog.shared.log("removed legacy pack \(packId)", category: .recommendations)
-            } catch {
-                AppLog.shared.log(
-                    "legacy pack \(packId) removal failed - \(error)", level: .error,
-                    category: .recommendations)
-            }
-        }
     }
 
     private var selected: RecommendationModelOption? {
@@ -111,6 +83,6 @@ actor RecommendationsService {
     }
 
     private static func describe(_ error: Error) -> String {
-        (error as? RecommenderError)?.detail ?? "\(error)"
+        (error as? ModelError)?.detail ?? "\(error)"
     }
 }

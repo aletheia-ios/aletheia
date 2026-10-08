@@ -7,7 +7,7 @@
 
 import Foundation
 
-struct RecommendationModelOption: Identifiable, Sendable, Hashable {
+struct RecommendationModelOption: DownloadableModel, Identifiable, Hashable {
     let packId: String
     let name: String
     let subtitle: String
@@ -15,6 +15,8 @@ struct RecommendationModelOption: Identifiable, Sendable, Hashable {
     let package: String
 
     var id: String { packId }
+    var contract: String { V3Pack.contract }
+    var folder: String { "RecommendationModels/\(packId)" }
 
     static let all: [RecommendationModelOption] = [
         RecommendationModelOption(
@@ -32,24 +34,4 @@ struct RecommendationModelOption: Identifiable, Sendable, Hashable {
             package: "v3.5.mlpackage"
         ),
     ]
-
-    func packageURL() throws -> URL {
-        guard let installed = ModelDownloader.installed(self) else {
-            throw RecommenderError.unavailable
-        }
-        return installed.package
-    }
-
-    func directory() throws -> URL {
-        let base = try FileManager.default.url(
-            for: .applicationSupportDirectory, in: .userDomainMask,
-            appropriateFor: nil, create: true)
-        var directory = base.appending(
-            path: "RecommendationModels/\(packId)", directoryHint: .isDirectory)
-        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        var values = URLResourceValues()
-        values.isExcludedFromBackup = true
-        try directory.setResourceValues(values)
-        return directory
-    }
 }

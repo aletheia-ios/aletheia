@@ -61,7 +61,7 @@ actor V3Pack {
         for (name, file) in loaded.files {
             let digest = try ModelDownloader.sha256(of: loaded.side.appending(path: name))
             guard digest == file.sha256 else {
-                throw RecommenderError.sideFile(name: name, reason: "sha256 \(digest)")
+                throw ModelError.sideFile(name: name, reason: "sha256 \(digest)")
             }
         }
         verified = true
@@ -83,7 +83,7 @@ actor V3Pack {
             from: inputs.provider(imageConstraint: loaded.constraint))
         guard let ids = output.featureValue(for: "catalog_ids")?.multiArrayValue,
             let matched = output.featureValue(for: "matched_id")?.multiArrayValue
-        else { throw RecommenderError.malformed("prediction has no catalog_ids or matched_id") }
+        else { throw ModelError.malformed("prediction has no catalog_ids or matched_id") }
 
         let prediction = Prediction(
             matched: matched[0].int32Value,
@@ -116,24 +116,24 @@ actor V3Pack {
         let metadata =
             model.modelDescription.metadata[.creatorDefinedKey] as? [String: String] ?? [:]
         guard metadata["contract"] == contract else {
-            throw RecommenderError.unsupportedContract(found: metadata["contract"])
+            throw ModelError.unsupportedContract(found: metadata["contract"])
         }
         guard let constraint = model.modelDescription.inputDescriptionsByName["image"]?.imageConstraint
-        else { throw RecommenderError.malformed("no image input constraint") }
+        else { throw ModelError.malformed("no image input constraint") }
 
         let side = package.appending(path: "Data/aletheia")
         let files = try sideFiles(metadata["side_files"])
         for name in required where files[name] == nil {
-            throw RecommenderError.sideFile(name: name, reason: "not declared in side_files")
+            throw ModelError.sideFile(name: name, reason: "not declared in side_files")
         }
         for (name, file) in files {
             let size = try? side.appending(path: name).resourceValues(forKeys: [.fileSizeKey])
                 .fileSize
             guard let size else {
-                throw RecommenderError.sideFile(name: name, reason: "missing")
+                throw ModelError.sideFile(name: name, reason: "missing")
             }
             guard size == file.bytes else {
-                throw RecommenderError.sideFile(
+                throw ModelError.sideFile(
                     name: name, reason: "expected \(file.bytes) bytes, found \(size)")
             }
         }
@@ -154,12 +154,12 @@ actor V3Pack {
 
     private static func sideFiles(_ json: String?) throws -> [String: SideFile] {
         guard let data = json?.data(using: .utf8) else {
-            throw RecommenderError.malformed("no side_files in the model metadata")
+            throw ModelError.malformed("no side_files in the model metadata")
         }
         do {
             return try JSONDecoder().decode([String: SideFile].self, from: data)
         } catch {
-            throw RecommenderError.malformed("side_files is not valid json - \(error)")
+            throw ModelError.malformed("side_files is not valid json - \(error)")
         }
     }
 

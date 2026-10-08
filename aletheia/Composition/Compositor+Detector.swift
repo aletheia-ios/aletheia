@@ -1,0 +1,157 @@
+//
+//  Compositor+Detector.swift
+//  aletheia
+//
+//  Created by Angelo Carasig on 4/9/2026.
+//
+
+import Foundation
+import Observation
+
+extension Compositor {
+    @MainActor
+    @Observable
+    final class Detector {
+        enum Phase {
+            case missing
+            case downloading
+            case failed
+            case ready
+        }
+
+        enum Operation {
+            case downloading
+            case preparing
+            case removing
+        }
+
+        private(set) var installed: String?
+        private(set) var available: ModelDownloader.Manifest?
+        private(set) var operation: Operation?
+        private(set) var done: Int64 = 0
+        private(set) var total: Int64 = 0
+        private(set) var isReady = false
+        private(set) var errorMessage: String?
+
+        private let downloader: ModelDownloader
+        private let log: AppLog
+
+        nonisolated init(network: NetworkConfiguration, log: AppLog = .shared) {
+            self.downloader = ModelDownloader(network: network)
+            self.log = log
+        }
+
+        var isBusy: Bool { operation != nil }
+        var isDownloaded: Bool { installed != nil }
+
+        var hasUpdate: Bool {
+            guard let installed, let available else { return false }
+            return installed != available.version
+        }
+
+        var progress: Double? {
+            guard operation == .downloading, total > 0 else { return nil }
+            return min(1, Double(done) / Double(total))
+        }
+
+        var phase: Phase {
+            if isReady { return .ready }
+            guard isDownloaded else { return operation == .downloading ? .downloading : .missing }
+            return errorMessage == nil ? .downloading : .failed
+        }
+
+        func load() async {
+            installed = ModelDownloader.installed(PanelDetector.model)?.version
+            guard isDownloaded else {
+                isReady = false
+                return
+            }
+            guard !isReady, !isBusy else { return }
+            operation = .preparing
+            defer { operation = nil }
+            await prepare()
+        }
+
+        func refresh() async {
+            await load()
+            do {
+                available = try await downloader.manifest(for: PanelDetector.model)
+            } catch {
+                guard !Failure.isCancellation(error) else { return }
+                log.log(
+                    "panel detector manifest check failed - \(error)", level: .error,
+                    category: .translate)
+                if case ModelError.unsupportedContract = error {
+                    available = nil
+                    present(error)
+                }
+            }
+        }
+
+        func download() {
+            guard !isBusy else { return }
+            operation = .downloading
+            errorMessage = nil
+            done = 0
+            total = 0
+            Task {
+                defer { operation = nil }
+                do {
+                    let manifest = try await downloader.manifest(for: PanelDetector.model)
+                    available = manifest
+                    total = manifest.bytes
+                    _ = try await downloader.download(
+                        PanelDetector.model, manifest, progress: reporter(total: manifest.bytes))
+                    installed = manifest.version
+                    log.log("panel detector \(manifest.version) downloaded", category: .translate)
+                    operation = .preparing
+                    await prepare()
+                } catch {
+                    present(error)
+                }
+            }
+        }
+
+        func remove() {
+            guard !isBusy else { return }
+            operation = .removing
+            isReady = false
+            errorMessage = nil
+            Task {
+                defer { operation = nil }
+                do {
+                    try await BubbleFinder.shared.remove()
+                    installed = nil
+                } catch {
+                    installed = ModelDownloader.installed(PanelDetector.model)?.version
+                    present(error)
+                }
+            }
+        }
+
+        private func prepare() async {
+            do {
+                try await BubbleFinder.shared.prepare()
+                isReady = true
+                errorMessage = nil
+            } catch {
+                isReady = false
+                present(error)
+            }
+        }
+
+        private func present(_ error: Error) {
+            guard !Failure.isCancellation(error) else { return }
+            log.log("panel detector failed - \(error)", level: .error, category: .translate)
+            errorMessage =
+                (error as? DescribableError)?.failureReason
+                ?? "Couldn't prepare the Panel Detector. Try again, or remove it and download it again."
+        }
+
+        private func reporter(total: Int64) -> @Sendable (Int64) -> Void {
+            ModelDownloader.throttled(total: total) { [weak self] done in
+                Task { @MainActor [weak self] in self?.done = done }
+            }
+        }
+    }
+}

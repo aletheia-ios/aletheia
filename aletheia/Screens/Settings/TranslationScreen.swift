@@ -9,13 +9,13 @@ import SwiftUI
 import Translation
 
 struct TranslationScreen: View {
+    @Environment(\.compositor) private var compositor
     @Environment(\.dimensions) private var dimensions
     @Environment(\.scenePhase) private var scenePhase
 
     @State private var languages: [Locale.Language] = []
     @State private var statuses: [String: Bool] = [:]
     @State private var loading = true
-    @State private var detector = DetectorState.shared
     @State private var removingDetector = false
     @Namespace private var glass
 
@@ -23,6 +23,8 @@ struct TranslationScreen: View {
         static let progressWidth: CGFloat = 120
         static let glyphSize: CGFloat = 22
     }
+
+    private var detector: Compositor.Detector { compositor.detector }
 
     private var installed: Int {
         statuses.values.count { $0 }
@@ -57,9 +59,9 @@ struct TranslationScreen: View {
         .task { await load() }
         .task(id: scenePhase) {
             guard scenePhase == .active else { return }
-            await detector.observe()
+            await detector.refresh()
         }
-        .alert("Remove Bubble Detector?", isPresented: $removingDetector) {
+        .alert("Remove Panel Detector?", isPresented: $removingDetector) {
             Button("Remove", role: .destructive) { detector.remove() }
             Button("Cancel", role: .cancel) {}
         } message: {
@@ -229,12 +231,18 @@ struct TranslationScreen: View {
 
             HStack(spacing: dimensions.spacing.space12) {
                 VStack(alignment: .leading, spacing: dimensions.spacing.space4) {
-                    Text("Bubble Detector")
+                    Text("Panel Detector")
                         .font(.subheadline)
 
                     Text("Finds speech bubbles on the page")
                         .font(.caption)
                         .foregroundStyle(.muted)
+
+                    if let detail = detectorDetail {
+                        Text(detail)
+                            .font(.caption2)
+                            .foregroundStyle(.muted)
+                    }
                 }
 
                 Spacer(minLength: 0)
@@ -259,24 +267,19 @@ struct TranslationScreen: View {
         } else {
             VStack(alignment: .trailing, spacing: dimensions.spacing.space8) {
                 HStack(spacing: dimensions.spacing.space12) {
-                    if detector.isReady {
+                    if detector.hasUpdate {
+                        DetectorPill("Update")
+                    } else if detector.isReady {
                         State(true)
                     } else {
-                        Text(detector.errorMessage == nil ? "Get" : "Try Again")
-                            .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(Palette.brandText)
-                            .padding(.horizontal, dimensions.spacing.space12)
-                            .padding(.vertical, dimensions.spacing.space8)
-                            .background(Palette.Tone.brand.subtle, in: .capsule)
-                            .tappable { detector.download() }
-                            .disabled(!DetectorPack.isSupported)
+                        DetectorPill(detector.errorMessage == nil ? "Get" : "Try Again")
                     }
                     if detector.isDownloaded {
                         Image(systemName: "trash")
                             .font(.caption)
                             .foregroundStyle(.danger)
                             .tappable { removingDetector = true }
-                            .accessibilityLabel("Remove bubble detector")
+                            .accessibilityLabel("Remove Panel Detector")
                     }
                 }
                 if let message = detector.errorMessage {
@@ -287,6 +290,28 @@ struct TranslationScreen: View {
                 }
             }
         }
+    }
+
+    private func DetectorPill(_ title: String) -> some View {
+        Text(title)
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(Palette.brandText)
+            .padding(.horizontal, dimensions.spacing.space12)
+            .padding(.vertical, dimensions.spacing.space8)
+            .background(Palette.Tone.brand.subtle, in: .capsule)
+            .tappable { detector.download() }
+    }
+
+    private var detectorDetail: String? {
+        if detector.operation == .downloading, detector.total > 0 {
+            let done = detector.done.formatted(.byteCount(style: .file))
+            let total = detector.total.formatted(.byteCount(style: .file))
+            return "\(done) of \(total)"
+        }
+        guard !detector.isBusy, let available = detector.available else { return nil }
+        let size = available.bytes.formatted(.byteCount(style: .file))
+        if detector.hasUpdate { return "Update available: \(size)" }
+        return detector.isDownloaded ? nil : size
     }
 
     private func Row(_ language: Locale.Language) -> some View {

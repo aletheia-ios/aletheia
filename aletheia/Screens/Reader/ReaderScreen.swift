@@ -18,7 +18,6 @@ struct ReaderScreen: View {
     @Environment(\.scenePhase) private var scenePhase
 
     @State private var vm: ReaderViewModel?
-    @State private var detector = DetectorState.shared
     @State private var showingChapters = false
     @State private var showingSources = false
     @State private var showingSettings = false
@@ -53,6 +52,8 @@ struct ReaderScreen: View {
         static let incognito: Duration = .seconds(1.5)
         static let bookmark: Duration = .seconds(4)
     }
+
+    private var detector: Compositor.Detector { compositor.detector }
 
     private var phase: LoadPhase {
         if vm?.engine != nil { .content } else if vm?.failure != nil { .failed } else { .pending }
@@ -149,7 +150,7 @@ struct ReaderScreen: View {
         }
         .task(id: scenePhase) {
             guard scenePhase == .active else { return }
-            await detector.observe()
+            await detector.load()
         }
         .onChange(of: detector.isReady) { _, ready in
             vm?.translation.detectorReady = ready
@@ -326,7 +327,7 @@ struct ReaderScreen: View {
             WandUnavailableSheet { showingWandUnavailable = false }
         }
         .alert(
-            detector.phase == .downloading ? "Bubble Detector Downloading" : "Couldn't Find Bubbles",
+            detector.phase == .downloading ? "Panel Detector Downloading" : "Couldn't Find Bubbles",
             isPresented: Binding(
                 get: { wandFailed },
                 set: { if !$0 { vm?.translation.wandFailed = false } }
@@ -337,7 +338,7 @@ struct ReaderScreen: View {
             if detector.phase == .downloading {
                 Text("The wand works again once the download finishes.")
             } else {
-                Text("Try the wand again. If it keeps failing, remove and download the bubble detector in Settings > Translations.")
+                Text("Try the wand again. If it keeps failing, remove the Panel Detector in Settings > Translations, then get it again.")
             }
         }
         .sheet(isPresented: $showingTranslationMarkers) {

@@ -10,6 +10,7 @@ import SwiftUI
 struct TranslationOptionsSheet: View {
     let translation: TranslationStore
 
+    @Environment(\.compositor) private var compositor
     @Environment(\.dimensions) private var dimensions
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
@@ -17,7 +18,6 @@ struct TranslationOptionsSheet: View {
     @State private var engine = TranslationConfiguration.engine
     @State private var brush = TranslationConfiguration.brushLevel
     @State private var sensitivity = TranslationConfiguration.sensitivityLevel
-    @State private var detector = DetectorState.shared
     @State private var expected = TranslationConfiguration.expected
     @State private var languages: [TranslationAvailability.Language] = []
 
@@ -31,6 +31,8 @@ struct TranslationOptionsSheet: View {
         static let glyphWidth: CGFloat = 28
         static let glyphHeight: CGFloat = 22
     }
+
+    private var detector: Compositor.Detector { compositor.detector }
 
     private var sources: [Locale.Language] {
         engine == .apple ? installed(from: languages) : engine.sources
@@ -206,11 +208,11 @@ struct TranslationOptionsSheet: View {
     private var detectorBanner: (title: LocalizedStringKey, message: LocalizedStringKey) {
         switch detector.phase {
         case .downloading:
-            ("Bubble detector downloading", "The wand works once the download finishes.")
+            ("Panel Detector downloading", "The wand is available once the download finishes")
         case .failed:
-            ("Bubble detector unavailable", "Try again in Settings > Translations.")
+            ("Panel Detector unavailable", "Try again in Settings > Translations")
         case .missing, .ready:
-            ("Bubble detector not installed", "Get it in Settings > Translations to use the wand.")
+            ("Panel Detector not installed", "Get it in Settings > Translations to use the wand")
         }
     }
 

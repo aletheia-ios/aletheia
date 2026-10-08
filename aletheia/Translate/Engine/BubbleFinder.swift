@@ -32,7 +32,7 @@ actor BubbleFinder {
 
     func prepare() async throws {
         guard !removing else { throw CancellationError() }
-        let url = try await DetectorPack.shared.compiled()
+        let url = try await PanelDetector.shared.compiled()
         guard !removing else { throw CancellationError() }
         guard revision != url else { return }
         model = nil
@@ -41,18 +41,27 @@ actor BubbleFinder {
         let configuration = MLModelConfiguration()
         configuration.computeUnits = .cpuAndNeuralEngine
         let loaded = try MLModel(contentsOf: url, configuration: configuration)
-        guard let image = loaded.modelDescription.inputDescriptionsByName["image"]?.imageConstraint,
-              let logits = loaded.modelDescription.outputDescriptionsByName["logits"]?.multiArrayConstraint,
-              let boxes = loaded.modelDescription.outputDescriptionsByName["boxes"]?.multiArrayConstraint,
+        constraint = try Self.validated(loaded)
+        model = loaded
+        revision = url
+    }
+
+    static func validated(_ model: MLModel) throws -> MLImageConstraint {
+        let description = model.modelDescription
+        let metadata = description.metadata[.creatorDefinedKey] as? [String: String] ?? [:]
+        guard metadata["contract"] == PanelDetector.model.contract else {
+            throw ModelError.unsupportedContract(found: metadata["contract"])
+        }
+        guard let image = description.inputDescriptionsByName["image"]?.imageConstraint,
+              let logits = description.outputDescriptionsByName["logits"]?.multiArrayConstraint,
+              let boxes = description.outputDescriptionsByName["boxes"]?.multiArrayConstraint,
               image.pixelsWide == 640, image.pixelsHigh == 640,
               logits.shape.map(\.intValue) == [1, Detection.queries, Detection.classes],
               boxes.shape.map(\.intValue) == [1, Detection.queries, 4],
               logits.dataType == boxes.dataType,
               logits.dataType == .float16 || logits.dataType == .float32
         else { throw TranslationError.undetectable }
-        model = loaded
-        constraint = image
-        revision = url
+        return image
     }
 
     func remove() async throws {
@@ -62,7 +71,7 @@ actor BubbleFinder {
         model = nil
         constraint = nil
         revision = nil
-        try await DetectorPack.shared.remove()
+        try await PanelDetector.shared.remove()
     }
 
     func find(in page: UIImage) async throws -> [[CGPoint]] {

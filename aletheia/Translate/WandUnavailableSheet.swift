@@ -12,14 +12,14 @@ struct WandUnavailableSheet: View {
 
     var body: some View {
         TermsSheet(
-            title: "Bubble Detector Needed",
+            title: "Panel Detector Needed",
             systemImage: "wand.and.sparkles",
             summary:
                 "The wand needs the bubble detector, which is a separate download.",
             terms: [
                 .init(
                     "Where to get it",
-                    "Settings > Translations > Wand. About 38 MB."
+                    "Settings > Translations, under Wand, which shows its size before it downloads."
                 ),
                 .init(
                     "Works offline",

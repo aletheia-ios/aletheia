@@ -7,12 +7,41 @@
 
 import CryptoKit
 import Foundation
+import os
+
+protocol DownloadableModel: Sendable {
+    var manifest: URL { get }
+    var package: String { get }
+    var contract: String { get }
+    var folder: String { get }
+}
+
+extension DownloadableModel {
+    func packageURL() throws -> URL {
+        guard let installed = ModelDownloader.installed(self) else { throw ModelError.unavailable }
+        return installed.package
+    }
+
+    func directory() throws -> URL {
+        let base = try FileManager.default.url(
+            for: .applicationSupportDirectory, in: .userDomainMask,
+            appropriateFor: nil, create: true)
+        var directory = base.appending(path: folder, directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        var values = URLResourceValues()
+        values.isExcludedFromBackup = true
+        try directory.setResourceValues(values)
+        return directory
+    }
+}
 
 struct ModelDownloader: Sendable {
     let network: NetworkConfiguration
     var available: @Sendable (URL) -> Int64? = Self.availableCapacity
 
     private static let hashChunk = 4 << 20
+
+    private static let progressSteps: Int64 = 200
 
     struct Manifest: Decodable, Sendable, Equatable {
         let version: String
@@ -29,25 +58,25 @@ struct ModelDownloader: Sendable {
         var bytes: Int64 { files.reduce(0) { $0 + $1.bytes } }
     }
 
-    func manifest(for option: RecommendationModelOption) async throws -> Manifest {
-        let manifest: Manifest = try await network.get(url: option.manifest)
+    func manifest(for model: some DownloadableModel) async throws -> Manifest {
+        let manifest: Manifest = try await network.get(url: model.manifest)
         for file in manifest.files
         where file.path.hasPrefix("/") || file.path.split(separator: "/").contains("..") {
-            throw RecommenderError.malformed("manifest path \(file.path) leaves the package")
+            throw ModelError.malformed("manifest path \(file.path) leaves the package")
         }
-        if let contract = manifest.contract, contract != V3Pack.contract {
-            throw RecommenderError.unsupportedContract(found: contract)
+        if let contract = manifest.contract, contract != model.contract {
+            throw ModelError.unsupportedContract(found: contract)
         }
         return manifest
     }
 
-    static func installed(_ option: RecommendationModelOption) -> (version: String, package: URL)? {
-        guard let packages = try? packages(option),
+    static func installed(_ model: some DownloadableModel) -> (version: String, package: URL)? {
+        guard let packages = try? packages(model),
             let entries = try? FileManager.default.contentsOfDirectory(
                 at: packages, includingPropertiesForKeys: nil, options: .skipsHiddenFiles)
         else { return nil }
         for entry in entries {
-            let package = entry.appending(path: option.package)
+            let package = entry.appending(path: model.package)
             if FileManager.default.fileExists(atPath: package.path(percentEncoded: false)) {
                 return (entry.lastPathComponent, package)
             }
@@ -56,17 +85,17 @@ struct ModelDownloader: Sendable {
     }
 
     func download(
-        _ option: RecommendationModelOption,
+        _ model: some DownloadableModel,
         _ manifest: Manifest,
         progress: @escaping @Sendable (Int64) -> Void
     ) async throws -> URL {
-        let packages = try Self.packages(option)
+        let packages = try Self.packages(model)
         let staging = packages.appending(path: ".\(manifest.version)", directoryHint: .isDirectory)
-        let root = staging.appending(path: option.package, directoryHint: .isDirectory)
+        let root = staging.appending(path: model.package, directoryHint: .isDirectory)
 
         let needed = Self.spaceNeeded(manifest, in: root)
         if let free = available(packages), free < needed {
-            throw RecommenderError.notEnoughSpace(needed: needed)
+            throw ModelError.notEnoughSpace(needed: needed)
         }
 
         var done: Int64 = 0
@@ -87,13 +116,13 @@ struct ModelDownloader: Sendable {
             let size = Self.size(of: target)
             guard size == file.bytes else {
                 try? FileManager.default.removeItem(at: target)
-                throw RecommenderError.sideFile(
+                throw ModelError.sideFile(
                     name: file.path, reason: "expected \(file.bytes) bytes, got \(size)")
             }
             let digest = try Self.sha256(of: target)
             guard digest == file.sha256 else {
                 try? FileManager.default.removeItem(at: target)
-                throw RecommenderError.sideFile(name: file.path, reason: "sha256 \(digest)")
+                throw ModelError.sideFile(name: file.path, reason: "sha256 \(digest)")
             }
             done += file.bytes
             progress(done)
@@ -107,7 +136,22 @@ struct ModelDownloader: Sendable {
         where entry.lastPathComponent != destination.lastPathComponent {
             try? FileManager.default.removeItem(at: entry)
         }
-        return destination.appending(path: option.package)
+        return destination.appending(path: model.package)
+    }
+
+    static func throttled(total: Int64, _ publish: @escaping @Sendable (Int64) -> Void)
+        -> @Sendable (Int64) -> Void
+    {
+        let step = max(total / progressSteps, 1)
+        let reported = OSAllocatedUnfairLock(initialState: Int64(0))
+        return { done in
+            let due = reported.withLock { last in
+                guard abs(done - last) >= step || done == total else { return false }
+                last = done
+                return true
+            }
+            if due { publish(done) }
+        }
     }
 
     static func spaceNeeded(_ manifest: Manifest, in root: URL) -> Int64 {
@@ -132,8 +176,8 @@ struct ModelDownloader: Sendable {
         return hash.finalize().map { String(format: "%02x", $0) }.joined()
     }
 
-    private static func packages(_ option: RecommendationModelOption) throws -> URL {
-        let packages = try option.directory().appending(path: "packages", directoryHint: .isDirectory)
+    private static func packages(_ model: some DownloadableModel) throws -> URL {
+        let packages = try model.directory().appending(path: "packages", directoryHint: .isDirectory)
         try FileManager.default.createDirectory(at: packages, withIntermediateDirectories: true)
         return packages
     }
