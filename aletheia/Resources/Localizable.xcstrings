@@ -86,6 +86,7 @@
     "%@ is deleted for good. Your series keep their chapters and reading progress, and show as disconnected until you reconnect them from Settings > Backup & Transfer." : {},
     "%@ is stored on this device once downloaded." : {},
     "%@ isn't downloaded" : {},
+    "%@ read" : {},
     "%@ · %@" : {
       "localizations" : {
         "en" : {
