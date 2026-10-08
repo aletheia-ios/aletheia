@@ -188,6 +188,7 @@ extension ReaderOverlay {
             Icon(name)
                 .frame(width: dimensions.size.icon40, height: dimensions.size.icon40)
                 .glassEffect(surface, in: .circle)
+                .frame(width: dimensions.touchTarget, height: dimensions.touchTarget)
                 .contentShape(.circle)
                 .tappable(action: action)
                 .accessibilityLabel(label)
@@ -214,13 +215,16 @@ extension ReaderOverlay {
     fileprivate var SeekRow: some View {
         HStack(spacing: dimensions.spacing.space12) {
             Step(
-                "chevron.left", label: "Previous Chapter", enabled: engine.canGoPrevious,
+                "chevron.backward", label: "Previous Chapter", enabled: engine.canGoPrevious,
                 action: onPreviousChapter)
             ReaderScrubber(engine: engine, onSeek: onSeek)
             Step(
-                "chevron.right", label: "Next Chapter", enabled: engine.canGoNext,
+                "chevron.forward", label: "Next Chapter", enabled: engine.canGoNext,
                 action: onNextChapter)
         }
+        .environment(
+            \.layoutDirection,
+            engine.configuration.mode.resolved == .rightToLeft ? .rightToLeft : .leftToRight)
     }
 
     fileprivate var LeadingActions: some View {
@@ -325,6 +329,7 @@ extension ReaderOverlay {
         } label: {
             Icon(icon(for: engine.configuration.mode.resolved))
                 .frame(width: dimensions.size.icon40, height: dimensions.size.icon40)
+                .frame(width: dimensions.touchTarget, height: dimensions.touchTarget)
                 .contentShape(.circle)
         }
         .menuStyle(.button)
@@ -437,6 +442,7 @@ extension ReaderOverlay {
     ) -> some View {
         Icon(name)
             .frame(width: dimensions.size.icon32, height: dimensions.size.icon32)
+            .frame(width: dimensions.touchTarget, height: dimensions.touchTarget)
             .contentShape(.circle)
             .tappable(action: action)
             .accessibilityLabel(label)

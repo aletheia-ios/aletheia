@@ -70,6 +70,7 @@ struct ChromeAction: View {
     var body: some View {
         ChromeIcon(name)
             .frame(width: dimensions.size.icon40, height: dimensions.size.icon40)
+            .frame(width: dimensions.touchTarget, height: dimensions.touchTarget)
             .contentShape(.circle)
             .tappable(action: action)
             .accessibilityLabel(label)
