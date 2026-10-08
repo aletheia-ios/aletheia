@@ -41,6 +41,7 @@ struct CollectionSettingsListScreen: View {
                         Image(systemName: "plus")
                     }
                     .disabled(editing)
+                    .accessibilityLabel("New Collection")
                 }
             }
             .navigationDestination(item: $route) { id in
@@ -77,7 +78,8 @@ struct CollectionSettingsListScreen: View {
                 let model =
                     vm
                     ?? CollectionSettingsViewModel(
-                        database: database, assets: compositor.assets, rules: compositor.rules)
+                        database: database, assets: compositor.assets, rules: compositor.rules,
+                        lists: compositor.lists)
                 vm = model
                 await model.load()
             }
@@ -102,7 +104,9 @@ struct CollectionSettingsListScreen: View {
                         Section {
                             Banner(
                                 "^[\(frozen) collection](inflect: true) stopped updating",
-                                message: "Their filters point at something you no longer have",
+                                message: frozen == 1
+                                    ? "Its filters point at something you no longer have"
+                                    : "Their filters point at something you no longer have",
                                 systemImage: "line.3.horizontal.decrease",
                                 action: { showingFrozen = true }
                             )
@@ -164,7 +168,13 @@ struct CollectionSettingsListScreen: View {
     private func detail(for collection: CollectionRecord) -> String {
         var parts: [String] = []
         if collection.rule != nil {
-            parts.append(collection.ruleEnabled ? "Smart Filters" : "Smart Filters paused")
+            if !collection.ruleEnabled {
+                parts.append("Smart Filters paused")
+            } else if let id = collection.id, compositor.rules.isFrozen(id) {
+                parts.append("Smart Filters stopped updating")
+            } else {
+                parts.append("Smart Filters")
+            }
         }
         if collection.hideFromHome { parts.append("Hidden from Home") }
         if collection.requiresFaceId { parts.append("Face ID required") }

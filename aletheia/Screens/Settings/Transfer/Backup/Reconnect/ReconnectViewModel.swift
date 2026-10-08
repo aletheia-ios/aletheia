@@ -71,11 +71,17 @@ final class ReconnectViewModel {
     }
 
     static func leaving(_ count: Int) -> String {
-        """
-        \(count) \(count == 1 ? "source is" : "sources are") still disconnected. \
-        Your series and reading progress are saved, but their series can't be opened, refreshed \
-        or downloaded until each package is installed. You can finish this any time from Sources.
-        """
+        count == 1
+            ? """
+            1 source is still disconnected. Your series and reading progress are saved, but series \
+            on it can't be opened, refreshed or downloaded until it's installed. You can finish \
+            this any time from Sources.
+            """
+            : """
+            \(count) sources are still disconnected. Your series and reading progress are saved, but \
+            series on them can't be opened, refreshed or downloaded until they're installed. You can \
+            finish this any time from Sources.
+            """
     }
 
     func load() async {

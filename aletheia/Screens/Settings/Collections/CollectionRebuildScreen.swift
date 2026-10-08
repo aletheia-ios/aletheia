@@ -14,6 +14,8 @@ struct CollectionRebuildScreen: View {
     @Environment(\.dimensions) private var dimensions
     @Environment(\.dismiss) private var dismiss
 
+    @State private var showingFilters = false
+
     private enum Layout {
         static let coverWidth: CGFloat = 58
         static let coverAspect: CGFloat = 11 / 16
@@ -32,6 +34,11 @@ struct CollectionRebuildScreen: View {
                     Label("Nothing to Rebuild", systemImage: "line.3.horizontal.decrease")
                 } description: {
                     Text("These filters match nothing, and the collection is empty.")
+                } actions: {
+                    if collection.ruleEnabled {
+                        Button("Edit Filters") { showingFilters = true }
+                            .buttonStyle(.glassProminent)
+                    }
                 }
                 .listRowSeparator(.hidden)
                 .listRowBackground(Color.clear)
@@ -58,6 +65,9 @@ struct CollectionRebuildScreen: View {
         .listStyle(.insetGrouped)
         .navigationTitle("Rebuild")
         .navigationSubtitle(summary)
+        .navigationDestination(isPresented: $showingFilters) {
+            CollectionRuleScreen(vm: vm, collection: collection)
+        }
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Button("Rebuild", role: .destructive) { rebuild() }

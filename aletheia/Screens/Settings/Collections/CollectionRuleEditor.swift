@@ -261,25 +261,26 @@ struct RuleIssue {
 }
 
 enum RuleValidation {
-    static func issues(in root: EditableGroup, missing: Set<RuleResolver.Key> = [])
-        -> [UUID: RuleIssue]
-    {
+    static func issues(
+        in root: EditableGroup, missing: Set<RuleResolver.Key> = [], names: [String: String] = [:]
+    ) -> [UUID: RuleIssue] {
         var found: [UUID: RuleIssue] = [:]
         walk(root, depth: 0, into: &found)
 
         guard !missing.isEmpty else { return found }
 
-        mark(root, missing: missing, into: &found)
+        mark(root, missing: missing, names: names, into: &found)
         return found
     }
 
     private static func mark(
-        _ group: EditableGroup, missing: Set<RuleResolver.Key>, into found: inout [UUID: RuleIssue]
+        _ group: EditableGroup, missing: Set<RuleResolver.Key>, names: [String: String],
+        into found: inout [UUID: RuleIssue]
     ) {
         for child in group.children {
             switch child {
             case .group(let nested):
-                mark(nested, missing: missing, into: &found)
+                mark(nested, missing: missing, names: names, into: &found)
 
             case .condition(let condition):
                 guard let reference = condition.field.reference,
@@ -287,8 +288,12 @@ enum RuleValidation {
                     missing.contains(RuleResolver.Key(reference: reference, name: condition.text))
                 else { continue }
 
+                let name = condition.text
                 found[condition.id] = RuleIssue(
-                    message: "\(condition.text) is no longer in your library.", blocks: true)
+                    message: reference == .source
+                        ? "\(names[name] ?? name) is no longer installed."
+                        : "\(name) is no longer in your library.",
+                    blocks: true)
             }
         }
     }
@@ -297,7 +302,8 @@ enum RuleValidation {
     {
         if group.op == .unknown {
             found[group.id] = RuleIssue(
-                message: "This group's matching was set by a newer version. Pick how it matches.",
+                message:
+                    "This group's matching comes from a newer version of the app. Pick how it matches.",
                 blocks: true)
         } else if group.children.isEmpty {
             found[group.id] = RuleIssue(
@@ -321,7 +327,8 @@ enum RuleValidation {
                     || condition.value == .unknown
                 {
                     found[condition.id] = RuleIssue(
-                        message: "This condition was written by a newer version.", blocks: true)
+                        message: "This condition comes from a newer version of the app.",
+                        blocks: true)
                 } else if condition.comparator.needsValue, condition.typesValue,
                     condition.text.trimmingCharacters(in: .whitespaces).isEmpty
                 {

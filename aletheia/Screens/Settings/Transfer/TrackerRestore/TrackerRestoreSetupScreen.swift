@@ -143,17 +143,23 @@ struct TrackerRestoreSetupScreen: View {
         }
     }
 
+    @ViewBuilder
     private var NoAccounts: some View {
-        ContentUnavailableView {
-            Label("No Accounts Connected", systemImage: "person.crop.circle.badge.plus")
-        } description: {
-            Text(
-                signedInTrackers.isEmpty
-                    ? "Connect a tracker to restore your library from its list."
-                    : "None of your connected trackers support restoring a library yet."
-            )
-        } actions: {
-            if signedInTrackers.isEmpty {
+        if signedInTrackers.isEmpty {
+            ContentUnavailableView {
+                Label("No Accounts Connected", systemImage: "person.crop.circle.badge.plus")
+            } description: {
+                Text("Connect a tracker to restore your library from its list.")
+            } actions: {
+                Button("Connect an Account") { connecting = true }
+                    .buttonStyle(.glassProminent)
+            }
+        } else {
+            ContentUnavailableView {
+                Label("No Trackers Support Restore", systemImage: "person.crop.circle.badge.plus")
+            } description: {
+                Text("None of your connected trackers can share their list yet. Connect another tracker to restore from its list.")
+            } actions: {
                 Button("Connect an Account") { connecting = true }
                     .buttonStyle(.glassProminent)
             }

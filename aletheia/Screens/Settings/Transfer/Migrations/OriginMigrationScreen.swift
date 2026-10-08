@@ -13,7 +13,7 @@ private enum OriginMigrationScreenLayout {
 
 struct OriginMigrationScreen<Entry: MigrationEntry>: View {
     let composer: MigrationComposer<Entry>
-    var savedLabel: String = "Moved"
+    let mode: OriginMigrationMode
     let onFinish: () -> Void
 
     @State private var searchingAll = false
@@ -29,7 +29,7 @@ struct OriginMigrationScreen<Entry: MigrationEntry>: View {
                     MigrationRowView(
                         row: row,
                         sourcesBySlug: composer.sourcesBySlug,
-                        savedLabel: savedLabel,
+                        savedLabel: mode.savedLabel,
                         onSelect: { candidate in composer.select(candidate, for: row.id) },
                         onSave: { Task { await composer.save(row.id) } },
                         onSkip: { composer.skip(row.id) },
@@ -62,7 +62,7 @@ struct OriginMigrationScreen<Entry: MigrationEntry>: View {
                 }
             }
         }
-        .navigationTitle("Migrating")
+        .navigationTitle(mode.progressLabel)
         .navigationSubtitle("\(composer.savedCount) of \(composer.rows.count) saved")
         .navigationBarBackButtonHidden(true)
         .toolbar {
@@ -100,7 +100,7 @@ struct OriginMigrationScreen<Entry: MigrationEntry>: View {
                 .transition(.move(edge: .top).combined(with: .opacity))
             }
         }
-        .alert("End Migration?", isPresented: $confirmingClose) {
+        .alert("End \(mode.label) Session?", isPresented: $confirmingClose) {
             Button("End Session", role: .destructive, action: onFinish)
             Button("Keep Going", role: .cancel) {}
         } message: {
@@ -142,7 +142,7 @@ struct OriginMigrationScreen<Entry: MigrationEntry>: View {
     private var FilterPills: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: dimensions.spacing.space8) {
-                ForEach(MigrationComposer<Entry>.RowFilter.allCases) { filter in
+                ForEach(composer.filters) { filter in
                     FilterPill(filter)
                 }
             }

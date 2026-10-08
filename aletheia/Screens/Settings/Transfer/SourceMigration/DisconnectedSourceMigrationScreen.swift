@@ -30,6 +30,7 @@ struct DisconnectedSourceMigrationScreen: View {
 
     @Environment(\.compositor) private var compositor
     @Environment(\.dimensions) private var dimensions
+    @Environment(\.router) private var router
     @Environment(\.disconnectedMigrationStepPressed) private var pressed
 
     private enum Layout {
@@ -66,8 +67,7 @@ struct DisconnectedSourceMigrationScreen: View {
                 refresher: compositor.refresh,
                 mode: mode
             ),
-            registry: compositor.registry,
-            precheckLabel: "Already Attached"
+            registry: compositor.registry
         )
     }
 
@@ -83,6 +83,12 @@ struct DisconnectedSourceMigrationScreen: View {
                         Label("No Sources Installed", systemImage: "square.stack.3d.up.slash")
                     } description: {
                         Text("Install a source before reconnecting series to one.")
+                    } actions: {
+                        Button("Browse Sources") {
+                            onFinish()
+                            router.tab = .sources
+                        }
+                        .buttonStyle(.glassProminent)
                     }
                 } else {
                     ForEach(composer.availableSources, id: \.descriptor.slug) { source in
@@ -115,7 +121,7 @@ struct DisconnectedSourceMigrationScreen: View {
             }
         )
         .navigationDestination(isPresented: $showingQueue) {
-            OriginMigrationScreen(composer: composer, onFinish: onFinish)
+            OriginMigrationScreen(composer: composer, mode: mode, onFinish: onFinish)
         }
     }
 
@@ -213,7 +219,7 @@ struct DisconnectedSourceMigrationScreen: View {
         } label: {
             Step(
                 overline: composer.loading ? "Loading" : "Start",
-                title: composer.loading ? "Series" : "Migrating",
+                title: composer.loading ? "Series" : mode.progressLabel,
                 glyph: "arrow.right",
                 tone: .brand,
                 loading: composer.loading

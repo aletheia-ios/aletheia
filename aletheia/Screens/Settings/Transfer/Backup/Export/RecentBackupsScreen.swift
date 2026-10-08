@@ -144,6 +144,8 @@ struct RecentBackupsScreen: View {
                 Label("No Backup Folder", systemImage: "folder.badge.questionmark")
             } description: {
                 Text("Set a backup folder and automatic backups show up here.")
+            } actions: {
+                OpenAutoBackup
             }
 
         case .unreachable(let name):
@@ -153,6 +155,8 @@ struct RecentBackupsScreen: View {
                 Text(
                     "\(name ?? "Your backup folder") can't be reached. It may have been renamed, moved, or its account signed out."
                 )
+            } actions: {
+                OpenAutoBackup
             }
 
         case .folder(let name):
@@ -164,8 +168,16 @@ struct RecentBackupsScreen: View {
                         ? "Automatic backups are off, so nothing has been written to \(name) yet."
                         : "Nothing yet, check back after the next automatic backup."
                 )
+            } actions: {
+                OpenAutoBackup
             }
         }
+    }
+
+    private var OpenAutoBackup: some View {
+        Button("Open Auto Backup") { showingAuto = true }
+            .buttonStyle(.glassProminent)
+            .tint(.brand)
     }
 
     private var scheduleSummary: String {

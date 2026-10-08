@@ -16,6 +16,7 @@ final class CollectionSettingsViewModel {
     private let database: DatabaseClient
     private let assets: Compositor.Assets
     private let rules: Compositor.Rules
+    private let lists: SourceLists?
 
     private(set) var collections: [CollectionRecord] = []
     private(set) var members: [Member] = []
@@ -40,10 +41,14 @@ final class CollectionSettingsViewModel {
         let inLibrary: Bool
     }
 
-    init(database: DatabaseClient, assets: Compositor.Assets, rules: Compositor.Rules) {
+    init(
+        database: DatabaseClient, assets: Compositor.Assets, rules: Compositor.Rules,
+        lists: SourceLists? = nil
+    ) {
         self.database = database
         self.assets = assets
         self.rules = rules
+        self.lists = lists
     }
 
     func load() async {
@@ -277,6 +282,16 @@ final class CollectionSettingsViewModel {
         (try? await database.reader.read { db in
             try RuleResolver.resolve(rule, in: db).missing
         }) ?? []
+    }
+
+    func sourceNames(for missing: Set<RuleResolver.Key>) async -> [String: String] {
+        let slugs = Set(missing.filter { $0.reference == .source }.map(\.name))
+        guard !slugs.isEmpty, let lists else { return [:] }
+
+        let entries = ((try? await lists.all()) ?? []).flatMap { $0.index?.sources ?? [] }
+        return Dictionary(
+            entries.filter { slugs.contains($0.slug) }.map { ($0.slug, $0.name) },
+            uniquingKeysWith: { first, _ in first })
     }
 
     func matchCount(for rule: Rule) async -> Int {

@@ -162,7 +162,7 @@ struct AutoBackupScreen: View {
     private var whereFooter: String {
         switch health {
         case .unset:
-            "Pick a folder in Files. iCloud Drive is safest if the device gets lost. Nothing runs until a folder is set."
+            "Choose a folder in Files. Automatic backups can't run until you do. A folder in iCloud Drive keeps your backups if this device is lost."
         case .folder(let name):
             "Backups go to \(name) in Files."
         case .unreachable(let name):

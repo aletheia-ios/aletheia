@@ -34,8 +34,22 @@ enum OriginMigrationMode: String, CaseIterable, Identifiable {
 
     var label: String {
         switch self {
-        case .migrate: "Migrate"
+        case .migrate: "Move"
         case .copy: "Copy"
+        }
+    }
+
+    var progressLabel: String {
+        switch self {
+        case .migrate: "Moving"
+        case .copy: "Copying"
+        }
+    }
+
+    var savedLabel: String {
+        switch self {
+        case .migrate: "Moved"
+        case .copy: "Copied"
         }
     }
 

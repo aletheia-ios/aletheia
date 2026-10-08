@@ -43,12 +43,6 @@ struct TranslationScreen: View {
             if loading {
                 ProgressView()
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-            } else if languages.isEmpty {
-                ContentUnavailableView(
-                    "Translation Unavailable",
-                    systemImage: "translate",
-                    description: Text("This device can't translate between languages.")
-                )
             } else {
                 Content
             }
@@ -78,7 +72,9 @@ struct TranslationScreen: View {
     private var Content: some View {
         ScrollView {
             VStack(spacing: dimensions.spacing.space24) {
-                Hero
+                if !languages.isEmpty {
+                    Hero
+                }
                 Engines
                 Wand
                 AppleLanguages
@@ -192,24 +188,31 @@ struct TranslationScreen: View {
             SectionHeader("Apple Languages")
 
             VStack(spacing: dimensions.spacing.space12) {
-                HStack(spacing: dimensions.spacing.space12) {
-                    VStack(alignment: .leading, spacing: dimensions.spacing.space4) {
-                        Text(TranslationConfiguration.targetName)
-                            .font(.subheadline)
+                if languages.isEmpty {
+                    Text("None are available on this device.")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                } else {
+                    HStack(spacing: dimensions.spacing.space12) {
+                        VStack(alignment: .leading, spacing: dimensions.spacing.space4) {
+                            Text(TranslationConfiguration.targetName)
+                                .font(.subheadline)
 
-                        Text("Required - half of every pair")
-                            .font(.caption)
-                            .foregroundStyle(.muted)
+                            Text("Required: it's half of every pair")
+                                .font(.caption)
+                                .foregroundStyle(.muted)
+                        }
+
+                        Spacer(minLength: 0)
+
+                        State(englishReady)
                     }
 
-                    Spacer(minLength: 0)
-
-                    State(englishReady)
-                }
-
-                ForEach(languages, id: \.minimalIdentifier) { language in
-                    Divider()
-                    Row(language)
+                    ForEach(languages, id: \.minimalIdentifier) { language in
+                        Divider()
+                        Row(language)
+                    }
                 }
             }
             .padding(dimensions.spacing.space16)
@@ -224,7 +227,7 @@ struct TranslationScreen: View {
                 .font(.caption)
                 .foregroundStyle(.muted)
 
-            if !isReady {
+            if !isReady, !languages.isEmpty {
                 Text("Reopen the app if a language doesn't show up here.")
                     .font(.caption)
                     .foregroundStyle(.muted)
@@ -339,7 +342,7 @@ struct TranslationScreen: View {
 
     @ViewBuilder
     private var Footnote: some View {
-        if !isReady {
+        if !isReady, !languages.isEmpty {
             Banner(
                 title: Text("How to Download"),
                 message: Text(instructions),

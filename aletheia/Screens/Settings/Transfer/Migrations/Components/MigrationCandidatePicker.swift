@@ -13,6 +13,7 @@ struct MigrationCandidatePicker: View {
     let selected: MigrationCandidate?
     let sourcesBySlug: [String: Source]
     let searching: Bool
+    let failure: String?
     let onSearch: (String) -> Void
     let onSelect: (MigrationCandidate) -> Void
 
@@ -27,6 +28,7 @@ struct MigrationCandidatePicker: View {
         selected: MigrationCandidate?,
         sourcesBySlug: [String: Source],
         searching: Bool,
+        failure: String?,
         onSearch: @escaping (String) -> Void,
         onSelect: @escaping (MigrationCandidate) -> Void
     ) {
@@ -35,6 +37,7 @@ struct MigrationCandidatePicker: View {
         self.selected = selected
         self.sourcesBySlug = sourcesBySlug
         self.searching = searching
+        self.failure = failure
         self.onSearch = onSearch
         self.onSelect = onSelect
         _query = State(initialValue: title)
@@ -54,7 +57,15 @@ struct MigrationCandidatePicker: View {
     }
 
     private var phase: LoadPhase {
-        if searching { .pending } else if candidates.isEmpty { .empty } else { .content }
+        if searching {
+            .pending
+        } else if failure != nil {
+            .failed
+        } else if candidates.isEmpty {
+            .empty
+        } else {
+            .content
+        }
     }
 
     var body: some View {
@@ -85,7 +96,14 @@ struct MigrationCandidatePicker: View {
                             .transition(.opacity)
 
                     case .failed:
-                        EmptyView()
+                        ContentUnavailableView {
+                            Label("Couldn't Search", systemImage: "exclamationmark.triangle")
+                        } description: {
+                            Text(failure ?? "")
+                        } actions: {
+                            Button("Try Again") { onSearch(query) }
+                        }
+                        .transition(.opacity)
                     }
                 }
                 .padding(.top, dimensions.spacing.space8)
@@ -100,7 +118,7 @@ struct MigrationCandidatePicker: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button("Close", systemImage: "chevron.down", action: dismiss.callAsFunction)
+                    Button("Close", systemImage: "xmark", action: dismiss.callAsFunction)
                         .labelStyle(.iconOnly)
                 }
             }

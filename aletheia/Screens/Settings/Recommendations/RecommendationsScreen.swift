@@ -29,7 +29,7 @@ struct RecommendationsScreen: View {
             .padding(.vertical, dimensions.spacing.space16)
         }
         .navigationTitle("Recommendations")
-        .navigationSubtitle("Series content data-based suggestions")
+        .navigationSubtitle("Suggestions based on what series are about")
         .task { await models.refresh() }
         .alert(
             "Remove \(removing?.name ?? "")?",
@@ -38,9 +38,11 @@ struct RecommendationsScreen: View {
         ) { option in
             Button("Remove", role: .destructive) { models.remove(option) }
             Button("Cancel", role: .cancel) {}
-        } message: { _ in
+        } message: { option in
             Text(
-                "Removes this model and its prepared files. Similar Titles stays hidden until a model is downloaded again."
+                models.isSelected(option)
+                    ? "Removes this model and its prepared files. Similar titles are unavailable until another recommendation model is selected."
+                    : "Removes this model and its prepared files."
             )
         }
         .alert(
@@ -85,7 +87,7 @@ struct RecommendationsScreen: View {
                             .fontWeight(.semibold)
 
                         if selected {
-                            Text("Selected")
+                            Text("In Use")
                                 .font(.caption2)
                                 .fontWeight(.medium)
                                 .foregroundStyle(Palette.Tone.success.text)

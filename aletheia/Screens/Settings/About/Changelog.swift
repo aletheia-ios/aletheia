@@ -33,6 +33,33 @@ enum Changelog {
 
     static let releases: [Release] = [
         Release(
+            version: DatabaseVersion(1, 5, 3),
+            date: day(2026, 10, 8),
+            notes: [
+                .init(
+                    kind: .changed, symbol: "text.bubble", title: "Wording",
+                    text: "Reworded a bunch of titles, alerts and empty screens."
+                ),
+                .init(
+                    kind: .fixed, symbol: "wand.and.sparkles", title: "Wand errors",
+                    text: "The wand now tells you why when it can't run."
+                ),
+                .init(
+                    kind: .fixed, symbol: "chart.bar", title: "Reading activity",
+                    text:
+                        "Pages read now count from the page you start on, and time spent reading shows even when no chapter was finished."
+                ),
+                .init(
+                    kind: .fixed, symbol: "rectangle.portrait", title: "Pages going black",
+                    text: "A page could turn black after scrolling back to it, or fail every time it opened. Both now load."
+                ),
+                .init(
+                    kind: .changed, symbol: "arrow.clockwise", title: "Reload fetches fresh pages",
+                    text: "Reloading a chapter from the reader's menu now downloads its pages again instead of reusing saved copies."
+                ),
+            ]
+        ),
+        Release(
             version: DatabaseVersion(1, 5, 2),
             date: day(2026, 10, 8),
             notes: [

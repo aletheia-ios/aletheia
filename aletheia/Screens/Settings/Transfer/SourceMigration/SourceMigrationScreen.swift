@@ -32,6 +32,7 @@ struct SourceMigrationScreen: View {
 
     @Environment(\.compositor) private var compositor
     @Environment(\.dimensions) private var dimensions
+    @Environment(\.router) private var router
     @Environment(\.sourceMigrationStepPressed) private var pressed
 
     private enum Layout {
@@ -48,6 +49,7 @@ struct SourceMigrationScreen: View {
     var body: some View {
         FromStep
             .task { counts = await SourceSeriesCounts.load(from: compositor.database) }
+            .onChange(of: selectedFromSourceSlug) { composer = nil }
     }
 
     // MARK: Step 1 - From
@@ -88,6 +90,7 @@ struct SourceMigrationScreen: View {
             .padding(.bottom, dimensions.spacing.space48)
             .sensoryFeedback(.selection, trigger: mode)
         }
+        .onChange(of: mode) { composer = nil }
         .modifier(
             Chrome(
                 title: "How to Move",
@@ -137,8 +140,7 @@ struct SourceMigrationScreen: View {
                 refresher: compositor.refresh,
                 mode: mode
             ),
-            registry: compositor.registry,
-            precheckLabel: "Already Attached"
+            registry: compositor.registry
         )
     }
 
@@ -149,6 +151,12 @@ struct SourceMigrationScreen: View {
                 Label("No Sources Installed", systemImage: "square.stack.3d.up.slash")
             } description: {
                 Text("Install a source before moving series between them.")
+            } actions: {
+                Button("Browse Sources") {
+                    onFinish()
+                    router.tab = .sources
+                }
+                .buttonStyle(.glassProminent)
             }
         } else {
             ScrollView {
@@ -245,7 +253,7 @@ struct SourceMigrationScreen: View {
             }
         )
         .navigationDestination(isPresented: $showingQueue) {
-            OriginMigrationScreen(composer: composer, onFinish: onFinish)
+            OriginMigrationScreen(composer: composer, mode: mode, onFinish: onFinish)
         }
     }
 
@@ -335,7 +343,7 @@ struct SourceMigrationScreen: View {
         } label: {
             Step(
                 overline: composer.loading ? "Loading" : "Start",
-                title: composer.loading ? "Series" : "Migrating",
+                title: composer.loading ? "Series" : mode.progressLabel,
                 glyph: "arrow.right",
                 tone: .brand,
                 loading: composer.loading

@@ -142,7 +142,7 @@ struct TrackerRestoreScreen: View {
     private var FilterPills: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: dimensions.spacing.space8) {
-                ForEach(MigrationComposer<TrackerImportEntry>.RowFilter.allCases) { filter in
+                ForEach(composer.filters) { filter in
                     FilterPill(filter)
                 }
             }

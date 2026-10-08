@@ -26,7 +26,7 @@ struct ObsoleteSourceMigrationScreen: View {
             } else {
                 ContentUnavailableView {
                     Label(
-                        sources.isEmpty ? "Nothing Was Replaced" : "Not Ready Yet",
+                        sources.isEmpty ? LocalizedStringKey("No Replaced Sources") : "Coming Soon",
                         systemImage: "arrow.left.arrow.right.circle")
                 } description: {
                     Text(description)
@@ -37,7 +37,8 @@ struct ObsoleteSourceMigrationScreen: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
-                Button("Done") { onFinish() }
+                Button("Close", systemImage: "xmark", action: onFinish)
+                    .labelStyle(.iconOnly)
             }
         }
         .task { await load() }

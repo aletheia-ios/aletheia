@@ -98,7 +98,7 @@ struct BackupImportScreen: View {
             }
         } message: { _ in
             Text(
-                "This replaces your whole library with the backup. Anything not in it gets removed. This can't be undone."
+                "This replaces your entire library with what's in this backup. Series and chapters not in the backup will be deleted. This can't be undone."
             )
         }
     }
@@ -118,7 +118,7 @@ struct BackupImportScreen: View {
                     DriftBanner(backup)
                     Manifest(summary)
                     Text(
-                        "Your library gets replaced with this backup. Series from installed sources reconnect, the rest come back disconnected."
+                        "Your library gets replaced with this backup. Series on installed sources reconnect, the rest stay disconnected until their source is installed."
                     )
                     .font(.caption)
                     .foregroundStyle(.muted)
@@ -293,7 +293,8 @@ struct BackupImportScreen: View {
 
         case .older(let written):
             Banner(
-                title: Text("Written with version \(written)"),
+                title: written.isEmpty
+                    ? Text("Written with an older version") : Text("Written with version \(written)"),
                 message: Text(
                     "Older data may not restore correctly. Anything backups started saving after that version isn't in this file, so those details won't come back."
                 ),
@@ -321,7 +322,7 @@ struct BackupImportScreen: View {
 
     private func drift(_ backup: LibraryBackup) -> Drift {
         let written = backup.exportedByAppVersion
-        guard !written.isEmpty else { return .older("an earlier version") }
+        guard !written.isEmpty else { return .older("") }
 
         let current = Constants.App.version
         switch written.compare(current, options: .numeric) {
@@ -388,7 +389,7 @@ struct BackupImportScreen: View {
             )
 
             LibraryBackupManifestGroup(
-                title: "Vocabulary",
+                title: "Organisation",
                 rows: [
                     ("tag", "Tags", summary.tagCount),
                     ("person", "Authors", summary.authorCount),
@@ -442,7 +443,7 @@ struct BackupImportScreen: View {
                     showingReconnect = true
                 }
 
-                Button("Done") {
+                Button("Close") {
                     if outstanding.isEmpty { onFinish() } else { confirmingDone = true }
                 }
                 .font(.subheadline)

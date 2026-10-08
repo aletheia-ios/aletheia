@@ -23,7 +23,7 @@ struct TrackingScreen: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: dimensions.spacing.space12) {
-                SectionHeader("Accounts")
+                SectionHeader("Trackers")
 
                 ForEach(Tracker.allCases) { tracker in
                     Card(tracker)

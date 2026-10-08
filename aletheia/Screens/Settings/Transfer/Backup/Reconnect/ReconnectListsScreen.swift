@@ -120,7 +120,9 @@ struct ReconnectListsScreen: View {
             VStack(spacing: dimensions.spacing.space8) {
                 if !vm.pendingLists.isEmpty {
                     Text(
-                        "^[\(vm.pendingLists.count) list](inflect: true) still to add. Sources they supply can't be installed until then."
+                        vm.pendingLists.count == 1
+                            ? "1 source list still to add. Sources it supplies can't be installed until then."
+                            : "\(vm.pendingLists.count) source lists still to add. Sources they supply can't be installed until then."
                     )
                     .font(.caption)
                     .foregroundStyle(.muted)

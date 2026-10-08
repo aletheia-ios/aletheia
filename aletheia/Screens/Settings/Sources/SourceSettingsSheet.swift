@@ -19,6 +19,7 @@ struct SourceSettingsSheet: View {
     @State private var hideFromSearch: SearchVisibility
     @State private var requiresFaceId: Bool
     @State private var options: SourceSettingValues = [:]
+    @State private var saved: SourceSettingValues = [:]
     @State private var confirmingRemoval = false
 
     private enum Layout {
@@ -92,14 +93,12 @@ struct SourceSettingsSheet: View {
 
                 Removal
             }
+            .onSubmit { saveOptions() }
             .navigationTitle(source.name)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button("Done") {
-                        Task { await saveOptions() }
-                        dismiss()
-                    }
+                    Button(role: .close) { dismiss() }
                 }
             }
             .onChange(of: hideFromSearch) { _, value in
@@ -114,7 +113,7 @@ struct SourceSettingsSheet: View {
                 Button("Remove", role: .destructive) {
                     Task {
                         await vm.remove(source)
-                        dismiss()
+                        if vm.failure == nil { dismiss() }
                     }
                 }
                 Button("Cancel", role: .cancel) {}
@@ -123,12 +122,23 @@ struct SourceSettingsSheet: View {
                     "\(source.name) is deleted for good. Your series keep their chapters and reading progress, and show as disconnected until you reconnect them from Settings > Backup & Transfer."
                 )
             }
+            .alert(vm.failure?.title ?? "", isPresented: failing, presenting: vm.failure) { _ in
+                Button("OK", role: .cancel) {}
+            } message: { failure in
+                Text(failure.sentence)
+            }
             .task {
                 let declared = declared
                 guard !declared.isEmpty else { return }
                 options = store.values(for: source.slug, declared: declared)
+                saved = options
             }
         }
+        .onDisappear { saveOptions() }
+    }
+
+    private var failing: Binding<Bool> {
+        Binding(get: { vm.failure != nil }, set: { if !$0 { vm.failure = nil } })
     }
 
     @ViewBuilder
@@ -157,16 +167,18 @@ struct SourceSettingsSheet: View {
                 LabeledContent("Version", value: source.version)
             }
 
-            if !source.hash.isEmpty {
-                LabeledContent("Package") {
-                    Text(source.hash.prefix(12))
-                        .monospaced()
+            #if DEBUG
+                if !source.hash.isEmpty {
+                    LabeledContent("Package") {
+                        Text(source.hash.prefix(12))
+                            .monospaced()
+                    }
                 }
-            }
 
-            if !source.contractVersion.isEmpty {
-                LabeledContent("Contract", value: source.contractVersion)
-            }
+                if !source.contractVersion.isEmpty {
+                    LabeledContent("Contract", value: source.contractVersion)
+                }
+            #endif
 
             if let languages = descriptor?.languages, !languages.isEmpty {
                 LabeledContent(
@@ -176,7 +188,7 @@ struct SourceSettingsSheet: View {
             LabeledContent("Content", value: source.adult ? "Adult only" : "Not adult only")
 
             if let list = source.listURL?.host() {
-                LabeledContent("From", value: list)
+                LabeledContent("Source List", value: list)
             }
 
             if let installed = source.installedDate {
@@ -233,16 +245,23 @@ struct SourceSettingsSheet: View {
         SourceSettingsStore(database: database, registry: compositor.registry)
     }
 
-    private func saveOptions() async {
+    private func saveOptions() {
         let declared = declared
-        guard !declared.isEmpty else { return }
+        guard !declared.isEmpty, options != saved else { return }
 
-        do {
-            try await store.save(options, for: source.slug, declared: declared)
-        } catch {
-            AppLog.shared.log(
-                "settings save failed for '\(source.slug)' - \(error)", level: .error,
-                category: .sources)
+        let values = options
+        let store = store
+        saved = values
+
+        Task {
+            do {
+                try await store.save(values, for: source.slug, declared: declared)
+            } catch {
+                AppLog.shared.log(
+                    "settings save failed for '\(source.slug)' - \(error)", level: .error,
+                    category: .sources)
+                vm.failure = Failure(presenting: error, fallback: "Couldn't Save Source Settings")
+            }
         }
     }
 
@@ -261,7 +280,7 @@ struct SourceSettingsSheet: View {
             Toggle(name, isOn: flag(setting.id))
 
         case .select(_, let name, let choices, _):
-            Picker(name, selection: text(setting.id)) {
+            Picker(name, selection: choice(setting.id)) {
                 ForEach(choices) { choice in
                     Text(choice.name).tag(choice.id)
                 }
@@ -273,7 +292,21 @@ struct SourceSettingsSheet: View {
         Binding(get: { options[id] ?? "" }, set: { options[id] = $0 })
     }
 
+    private func choice(_ id: String) -> Binding<String> {
+        Binding(
+            get: { options[id] ?? "" },
+            set: {
+                options[id] = $0
+                saveOptions()
+            })
+    }
+
     private func flag(_ id: String) -> Binding<Bool> {
-        Binding(get: { options[id] == "true" }, set: { options[id] = $0 ? "true" : "false" })
+        Binding(
+            get: { options[id] == "true" },
+            set: {
+                options[id] = $0 ? "true" : "false"
+                saveOptions()
+            })
     }
 }

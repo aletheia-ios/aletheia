@@ -15,6 +15,7 @@ struct CollectionFailuresScreen: View {
 
     @State private var vm: CollectionSettingsViewModel?
     @State private var failures: [CollectionRules.Failure] = []
+    @State private var names: [String: String] = [:]
     @State private var loading = true
     @State private var route: CollectionRecord.ID?
 
@@ -89,20 +90,32 @@ struct CollectionFailuresScreen: View {
             return "Uses filters from a newer version of the app"
         }
 
-        let names = failure.missing.map(\.name).sorted()
+        let sources = failure.missing.filter { $0.reference == .source }
 
-        guard names.count > 1 else {
-            return "\(names.first ?? "Something") is no longer in your library"
-        }
+        return [
+            phrase(
+                failure.missing.subtracting(sources).map(\.name),
+                one: "is no longer in your library", many: "are no longer in your library"),
+            phrase(
+                sources.map { names[$0.name] ?? $0.name },
+                one: "is no longer installed", many: "are no longer installed"),
+        ]
+        .compactMap { $0 }
+        .joined(separator: "; ")
+    }
 
-        return "\(names.joined(separator: ", ")) are no longer in your library"
+    private func phrase(_ names: [String], one: String, many: String) -> String? {
+        let sorted = names.sorted()
+        guard let first = sorted.first else { return nil }
+        return sorted.count == 1 ? "\(first) \(one)" : "\(sorted.formatted(.list(type: .and))) \(many)"
     }
 
     private func load() async {
         let model =
             vm
             ?? CollectionSettingsViewModel(
-                database: database, assets: compositor.assets, rules: compositor.rules)
+                database: database, assets: compositor.assets, rules: compositor.rules,
+                lists: compositor.lists)
         vm = model
         await model.load()
 
@@ -110,6 +123,7 @@ struct CollectionFailuresScreen: View {
             (try? await database.reader.read { db in
                 try CollectionRules.failing(in: db)
             }) ?? []
+        names = await model.sourceNames(for: Set(failures.flatMap(\.missing)))
 
         compositor.rules.replace(Set(failures.map(\.id)))
 

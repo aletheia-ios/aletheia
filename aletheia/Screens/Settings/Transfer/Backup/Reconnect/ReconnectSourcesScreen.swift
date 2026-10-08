@@ -41,7 +41,7 @@ struct ReconnectSourcesScreen: View {
 
                 if !vm.unmapped.isEmpty {
                     Text(
-                        "A source with no list can be added by hand from Sources, using the list's address or a package file."
+                        "To install a source that isn't in any source list you've added, add its source list by address from Sources."
                     )
                     .font(.caption)
                     .foregroundStyle(.muted)
@@ -157,7 +157,7 @@ struct ReconnectSourcesScreen: View {
             "Installed"
         case .ready(let entry, let listURL):
             "\(listURL.host() ?? listURL.absoluteString) · v\(entry.version)"
-        case .renamed(let entry, _, let from):
+        case .renamed(let entry, _, _):
             "Now published as \(entry.name)"
         case .blocked(.appTooOld(let version)):
             "Needs Aletheia \(version) or newer"

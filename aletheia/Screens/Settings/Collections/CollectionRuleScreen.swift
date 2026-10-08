@@ -18,6 +18,7 @@ struct CollectionRuleScreen: View {
     @State private var confirmingHidden = false
     @State private var hiddenCount = 0
     @State private var missing: Set<RuleResolver.Key> = []
+    @State private var names: [String: String] = [:]
 
     init(vm: CollectionSettingsViewModel, collection: CollectionRecord) {
         self.vm = vm
@@ -35,7 +36,7 @@ struct CollectionRuleScreen: View {
         ScrollView {
             VStack(alignment: .leading, spacing: dimensions.spacing.space24) {
                 VStack(alignment: .leading, spacing: dimensions.spacing.space12) {
-                    SectionHeader("Description")
+                    SectionHeader("Summary")
 
                     Sentence
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -48,7 +49,7 @@ struct CollectionRuleScreen: View {
                 }
 
                 VStack(alignment: .leading, spacing: dimensions.spacing.space12) {
-                    SectionHeader("Edit")
+                    SectionHeader("Conditions")
 
                     VStack(alignment: .leading, spacing: Layout.rowSpacing) {
                         ForEach(rows) { row in
@@ -88,13 +89,14 @@ struct CollectionRuleScreen: View {
         .task {
             await vm.loadVocabulary()
             missing = await vm.missing(in: root.rule())
+            names = await vm.sourceNames(for: missing)
         }
         .alert("Hidden from Home", isPresented: $confirmingHidden) {
             Button("Save") { commit() }
             Button("Cancel", role: .cancel) {}
         } message: {
             Text(
-                "This collection is hidden from Home. ^[\(hiddenCount) series](inflect: true) matching these filters won't show there anymore, including Continue Reading."
+                "This collection is hidden from Home, so ^[\(hiddenCount) series](inflect: true) matching these filters will stop appearing there, including in Continue Reading."
             )
         }
     }
@@ -176,6 +178,6 @@ struct CollectionRuleScreen: View {
     }
 
     private var issues: [UUID: RuleIssue] {
-        RuleValidation.issues(in: root, missing: missing)
+        RuleValidation.issues(in: root, missing: missing, names: names)
     }
 }

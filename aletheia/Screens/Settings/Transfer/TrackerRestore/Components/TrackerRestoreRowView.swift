@@ -136,6 +136,7 @@ struct TrackerRestoreRowView: View {
                 selected: row.match.selected,
                 sourcesBySlug: sourcesBySlug,
                 searching: row.match == .searching,
+                failure: row.match.failure,
                 onSearch: { onSearch($0) },
                 onSelect: onSelect
             )
@@ -341,7 +342,7 @@ struct TrackerRestoreRowView: View {
     }
 
     private var DeadEndActions: some View {
-        Button("Retry") { onSearch(nil) }
+        Button("Try Again") { onSearch(nil) }
     }
 
 }

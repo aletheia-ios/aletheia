@@ -80,7 +80,7 @@ struct CollectionSettingsScreen: View {
                 Text("Privacy")
             } footer: {
                 Text(
-                    "Hidden from Home. Locked in Library until you unlock it each session."
+                    "Hide from Home keeps its series off Home. Require Face ID locks it in Library. Once unlocked it stays open until you quit the app."
                 )
             }
 
@@ -89,7 +89,9 @@ struct CollectionSettingsScreen: View {
             } header: {
                 Text("Updates")
             } footer: {
-                Text("Skipped when checking for updates. You can still refresh it here.")
+                Text(
+                    "Left out when your whole library is checked for new chapters. Refreshing this collection still works."
+                )
             }
         }
         .task {

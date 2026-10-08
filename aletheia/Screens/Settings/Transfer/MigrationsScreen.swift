@@ -78,7 +78,7 @@ struct MigrationsScreen: View {
                         "Move Off a Replaced Source",
                         systemImage: "arrow.left.arrow.right.circle",
                         detail: hasObsoleteSources
-                            ? "Finish moving series to the source that took over"
+                            ? "See which sources were replaced"
                             : "No replaced sources right now",
                         enabled: hasObsoleteSources
                     ) { showingObsoleteMigration = true }

@@ -12,10 +12,12 @@ struct CollectionMembersScreen: View {
     let collection: CollectionRecord
 
     @Environment(\.dimensions) private var dimensions
+    @Environment(\.router) private var router
 
     @Namespace private var zoom
     @State private var removing: CollectionSettingsViewModel.Member?
     @State private var query = ""
+    @State private var showingFilters = false
 
     private var isSmart: Bool {
         collection.rule != nil
@@ -44,6 +46,9 @@ struct CollectionMembersScreen: View {
         .textInputAutocapitalization(.never)
         .navigationTitle(collection.name)
         .navigationSubtitle(Text("^[\(vm.members.count) series](inflect: true)"))
+        .navigationDestination(isPresented: $showingFilters) {
+            CollectionRuleScreen(vm: vm, collection: collection)
+        }
         .alert(
             "Remove \(removing?.title ?? "")?",
             isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }),
@@ -57,11 +62,7 @@ struct CollectionMembersScreen: View {
             }
             Button("Cancel", role: .cancel) { removing = nil }
         } message: { member in
-            if member.inLibrary {
-                Text("It stays in your library.")
-            } else {
-                Text("This series is no longer in your library.")
-            }
+            Text(member.inLibrary ? "It stays in your library." : "This series is no longer in your library.")
         }
     }
 
@@ -138,6 +139,14 @@ extension CollectionMembersScreen {
                             ? "Nothing matches these filters yet."
                             : "Open a series and add it to this collection from its page."
                     )
+                } actions: {
+                    if !isSmart {
+                        Button("Open Library") { router.tab = .library }
+                            .buttonStyle(.glassProminent)
+                    } else if collection.ruleEnabled {
+                        Button("Edit Filters") { showingFilters = true }
+                            .buttonStyle(.glassProminent)
+                    }
                 }
                 .listRowSeparator(.hidden)
             }

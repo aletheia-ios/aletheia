@@ -21,4 +21,8 @@ enum MigrationMatch: Equatable, Sendable {
     var selected: MigrationCandidate? {
         if case .found(_, let selected) = self { selected } else { nil }
     }
+
+    var failure: String? {
+        if case .failed(let reason) = self { reason } else { nil }
+    }
 }

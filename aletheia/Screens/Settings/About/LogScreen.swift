@@ -45,19 +45,24 @@ struct LogScreen: View {
                 } description: {
                     Text(vm.loadFailure?.sentence ?? "Try reading the logs again.")
                 } actions: {
-                    Button("Retry") { reload += 1 }
+                    Button("Try Again") { reload += 1 }
                 }
                 .transition(.opacity)
             case .empty:
-                ContentUnavailableView {
-                    Label(vm.filtering ? "No Matching Logs" : "No Logs Yet", systemImage: "text.alignleft")
-                } description: {
-                    Text(
-                        vm.filtering
-                            ? "Change your search or filters to see more entries."
-                            : "Nothing logged yet.")
-                } actions: {
-                    if vm.filtering { Button("Clear Filters", action: vm.clearFilters) }
+                Group {
+                    if vm.filtering {
+                        ContentUnavailableView {
+                            Label("No Matching Logs", systemImage: "text.alignleft")
+                        } description: {
+                            Text("Change your search or filters to see more entries.")
+                        } actions: {
+                            Button("Clear Filters", action: vm.clearFilters)
+                        }
+                    } else {
+                        ContentUnavailableView(
+                            "No Logs Yet", systemImage: "text.alignleft",
+                            description: Text("Nothing logged yet."))
+                    }
                 }
                 .transition(.opacity)
             case .content:
@@ -104,7 +109,7 @@ struct LogScreen: View {
             }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("Deletes the current and previous log files.")
+            Text("This deletes all saved logs, including older entries. It can't be undone.")
         }
         .alert(vm.actionFailure?.title ?? "Couldn't Update Logs", isPresented: $vm.showingFailure) {
             Button("Close", role: .cancel) {}
@@ -136,7 +141,7 @@ struct LogScreen: View {
                 if let category = vm.category {
                     FilterChip(category.rawValue.capitalized) { vm.category = nil }
                 }
-                Button("Reset", action: vm.clearFilters)
+                Button("Clear Filters", action: vm.clearFilters)
                     .font(.caption)
                     .frame(minHeight: dimensions.touchTarget)
             }
@@ -377,7 +382,7 @@ private struct LogFilters: View {
                         .accessibilityAddTraits(levels.contains(level) ? .isSelected : [])
                     }
                 } header: {
-                    Text("Severity")
+                    Text("Level")
                 } footer: {
                     Text("Multiple OK. Counts follow the search and subsystem filter.")
                 }
@@ -392,7 +397,7 @@ private struct LogFilters: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
-                    Button("Reset", action: vm.clearFilters)
+                    Button("Clear Filters", action: vm.clearFilters)
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Close", systemImage: "xmark") { dismiss() }

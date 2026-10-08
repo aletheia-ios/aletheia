@@ -19,7 +19,7 @@ final class MigrationComposer<Entry: MigrationEntry> {
     private let source: any MigrationSource<Entry>
     private let searching: any MigrationSearching
     private let committing: any MigrationCommitting<Entry>
-    private let precheck: ([Entry]) async -> Set<Entry.ID>
+    private let precheck: (([Entry]) async -> Set<Entry.ID>)?
     private let initialMatch: (Entry) -> MigrationMatch
     private let log: AppLog
 
@@ -54,7 +54,7 @@ final class MigrationComposer<Entry: MigrationEntry> {
         searching: any MigrationSearching,
         committing: any MigrationCommitting<Entry>,
         registry: Compositor.Registry,
-        precheck: @escaping ([Entry]) async -> Set<Entry.ID> = { _ in [] },
+        precheck: (([Entry]) async -> Set<Entry.ID>)? = nil,
         precheckLabel: String = "Already Linked",
         initialMatch: @escaping (Entry) -> MigrationMatch = { _ in .idle },
         log: AppLog = .shared
@@ -79,12 +79,16 @@ final class MigrationComposer<Entry: MigrationEntry> {
         Dictionary(uniqueKeysWithValues: availableSources.map { ($0.descriptor.slug, $0) })
     }
 
+    var filters: [RowFilter] {
+        precheck == nil ? RowFilter.allCases.filter { $0 != .precheckMatched } : RowFilter.allCases
+    }
+
     func label(for filter: RowFilter) -> String {
         switch filter {
         case .remaining: "Remaining"
         case .precheckMatched: precheckLabel
         case .saved: "Saved"
-        case .failed: "Failed"
+        case .failed: "Skipped"
         }
     }
 
@@ -140,7 +144,7 @@ final class MigrationComposer<Entry: MigrationEntry> {
 
         do {
             let entries = try await source.fetch()
-            let matched = await precheck(entries)
+            let matched = await precheck?(entries) ?? []
             rows = entries.map {
                 MigrationRow(
                     entry: $0, precheckMatched: matched.contains($0.id), match: initialMatch($0))

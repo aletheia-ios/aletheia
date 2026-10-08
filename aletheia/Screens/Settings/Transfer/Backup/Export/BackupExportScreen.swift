@@ -46,7 +46,7 @@ struct BackupExportScreen: View {
             }
         }
         .animation(.settle, value: phase)
-        .navigationTitle("Backup Your Library")
+        .navigationTitle("Create Backup")
         .sensoryFeedback(.success, trigger: isReady) { _, ready in ready }
         .task {
             guard summary == nil else { return }
@@ -113,7 +113,7 @@ struct BackupExportScreen: View {
                 )
 
                 LibraryBackupManifestGroup(
-                    title: "Vocabulary",
+                    title: "Organisation",
                     rows: [
                         ("tag", "Tags", summary?.tagCount),
                         ("person", "Authors", summary?.authorCount),
@@ -131,7 +131,7 @@ struct BackupExportScreen: View {
                 )
 
                 Text(
-                    "Covers and downloads aren't included, they get fetched again after a restore."
+                    "Covers and downloads aren't included. They get fetched again from your sources on restore."
                 )
                 .font(.caption)
                 .foregroundStyle(.muted)
@@ -181,7 +181,7 @@ struct BackupExportScreen: View {
         case .exporting:
             "Reading your library."
         case .ready(let url):
-            "\(byteCount(url)). Save it to Files or iCloud Drive."
+            "Save this \(byteCount(url)) file somewhere safe, like iCloud Drive or Files."
         case .failed:
             ""
         }

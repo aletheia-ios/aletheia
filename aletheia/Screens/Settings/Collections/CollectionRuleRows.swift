@@ -187,7 +187,7 @@ struct RuleConditionRow: View {
     private var Value: some View {
         if condition.typesValue {
             TextField(
-                "value", text: Binding(get: { condition.text }, set: { condition.text = $0 })
+                "Text", text: Binding(get: { condition.text }, set: { condition.text = $0 })
             )
             .autocorrectionDisabled()
             .textInputAutocapitalization(.never)
