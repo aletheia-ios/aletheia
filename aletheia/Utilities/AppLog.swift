@@ -15,6 +15,7 @@ actor AppLog {
     enum Category: String, Codable, Sendable, CaseIterable {
         case app, library, details, reader, refresh, metadata, downloads, assets
         case backup, transfer, sources, auth, trackers, search, network, recommendations, translate
+        case crash
     }
 
     enum Level: String, Codable, Sendable, CaseIterable {

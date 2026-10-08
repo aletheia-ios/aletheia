@@ -38,6 +38,7 @@ struct AletheiaApp: App {
 
     init() {
         AppLog.shared.start()
+        CrashReports.shared.start()
         KingfisherManager.shared.defaultOptions = [.cacheSerializer(DownloadedBytesSerializer())]
     }
 
