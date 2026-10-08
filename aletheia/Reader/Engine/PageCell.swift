@@ -117,6 +117,10 @@ final class PageCell: UICollectionViewCell {
         self.token = page.url
         outcome = .loading
 
+        imageView.isAccessibilityElement = true
+        imageView.accessibilityTraits = .image
+        imageView.accessibilityLabel = String(localized: "Page \(page.index + 1)")
+
         attachTranslation(for: page)
 
         setFailure(nil)

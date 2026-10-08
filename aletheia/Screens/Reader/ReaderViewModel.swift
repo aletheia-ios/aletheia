@@ -689,6 +689,10 @@ final class ReaderViewModel {
             enqueue { [weak self] in await self?.flush() }
 
             self.translation.clear()
+
+            AccessibilityNotification.Announcement(
+                String(localized: "Chapter \(ReadingFormat.number(chapter.number))")
+            ).post()
         }
 
         engine.onChapterFinished = { [weak self] chapter, pages in
