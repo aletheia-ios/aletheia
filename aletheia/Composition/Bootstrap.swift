@@ -70,6 +70,7 @@ final class Bootstrap {
 
             compositor.assets.sweep()
             compositor.downloads.sweep()
+            await Task.detached(priority: .userInitiated) { ModelPlans.sweep() }.value
 
             compositor.refresh.register()
             compositor.downloads.register()

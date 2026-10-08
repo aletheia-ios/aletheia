@@ -53,6 +53,7 @@ enum Preferences {
         static let autoBackupRanDate = "backup.autoLastRun"
 
         static let recommenderPackId = "recommender.packId"
+        static let modelPlansInstall = "models.plansInstall"
     }
 
     enum Default {
