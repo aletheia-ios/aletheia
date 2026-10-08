@@ -61,6 +61,19 @@ enum Changelog {
                     kind: .changed, symbol: "hand.tap", title: "Named reader buttons",
                     text: "Every button in the reader now has a name for VoiceOver, and Tap Zones has a hand icon."
                 ),
+                .init(
+                    kind: .changed, symbol: "accessibility", title: "Easier to see, reach and hear",
+                    text:
+                        "Home holds still with Reduce Motion or VoiceOver on, reader buttons are easier to tap, pages and chapters are read aloud, and series cards grow with larger text."
+                ),
+                .init(
+                    kind: .fixed, symbol: "person.crop.circle.badge.exclamationmark", title: "Tracker badges",
+                    text: "Tracker icons on Home now grey out when you need to sign in, instead of looking synced."
+                ),
+                .init(
+                    kind: .fixed, symbol: "arrow.left.and.right", title: "Right to left controls",
+                    text: "In right to left reading, the page slider and chapter arrows now run the same way as the pages."
+                ),
             ]
         ),
         Release(
