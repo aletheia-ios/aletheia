@@ -15,6 +15,8 @@ struct HeroCarousel: View {
     var onDetails: (HomeViewModel.ContinueEntry) -> Void = { _ in }
 
     @Environment(\.dimensions) private var dimensions
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
 
     @State private var slot: Slot?
     @State private var advance: Task<Void, Never>?
@@ -77,6 +79,8 @@ struct HeroCarousel: View {
                 slot = .real(0)
                 schedule()
             }
+            .onChange(of: reduceMotion) { schedule() }
+            .onChange(of: voiceOver) { schedule() }
         }
     }
 }
@@ -155,7 +159,7 @@ extension HeroCarousel {
 
     fileprivate func schedule() {
         advance?.cancel()
-        guard entries.count > 1 else { return }
+        guard entries.count > 1, !reduceMotion, !voiceOver else { return }
 
         advance = Task { @MainActor in
             while !Task.isCancelled {

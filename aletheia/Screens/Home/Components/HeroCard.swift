@@ -20,6 +20,8 @@ struct HeroCard: View {
     var onDetails: () -> Void = {}
 
     @Environment(\.dimensions) private var dimensions
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.compositor) private var compositor
 
     private enum Layout {
         static let scrimStops: [(opacity: Double, location: Double)] = [
@@ -74,7 +76,7 @@ extension HeroCard {
     fileprivate var Cover: some View {
         GeometryReader { geometry in
             let width = geometry.size.width * (1 + Layout.overscan)
-            let travel = -geometry.size.width * Layout.overscan / 2
+            let travel = reduceMotion ? 0 : -geometry.size.width * Layout.overscan / 2
 
             CoverImage(url: entry.cover)
                 .frame(width: width, height: geometry.size.height)
@@ -177,18 +179,25 @@ extension HeroCard {
     }
 
     fileprivate var Trackers: some View {
-        HStack(spacing: dimensions.spacing.space8) {
+        let accounts = compositor.trackers.accounts
+        let signedOut = compositor.trackers.needingSignIn
+
+        return HStack(spacing: dimensions.spacing.space8) {
             ForEach(Tracker.allCases) { tracker in
                 let linked = entry.trackers.contains(tracker)
+                let syncing = linked && accounts[tracker] != nil && !signedOut.contains(tracker)
 
                 Image(tracker.icon)
                     .resizable()
                     .scaledToFit()
                     .frame(width: Self.trackerSize, height: Self.trackerSize)
                     .clipShape(.rect(cornerRadius: dimensions.radius.radius4))
-                    .grayscale(linked ? 0 : 1)
-                    .opacity(linked ? 1 : Layout.untrackedOpacity)
-                    .accessibilityLabel(linked ? "Tracked on \(tracker.name)" : "Not tracked on \(tracker.name)")
+                    .grayscale(syncing ? 0 : 1)
+                    .opacity(syncing ? 1 : Layout.untrackedOpacity)
+                    .accessibilityLabel(
+                        syncing
+                            ? "Tracked on \(tracker.name)"
+                            : linked ? "Linked to \(tracker.name), sign in to sync" : "Not tracked on \(tracker.name)")
             }
         }
         .accessibilityElement(children: .combine)
