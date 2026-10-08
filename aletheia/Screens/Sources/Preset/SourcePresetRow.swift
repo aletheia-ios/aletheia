@@ -104,7 +104,7 @@ struct SourcePresetRow: View {
                     } description: {
                         Text("\(source.descriptor.name) didn't return anything for this.")
                     } actions: {
-                        Button("Retry") { Task { await vm?.load() } }
+                        Button("Try Again") { Task { await vm?.load() } }
                     }
                 }
             case .content:
@@ -120,7 +120,7 @@ struct SourcePresetRow: View {
                             Text(failure.message)
                         } actions: {
                             if failure.isRetryable {
-                                Button("Retry") { Task { await vm?.load() } }
+                                Button("Try Again") { Task { await vm?.load() } }
                             }
                         }
                     }

@@ -72,7 +72,7 @@ extension ActivityNowSection {
                     .foregroundStyle(.secondary)
 
                 VStack(alignment: .leading, spacing: dimensions.spacing.space2) {
-                    Text("Updates")
+                    Text("New Chapters")
                         .font(.subheadline)
                         .fontWeight(.medium)
 
@@ -96,7 +96,7 @@ extension ActivityNowSection {
             }
             .contentShape(.rect)
             .tappable { onOpenUpdates() }
-            .accessibilityLabel("Updates")
+            .accessibilityLabel("New Chapters")
 
         case .running(let scope, let seriesTitle, let completed, let total):
             VStack(alignment: .leading, spacing: dimensions.spacing.space8) {

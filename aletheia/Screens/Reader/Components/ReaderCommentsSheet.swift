@@ -205,7 +205,7 @@ extension ReaderCommentsSheet {
 
         case .unavailable:
             ContentUnavailableView(
-                "No Discussion",
+                "No Comments",
                 systemImage: "square.stack.3d.up.slash",
                 description: Text(
                     "No source has comments for this chapter."

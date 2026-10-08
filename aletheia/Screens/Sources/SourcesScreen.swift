@@ -154,6 +154,11 @@ struct SourcesScreen: View {
                         .joined(separator: "\n")
                 )
             }
+            .alert(vm?.failure?.title ?? "", isPresented: failing, presenting: vm?.failure) { _ in
+                Button("OK", role: .cancel) {}
+            } message: { failure in
+                Text(failure.sentence)
+            }
             .sensoryFeedback(.success, trigger: vm?.sources.count ?? 0)
             .sheet(
                 isPresented: Binding(
@@ -193,20 +198,28 @@ struct SourcesScreen: View {
         }
     }
 
+    private var failing: Binding<Bool> {
+        Binding(get: { vm?.failure != nil }, set: { if !$0 { vm?.failure = nil } })
+    }
+
     @ViewBuilder
     private var Empty: some View {
         let lists = vm?.listCount ?? 0
 
         ContentUnavailableView {
-            Label(
-                lists == 0 ? "No Source Lists" : "Nothing Installed Yet",
-                systemImage: lists == 0 ? "list.bullet.rectangle" : "puzzlepiece.extension")
+            if lists == 0 {
+                Label("No Source Lists Yet", systemImage: "list.bullet.rectangle")
+            } else {
+                Label("No Sources Yet", systemImage: "puzzlepiece.extension")
+            }
         } description: {
-            Text(
-                lists == 0
-                    ? "Sources come from source lists. Add one to browse and install them."
-                    : "^[\(lists) list](inflect: true) ready to browse. Pick the sources you want."
-            )
+            if lists == 0 {
+                Text("Sources come from source lists. Add one to browse and install them.")
+            } else if lists == 1 {
+                Text("1 source list ready to browse. Pick the sources you want.")
+            } else {
+                Text("\(lists) source lists ready to browse. Pick the sources you want.")
+            }
         } actions: {
             Button(lists == 0 ? "Add a Source List" : "Browse Source Lists") { showingLists = true }
                 .buttonStyle(.glassProminent)

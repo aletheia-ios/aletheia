@@ -12,6 +12,7 @@ struct ReaderInfoSheet: View {
     let load: () async -> ReaderViewModel.Info?
 
     @Environment(\.dimensions) private var dimensions
+    @Environment(\.dismiss) private var dismiss
 
     @State private var info: ReaderViewModel.Info?
 
@@ -32,10 +33,21 @@ struct ReaderInfoSheet: View {
     }
 
     var body: some View {
-        Content
-            .presentationDetents([.medium, .large])
-            .presentationDragIndicator(.visible)
-            .task { info = await load() }
+        NavigationStack {
+            Content
+                .toolbarTitleDisplayMode(.inline)
+                .containerBackground(.clear, for: .navigation)
+                .toolbar {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button("Close", systemImage: "xmark") { dismiss() }
+                            .labelStyle(.iconOnly)
+                    }
+                }
+        }
+        .presentationDetents([.medium, .large])
+        .presentationDragIndicator(.visible)
+        .environment(\.colorScheme, .dark)
+        .task { info = await load() }
     }
 
     @ViewBuilder
@@ -54,7 +66,7 @@ struct ReaderInfoSheet: View {
                     }
                 }
                 .padding(.horizontal, dimensions.spacing.space16)
-                .padding(.top, dimensions.spacing.space24)
+                .padding(.top, dimensions.spacing.space8)
                 .padding(.bottom, dimensions.spacing.space32)
             }
         } else {
@@ -96,7 +108,7 @@ struct ReaderInfoSheet: View {
             Spacer(minLength: 0)
         }
         .padding(.horizontal, dimensions.spacing.space16)
-        .padding(.top, dimensions.spacing.space24)
+        .padding(.top, dimensions.spacing.space8)
         .padding(.bottom, dimensions.spacing.space32)
         .shimmer()
         .allowsHitTesting(false)
@@ -142,11 +154,11 @@ struct ReaderInfoSheet: View {
                 FlowLayout(spacing: dimensions.spacing.space4) {
                     if let publication = info.publication {
                         Badge(
-                            text: publication.rawValue, tone: publication.tone, size: .compact)
+                            text: publication.label, tone: publication.tone, size: .compact)
                     }
                     if let classification = info.classification {
                         Badge(
-                            text: classification.rawValue, tone: classification.tone,
+                            text: classification.label, tone: classification.tone,
                             size: .compact)
                     }
                 }

@@ -15,7 +15,9 @@ struct SourceListsScreen: View {
     @State private var searchText = ""
     @State private var draft = ""
     @State private var isAdding = false
+    @State private var isInvalid = false
     @State private var pendingTrust: Candidate?
+    @State private var pendingRemoval: SourceList?
     @State private var route: SourceList?
 
     private struct Candidate: Identifiable, Hashable {
@@ -52,8 +54,31 @@ struct SourceListsScreen: View {
             }
     }
 
-    private var Adding: some View {
+    private var Removal: some View {
         Surface
+            .alert(
+                "Remove \(pendingRemoval?.name ?? "Source List")?",
+                isPresented: Binding(
+                    get: { pendingRemoval != nil },
+                    set: { if !$0 { pendingRemoval = nil } }),
+                presenting: pendingRemoval
+            ) { list in
+                Button("Remove", role: .destructive) {
+                    Task { await vm?.remove(list) }
+                }
+                Button("Cancel", role: .cancel) {}
+            } message: { _ in
+                Text("Sources you installed from it stay installed, but won't get updates from it any more.")
+            }
+            .alert("Not a Valid Address", isPresented: $isInvalid) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text("A source list address starts with https://.")
+            }
+    }
+
+    private var Adding: some View {
+        Removal
             .alert("Add Source List", isPresented: $isAdding) {
                 TextField("https://example.com/index.json", text: $draft)
                     .textInputAutocapitalization(.never)
@@ -168,7 +193,7 @@ struct SourceListsScreen: View {
         .tappable { route = list }
         .contextMenu {
             Button(role: .destructive) {
-                Task { await vm?.remove(list) }
+                pendingRemoval = list
             } label: {
                 Label("Remove Source List", systemImage: "trash")
             }
@@ -206,7 +231,10 @@ struct SourceListsScreen: View {
 
     private func confirm() {
         defer { draft = "" }
-        guard let url = SourceLists.candidate(typed: draft) else { return }
+        guard let url = SourceLists.candidate(typed: draft) else {
+            isInvalid = true
+            return
+        }
         pendingTrust = Candidate(url: url)
     }
 }

@@ -55,13 +55,20 @@ struct InstallSourceSheet: View {
                         Label(shownFailure.title, systemImage: "exclamationmark.triangle")
                     } description: {
                         Text(shownFailure.sentence)
+                    } actions: {
+                        if shownFailure.isRetryable {
+                            Button("Try Again") { Task { await inspect() } }
+                                .buttonStyle(.glassProminent)
+                                .tint(.brand)
+                        }
                     }
                 } else {
                     ProgressView()
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
             }
-            .navigationTitle("Add Source")
+            .navigationTitle(
+                staged?.installedVersion == nil ? Text("Install Source") : Text("Update Source"))
             .navigationBarTitleDisplayMode(.inline)
             .navigationDestination(item: $picking) { picking in
                 TakeoverCandidatesScreen(
@@ -80,20 +87,24 @@ struct InstallSourceSheet: View {
         .presentationDetents([.large])
         .alert(
             vacated.count == 1
-                ? "Remove \(vacated.first ?? "")?" : "Remove \(vacated.count) Old Sources?",
+                ? "Remove \(vacated.first.map(name) ?? "")?"
+                : "Remove \(vacated.count) Replaced Sources?",
             isPresented: Binding(get: { !vacated.isEmpty }, set: { if !$0 { vacated = [] } })
         ) {
             Button("Remove", role: .destructive) { Task { await retire() } }
             Button("Keep", role: .cancel) { dismiss() }
         } message: {
             Text(
-                "Everything it held moved across. Keeping it does no harm - it just has nothing left to answer for."
+                vacated.count == 1
+                    ? "Everything's moved over. It's empty now and does nothing."
+                    : "Everything's moved over. They're empty now and do nothing."
             )
         }
         .task { await inspect() }
     }
 
     private func inspect() async {
+        failure = nil
         defer { isWorking = false }
         do {
             staged = try await compositor.installer.stage(
@@ -297,7 +308,7 @@ extension InstallSourceSheet {
     }
 
     private func actionLabel(_ staged: SourceInstaller.Staged) -> String {
-        if shownFailure != nil { return "Retry" }
+        if shownFailure != nil { return "Try Again" }
         return staged.installedVersion == nil ? "Install" : "Update"
     }
 
@@ -317,16 +328,20 @@ extension InstallSourceSheet {
 
     @ViewBuilder
     private func Refusals(_ staged: SourceInstaller.Staged) -> some View {
-        let refused = TakeoverChoice.refused(in: staged)
+        let refused = TakeoverChoice.refused(in: staged).map(name)
 
         if !refused.isEmpty {
             Banner(
                 title: Text(
                     refused.count == 1
                         ? "Claims a name it can't have" : "Claims names it can't have"),
-                message: Text(
-                    "It says it replaces \(refused.joined(separator: ", ")), which belongs to a different publisher. The claim was ignored."
-                ),
+                message: refused.count == 1
+                    ? Text(
+                        "It says it replaces \(refused.joined(separator: ", ")), which belongs to a different publisher. The claim was ignored."
+                    )
+                    : Text(
+                        "It says it replaces \(refused.joined(separator: ", ")), which belong to other publishers. The claims were ignored."
+                    ),
                 systemImage: "hand.raised",
                 tone: .danger
             )
@@ -366,6 +381,10 @@ extension InstallSourceSheet {
                 }
             }
         }
+    }
+
+    private func name(_ slug: String) -> String {
+        compositor.registry.source(slug: slug)?.descriptor.name ?? slug
     }
 
     private func holding(_ staged: SourceInstaller.Staged, slug: String) -> String {

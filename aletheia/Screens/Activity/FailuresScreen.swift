@@ -371,7 +371,7 @@ extension FailuresScreen {
         ContentUnavailableView {
             Label("Everything's Working", systemImage: "checkmark.circle")
         } description: {
-            Text("No failures right now.")
+            Text("Sources and trackers are all fine.")
         }
     }
 

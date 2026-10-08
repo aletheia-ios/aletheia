@@ -70,8 +70,7 @@ struct RefreshSettingsScreen: View {
             Section {
                 Banner(
                     "Collections",
-                    message:
-                        "A collection can additionally scope the update conditions for a series.",
+                    message: "A collection can skip chapter updates for its series",
                     systemImage: "rectangle.stack.badge.person.crop",
                     tone: .brand,
                     action: { showingCollections = true }
@@ -98,7 +97,7 @@ struct RefreshSettingsScreen: View {
 
             #if DEBUG
                 Section {
-                    Toggle("Run at the Next Opportunity", isOn: asap)
+                    Toggle("Run When iOS Next Available", isOn: asap)
                         .disabled(!automatic)
                         .sensoryFeedback(.selection, trigger: armed)
                 } header: {
@@ -120,7 +119,7 @@ struct RefreshSettingsScreen: View {
             }
         #endif
         .navigationTitle("Chapter Updates")
-        .navigationSubtitle("Background refresh chapter management")
+        .navigationSubtitle("Checking for new chapters in the background")
         .navigationDestination(isPresented: $showingCollections) {
             CollectionSettingsListScreen()
         }
@@ -198,9 +197,7 @@ struct RefreshSettingsScreen: View {
         var lines: [String] = []
 
         if skipCompleted {
-            lines.append(
-                "Finished series are skipped when refreshing library."
-            )
+            lines.append("Finished series are skipped.")
         }
         if skipUnread {
             lines.append("Series with chapters you haven't read yet are skipped.")

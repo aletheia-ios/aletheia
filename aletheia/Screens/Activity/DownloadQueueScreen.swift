@@ -11,8 +11,11 @@ import Tagged
 struct DownloadQueueScreen: View {
     let downloads: Compositor.Downloads
 
+    @Environment(\.compositor) private var compositor
     @Environment(\.dimensions) private var dimensions
+    @Environment(\.router) private var router
     @State private var expanded = false
+    @State private var storage: DownloadStorageViewModel?
 
     private enum Layout {
         static let fillOpacity = 0.05
@@ -22,20 +25,30 @@ struct DownloadQueueScreen: View {
     }
 
     var body: some View {
+        let queued = !downloads.order.isEmpty
+        let stored = storage?.snapshot
+        let failed = storage?.failure != nil
+
         ScrollView {
             VStack(alignment: .leading, spacing: dimensions.spacing.space24) {
-                if downloads.order.isEmpty {
-                    ContentUnavailableView(
-                        "Queue Is Empty",
-                        systemImage: "arrow.down.circle",
-                        description: Text(
-                            "Chapters you download will appear here while they're being saved.")
-                    )
+                if !queued, !failed, stored?.isEmpty == true {
+                    Empty
                 } else {
-                    QueueSection
-                }
+                    if queued {
+                        QueueSection
+                    } else if stored != nil {
+                        ContentUnavailableView(
+                            "No Active Downloads",
+                            systemImage: "arrow.down.circle",
+                            description: Text(
+                                "Chapters you download will appear here while they're being saved.")
+                        )
+                    }
 
-                DownloadStorageSection()
+                    if failed || stored?.isEmpty != true {
+                        DownloadStorageSection(vm: storage)
+                    }
+                }
             }
             .padding(.horizontal, dimensions.spacing.space16)
             .padding(.vertical, dimensions.spacing.space16)
@@ -52,7 +65,26 @@ struct DownloadQueueScreen: View {
             }
         }
         .animation(.settle, value: downloads.order.count)
+        .animation(.settle, value: stored?.isEmpty)
         .animation(.settle, value: expanded)
+        .task {
+            guard storage == nil else { return }
+            let model = DownloadStorageViewModel(
+                database: compositor.database, assets: compositor.assets)
+            storage = model
+            model.observe()
+        }
+    }
+
+    private var Empty: some View {
+        ContentUnavailableView {
+            Label("No Downloads Yet", systemImage: "arrow.down.circle")
+        } description: {
+            Text("Chapters you download appear here.")
+        } actions: {
+            Button("Open Library") { router.tab = .library }
+                .buttonStyle(.glassProminent)
+        }
     }
 }
 

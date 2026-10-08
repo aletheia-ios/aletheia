@@ -15,12 +15,12 @@ struct DownloadStorageSection: View {
     @Environment(\.dimensions) private var dimensions
     @Namespace private var zoom
 
-    @State private var vm: DownloadStorageViewModel?
+    let vm: DownloadStorageViewModel?
     @State private var selectedContributor: String?
     @State private var deletingSeries: SeriesStorage?
 
-    init(vm: DownloadStorageViewModel? = nil) {
-        _vm = State(initialValue: vm)
+    init(vm: DownloadStorageViewModel?) {
+        self.vm = vm
     }
 
     private enum Layout {
@@ -101,13 +101,6 @@ struct DownloadStorageSection: View {
             }
         }
         .animation(.settle, value: phase)
-        .task {
-            guard vm == nil else { return }
-            let model = DownloadStorageViewModel(
-                database: compositor.database, assets: compositor.assets)
-            vm = model
-            model.observe()
-        }
         .alert(
             deleteSeriesTitle,
             isPresented: Binding(
@@ -126,7 +119,7 @@ struct DownloadStorageSection: View {
 
     private var deleteSeriesTitle: String {
         let count = deletingSeries?.chapterCount ?? 0
-        return "Delete \(count) downloaded \(count == 1 ? "chapter" : "chapters")?"
+        return "Delete \(count) Downloaded \(count == 1 ? "Chapter" : "Chapters")?"
     }
 }
 

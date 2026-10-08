@@ -110,7 +110,18 @@ struct SearchScreen: View {
                     .padding(.horizontal, dimensions.screenMargin)
 
                 Group {
-                    if vm.active, vm.allEmpty {
+                    if vm.noSources {
+                        ContentUnavailableView {
+                            Label("No Sources in Search", systemImage: "puzzlepiece")
+                        } description: {
+                            Text("Switch on a source in Search Settings to see its results here.")
+                        } actions: {
+                            Button("Choose Sources") { showingSettings = true }
+                                .buttonStyle(.glassProminent)
+                        }
+                        .padding(.top, dimensions.spacing.space48)
+                        .transition(.replace(reduceMotion: reduceMotion))
+                    } else if vm.active, vm.allEmpty {
                         ContentUnavailableView.search(text: vm.submitted)
                             .padding(.top, dimensions.spacing.space48)
                             .transition(.replace(reduceMotion: reduceMotion))
@@ -296,7 +307,7 @@ struct SearchScreen: View {
                 .frame(width: Layout.heroIcon, height: Layout.heroIcon)
                 .glassEffect(.regular, in: .circle)
 
-            Text("Search every source to find a series.")
+            Text("Find series across every source.")
                 .font(.footnote)
                 .foregroundStyle(.muted)
         }
@@ -403,9 +414,15 @@ struct SearchScreen: View {
             case .failed:
                 Unavailable {
                     ContentUnavailableView {
-                        Label("Couldn't Search", systemImage: "exclamationmark.triangle")
+                        Label(
+                            section.failure?.title ?? "Couldn't Search",
+                            systemImage: "exclamationmark.triangle")
+                    } description: {
+                        Text(section.failure?.message ?? "")
                     } actions: {
-                        Button("Retry") { vm.retry(section.id) }
+                        if section.failure?.isRetryable == true {
+                            Button("Try Again") { vm.retry(section.id) }
+                        }
                     }
                 }
             case .loaded where section.stubs.isEmpty:
@@ -466,11 +483,11 @@ struct SearchScreen: View {
         case .failed:
             Text("Couldn't search")
         case .loaded:
-            if section.hasMore {
-                Text("\(SearchViewModel.limit)+ results")
-            } else {
-                Text("^[\(section.stubs.count) result](inflect: true)")
-            }
+            Text(
+                section.hasMore
+                    ? "\(SearchViewModel.limit)+ results"
+                    : "^[\(section.stubs.count) result](inflect: true)"
+            )
         }
     }
 
@@ -520,7 +537,7 @@ struct SearchScreen: View {
     private func Unavailable<Content: View>(@ViewBuilder content: () -> Content) -> some View {
         content()
             .frame(maxWidth: .infinity)
-            .frame(height: Layout.unavailableHeight)
+            .frame(minHeight: Layout.unavailableHeight)
     }
 
     private func SectionCard<Content: View>(@ViewBuilder content: () -> Content) -> some View {

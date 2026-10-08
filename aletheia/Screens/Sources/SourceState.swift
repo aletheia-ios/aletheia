@@ -17,8 +17,8 @@ enum SourceState: Hashable, Sendable, CaseIterable {
     var title: String {
         switch self {
         case .available: "Available"
-        case .unconfigured: "Unconfigured"
-        case .obsolete: "Obsolete"
+        case .unconfigured: "Needs Setup"
+        case .obsolete: "Replaced"
         case .disabled: "Disabled"
         case .disconnected: "Disconnected"
         }

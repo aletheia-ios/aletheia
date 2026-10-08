@@ -47,6 +47,7 @@ final class LibraryViewModel {
     private var hasLoaded = false
     private(set) var isSaving = false
     private(set) var failure: Failure?
+    var actionFailure: Failure?
 
     var searchText = ""
 
@@ -113,6 +114,11 @@ final class LibraryViewModel {
         !searchText.isEmpty || filter.isActive
     }
 
+    func clearFilters() {
+        searchText = ""
+        filter.clear()
+    }
+
     var filtered: [Entry] {
         if let cachedFiltered { return cachedFiltered }
 
@@ -156,14 +162,15 @@ final class LibraryViewModel {
 
         if !uncategorized.isEmpty {
             let ids = Set(uncategorized.map(\.id))
+            let matched = base.filter { ids.contains($0.id) }
             result.append(
                 Section(
                     id: .uncategorized, name: "Uncategorised",
-                    entries: sort.sort(
-                        base.filter { ids.contains($0.id) }, ascending: ascending),
+                    entries: sort.sort(matched, ascending: ascending),
                     total: uncategorized.count,
                     sort: sort,
-                    ascending: ascending))
+                    ascending: ascending,
+                    isFilteredOut: matched.isEmpty))
         }
 
         for collection in collections {
@@ -178,7 +185,8 @@ final class LibraryViewModel {
                     total: collection.total,
                     sort: collection.sort,
                     ascending: collection.ascending,
-                    isLocked: locked))
+                    isLocked: locked,
+                    isFilteredOut: matched.isEmpty && collection.count > 0))
         }
 
         return result
@@ -464,7 +472,7 @@ final class LibraryViewModel {
             }
             await loadCollections()
         } catch {
-            failure = Failure(error, fallback: "Couldn't Load Library")
+            actionFailure = Failure(error, fallback: "Couldn't Create Collection")
             AppLog.shared.log(
                 "collection create failed - \(error)", level: .error, category: .library)
         }
@@ -490,7 +498,7 @@ final class LibraryViewModel {
             }
             await loadCollections()
         } catch {
-            failure = Failure(error, fallback: "Couldn't Update Sort")
+            actionFailure = Failure(error, fallback: "Couldn't Update Sort")
             AppLog.shared.log(
                 "collection sort failed - \(error)", level: .error, category: .library)
         }
@@ -508,7 +516,7 @@ final class LibraryViewModel {
             }
             await loadCollections()
         } catch {
-            failure = Failure(error, fallback: "Couldn't Reorder Collections")
+            actionFailure = Failure(error, fallback: "Couldn't Reorder Collections")
             AppLog.shared.log(
                 "collection reorder failed - \(error)", level: .error, category: .library)
         }
@@ -521,7 +529,7 @@ final class LibraryViewModel {
             }
             await loadCollections()
         } catch {
-            failure = Failure(error, fallback: "Couldn't Delete Collection")
+            actionFailure = Failure(error, fallback: "Couldn't Delete Collection")
             AppLog.shared.log(
                 "collection delete failed - \(error)", level: .error, category: .library)
         }
@@ -576,6 +584,7 @@ extension LibraryViewModel {
         let sort: LibrarySort
         let ascending: Bool
         var isLocked: Bool = false
+        var isFilteredOut = false
 
         var collectionId: CollectionRecord.ID? {
             guard case .collection(let id) = id else { return nil }

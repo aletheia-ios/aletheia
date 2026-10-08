@@ -11,6 +11,7 @@ struct ReaderGapSheet: View {
     let gap: ReaderSeparatorModel.Gap
 
     @Environment(\.dimensions) private var dimensions
+    @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         NavigationStack {
@@ -19,7 +20,9 @@ struct ReaderGapSheet: View {
             } description: {
                 VStack(spacing: dimensions.spacing.space12) {
                     Text(
-                        "No source you have installed has these chapters. Nothing has been removed from your library."
+                        gap.count == 1
+                            ? "No source you have installed has this chapter. Nothing has been removed from your library."
+                            : "No source you have installed has these chapters. Nothing has been removed from your library."
                     )
 
                     if !gap.sources.isEmpty {
@@ -31,9 +34,16 @@ struct ReaderGapSheet: View {
             }
             .toolbarTitleDisplayMode(.inline)
             .containerBackground(.clear, for: .navigation)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Close", systemImage: "xmark") { dismiss() }
+                        .labelStyle(.iconOnly)
+                }
+            }
         }
         .presentationDetents([.medium])
         .presentationDragIndicator(.visible)
+        .environment(\.colorScheme, .dark)
     }
 
     private var title: String {

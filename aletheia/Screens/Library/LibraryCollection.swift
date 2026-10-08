@@ -25,6 +25,7 @@ struct LibraryCollection: UIViewControllerRepresentable {
     var onRefreshSection: (LibraryViewModel.Section) -> Void
     var onRefresh: () -> Void
     var onUnlock: (LibraryViewModel.Section) -> Void
+    var onClearFilters: () -> Void
 
     @MainActor @Observable
     final class Proxy {
@@ -50,7 +51,8 @@ struct LibraryCollection: UIViewControllerRepresentable {
             onSort: onSort,
             onRefreshSection: onRefreshSection,
             onRefresh: onRefresh,
-            onUnlock: onUnlock
+            onUnlock: onUnlock,
+            onClearFilters: onClearFilters
         )
         controller.handoff = handoff
         controller.bottomInset = bottomInset
@@ -71,6 +73,7 @@ struct LibraryCollection: UIViewControllerRepresentable {
         let onRefreshSection: (LibraryViewModel.Section) -> Void
         let onRefresh: () -> Void
         let onUnlock: (LibraryViewModel.Section) -> Void
+        let onClearFilters: () -> Void
     }
 }
 
@@ -81,7 +84,7 @@ final class LibraryCollectionController: UIViewController, UICollectionViewDeleg
     enum Item: Hashable {
         case entry(LibraryRoute)
         case locked(SectionID)
-        case empty(SectionID)
+        case empty(SectionID, filteredOut: Bool)
     }
 
     var hooks: LibraryCollection.Hooks?
@@ -174,8 +177,8 @@ final class LibraryCollectionController: UIViewController, UICollectionViewDeleg
                     if let section = self.bySection[id] {
                         LibraryLockedSection(section: section) { hooks.onUnlock(section) }
                     }
-                case .empty:
-                    LibraryEmptySection()
+                case .empty(_, let filteredOut):
+                    LibraryEmptySection(filteredOut: filteredOut, onClearFilters: hooks.onClearFilters)
                 case .entry:
                     EmptyView()
                 }
@@ -303,7 +306,8 @@ final class LibraryCollectionController: UIViewController, UICollectionViewDeleg
             } else if section.isLocked {
                 snapshot.appendItems([.locked(section.id)], toSection: section.id)
             } else if section.entries.isEmpty {
-                snapshot.appendItems([.empty(section.id)], toSection: section.id)
+                snapshot.appendItems(
+                    [.empty(section.id, filteredOut: section.isFilteredOut)], toSection: section.id)
             } else {
                 let routes = section.entries.map { entry in
                     let route = LibraryRoute(section: section.id, series: entry.id)
@@ -553,11 +557,24 @@ struct LibraryLockedSection: View {
 }
 
 struct LibraryEmptySection: View {
+    let filteredOut: Bool
+    var onClearFilters: () -> Void
+
     var body: some View {
-        ContentUnavailableView {
-            Label("Nothing Here", systemImage: "line.3.horizontal.decrease")
-        } description: {
-            Text("Series in this collection will show up here.")
+        if filteredOut {
+            ContentUnavailableView {
+                Label("No Matching Series", systemImage: "line.3.horizontal.decrease")
+            } description: {
+                Text("None of these series match your filters.")
+            } actions: {
+                Button("Clear Filters", action: onClearFilters)
+            }
+        } else {
+            ContentUnavailableView {
+                Label("No Series", systemImage: "books.vertical")
+            } description: {
+                Text("Open a series and add it to this collection from its page.")
+            }
         }
     }
 }

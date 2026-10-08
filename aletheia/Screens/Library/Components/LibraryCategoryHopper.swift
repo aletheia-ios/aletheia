@@ -143,7 +143,8 @@ extension LibraryCategoryHopper {
                 }
             }
             .alert(
-                "Delete \(deleting?.name ?? "")?",
+                deleting?.isLocked == true
+                    ? Text("Delete Locked Collection?") : Text("Delete \(deleting?.name ?? "")?"),
                 isPresented: Binding(
                     get: { deleting != nil }, set: { if !$0 { deleting = nil } }),
                 presenting: deleting
@@ -154,9 +155,11 @@ extension LibraryCategoryHopper {
                 }
                 Button("Cancel", role: .cancel) { deleting = nil }
             } message: { section in
-                Text(
-                    "^[\(section.total) series](inflect: true) in it stay in your library."
-                )
+                if section.total == 1 {
+                    Text("1 series in it stays in your library.")
+                } else if section.total > 1 {
+                    Text("\(section.total) series in it stay in your library.")
+                }
             }
         }
         .presentationDetents([.medium, .large])

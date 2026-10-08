@@ -51,8 +51,9 @@ struct LibraryFilterMenu {
             case .tags: "A series with an excluded tag is hidden even if everything else matches."
             case .authors:
                 "A series with an excluded author is hidden even if everything else matches."
+            case .sources: "Disconnected covers series on a source that's no longer installed."
             case .trackers: "Not Linked covers series not linked to any tracker."
-            case .status, .downloads, .publication, .sources: nil
+            case .status, .downloads, .publication: nil
             }
         }
 

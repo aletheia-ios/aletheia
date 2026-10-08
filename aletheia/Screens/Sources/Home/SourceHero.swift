@@ -156,10 +156,12 @@ struct SourceHero: View {
                             onTitleVisibility($0)
                         }
 
-                    ViewThatFits(in: .horizontal) {
-                        Pills(facts)
-                        Pills(Array(facts.prefix(2)))
-                        Pills(Array(facts.prefix(1)))
+                    if let installed = record?.installedDate {
+                        LiveRelative(date: installed) { relative in
+                            Fitted(facts + ["Installed \(relative)"])
+                        }
+                    } else {
+                        Fitted(facts)
                     }
                 }
 
@@ -173,6 +175,14 @@ struct SourceHero: View {
             Spacer()
         }
         .padding(.horizontal, dimensions.screenMargin)
+    }
+
+    private func Fitted(_ facts: [String]) -> some View {
+        ViewThatFits(in: .horizontal) {
+            Pills(facts)
+            Pills(Array(facts.prefix(2)))
+            Pills(Array(facts.prefix(1)))
+        }
     }
 
     private func Pills(_ facts: [String]) -> some View {
@@ -201,12 +211,6 @@ struct SourceHero: View {
                 codes.count == 1 ? first.displayName : "\(first.displayName) +\(codes.count - 1)")
         } else {
             facts.append("All languages")
-        }
-
-        if let date = record?.installedDate {
-            facts.append(
-                "Installed \(date.formatted(.relative(presentation: .named, unitsStyle: .abbreviated)))"
-            )
         }
         return facts
     }

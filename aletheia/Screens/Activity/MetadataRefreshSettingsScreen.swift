@@ -60,7 +60,7 @@ struct MetadataRefreshSettingsScreen: View {
 
             #if DEBUG
                 Section {
-                    Toggle("Run at the Next Opportunity", isOn: asap)
+                    Toggle("Run When iOS Next Available", isOn: asap)
                         .disabled(interval == .off)
                         .sensoryFeedback(.selection, trigger: armed)
                 } header: {
@@ -82,7 +82,7 @@ struct MetadataRefreshSettingsScreen: View {
             }
         #endif
         .navigationTitle("Detail Updates")
-        .navigationSubtitle("Metadata updates on background refresh")
+        .navigationSubtitle("How series details stay up to date")
         .onChange(of: interval) { _, _ in
             compositor.metadata.schedule()
 
@@ -143,7 +143,7 @@ struct MetadataRefreshSettingsScreen: View {
 
             #if targetEnvironment(simulator)
                 return
-                    "Doesn't work in the simulator. Use a device."
+                    "Simulator can't schedule this. Try it on a device."
             #else
                 switch armed {
                 case .none:

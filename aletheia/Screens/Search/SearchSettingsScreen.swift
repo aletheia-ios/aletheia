@@ -12,6 +12,7 @@ struct SearchSettingsScreen: View {
     @Environment(\.dimensions) private var dimensions
     @State private var vm: SourceSettingsViewModel?
     @State private var hasRecents = !RecentSearches.entries.isEmpty
+    @State private var managingSources = false
 
     var body: some View {
         Form {
@@ -37,6 +38,7 @@ struct SearchSettingsScreen: View {
         }
         .navigationTitle("Search Settings")
         .navigationBarTitleDisplayMode(.inline)
+        .navigationDestination(isPresented: $managingSources) { SourceSettingsListScreen() }
         .task {
             let model =
                 vm
@@ -53,11 +55,13 @@ struct SearchSettingsScreen: View {
 
         Section {
             if sources.isEmpty, !vm.isLoading {
-                ContentUnavailableView(
-                    "No Sources",
-                    systemImage: "puzzlepiece",
-                    description: Text("Enabled sources appear here.")
-                )
+                ContentUnavailableView {
+                    Label("No Sources", systemImage: "puzzlepiece")
+                } description: {
+                    Text("Enabled sources appear here.")
+                } actions: {
+                    Button("Manage Sources") { managingSources = true }
+                }
             } else {
                 ForEach(sources, id: \.id) { source in
                     SourceToggle(source, in: vm)

@@ -76,7 +76,7 @@ struct LibraryFilterSheet: View {
                 Section {
                     ForEach(menu.refinements, id: \.self) { CategoryRow($0) }
                 } header: {
-                    Header(String(localized: "Refine further"))
+                    Header(String(localized: "More Filters"))
                 }
             } else {
                 ForEach(results.hits, id: \.category) { hit in
@@ -199,7 +199,7 @@ struct LibraryFilterSheet: View {
 
             if selected > 0 {
                 Section {
-                    Button("Reset", role: .destructive) { withAnimation { filter.clear(category) } }
+                    Button("Clear Selection", role: .destructive) { withAnimation { filter.clear(category) } }
                 }
             }
         }

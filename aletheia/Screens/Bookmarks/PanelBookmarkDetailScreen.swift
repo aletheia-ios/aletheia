@@ -133,7 +133,7 @@ struct PanelBookmarkDetailScreen: View {
             .accessibilityLabel("View panel full screen")
         } else {
             ContentUnavailableView(
-                "Panel Image Missing",
+                "Image Unavailable",
                 systemImage: "photo.badge.exclamationmark",
                 description: Text("The saved image is no longer on this device.")
             )
@@ -400,7 +400,7 @@ struct PanelBookmarkDetailScreen: View {
 
     private func reportMissingImage() {
         actionFailure = Failure(
-            title: "Panel Image Missing",
+            title: "Image Unavailable",
             message: "The saved image is no longer on this device.",
             isRetryable: false
         )

@@ -25,6 +25,7 @@ final class SearchViewModel {
         var phase: SectionPhase = .searching
         var stubs: [SeriesStub] = []
         var hasMore = false
+        var failure: Failure?
 
         var id: String { source.descriptor.slug }
         var name: String { source.descriptor.name }
@@ -80,6 +81,8 @@ final class SearchViewModel {
     var allEmpty: Bool {
         !sections.isEmpty && sections.allSatisfy { $0.phase == .loaded && $0.stubs.isEmpty }
     }
+
+    var noSources: Bool { active && sections.isEmpty }
 
     var stateKey: String {
         (active ? "active" : "idle")
@@ -154,6 +157,7 @@ final class SearchViewModel {
         else { return }
 
         sections[index].phase = .searching
+        sections[index].failure = nil
         let source = sections[index].source
         let text = submitted
         let expected = generation
@@ -196,7 +200,6 @@ final class SearchViewModel {
         task = Task { [weak self] in
             try? await Task.sleep(for: Timing.debounce)
             guard let self, !Task.isCancelled, self.generation == expected else { return }
-            guard !self.sources.isEmpty else { return }
 
             let searching = self.searchable
             let failures = AppLog.Failures()
@@ -242,6 +245,7 @@ final class SearchViewModel {
         } catch {
             guard generation == expected, sections.indices.contains(index) else { return }
             guard !Failure.isCancellation(error) else { return }
+            sections[index].failure = Failure(error, fallback: "Couldn't Search")
             sections[index].phase = .failed
             failures.record(
                 "global search failed for '\(source.descriptor.slug)' - \(error)", level: .error,

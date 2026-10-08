@@ -106,6 +106,7 @@ final class ReaderViewModel {
     @ObservationIgnored private var work: Task<Void, Never>?
     @ObservationIgnored private var committing: Task<Void, Never>?
     @ObservationIgnored private var closed = false
+    @ObservationIgnored private var loading = false
     @ObservationIgnored private var assertion: UIBackgroundTaskIdentifier = .invalid
 
     private enum Save {
@@ -147,7 +148,10 @@ final class ReaderViewModel {
     // MARK: Lifecycle
 
     func load() async {
-        guard engine == nil, !closed else { return }
+        guard engine == nil, !closed, !loading else { return }
+        loading = true
+        defer { loading = false }
+        failure = nil
 
         do {
             let snapshot = try await database.reader.read { [seriesId, startingChapter] db in
@@ -158,7 +162,7 @@ final class ReaderViewModel {
             let loaded = snapshot.chapters
             guard !loaded.isEmpty else {
                 failure = Failure(
-                    title: "Nothing to Read",
+                    title: "No Chapters",
                     message: "No installed source has chapters for this series.",
                     isRetryable: false
                 )

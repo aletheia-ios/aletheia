@@ -51,8 +51,7 @@ struct LibrarySortSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button("Done") { dismiss() }
-                        .fontWeight(.semibold)
+                    Button(role: .close) { dismiss() }
                 }
             }
         }

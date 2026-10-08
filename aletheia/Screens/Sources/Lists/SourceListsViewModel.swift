@@ -94,7 +94,8 @@ final class SourceListsViewModel {
         if report.changed > 0 {
             lines.append(
                 report.changed == 1
-                    ? "1 list has new contents." : "\(report.changed) lists have new contents.")
+                    ? "1 source list has new contents."
+                    : "\(report.changed) source lists have new contents.")
         } else if report.failed == 0 {
             lines.append("No source lists have changed.")
         }
@@ -102,7 +103,8 @@ final class SourceListsViewModel {
         if report.failed > 0 {
             lines.append(
                 report.failed == 1
-                    ? "1 list couldn't be reached." : "\(report.failed) lists couldn't be reached.")
+                    ? "1 source list couldn't be reached."
+                    : "\(report.failed) source lists couldn't be reached.")
         }
 
         if report.updates > 0 {

@@ -171,7 +171,7 @@ extension HeroCard {
             }
         }
         if let publication = entry.publication, publication != .Unknown {
-            out.append(Text(publication.rawValue))
+            out.append(Text(publication.label))
         }
         return out
     }

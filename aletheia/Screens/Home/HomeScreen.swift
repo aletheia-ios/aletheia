@@ -294,7 +294,7 @@ extension HomeScreen {
                     .foregroundStyle(.secondary)
                     .frame(minHeight: dimensions.touchTarget)
                     .buttonStyle(.plain)
-                    .accessibilityHint("Opens the updates screen")
+                    .accessibilityHint("Opens all new chapters")
             }
 
             GlassEffectContainer(spacing: dimensions.spacing.space12) {
@@ -340,7 +340,7 @@ extension HomeScreen {
 
     fileprivate func StalledBanner(_ count: Int) -> some View {
         Banner(
-            "^[\(count) series isn't syncing](inflect: true)",
+            count == 1 ? "1 series isn't syncing" : "\(count) series aren't syncing",
             message: "Your progress hasn't reached the tracker yet",
             systemImage: "app.connected.to.app.below.fill",
             action: { path.append(Route.failures) }
@@ -404,7 +404,9 @@ extension HomeScreen {
     fileprivate func FrozenBanner(_ count: Int) -> some View {
         Banner(
             "^[\(count) collection](inflect: true) stopped updating",
-            message: "Their filters point at something you no longer have",
+            message: count == 1
+                ? "Its filters point at something you no longer have"
+                : "Their filters point at something you no longer have",
             systemImage: "line.3.horizontal.decrease",
             action: { path.append(Route.frozenCollections) }
         )

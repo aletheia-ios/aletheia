@@ -78,7 +78,7 @@ struct UpdatesScreen: View {
             }
         }
         .animation(.settle, value: phase)
-        .navigationTitle("Updates")
+        .navigationTitle("New Chapters")
         .navigationBarTitleDisplayMode(.inline)
         .task {
             guard vm == nil else { return }
@@ -289,9 +289,15 @@ extension UpdatesScreen {
                     .font(.title3)
                     .fontWeight(.bold)
 
-                Text("New chapters by publish date, last 7 days")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                Group {
+                    if buckets.allSatisfy({ $0.count == 0 }) {
+                        Text("No new chapters in the last 7 days")
+                    } else {
+                        Text("New chapters by publish date, last 7 days")
+                    }
+                }
+                .font(.caption)
+                .foregroundStyle(.secondary)
             }
 
             ActivityChart(buckets)

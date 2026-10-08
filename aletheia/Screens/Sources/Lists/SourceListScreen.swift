@@ -60,7 +60,9 @@ struct SourceListScreen: View {
     private var Content: some View {
         ScrollView(.vertical, showsIndicators: false) {
             LazyVStack(spacing: dimensions.spacing.space16) {
-                if let vm, vm.isLoading, vm.entries.isEmpty {
+                if let vm, let failure = vm.loadFailure {
+                    Unavailable(failure, vm: vm)
+                } else if let vm, vm.isLoading, vm.entries.isEmpty {
                     ProgressView()
                         .padding(.top, dimensions.spacing.space32)
                 } else if let vm, filtered(vm).isEmpty {
@@ -159,13 +161,36 @@ struct SourceListScreen: View {
     }
 
     private var Empty: some View {
+        Group {
+            if searchText.isEmpty {
+                ContentUnavailableView {
+                    Label("No Sources Yet", systemImage: "puzzlepiece.extension")
+                } description: {
+                    Text("This source list doesn't publish any sources yet.")
+                } actions: {
+                    Button("Check for Updates") { confirmingRefresh = true }
+                        .buttonStyle(.glassProminent)
+                        .tint(.brand)
+                        .disabled(vm?.isRefreshing ?? true)
+                }
+            } else {
+                ContentUnavailableView.search(text: searchText)
+            }
+        }
+        .padding(.top, dimensions.spacing.space32)
+    }
+
+    private func Unavailable(_ failure: Failure, vm: SourceListViewModel) -> some View {
         ContentUnavailableView {
-            Label("Nothing to Install", systemImage: "puzzlepiece.extension")
+            Label(failure.title, systemImage: "exclamationmark.triangle")
         } description: {
-            Text(
-                searchText.isEmpty
-                    ? "This list doesn't publish any sources yet."
-                    : "No source in this list matches \"\(searchText)\".")
+            Text(failure.message)
+        } actions: {
+            if failure.isRetryable {
+                Button("Try Again") { Task { await vm.load() } }
+                    .buttonStyle(.glassProminent)
+                    .tint(.brand)
+            }
         }
         .padding(.top, dimensions.spacing.space32)
     }
@@ -190,7 +215,9 @@ struct SourceListScreen: View {
                 SectionHeader("No Longer Published")
 
                 Text(
-                    "^[\(dropped.count) source](inflect: true) you installed from this list isn't in it any more. They keep working, but nothing here can update them."
+                    dropped.count == 1
+                        ? "1 source you installed from this source list isn't in it any more. It keeps working, but nothing here can update it."
+                        : "\(dropped.count) sources you installed from this source list aren't in it any more. They keep working, but nothing here can update them."
                 )
                 .font(.caption)
                 .foregroundStyle(.muted)
@@ -298,8 +325,8 @@ struct SourceListRow: View {
             Glyph(
                 "arrow.down.circle", label: "Install \(entry.name)", tone: .warning, action: onAct)
 
-        case .blocked(let reason):
-            Text(label(for: reason))
+        case .blocked:
+            Text("Needs a newer version of Aletheia")
                 .font(.caption)
                 .foregroundStyle(.warning)
                 .multilineTextAlignment(.trailing)
@@ -334,13 +361,6 @@ struct SourceListRow: View {
     private var subtitle: String {
         let flags = entry.languages.map(\.flag).joined()
         return "\(flags) \(entry.version) · \(entry.size.formatted(.byteCount(style: .file)))"
-    }
-
-    private func label(for blocked: SourceIndex.Entry.Blocked) -> String {
-        switch blocked {
-        case .appTooOld: "Needs a newer Aletheia"
-        case .contractUnsupported: "Not supported"
-        }
     }
 }
 

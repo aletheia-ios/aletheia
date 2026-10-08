@@ -82,6 +82,12 @@ struct ReaderScreen: View {
         }
     }
 
+    private func load(_ model: ReaderViewModel) async {
+        await model.load()
+        if model.incognitoMode != .off { showIncognitoNotice(model.incognitoMode) }
+        model.flashTapZones()
+    }
+
     private func showIncognitoNotice(_ mode: IncognitoMode) {
         incognitoNoticeTask?.cancel()
         withAnimation(Notice.settle) { incognitoNotice = mode }
@@ -109,7 +115,7 @@ struct ReaderScreen: View {
                 }
             case .failed:
                 if let vm, let failure = vm.failure {
-                    Unavailable(failure)
+                    Unavailable(failure, vm: vm)
                         .transition(.opacity)
                 }
             default:
@@ -143,9 +149,7 @@ struct ReaderScreen: View {
             vm = model
             compositor.recommendations.release()
 
-            await model.load()
-            if model.incognitoMode != .off { showIncognitoNotice(model.incognitoMode) }
-            model.flashTapZones()
+            await load(model)
         }
         .task(id: scenePhase) {
             guard scenePhase == .active else { return }
@@ -541,12 +545,18 @@ extension ReaderScreen {
         .background(.ultraThinMaterial)
     }
 
-    fileprivate func Unavailable(_ failure: Failure) -> some View {
+    fileprivate func Unavailable(_ failure: Failure, vm: ReaderViewModel) -> some View {
         ContentUnavailableView {
             Label(failure.title, systemImage: "book.closed")
         } description: {
             Text(failure.message)
         } actions: {
+            if failure.isRetryable {
+                Button("Try Again") {
+                    Task { await load(vm) }
+                }
+                .buttonStyle(.glassProminent)
+            }
             Button("Go Back") { dismiss() }
         }
     }

@@ -10,6 +10,7 @@ import SwiftUI
 struct ReadingActivitySection: View {
     @Environment(\.compositor) private var compositor
     @Environment(\.dimensions) private var dimensions
+    @Environment(\.router) private var router
 
     @State private var vm: StatsViewModel?
     @AppStorage(Preferences.Key.statsScope) private var scope = Preferences.Default.statsScope
@@ -77,7 +78,10 @@ struct ReadingActivitySection: View {
                 ContentUnavailableView {
                     Label("No Reading Activity Yet", systemImage: "book.closed")
                 } description: {
-                    Text("Finish a chapter and it will be recorded here.")
+                    Text("Start reading and your activity shows up here.")
+                } actions: {
+                    Button("Open Library") { router.tab = .library }
+                        .buttonStyle(.glassProminent)
                 }
                 .transition(.opacity)
             case .failed:
@@ -342,8 +346,7 @@ extension ReadingActivitySection {
                 return "This Week"
             }
             let end = interval.end.addingTimeInterval(-1)
-            return
-                "\(interval.start.formatted(.dateTime.day().month(.abbreviated))) - \(end.formatted(.dateTime.day().month(.abbreviated)))"
+            return (interval.start..<end).formatted(.interval.day().month(.abbreviated))
 
         default:
             if calendar.isDateInToday(bucket.start) { return "Today" }

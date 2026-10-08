@@ -278,8 +278,7 @@ struct ReadingChart: View {
                 return "This Week"
             }
             let end = interval.end.addingTimeInterval(-1)
-            return
-                "\(interval.start.formatted(.dateTime.day().month(.abbreviated))) - \(end.formatted(.dateTime.day().month(.abbreviated)))"
+            return (interval.start..<end).formatted(.interval.day().month(.abbreviated))
         }
     }
 
@@ -373,20 +372,24 @@ struct ReadingChart: View {
         if data.periodAverage != nil || data.lifetimeAverage != nil {
             VStack(spacing: dimensions.spacing.space4) {
                 if data.periodAverage != nil {
-                    Key(
-                        colour: Palette.success,
-                        label: scope == .day ? "Daily Average" : "Weekly Average")
+                    switch scope {
+                    case .day: Key(colour: Palette.success, label: "Typical Hour")
+                    case .week: Key(colour: Palette.success, label: "Typical Day")
+                    }
                 }
 
                 if data.lifetimeAverage != nil {
-                    Key(colour: Palette.warning, label: "All-Time Average")
+                    switch scope {
+                    case .day: Key(colour: Palette.warning, label: "Average Hour, Last 16 Weeks")
+                    case .week: Key(colour: Palette.warning, label: "Average Day, Last 16 Weeks")
+                    }
                 }
             }
             .font(.caption)
         }
     }
 
-    private func Key(colour: Color, label: String) -> some View {
+    private func Key(colour: Color, label: LocalizedStringKey) -> some View {
         HStack(spacing: dimensions.spacing.space8) {
             Capsule()
                 .fill(colour)
@@ -446,7 +449,7 @@ struct ReadingChart: View {
             }
 
             if let periodAverage = data.periodAverage {
-                RuleMark(y: .value("Average", periodAverage))
+                RuleMark(y: .value("Typical", periodAverage))
                     .lineStyle(StrokeStyle(lineWidth: 1.5, dash: [5, 3]))
                     .foregroundStyle(Palette.success)
                     .annotation(

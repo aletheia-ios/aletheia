@@ -72,7 +72,8 @@ struct LibraryScreen: View {
                             onUnlock: { section in
                                 guard case .collection(let id) = section.id else { return }
                                 Task { _ = await compositor.privacy.unlock(id) }
-                            }
+                            },
+                            onClearFilters: { withAnimation(.smooth) { vm.clearFilters() } }
                         )
                         .ignoresSafeArea()
                         .transition(.opacity)
@@ -127,6 +128,17 @@ struct LibraryScreen: View {
                 Text(
                     "^[\(section.entries.count) series](inflect: true) in \(section.name) will be refreshed."
                 )
+            }
+            .alert(
+                vm?.actionFailure?.title ?? "",
+                isPresented: Binding(
+                    get: { vm?.actionFailure != nil },
+                    set: { if !$0 { vm?.actionFailure = nil } }),
+                presenting: vm?.actionFailure
+            ) { _ in
+                Button("OK", role: .cancel) {}
+            } message: { failure in
+                Text(failure.message)
             }
             .safeAreaBar(edge: .bottom) {
                 ZStack(alignment: .bottom) {
@@ -279,10 +291,7 @@ extension LibraryScreen {
                 Text("Nothing in your library matches.")
             } actions: {
                 Button("Clear Filters") {
-                    withAnimation(.smooth) {
-                        vm.searchText = ""
-                        vm.filter.clear()
-                    }
+                    withAnimation(.smooth) { vm.clearFilters() }
                 }
             }
         } else {

@@ -53,7 +53,7 @@ struct SearchResultsGrid: View {
                     Text(vm.failure?.message ?? "")
                 } actions: {
                     if vm.failure?.isRetryable == true {
-                        Button("Retry") { vm.retry() }
+                        Button("Try Again") { vm.retry() }
                     }
                 }
                 .padding(.top, dimensions.spacing.space48)
@@ -92,10 +92,10 @@ struct SearchResultsGrid: View {
                     .foregroundStyle(.muted)
             }
 
-            Text("Type to search, or use Refine to browse.")
+            Text(vm.supportsRefine ? "Type to search, or refine to browse." : "Type to search.")
                 .font(.caption)
-                .foregroundStyle(.secondary)
-                .padding(.top, dimensions.spacing.space4)
+            .foregroundStyle(.secondary)
+            .padding(.top, dimensions.spacing.space4)
         }
         .multilineTextAlignment(.center)
         .padding(.horizontal, dimensions.screenMargin)

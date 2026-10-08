@@ -26,6 +26,7 @@ final class SourceListViewModel {
 
     var outcome: String?
     var failure: Failure?
+    private(set) var loadFailure: Failure?
 
     init(
         database: DatabaseClient,
@@ -90,6 +91,8 @@ final class SourceListViewModel {
     }
 
     func load() async {
+        isLoading = true
+        loadFailure = nil
         defer { isLoading = false }
         await reloadInstalled()
 
@@ -100,7 +103,7 @@ final class SourceListViewModel {
         } catch {
             AppLog.shared.log("source list load failed - \(error)", category: .sources)
             guard index == nil else { return }
-            failure = Failure(presenting: error, fallback: "Couldn't Load List")
+            loadFailure = Failure(presenting: error, fallback: "Couldn't Load Source List")
         }
     }
 
@@ -111,7 +114,10 @@ final class SourceListViewModel {
 
         do {
             let refreshed = try await lists.refresh(list, force: true)
-            withAnimation(.smooth) { index = refreshed.index }
+            withAnimation(.smooth) {
+                index = refreshed.index
+                loadFailure = nil
+            }
             await reloadRefreshedDate()
             await reloadInstalled()
 
