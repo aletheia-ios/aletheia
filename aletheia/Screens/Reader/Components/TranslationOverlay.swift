@@ -129,7 +129,7 @@ struct TranslationOverlay: View {
     }
 
     private var Wand: some View {
-        ChromeAction("wand.and.sparkles", action: onWand)
+        ChromeAction("wand.and.sparkles", label: "Wand", action: onWand)
             .symbolEffect(
                 .variableColor.iterative.reversing,
                 options: .repeating,
@@ -138,19 +138,19 @@ struct TranslationOverlay: View {
     }
 
     private var Undo: some View {
-        ChromeAction("arrow.uturn.backward", action: onUndo)
+        ChromeAction("arrow.uturn.backward", label: "Undo", action: onUndo)
             .disabled(!translation.canUndo)
             .opacity(translation.canUndo ? 1 : Layout.disabledOpacity)
     }
 
     private var Erase: some View {
-        ChromeAction("trash", action: onErase)
+        ChromeAction("trash", label: "Clear Translations", action: onErase)
             .disabled(translation.isEmpty)
             .opacity(translation.isEmpty ? Layout.disabledOpacity : 1)
     }
 
     private var List: some View {
-        ChromeAction("list.bullet", action: onList)
+        ChromeAction("list.bullet", label: "Translation List", action: onList)
             .disabled(translation.isEmpty)
             .opacity(translation.isEmpty ? Layout.disabledOpacity : 1)
     }

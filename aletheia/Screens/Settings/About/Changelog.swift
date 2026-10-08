@@ -57,6 +57,10 @@ enum Changelog {
                     kind: .changed, symbol: "arrow.clockwise", title: "Reload fetches fresh pages",
                     text: "Reloading a chapter from the reader's menu now downloads its pages again instead of reusing saved copies."
                 ),
+                .init(
+                    kind: .changed, symbol: "hand.tap", title: "Named reader buttons",
+                    text: "Every button in the reader now has a name for VoiceOver, and Tap Zones has a hand icon."
+                ),
             ]
         ),
         Release(

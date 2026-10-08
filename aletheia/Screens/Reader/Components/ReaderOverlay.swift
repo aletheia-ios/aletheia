@@ -83,6 +83,7 @@ extension ReaderOverlay {
                 Spacer(minLength: 0)
 
                 Circular("gearshape", action: onSettings)
+                    .accessibilityLabel("Reader Settings")
                     .accessibilityValue("Incognito: \(incognitoMode.label)")
 
                 Circular("xmark", action: onDismiss)
@@ -108,6 +109,7 @@ extension ReaderOverlay {
             )
             .contentShape(.circle)
                 .tappable(action: onSources)
+                .accessibilityLabel("Switch Source")
                 .id(sourceIcon)
                 .transition(.opacity.combined(with: .scale))
         } else {
@@ -116,6 +118,7 @@ extension ReaderOverlay {
                 .glassEffect(surface, in: .circle)
                 .contentShape(.circle)
                 .tappable(action: onSources)
+                .accessibilityLabel("Switch Source")
         }
     }
 
@@ -210,9 +213,13 @@ extension ReaderOverlay {
 
     fileprivate var SeekRow: some View {
         HStack(spacing: dimensions.spacing.space12) {
-            Step("chevron.left", enabled: engine.canGoPrevious, action: onPreviousChapter)
+            Step(
+                "chevron.left", label: "Previous Chapter", enabled: engine.canGoPrevious,
+                action: onPreviousChapter)
             ReaderScrubber(engine: engine, onSeek: onSeek)
-            Step("chevron.right", enabled: engine.canGoNext, action: onNextChapter)
+            Step(
+                "chevron.right", label: "Next Chapter", enabled: engine.canGoNext,
+                action: onNextChapter)
         }
     }
 
@@ -227,8 +234,8 @@ extension ReaderOverlay {
     fileprivate var TrailingActions: some View {
         HStack(spacing: dimensions.spacing.space4) {
             ModeMenu
-            Action("square.split.2x2", action: onTapZones)
-            Action("arrow.clockwise", action: onReload)
+            Action("hand.tap", label: "Tap Zones", action: onTapZones)
+            Action("arrow.clockwise", label: "Reload Chapter", action: onReload)
                 .disabled(engine.isLoading)
                 .opacity(engine.isLoading ? Layout.disabledOpacity : 1)
         }
@@ -286,6 +293,7 @@ extension ReaderOverlay {
     fileprivate var AutoScrollToggle: some View {
         Action(
             engine.isAutoScrolling ? "pause.fill" : "timer",
+            label: engine.isAutoScrolling ? "Pause Auto Scroll" : "Auto Scroll",
             action: { engine.toggleAutoScroll() }
         )
         .disabled(engine.error != nil)
@@ -295,6 +303,7 @@ extension ReaderOverlay {
     fileprivate var TranslateToggle: some View {
         Action(
             translation.mode.isActive ? "translate" : "character.bubble",
+            label: "Translate",
             action: onTranslate
         )
     }
@@ -302,6 +311,7 @@ extension ReaderOverlay {
     fileprivate var FiltersButton: some View {
         Action(
             filtering ? "circle.lefthalf.filled.inverse" : "circle.lefthalf.filled",
+            label: "Page Filters",
             action: onFilters)
     }
 
@@ -319,6 +329,8 @@ extension ReaderOverlay {
         }
         .menuStyle(.button)
         .buttonStyle(.plain)
+        .accessibilityLabel("Reading Mode")
+        .accessibilityValue(engine.configuration.mode.resolved.label)
         .disabled(engine.error != nil)
         .opacity(engine.error != nil ? Layout.disabledOpacity : 1)
     }
@@ -414,17 +426,20 @@ extension ReaderOverlay {
 
     fileprivate func Action(
         _ name: String,
+        label: LocalizedStringKey,
         action: @escaping () -> Void
     ) -> some View {
-        ChromeAction(name, action: action)
+        ChromeAction(name, label: label, action: action)
     }
 
-    fileprivate func Step(_ name: String, enabled: Bool, action: @escaping () -> Void) -> some View
-    {
+    fileprivate func Step(
+        _ name: String, label: LocalizedStringKey, enabled: Bool, action: @escaping () -> Void
+    ) -> some View {
         Icon(name)
             .frame(width: dimensions.size.icon32, height: dimensions.size.icon32)
             .contentShape(.circle)
             .tappable(action: action)
+            .accessibilityLabel(label)
             .disabled(!enabled)
             .opacity(enabled ? 1 : Layout.disabledOpacity)
     }

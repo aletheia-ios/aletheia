@@ -56,12 +56,14 @@ struct ChromeCircular: View {
 
 struct ChromeAction: View {
     let name: String
+    let label: LocalizedStringKey
     let action: () -> Void
 
     @Environment(\.dimensions) private var dimensions
 
-    init(_ name: String, action: @escaping () -> Void) {
+    init(_ name: String, label: LocalizedStringKey, action: @escaping () -> Void) {
         self.name = name
+        self.label = label
         self.action = action
     }
 
@@ -70,5 +72,6 @@ struct ChromeAction: View {
             .frame(width: dimensions.size.icon40, height: dimensions.size.icon40)
             .contentShape(.circle)
             .tappable(action: action)
+            .accessibilityLabel(label)
     }
 }
