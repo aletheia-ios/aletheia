@@ -16,6 +16,24 @@ extension Seed {
         Compositor.Registry(sources: [], database: client)
     }
 
+    @MainActor
+    static func composer(_ entry: SeriesEntry, in client: DatabaseClient) -> DetailsComposer {
+        let registry = Seed.registry(client)
+        let authority = TrackerAuthority(
+            network: NetworkService(), services: [:],
+            keychain: KeychainStore(service: "moe.aletheia.tests.\(UUID())"))
+
+        return DetailsComposer(
+            entry: entry,
+            registry: registry,
+            assets: Compositor.Assets(database: client, registry: registry, network: NetworkService()),
+            refresher: Compositor.Refresh(database: client, registry: registry),
+            trackers: Compositor.Trackers(database: client, authority: authority, services: [:]),
+            recommendations: RecommendationsService(options: RecommendationModelOption.all),
+            database: client
+        )
+    }
+
     static func stored(
         _ id: SeriesRecord.ID,
         registry: Compositor.Registry,

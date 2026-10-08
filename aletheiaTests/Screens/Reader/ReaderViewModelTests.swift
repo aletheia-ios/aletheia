@@ -536,3 +536,46 @@ struct ReaderViewModelProgressTests {
         #expect(try reader.progress("1a") == 0.8)
     }
 }
+
+@MainActor
+@Suite("ReaderViewModel.Load")
+struct ReaderViewModelLoadTests {
+
+    @Test
+    func retryClearsFailure() async throws {
+        let client = try DatabaseClient(inMemory: ())
+        let (series, origin) = try await client.writer.write { db -> (SeriesRecord, OriginRecord) in
+            let series = try Seed.series(title: "Test Series", in: db)
+            let origin = try Seed.origin(series: series, source: Seed.source(in: db), in: db)
+            return (series, origin)
+        }
+
+        let suite = "moe.aletheia.tests.\(UUID())"
+        let defaults = UserDefaults(suiteName: suite)!
+        defer { defaults.removePersistentDomain(forName: suite) }
+        var source = FakeSource()
+        source.pages = (0..<5).map { PageURL(index: $0, url: Seed.url.appending(path: "\($0)")) }
+        let registry = Compositor.Registry(sources: [source], database: client)
+        let authority = TrackerAuthority(
+            network: NetworkService(), services: [:], keychain: KeychainStore(service: suite))
+
+        let model = ReaderViewModel(
+            seriesId: series.id!,
+            chapterId: ChapterRecord.ID(rawValue: 1),
+            database: client,
+            registry: registry,
+            trackers: Compositor.Trackers(database: client, authority: authority, services: [:]),
+            assets: Compositor.Assets(database: client, registry: registry, network: NetworkService()),
+            settings: ReaderSettings(defaults: defaults)
+        )
+        await model.load()
+        try #require(model.failure != nil)
+
+        _ = try await client.writer.write { db in try Seed.chapter(1, origin: origin, in: db) }
+
+        await model.load()
+
+        #expect(model.failure == nil)
+        #expect(model.engine != nil)
+    }
+}

@@ -263,4 +263,25 @@ struct DetailsComposerIdentityTests {
 
         #expect(ranked.isEmpty)
     }
+
+    @MainActor
+    @Test
+    func attachFailure() async throws {
+        let client = try DatabaseClient(inMemory: ())
+        let held = try await client.writer.write { db in
+            let series = try Seed.series(title: "Held", inLibrary: false, in: db)
+            try Seed.origin(series: series, source: try Seed.source(in: db), in: db)
+            return series
+        }
+        let stub = SeriesStub(slug: "origin", title: "Held", cover: nil)
+        let composer = Seed.composer(.source(sourceSlug: "moe.test.source", stub: stub), in: client)
+        composer.held = held.id
+
+        await composer.attach(to: Int64.max)
+
+        #expect(composer.failure != nil)
+        #expect(composer.identity.failure == nil)
+        #expect(composer.actionFailure == nil)
+        #expect(composer.held == held.id)
+    }
 }

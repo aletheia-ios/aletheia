@@ -362,7 +362,7 @@ struct TrackerSyncerTests {
 
         let stored = try await saved(client)
         #expect(stored.pendingProgress == 5)
-        #expect(stored.syncError == TrackerError.unavailable.errorDescription)
+        #expect(stored.syncError == TrackerError.unavailable.statusLine)
         #expect(stored.attemptedDate > .distantPast)
         #expect(stored.syncedDate == .distantPast)
     }

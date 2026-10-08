@@ -139,8 +139,41 @@ struct SearchViewModelTests {
         #expect(vm.sections.map(\.phase) == [.loaded, .failed])
         #expect(vm.sections[0].stubs.map(\.slug) == ["moe.test.ok.0", "moe.test.ok.1"])
         #expect(!vm.sections[0].hasMore)
+        #expect(vm.sections[0].failure == nil)
         #expect(vm.sections[1].stubs.isEmpty)
+        #expect(vm.sections[1].failure == Failure(NetworkError.offline, fallback: "Couldn't Search"))
         #expect(!vm.allEmpty)
+        #expect(!vm.noSources)
+    }
+
+    @Test
+    func allSourcesExcluded() async throws {
+        let client = try DatabaseClient(inMemory: ())
+        try await client.writer.write { db in
+            try record("moe.test.hidden", visibility: .hidden, in: db)
+            try record("moe.test.disabled", disabled: true, in: db)
+        }
+        let vm = SearchViewModel()
+        vm.configure(sources: [source("moe.test.hidden"), source("moe.test.disabled")], database: client)
+
+        vm.query = "x"
+        await settle { vm.active && vm.sections.isEmpty }
+
+        #expect(vm.noSources)
+        #expect(!vm.allEmpty)
+    }
+
+    @Test
+    func noSourcesInstalled() async throws {
+        let client = try DatabaseClient(inMemory: ())
+        let vm = SearchViewModel()
+        vm.configure(sources: [], database: client)
+
+        vm.query = "x"
+        await settle { vm.active }
+
+        #expect(vm.noSources)
+        #expect(vm.submitted == "x")
     }
 
     @Test
@@ -178,6 +211,7 @@ struct SearchViewModelTests {
 
         #expect(vm.sections[0].phase == .loaded)
         #expect(vm.sections[0].stubs.count == 2)
+        #expect(vm.sections[0].failure == nil)
     }
 
     @Test

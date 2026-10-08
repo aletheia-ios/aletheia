@@ -69,7 +69,7 @@ struct MigrationComposerTests {
         failure: (any Error)? = nil,
         searcher: StubSearcher = StubSearcher(),
         committer: StubCommitter = StubCommitter(),
-        precheck: @escaping ([SourceMigrationEntry]) async -> Set<OriginRecord.ID> = { _ in [] },
+        precheck: (([SourceMigrationEntry]) async -> Set<OriginRecord.ID>)? = nil,
         initialMatch: @escaping (SourceMigrationEntry) -> MigrationMatch = { _ in .idle }
     ) throws -> MigrationComposer<SourceMigrationEntry> {
         let client = try DatabaseClient(inMemory: ())
@@ -100,6 +100,24 @@ struct MigrationComposerTests {
         #expect(composer.count(for: .remaining) == 1)
         #expect(composer.count(for: .precheckMatched) == 1)
         #expect(composer.loadFailure == nil)
+    }
+
+    @Test
+    func filtersWithoutPrecheck() throws {
+        let composer = try composer(entries: [])
+
+        let filters = composer.filters
+
+        #expect(filters == [.remaining, .saved, .failed])
+    }
+
+    @Test
+    func filtersWithPrecheck() throws {
+        let composer = try composer(entries: [], precheck: { _ in [] })
+
+        let filters = composer.filters
+
+        #expect(filters == [.remaining, .precheckMatched, .saved, .failed])
     }
 
     @Test

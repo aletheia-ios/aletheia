@@ -59,4 +59,17 @@ struct DetailsComposerTests {
 
         #expect(DetailsComposer.stub(in: .library(series.id!)) == nil)
     }
+
+    @MainActor
+    @Test
+    func dismissActionFailure() throws {
+        let client = try DatabaseClient(inMemory: ())
+        let series = try client.writer.write { db in try Seed.series(in: db) }
+        let composer = Seed.composer(.library(series.id!), in: client)
+        composer.resetFailure = Failure(title: "Couldn't Reset Series", message: "", isRetryable: true)
+
+        composer.dismissActionFailure()
+
+        #expect(composer.actionFailure == nil)
+    }
 }

@@ -137,4 +137,15 @@ struct DetailsComposerSeriesTests {
         #expect(saved.preferredClassificationId == supplier.id)
         #expect(saved.preferredPublicationId == supplier.id)
     }
+
+    @Test(arguments: [
+            (DetailsComposer.Series.Preference.cover(nil), "Couldn't Set Cover"),
+            (.title(nil), "Couldn't Set Title"),
+            (.synopsis(nil), "Couldn't Set Synopsis"),
+            (.classification(nil), "Couldn't Set Rating"),
+            (.publication(nil), "Couldn't Set Publication"),
+        ])
+    func fallback(preference: DetailsComposer.Series.Preference, title: String) {
+        #expect(preference.fallback == title)
+    }
 }

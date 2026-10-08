@@ -50,4 +50,34 @@ struct RuleValidationTests {
 
         #expect(!RuleValidation.issues(in: root).values.contains { $0.blocks })
     }
+
+    @Test(arguments: [
+            (RuleField.source, "moe.test.gone", ["moe.test.gone": "Gone Source"], "Gone Source is no longer installed."),
+            (.source, "moe.test.gone", [:], "moe.test.gone is no longer installed."),
+            (.tag, "Action", ["Action": "Ignored"], "Action is no longer in your library."),
+        ])
+    func missingReference(field: RuleField, name: String, names: [String: String], expected: String) throws {
+        let root = EditableGroup(.group(RuleGroup(op: .all, children: [condition(field, .is, .reference(name))])))
+        let node = try #require(root.children.first)
+        let reference = try #require(field.reference)
+
+        let issues = RuleValidation.issues(
+            in: root, missing: [RuleResolver.Key(reference: reference, name: name)], names: names)
+
+        #expect(issues[node.id]?.message == expected)
+        #expect(issues[node.id]?.blocks == true)
+    }
+}
+
+@Suite("EditableCondition")
+struct EditableConditionTests {
+
+    @Test
+    func statusSentence() {
+        let condition = EditableCondition(RuleCondition(field: .status, comparator: .is, value: .choice("planning")))
+
+        let sentence = condition.sentence
+
+        #expect(sentence == "reading status is Want to Read")
+    }
 }

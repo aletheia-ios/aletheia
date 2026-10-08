@@ -15,12 +15,15 @@ import Testing
 @Suite("CollectionSettingsViewModel")
 struct CollectionSettingsViewModelTests {
 
-    private func model(_ client: DatabaseClient, rules: Compositor.Rules = Compositor.Rules()) -> CollectionSettingsViewModel {
+    private func model(
+        _ client: DatabaseClient, rules: Compositor.Rules = Compositor.Rules(), lists: SourceLists? = nil
+    ) -> CollectionSettingsViewModel {
         let registry = Seed.registry(client)
         return CollectionSettingsViewModel(
             database: client,
             assets: Compositor.Assets(database: client, registry: registry, network: NetworkService()),
-            rules: rules)
+            rules: rules,
+            lists: lists)
     }
 
     private nonisolated static func title(_ text: String) -> Rule {
@@ -285,6 +288,42 @@ struct CollectionSettingsViewModelTests {
         let missing = await vm.missing(in: Self.tag("Nowhere"))
 
         #expect(missing == [RuleResolver.Key(reference: .tag, name: "Nowhere")])
+    }
+
+    @Test
+    func sourceNames() async throws {
+        let client = try DatabaseClient(inMemory: ())
+        let root = try SourceArchive.scratch()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let network = StubNetwork()
+        let installer = SourceInstaller(
+            database: client, registry: Seed.registry(client), network: network, root: root,
+            credentials: KeychainStore(service: "moe.aletheia.tests.\(UUID())"),
+            secrets: KeychainStore(service: "moe.aletheia.tests.\(UUID())"))
+        let lists = SourceLists(database: client, network: network, installer: installer)
+        let url = URL(string: "https://list.example.test/aletheia/index.json")!
+        let entries: [[String: Any]] = [("moe.test.gone", "Gone Source"), ("moe.test.tagged", "Tagged Source")].map {
+            [
+                "slug": $0.0, "name": $0.1, "version": "1.0", "minAppVersion": "0.0",
+                "contractVersion": "1.0", "contentRating": "mixed", "languages": ["en"],
+                "size": 1024, "sha256": "abc", "updatedDate": "2026-09-01T00:00:00Z",
+                "downloadURL": "\($0.0).althsource", "iconURL": "\($0.0).png",
+            ]
+        }
+        let index: [String: Any] = [
+            "name": "Test List", "updatedDate": "2026-09-01T00:00:00Z", "sources": entries,
+        ]
+        network.serve(url, .init(body: try JSONSerialization.data(withJSONObject: index)))
+        _ = try await lists.add(url: url)
+        let vm = model(client, lists: lists)
+
+        let names = await vm.sourceNames(for: [
+            RuleResolver.Key(reference: .source, name: "moe.test.gone"),
+            RuleResolver.Key(reference: .source, name: "moe.test.unlisted"),
+            RuleResolver.Key(reference: .tag, name: "moe.test.tagged"),
+        ])
+
+        #expect(names == ["moe.test.gone": "Gone Source"])
     }
 
     @Test

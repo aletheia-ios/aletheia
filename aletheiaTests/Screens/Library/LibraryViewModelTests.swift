@@ -378,6 +378,42 @@ final class LibraryViewModelTests {
     }
 
     @Test
+    func sectionFilteredOut() async throws {
+        let client = try DatabaseClient(inMemory: ())
+        let library = try await seed(client)
+        try await client.writer.write { db in
+            let favourites = try Seed.collection("Favourites", in: db)
+            try Seed.member(try #require(try SeriesRecord.fetchOne(db, key: library.omniscient.rawValue)), of: favourites, in: db)
+            try Seed.collection("Empty", in: db)
+            let reading = try Seed.collection("Reading", in: db)
+            try Seed.member(try #require(try SeriesRecord.fetchOne(db, key: library.solo.rawValue)), of: reading, in: db)
+        }
+        let vm = model(client)
+        await vm.load()
+        let unfiltered = vm.sections.map(\.isFilteredOut)
+
+        vm.filter.statuses.set(.reading, to: .included)
+
+        #expect(unfiltered == [false, false, false, false])
+        #expect(vm.sections.map(\.name) == ["Uncategorised", "Empty", "Favourites", "Reading"])
+        #expect(vm.sections.map(\.entries.isEmpty) == [true, true, true, false])
+        #expect(vm.sections.map(\.isFilteredOut) == [true, false, true, false])
+    }
+
+    @Test
+    func clearFilters() async throws {
+        let (vm, library, _) = try await loaded()
+        vm.searchText = "solo"
+        vm.filter.tags.set(library.action, to: .included)
+
+        vm.clearFilters()
+
+        #expect(vm.searchText.isEmpty)
+        #expect(!vm.filter.isActive)
+        #expect(!vm.isFiltered)
+    }
+
+    @Test
     func sectionLocked() async throws {
         let client = try DatabaseClient(inMemory: ())
         let library = try await seed(client)
@@ -477,6 +513,19 @@ final class LibraryViewModelTests {
         #expect(rows[1].requiresFaceId)
         #expect(vm.collections.map(\.name) == ["First", "Later"])
         #expect(!vm.isSaving)
+    }
+
+    @Test
+    func createCollectionFails() async throws {
+        let (vm, _, client) = try await loaded()
+
+        await vm.createCollection(
+            CollectionForm.Draft(name: "Library", description: nil, hideFromHome: false, requiresFaceId: false))
+
+        #expect(vm.actionFailure?.title == "Couldn't Create Collection")
+        #expect(vm.failure == nil)
+        #expect(vm.entries.count == 3)
+        #expect(try collections(client).isEmpty)
     }
 
     @Test

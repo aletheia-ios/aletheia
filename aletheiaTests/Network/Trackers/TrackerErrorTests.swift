@@ -35,7 +35,21 @@ struct TrackerErrorTests {
     func rejectedDescription() {
         let error = TrackerError.rejected("Token lacks library.write")
 
-        #expect(error.errorDescription == "Token lacks library.write")
-        #expect(error.failureReason == "The service refused the change.")
+        let failure = Failure(error, fallback: "Couldn't Sync")
+
+        #expect(failure.title == "Couldn't Sync")
+        #expect(failure.message == "Token lacks library.write")
+        #expect(error.statusLine == "Token lacks library.write")
+    }
+
+    @Test(arguments: [
+            (TrackerError.throttled(retryAfter: nil), "Too Many Requests", "Too many requests"),
+            (.notFound, "Entry Not Found", "Entry not found"),
+            (.unavailable, "Tracker Not Responding", "The tracker isn't responding"),
+            (.offline, "No Internet Connection", "No internet connection"),
+        ])
+    func statusLine(error: TrackerError, title: String, status: String) {
+        #expect(error.errorDescription == title)
+        #expect(error.statusLine == status)
     }
 }
