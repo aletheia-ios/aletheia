@@ -20,6 +20,7 @@ extension DetailsComposer {
         @ObservationIgnored private var claim: (value: Publication, attribution: String?)?
 
         private(set) var forced: State?
+        private(set) var forcing = false
 
         enum State: Equatable {
             case none
@@ -40,7 +41,7 @@ extension DetailsComposer {
         var current: State { forced ?? state }
 
         var canForce: Bool {
-            guard events.count >= Limits.forcedEvents else { return false }
+            guard forced == nil, events.count >= Limits.forcedEvents else { return false }
             switch current {
             case .predicted, .overdue: return false
             default: return true
@@ -54,7 +55,13 @@ extension DetailsComposer {
             }
         }
 
-        func force() {
+        func force() async {
+            guard !forcing else { return }
+            forcing = true
+            defer { forcing = false }
+
+            try? await Task.sleep(for: Limits.forcePause)
+
             forced =
                 Self.resolve(
                     events: events, claim: nil,
@@ -83,6 +90,7 @@ extension DetailsComposer.Cadence {
         static let window = 10
         static let minimumEvents = 4
         static let forcedEvents = 2
+        static let forcePause: Duration = .milliseconds(500)
         static let breakFloor: Double = 21
         static let breakFactor: Double = 3
         static let dormantFloor: Double = 90

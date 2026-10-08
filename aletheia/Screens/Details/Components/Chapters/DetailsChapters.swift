@@ -13,6 +13,7 @@ struct DetailsChapters: View {
     let chapters: [Chapter]
     var isFetching: Bool = false
     var cadence: DetailsComposer.Cadence.State = .none
+    var isForcing: Bool = false
     var forceGlyph: String?
     var onForce: () -> Void = {}
     var hasFetched: Bool = true
@@ -38,7 +39,6 @@ struct DetailsChapters: View {
     @State private var isExpanded = false
     @State private var filter = ChapterFilter()
     @State private var showingFilters = false
-    @State private var forces = 0
 
     private enum Layout {
         static let collapsedLimit = 8
@@ -325,32 +325,58 @@ extension DetailsChapters {
         }
     }
 
+    private var settled: DetailsComposer.Cadence.State? {
+        isForcing ? nil : cadence
+    }
+
     private func NextBanner(_ tone: Palette.Tone) -> some View {
         let display = cadence.display
+        let title = display.value.map { Text("\(Text(display.label)) \(Text($0))") } ?? Text(display.label)
+        let message = cadence.detail.map { Text($0) }
 
-        return Banner(
-            title: display.value.map { Text("\(Text(display.label)) \(Text($0))") } ?? Text(display.label),
-            message: cadence.detail.map { Text($0) },
-            systemImage: display.glyph,
-            tone: tone,
-            accessory: forceGlyph.map { glyph in
-                AnyView(
-                    Image(systemName: glyph)
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(.brand)
-                        .symbolEffect(.rotate, value: forces)
-                        .contentTransition(.symbolEffect(.replace))
+        return ZStack {
+            if isForcing {
+                Estimating(title: title, message: message, glyph: display.glyph)
+                    .transition(.opacity)
+            } else {
+                Banner(
+                    title: title,
+                    message: message,
+                    systemImage: display.glyph,
+                    tone: tone,
+                    accessory: forceGlyph.map { glyph in
+                        AnyView(
+                            Image(systemName: glyph)
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(.brand)
+                                .contentTransition(.symbolEffect(.replace))
+                        )
+                    },
+                    action: forceGlyph == nil ? nil : onForce
                 )
-            },
-            action: forceGlyph == nil
-                ? nil
-                : {
-                    forces += 1
-                    onForce()
-                }
+                .accessibilityHint(forceGlyph == nil ? "" : "Estimates the next chapter anyway")
+                .transition(.opacity)
+            }
+        }
+        .animation(.settle, value: settled)
+    }
+
+    private func Estimating(title: Text, message: Text?, glyph: String) -> some View {
+        Banner(
+            title: title,
+            message: message,
+            systemImage: glyph,
+            tone: .neutral,
+            accessory: AnyView(
+                Image(systemName: "progress.indicator")
+                    .font(.subheadline.weight(.semibold))
+                    .symbolEffect(.rotate, options: .repeat(.continuous))
+                    .unredacted()
+            )
         )
-        .accessibilityHint(forceGlyph == nil ? "" : "Estimates the next chapter anyway")
-        .animation(.settle, value: cadence)
+        .redacted(reason: .placeholder)
+        .shimmer()
+        .accessibilityLabel("Estimating the next chapter")
     }
 
     private var Skeleton: some View {

@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import GRDB
 import Testing
 @testable import aletheia
 
@@ -19,6 +20,20 @@ struct DetailsComposerCadenceTests {
 
     private func weekly(_ count: Int) -> [Date] {
         (0..<count).map { start.addingTimeInterval(Double($0) * 7 * 86400) }
+    }
+
+    private func stored(releasedDaysAgo days: [Double]) throws -> DetailsComposer.Stored {
+        let client = try DatabaseClient(inMemory: ())
+        return try client.writer.write { db in
+            let series = try Seed.series(in: db)
+            let origin = try Seed.origin(series: series, source: Seed.source(in: db), in: db)
+            for (index, ago) in days.enumerated() {
+                var chapter = try Seed.chapter(Double(index + 1), origin: origin, in: db)
+                chapter.publishedDate = Date.now.addingTimeInterval(-ago * 86400)
+                try chapter.update(db)
+            }
+            return try Seed.stored(series.id!, registry: Seed.registry(client), in: db)
+        }
     }
 
     @Test(arguments: [Publication.Completed, .Cancelled])
@@ -95,6 +110,33 @@ struct DetailsComposerCadenceTests {
             events: events, claim: nil, minimum: Cadence.Limits.forcedEvents, now: now)
 
         #expect(resolved.state == .predicted(events.last!.addingTimeInterval(7 * 86400), .medium))
+    }
+
+    @Test
+    func forceLands() async throws {
+        let history = try stored(releasedDaysAgo: [10, 3])
+        let last = try #require(Cadence.events(in: history).last)
+        let cadence = Cadence()
+        cadence.apply(history)
+
+        await cadence.force()
+
+        #expect(!cadence.forcing)
+        #expect(cadence.current == .predicted(last.addingTimeInterval(7 * 86400), .medium))
+        #expect(!cadence.canForce)
+    }
+
+    @Test
+    func newChapterClearsForce() async throws {
+        let cadence = Cadence()
+        cadence.apply(try stored(releasedDaysAgo: [10, 3]))
+        await cadence.force()
+
+        cadence.apply(try stored(releasedDaysAgo: [10, 3, 0]))
+
+        #expect(cadence.forced == nil)
+        #expect(cadence.current == .sparse(releases: 3))
+        #expect(cadence.canForce)
     }
 
     @Test(arguments: [([3.0, 1, 2], 2.0), ([4.0, 1, 3, 2], 2.5), ([], 0)])
