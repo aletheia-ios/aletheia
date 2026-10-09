@@ -34,7 +34,10 @@ extension DetailsComposer {
         private(set) var panelChapter: Double?
         private(set) var sessionCount = 0
         private(set) var readSeconds = 0
-        private(set) var activity: Activity?
+        private(set) var addedDate: Date?
+        private(set) var firstReadDate: Date?
+        private(set) var finishedDate: Date?
+        private(set) var rereads = 0
 
         private(set) var covers: [Cover] = []
         private(set) var titles: [Title] = []
@@ -104,13 +107,13 @@ extension DetailsComposer {
             panelChapter = history.panelChapter
             sessionCount = history.sessions
             readSeconds = history.seconds
-            activity = [
-                stored.series.inLibrary ? Activity(kind: .added, date: stored.series.addedDate) : nil,
-                history.arrivalDate.map { Activity(kind: .chapters(history.arrivals), date: $0) },
-                history.panelDate.map { Activity(kind: .panel, date: $0) },
-            ]
-            .compactMap { $0 }
-            .max { $0.date < $1.date }
+            addedDate = stored.series.inLibrary ? stored.series.addedDate.known : nil
+            firstReadDate = history.firstRead
+            rereads = history.rereads
+
+            let complete =
+                entry.publication == .Completed && totalCount > 0 && readCount >= totalCount
+            finishedDate = complete ? history.finished ?? lastReadDate : nil
 
             let mappedTitles = stored.titles.map { row in
                 Title(
@@ -298,17 +301,6 @@ extension DetailsComposer.Series {
         let isClassification: Bool
         let isPublication: Bool
         let detached: Bool
-    }
-
-    struct Activity: Equatable {
-        enum Kind: Equatable {
-            case added
-            case chapters(Int)
-            case panel
-        }
-
-        let kind: Kind
-        let date: Date
     }
 }
 

@@ -138,51 +138,77 @@ struct DetailsComposerSeriesTests {
         #expect(saved.preferredPublicationId == supplier.id)
     }
 
-    @Test
-    func activityArrival() async throws {
-        let client = try DatabaseClient(inMemory: ())
-        let series = try await client.writer.write { db in
-            let series = try Seed.series(title: "Alpha", configure: { $0.addedDate = Date(timeIntervalSince1970: 0) }, in: db)
-            let origin = try Seed.origin(series: series, source: try Seed.source(in: db), in: db)
-            try Seed.chapter(1, origin: origin, in: db)
-            try Seed.chapter(2, origin: origin, in: db)
-            return series
-        }
-
-        let model = try model(for: series, in: client)
-
-        #expect(model.activity?.kind == .chapters(2))
+    private nonisolated static func completed(_ series: SeriesRecord, chapter: Double, at date: Date, in db: Database) throws {
+        var event = ReadingEventRecord(
+            kind: .chapterCompleted, seriesId: series.id!, seriesTitle: "Alpha", chapterNumber: chapter,
+            occurredDate: date)
+        try event.insert(db)
     }
 
     @Test
-    func activityPanel() async throws {
+    func started() async throws {
+        let added = Date(timeIntervalSince1970: 1_000_000)
+        let read = Date(timeIntervalSince1970: 2_000_000)
         let client = try DatabaseClient(inMemory: ())
         let series = try await client.writer.write { db in
-            let series = try Seed.series(title: "Alpha", configure: { $0.addedDate = Date(timeIntervalSince1970: 0) }, in: db)
+            let series = try Seed.series(title: "Alpha", configure: { $0.addedDate = added }, in: db)
             let origin = try Seed.origin(series: series, source: try Seed.source(in: db), in: db)
-            try Seed.chapter(1, origin: origin, in: db)
+            try Seed.chapter(1, origin: origin, progress: 1, in: db)
+            try Seed.chapter(2, origin: origin, in: db)
+            try Self.completed(series, chapter: 1, at: read, in: db)
             var panel = PanelBookmarkRecord(
                 seriesId: series.id!, seriesTitle: "Alpha", chapterNumber: 1, chapterTitle: "",
-                index: 0, path: "", createdDate: .now.addingTimeInterval(60))
+                index: 0, path: "", createdDate: read)
             try panel.insert(db)
             return series
         }
 
         let model = try model(for: series, in: client)
 
-        #expect(model.activity?.kind == .panel)
+        #expect(model.addedDate == added)
+        #expect(model.firstReadDate == read)
+        #expect(model.finishedDate == nil)
         #expect(model.panelCount == 1)
         #expect(model.panelChapter == 1)
     }
 
     @Test
-    func activityNone() async throws {
+    func finished() async throws {
+        let first = Date(timeIntervalSince1970: 1_000_000)
+        let last = Date(timeIntervalSince1970: 3_000_000)
+        let client = try DatabaseClient(inMemory: ())
+        let series = try await client.writer.write { db in
+            var series = try Seed.series(title: "Alpha", in: db)
+            let origin = try Seed.origin(series: series, source: try Seed.source(in: db), in: db)
+            try Seed.chapter(1, origin: origin, progress: 1, in: db)
+            try Seed.chapter(2, origin: origin, progress: 1, in: db)
+            var metadata = MetadataRecord(
+                seriesId: series.id!, supplier: "s", synopsis: "", classification: .Safe, publication: .Completed)
+            try metadata.insert(db)
+            series.preferredPublicationId = metadata.id
+            try series.update(db)
+            try Self.completed(series, chapter: 1, at: first, in: db)
+            try Self.completed(series, chapter: 2, at: last, in: db)
+            return series
+        }
+
+        let model = try model(for: series, in: client)
+
+        #expect(model.firstReadDate == first)
+        #expect(model.finishedDate == last)
+    }
+
+    @Test
+    func notStarted() async throws {
         let client = try DatabaseClient(inMemory: ())
         let series = try await client.writer.write { db in try Seed.series(title: "Alpha", inLibrary: false, in: db) }
 
         let model = try model(for: series, in: client)
 
-        #expect(model.activity == nil)
+        #expect(model.addedDate == nil)
+        #expect(model.firstReadDate == nil)
+        #expect(model.finishedDate == nil)
+        #expect(model.rereads == 0)
     }
 
     @Test(arguments: [

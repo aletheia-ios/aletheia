@@ -65,6 +65,7 @@ extension DetailsContent {
         var openRecommendations: () -> Void
         var openPanels: () -> Void
         var openHistory: () -> Void
+        var openInsights: () -> Void
         var confirmReset: () -> Void
         var confirmDownloadUnread: () -> Void
         var confirmDownloadAll: () -> Void
@@ -269,9 +270,12 @@ private struct MetadataSection: View {
             panelChapter: series.panelChapter,
             sessionCount: series.sessionCount,
             readSeconds: series.readSeconds,
-            activity: series.activity,
+            startedDate: series.firstReadDate,
+            finishedDate: series.finishedDate,
+            addedDate: series.addedDate,
             onOpenPanels: actions.openPanels,
-            onOpenHistory: actions.openHistory
+            onOpenHistory: actions.openHistory,
+            onOpenInsights: actions.openInsights
         )
     }
 }

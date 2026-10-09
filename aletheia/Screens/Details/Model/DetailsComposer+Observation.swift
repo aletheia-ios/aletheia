@@ -152,11 +152,11 @@ extension DetailsComposer.Stored {
     struct History: Sendable, Equatable {
         let panels: Int
         let panelChapter: Double?
-        let panelDate: Date?
         let sessions: Int
         let seconds: Int
-        let arrivals: Int
-        let arrivalDate: Date?
+        let firstRead: Date?
+        let finished: Date?
+        let rereads: Int
     }
 }
 
@@ -413,31 +413,73 @@ extension DetailsComposer {
                 arguments: [id]
             ).map { ($0["count"] as Int? ?? 0, $0["seconds"] as Int? ?? 0) } ?? (0, 0)
 
-        let arrived = try Date.fetchAll(
+        let completed = ReadingEventRecord.Kind.chapterCompleted.rawValue
+        let firstEvent =
+            try ReadingEventRecord
+            .filter(ReadingEventRecord.Columns.seriesId == id.rawValue)
+            .filter(ReadingEventRecord.Columns.kind == completed)
+            .order(ReadingEventRecord.Columns.occurredDate.asc)
+            .fetchOne(db)
+
+        let firstSession = try Date.fetchOne(
             db,
             sql: """
-                SELECT MIN(c.\(ChapterRecord.Columns.addedDate.name))
-                FROM \(ChapterRecord.databaseTableName) c
-                JOIN \(OriginRecord.databaseTableName) o ON o.id = c.\(ChapterRecord.Columns.originId.name)
-                WHERE o.\(OriginRecord.Columns.seriesId.name) = ?
-                GROUP BY c.\(ChapterRecord.Columns.number.name)
+                SELECT MIN(\(ReadingSessionRecord.Columns.startedDate.name))
+                FROM \(ReadingSessionRecord.databaseTableName)
+                WHERE \(ReadingSessionRecord.Columns.seriesId.name) = ?
                 """,
             arguments: [id]
         )
-        let newest = arrived.max()
-        let arrivals =
-            newest.map { day in
-                arrived.filter { Calendar.current.isDate($0, inSameDayAs: day) }.count
-            } ?? 0
+
+        let firstOpened = try Date.fetchOne(
+            db,
+            sql: """
+                SELECT MIN(c.\(ChapterRecord.Columns.lastReadDate.name))
+                FROM \(ChapterRecord.databaseTableName) c
+                JOIN \(OriginRecord.databaseTableName) o ON o.id = c.\(ChapterRecord.Columns.originId.name)
+                WHERE o.\(OriginRecord.Columns.seriesId.name) = ?
+                """,
+            arguments: [id]
+        )
+
+        let finished = try Date.fetchOne(
+            db,
+            sql: """
+                SELECT MAX(first) FROM (
+                    SELECT MIN(\(ReadingEventRecord.Columns.occurredDate.name)) AS first
+                    FROM \(ReadingEventRecord.databaseTableName)
+                    WHERE \(ReadingEventRecord.Columns.seriesId.name) = ?
+                      AND \(ReadingEventRecord.Columns.kind.name) = ?
+                    GROUP BY \(ReadingEventRecord.Columns.chapterNumber.name)
+                )
+                """,
+            arguments: [id, completed]
+        )
+
+        let rereads =
+            try Int.fetchOne(
+                db,
+                sql: """
+                    SELECT COUNT(*) FROM (
+                        SELECT \(ReadingEventRecord.Columns.chapterNumber.name)
+                        FROM \(ReadingEventRecord.databaseTableName)
+                        WHERE \(ReadingEventRecord.Columns.seriesId.name) = ?
+                          AND \(ReadingEventRecord.Columns.kind.name) = ?
+                        GROUP BY \(ReadingEventRecord.Columns.chapterNumber.name)
+                        HAVING COUNT(DISTINCT \(ReadingEventRecord.Columns.localDayKey.name)) > 1
+                    )
+                    """,
+                arguments: [id, completed]
+            ) ?? 0
 
         return Stored.History(
             panels: panelCount,
             panelChapter: latest?.chapterNumber,
-            panelDate: latest?.createdDate,
             sessions: sessions,
             seconds: seconds,
-            arrivals: arrivals,
-            arrivalDate: newest
+            firstRead: [firstSession, firstEvent?.occurredDate, firstOpened].compactMap { $0 }.min(),
+            finished: finished,
+            rereads: rereads
         )
     }
 

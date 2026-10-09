@@ -18,9 +18,12 @@ struct DetailsMetadata: View {
     let panelChapter: Double?
     let sessionCount: Int
     let readSeconds: Int
-    let activity: DetailsComposer.Series.Activity?
+    let startedDate: Date?
+    let finishedDate: Date?
+    let addedDate: Date?
     let onOpenPanels: () -> Void
     let onOpenHistory: () -> Void
+    let onOpenInsights: () -> Void
 
     @Environment(\.dimensions) private var dimensions
 
@@ -123,17 +126,14 @@ struct DetailsMetadata: View {
                             : Text("Not read yet"),
                         onOpen: onOpenHistory
                     )
-                    Cell(
-                        label: "Activity",
-                        subtitle: ActivitySubtitle,
-                        content: {
-                            if let activity {
-                                LiveRelativeText(date: activity.date)
-                            } else {
-                                Text("-")
-                            }
-                        }
-                    )
+                    TimelineView(.everyMinute) { context in
+                        Cell(
+                            label: "Insights",
+                            value: InsightsValue(asOf: context.date),
+                            subtitle: InsightsSubtitle(asOf: context.date),
+                            onOpen: onOpenInsights
+                        )
+                    }
                 }
                 .id(Pane.history)
             }
@@ -151,13 +151,22 @@ struct DetailsMetadata: View {
         .containerRelativeFrame(.horizontal)
     }
 
-    private var ActivitySubtitle: Text {
-        switch activity?.kind {
-        case .added: Text("Added to library")
-        case .chapters(let count): Text("^[\(count) new chapter](inflect: true)")
-        case .panel: Text("Panel saved")
-        case nil: Text("Nothing yet")
+    private func InsightsValue(asOf now: Date) -> String {
+        guard let startedDate else { return "-" }
+        return ReadingFormat.span(from: startedDate, to: finishedDate ?? now)
+    }
+
+    private func InsightsSubtitle(asOf now: Date) -> Text {
+        if let finishedDate {
+            return Text("Finished \(finishedDate.formatted(.dateTime.month(.abbreviated).year()))")
         }
+        if let startedDate {
+            return Text("Since \(startedDate.formatted(.dateTime.month(.abbreviated).year()))")
+        }
+        if let addedDate {
+            return Text("Added \(ReadingFormat.span(from: addedDate, to: now)) ago")
+        }
+        return Text("Not started")
     }
 
     @ViewBuilder

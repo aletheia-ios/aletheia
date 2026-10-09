@@ -37,6 +37,7 @@ struct DetailsScreen: View {
     @State private var showingRecommendations = false
     @State private var showingPanels = false
     @State private var showingHistory = false
+    @State private var showingInsights = false
     @State private var marking: DetailsComposer.Chapters.Request?
     @State private var markCommitted: UUID?
     @State private var showingDisambiguation = false
@@ -158,6 +159,18 @@ struct DetailsScreen: View {
                         .toolbar {
                             ToolbarItem(placement: .cancellationAction) {
                                 Button(role: .close) { showingHistory = false }
+                            }
+                        }
+                }
+            }
+        }
+        .fullScreenCover(isPresented: $showingInsights) {
+            if let composer, let id = composer.seriesId {
+                NavigationStack {
+                    InsightsScreen(series: composer.series, seriesId: id)
+                        .toolbar {
+                            ToolbarItem(placement: .cancellationAction) {
+                                Button(role: .close) { showingInsights = false }
                             }
                         }
                 }
@@ -672,6 +685,7 @@ struct DetailsScreen: View {
             openRecommendations: { showingRecommendations = true },
             openPanels: { showingPanels = true },
             openHistory: { showingHistory = true },
+            openInsights: { showingInsights = true },
             confirmReset: { showingResetConfirmation = true },
             confirmDownloadUnread: { requestDownloadUnread(composer) },
             confirmDownloadAll: { requestDownloadAll(composer) },

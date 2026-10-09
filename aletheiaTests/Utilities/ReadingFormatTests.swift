@@ -47,6 +47,31 @@ struct ReadingFormatTests {
         #expect(ReadingFormat.dayLabel(for: yesterday.localDayKey) == "Yesterday")
     }
 
+    @Test(arguments: [
+            (600.0, "10 minutes"),
+            (18_000.0, "5 hours"),
+            (259_200.0, "3 days"),
+            (1_814_400.0, "3 weeks"),
+            (6_048_000.0, "2 months"),
+            (34_560_000.0, "1 year"),
+        ])
+    func span(seconds: TimeInterval, expected: String) throws {
+        let start = try #require(Calendar.current.date(from: DateComponents(year: 2026, month: 1, day: 10, hour: 12)))
+
+        let span = ReadingFormat.span(from: start, to: start.addingTimeInterval(seconds))
+
+        #expect(span == expected)
+    }
+
+    @Test
+    func spanBackwards() {
+        let start = Date.now
+
+        let span = ReadingFormat.span(from: start, to: start.addingTimeInterval(-60))
+
+        #expect(span == "0 minutes")
+    }
+
     @Test
     func olderDay() {
         let label = ReadingFormat.dayLabel(for: 20_200_115)

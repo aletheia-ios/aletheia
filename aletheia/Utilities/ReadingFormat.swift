@@ -16,6 +16,34 @@ enum ReadingFormat {
         )
     }
 
+    private enum Seconds {
+        static let hour: TimeInterval = 3_600
+        static let day: TimeInterval = 86_400
+        static let week: TimeInterval = day * 7
+        static let month: TimeInterval = day * 30
+        static let year: TimeInterval = day * 365
+    }
+
+    static func span(from start: Date, to end: Date) -> String {
+        let seconds = end.timeIntervalSince(start)
+        let field: Date.ComponentsFormatStyle.Field =
+            switch seconds {
+            case ..<Seconds.hour: .minute
+            case ..<Seconds.day: .hour
+            case ..<Seconds.week: .day
+            case ..<Seconds.month: .week
+            case ..<Seconds.year: .month
+            default: .year
+            }
+        return (start..<max(start, end)).formatted(.components(style: .wide, fields: [field]))
+    }
+
+    static func ordinal(_ value: Int) -> String {
+        let formatter = NumberFormatter()
+        formatter.numberStyle = .ordinal
+        return formatter.string(from: NSNumber(value: value)) ?? "\(value)"
+    }
+
     static func chapter(_ number: Double) -> String {
         "Chapter \(Self.number(number))"
     }
