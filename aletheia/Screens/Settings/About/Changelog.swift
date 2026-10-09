@@ -34,8 +34,34 @@ enum Changelog {
     static let releases: [Release] = [
         Release(
             version: DatabaseVersion(1, 5, 3),
-            date: day(2026, 10, 8),
+            date: day(2026, 10, 9),
             notes: [
+                .init(
+                    kind: .fixed, symbol: "sparkles", title: "Similar Titles after reading",
+                    text:
+                        "Similar Titles could fail, or close the app, on the first series you opened after reading. It now loads."
+                ),
+                .init(
+                    kind: .fixed, symbol: "internaldrive", title: "Storage freed",
+                    text: "Old copies of the recommendation model that piled up with each update are cleared on launch."
+                ),
+                .init(
+                    kind: .added, symbol: "hand.point.up.left", title: "New chapter shortcuts",
+                    text:
+                        "Long-press a series under New Chapters to start the next chapter, or mark its new chapters as read."
+                ),
+                .init(
+                    kind: .added, symbol: "arrow.clockwise", title: "Check from New Chapters",
+                    text: "Pull down or use the refresh button on New Chapters to check your library for new chapters."
+                ),
+                .init(
+                    kind: .changed, symbol: "exclamationmark.triangle", title: "Why a source is down",
+                    text: "A source that isn't responding now says why, such as timed out or access denied."
+                ),
+                .init(
+                    kind: .changed, symbol: "checkmark.shield", title: "Verification asks before closing",
+                    text: "Closing a source's verification now asks first, since the source won't load until you verify."
+                ),
                 .init(
                     kind: .changed, symbol: "text.bubble", title: "Wording",
                     text: "Reworded a bunch of titles, alerts and empty screens."
