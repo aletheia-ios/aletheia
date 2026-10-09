@@ -7,6 +7,7 @@
 
 import Foundation
 import GRDB
+import ImageIO
 import Observation
 import Tagged
 
@@ -29,16 +30,19 @@ final class PanelBookmarksViewModel {
 
     private let database: DatabaseClient
     private let assets: Compositor.Assets
+    private let seriesId: SeriesRecord.ID?
 
     private(set) var bookmarks: [PanelBookmarkRecord] = []
+    private(set) var aspects: [PanelBookmarkRecord.ID: CGFloat] = [:]
     private(set) var isLoading = false
     private(set) var failure: Failure?
 
     @ObservationIgnored private var stream: Task<Void, Never>?
 
-    init(database: DatabaseClient, assets: Compositor.Assets) {
+    init(database: DatabaseClient, assets: Compositor.Assets, seriesId: SeriesRecord.ID? = nil) {
         self.database = database
         self.assets = assets
+        self.seriesId = seriesId
     }
 
     deinit {
@@ -49,24 +53,32 @@ final class PanelBookmarksViewModel {
         assets.local(for: bookmark.path)
     }
 
+    func aspect(for bookmark: PanelBookmarkRecord) -> CGFloat? {
+        bookmark.id.flatMap { aspects[$0] }
+    }
+
     func observe() {
         guard stream == nil else { return }
         isLoading = true
         failure = nil
 
-        stream = Task { [weak self, database] in
+        stream = Task { [weak self, database, assets, seriesId] in
             let observation =
                 ValueObservation
                 .tracking { db in
-                    try PanelBookmarkRecord
-                        .order(PanelBookmarkRecord.Columns.createdDate.desc)
-                        .fetchAll(db)
+                    var request = PanelBookmarkRecord.order(PanelBookmarkRecord.Columns.createdDate.desc)
+                    if let seriesId {
+                        request = request.filter(PanelBookmarkRecord.Columns.seriesId == seriesId.rawValue)
+                    }
+                    return try request.fetchAll(db)
                 }
                 .removeDuplicates()
 
             do {
                 for try await rows in observation.values(in: database.reader) {
+                    let aspects = await Self.aspects(of: rows, assets: assets)
                     guard let self, !Task.isCancelled else { break }
+                    self.aspects = aspects
                     self.bookmarks = rows
                     self.isLoading = false
                     self.failure = nil
@@ -87,6 +99,47 @@ final class PanelBookmarksViewModel {
         stream?.cancel()
         stream = nil
         observe()
+    }
+
+    nonisolated static let readingOrderSlack: CGFloat = 0.1
+
+    nonisolated static func columns(
+        _ bookmarks: [PanelBookmarkRecord],
+        count: Int,
+        aspect: (PanelBookmarkRecord) -> CGFloat
+    ) -> [[PanelBookmarkRecord]] {
+        var columns = Array(repeating: [PanelBookmarkRecord](), count: count)
+        var heights = Array(repeating: CGFloat.zero, count: count)
+
+        for bookmark in bookmarks {
+            let lowest = heights.min() ?? 0
+            let target = heights.firstIndex { $0 <= lowest + readingOrderSlack } ?? 0
+            columns[target].append(bookmark)
+            heights[target] += 1 / max(aspect(bookmark), .ulpOfOne)
+        }
+        return columns
+    }
+
+    @concurrent
+    private static func aspects(
+        of bookmarks: [PanelBookmarkRecord],
+        assets: Compositor.Assets
+    ) async -> [PanelBookmarkRecord.ID: CGFloat] {
+        var aspects: [PanelBookmarkRecord.ID: CGFloat] = [:]
+
+        for bookmark in bookmarks {
+            guard let id = bookmark.id,
+                let url = assets.local(for: bookmark.path),
+                let source = CGImageSourceCreateWithURL(url as CFURL, nil),
+                let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
+                let width = properties[kCGImagePropertyPixelWidth] as? Double,
+                let height = properties[kCGImagePropertyPixelHeight] as? Double,
+                height > 0
+            else { continue }
+
+            aspects[id] = width / height
+        }
+        return aspects
     }
 
     func resolveContext(for bookmark: PanelBookmarkRecord) async -> PanelContext {

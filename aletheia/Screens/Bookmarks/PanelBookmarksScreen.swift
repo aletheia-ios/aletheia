@@ -7,26 +7,31 @@
 
 import Kingfisher
 import SwiftUI
+import Tagged
 
 struct PanelBookmarksScreen: View {
     @Environment(\.compositor) private var compositor
     @Environment(\.dimensions) private var dimensions
 
-    @AppStorage(Preferences.Key.gridColumns) private var gridColumns = Preferences.Default
-        .gridColumns
+    @Namespace private var zoom
     @State private var vm: PanelBookmarksViewModel?
     @State private var route: PanelBookmarkRecord.ID?
     @State private var query = ""
     @State private var sort = PanelSort.newest
     @State private var deleting: PanelBookmarkRecord?
 
-    init(vm: PanelBookmarksViewModel? = nil) {
+    private let seriesId: SeriesRecord.ID?
+
+    init(vm: PanelBookmarksViewModel? = nil, seriesId: SeriesRecord.ID? = nil) {
         _vm = State(initialValue: vm)
+        self.seriesId = seriesId
     }
 
     private enum Layout {
-        static let skeletonCards = 9
+        static let columns = 2
         static let fillOpacity = 0.1
+        static let fallbackAspect: CGFloat = 11 / 16
+        static let skeletonAspects: [[CGFloat]] = [[0.7, 1.4, 0.7], [1.4, 0.7, 0.7]]
     }
 
     private enum PanelSort: CaseIterable {
@@ -34,20 +39,13 @@ struct PanelBookmarksScreen: View {
         case oldest
         case series
 
-        var label: String {
+        func label(scoped: Bool) -> String {
             switch self {
             case .newest: "Newest"
             case .oldest: "Oldest"
-            case .series: "Series"
+            case .series: scoped ? "Chapter" : "Series"
             }
         }
-    }
-
-    private var columns: [GridItem] {
-        Array(
-            repeating: GridItem(.flexible(), spacing: dimensions.spacing.space12),
-            count: max(1, gridColumns)
-        )
     }
 
     private var phase: LoadPhase {
@@ -66,12 +64,26 @@ struct PanelBookmarksScreen: View {
         }
     }
 
-    private var subtitle: Text {
-        guard let vm, !vm.isLoading else { return Text("") }
-        return Text("^[\(vm.bookmarks.count) panel](inflect: true) saved")
+    private var subtitle: String {
+        guard seriesId != nil else { return "" }
+        return vm?.bookmarks.first?.seriesTitle ?? ""
     }
 
     var body: some View {
+        if seriesId == nil {
+            Screen
+                .searchable(
+                    text: $query,
+                    placement: .navigationBarDrawer(displayMode: .always),
+                    prompt: "Search saved panels"
+                )
+                .autocorrectionDisabled()
+        } else {
+            Screen
+        }
+    }
+
+    private var Screen: some View {
         ZStack {
             switch phase {
             case .content:
@@ -95,29 +107,27 @@ struct PanelBookmarksScreen: View {
                 Menu {
                     Picker("Sort", selection: $sort) {
                         ForEach(PanelSort.allCases, id: \.self) { option in
-                            Text(option.label).tag(option)
+                            Text(option.label(scoped: seriesId != nil)).tag(option)
                         }
                     }
                 } label: {
-                    Label(sort.label, systemImage: "arrow.up.arrow.down")
+                    Label(sort.label(scoped: seriesId != nil), systemImage: "arrow.up.arrow.down")
                 }
                 .accessibilityLabel("Sort panels")
-                .accessibilityValue(sort.label)
+                .accessibilityValue(sort.label(scoped: seriesId != nil))
             }
         }
-        .searchable(
-            text: $query,
-            placement: .navigationBarDrawer(displayMode: .always),
-            prompt: "Search saved panels"
-        )
-        .autocorrectionDisabled()
         .navigationDestination(item: $route) { id in
             if let vm, let bookmark = vm.bookmarks.first(where: { $0.id == id }) {
                 PanelBookmarkDetailScreen(bookmark: bookmark, vm: vm)
+                    .navigationTransition(.zoom(sourceID: id.rawValue, in: zoom))
             }
         }
         .task {
-            let model = vm ?? PanelBookmarksViewModel(database: compositor.database, assets: compositor.assets)
+            let model =
+                vm
+                ?? PanelBookmarksViewModel(
+                    database: compositor.database, assets: compositor.assets, seriesId: seriesId)
             vm = model
             model.observe()
         }
@@ -133,59 +143,99 @@ struct PanelBookmarksScreen: View {
         }
     }
 
+    @ViewBuilder
     private func Content(_ vm: PanelBookmarksViewModel) -> some View {
         let visible = visible(vm.bookmarks)
 
-        return VStack(spacing: 0) {
-            if visible.isEmpty {
-                ContentUnavailableView {
-                    Label("No Matching Panels", systemImage: "line.3.horizontal.decrease")
-                } description: {
-                    Text("No saved panel matches this search.")
-                } actions: {
-                    Button("Clear Search") { query = "" }
+        if visible.isEmpty {
+            ContentUnavailableView {
+                Label("No Matching Panels", systemImage: "line.3.horizontal.decrease")
+            } description: {
+                Text("No saved panel matches this search.")
+            } actions: {
+                Button("Clear Search") { query = "" }
+            }
+        } else {
+            ScrollView {
+                VStack(alignment: .leading, spacing: dimensions.spacing.space16) {
+                    Header(visible)
+                    Wall(visible, vm: vm)
                 }
-            } else {
-                ScrollView {
-                    LazyVGrid(columns: columns, spacing: dimensions.spacing.space16) {
-                        ForEach(visible, id: \.id) { bookmark in
-                            Card(bookmark, vm: vm)
-                        }
-                    }
-                    .padding(.horizontal, dimensions.screenMargin)
-                    .padding(.vertical, dimensions.spacing.space16)
+                .padding(.horizontal, dimensions.spacing.space8)
+                .padding(.vertical, dimensions.spacing.space16)
+            }
+        }
+    }
+
+    private func Header(_ bookmarks: [PanelBookmarkRecord]) -> some View {
+        VStack(alignment: .leading, spacing: dimensions.spacing.space4) {
+            Text("^[\(bookmarks.count) panel](inflect: true)")
+                .font(.largeTitle)
+                .fontWeight(.bold)
+
+            Summary(bookmarks)
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+        }
+        .padding(.horizontal, dimensions.spacing.space8)
+    }
+
+    @ViewBuilder
+    private func Summary(_ bookmarks: [PanelBookmarkRecord]) -> some View {
+        if seriesId == nil {
+            Text("From \(Set(bookmarks.map(\.seriesId)).count) series")
+        } else {
+            let chapters = Set(bookmarks.map(\.chapterNumber)).sorted()
+
+            if let first = chapters.first, let last = chapters.last {
+                if chapters.count == 1 {
+                    Text("From Chapter \(ReadingFormat.number(first))")
+                } else {
+                    Text(
+                        "From \(chapters.count) chapters, Ch. \(ReadingFormat.number(first)) to Ch. \(ReadingFormat.number(last))"
+                    )
                 }
             }
         }
     }
 
-    private func Card(_ bookmark: PanelBookmarkRecord, vm: PanelBookmarksViewModel) -> some View {
+    private func Wall(_ bookmarks: [PanelBookmarkRecord], vm: PanelBookmarksViewModel) -> some View {
+        let columns = PanelBookmarksViewModel.columns(bookmarks, count: Layout.columns) {
+            vm.aspect(for: $0) ?? Layout.fallbackAspect
+        }
+
+        return HStack(alignment: .top, spacing: dimensions.spacing.space8) {
+            ForEach(columns.indices, id: \.self) { index in
+                LazyVStack(spacing: dimensions.spacing.space8) {
+                    ForEach(columns[index], id: \.id) { bookmark in
+                        Tile(bookmark, vm: vm)
+                    }
+                }
+                .frame(maxWidth: .infinity)
+            }
+        }
+    }
+
+    private func Tile(_ bookmark: PanelBookmarkRecord, vm: PanelBookmarksViewModel) -> some View {
         Button {
             route = bookmark.id
         } label: {
-            VStack(alignment: .leading, spacing: dimensions.spacing.space4) {
-                Cover(bookmark, vm: vm)
-
-                Text(bookmark.seriesTitle)
-                    .font(.subheadline)
-                    .fontWeight(.semibold)
-                    .foregroundStyle(.primary)
-                    .lineLimit(1)
-
-                Text(bookmark.chapterTitle)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-
-                if let note = bookmark.note, !note.isEmpty {
-                    Text(note)
-                        .font(.caption2)
-                        .foregroundStyle(.muted)
-                        .lineLimit(2)
+            Art(bookmark, vm: vm)
+                .overlay(alignment: .bottomLeading) { Tag(bookmark) }
+                .overlay(alignment: .topTrailing) {
+                    if let note = bookmark.note, !note.isEmpty {
+                        Image(systemName: "text.quote")
+                            .font(.caption2)
+                            .fontWeight(.semibold)
+                            .padding(dimensions.spacing.space8)
+                            .background(.regularMaterial, in: .circle)
+                            .environment(\.colorScheme, .dark)
+                            .padding(dimensions.spacing.space8)
+                    }
                 }
-            }
         }
         .buttonStyle(.pressable)
+        .matchedTransitionSource(id: bookmark.id?.rawValue ?? 0, in: zoom)
         .contextMenu {
             Button("Delete", systemImage: "trash", role: .destructive) {
                 deleting = bookmark
@@ -195,28 +245,47 @@ struct PanelBookmarksScreen: View {
         .accessibilityHint("Opens saved panel")
     }
 
-    @ViewBuilder
-    private func Cover(_ bookmark: PanelBookmarkRecord, vm: PanelBookmarksViewModel) -> some View {
+    private func Art(_ bookmark: PanelBookmarkRecord, vm: PanelBookmarksViewModel) -> some View {
         let shape = RoundedRectangle(cornerRadius: dimensions.radius.radius12)
 
-        Group {
-            if let cover = vm.cover(for: bookmark) {
-                KFImage(cover)
-                    .resizable()
-                    .placeholder { shape.fill(.primary.opacity(0.1)) }
-                    .fade(duration: 0.25)
-                    .scaledToFill()
-            } else {
-                shape.fill(.primary.opacity(0.1))
-                    .overlay {
-                        Image(systemName: "photo.badge.exclamationmark")
-                            .foregroundStyle(.secondary)
-                    }
+        return Color.clear
+            .aspectRatio(vm.aspect(for: bookmark) ?? Layout.fallbackAspect, contentMode: .fit)
+            .overlay {
+                if let cover = vm.cover(for: bookmark) {
+                    KFImage(cover)
+                        .resizable()
+                        .placeholder { shape.fill(.primary.opacity(Layout.fillOpacity)) }
+                        .fade(duration: 0.25)
+                        .scaledToFill()
+                } else {
+                    shape.fill(.primary.opacity(Layout.fillOpacity))
+                        .overlay {
+                            Image(systemName: "photo.badge.exclamationmark")
+                                .foregroundStyle(.secondary)
+                        }
+                }
             }
+            .clipShape(shape)
+    }
+
+    private func Tag(_ bookmark: PanelBookmarkRecord) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            if seriesId == nil {
+                Text(bookmark.seriesTitle)
+                    .fontWeight(.semibold)
+            }
+
+            Text("Ch. \(ReadingFormat.number(bookmark.chapterNumber))")
+                .fontWeight(seriesId == nil ? .regular : .semibold)
+                .foregroundStyle(seriesId == nil ? HierarchicalShapeStyle.secondary : .primary)
         }
-        .aspectRatio(11 / 16, contentMode: .fit)
-        .clipShape(shape)
-        .clipped()
+        .font(.caption2)
+        .lineLimit(1)
+        .padding(.horizontal, dimensions.spacing.space8)
+        .padding(.vertical, dimensions.spacing.space4)
+        .background(.regularMaterial, in: .rect(cornerRadius: dimensions.radius.radius8))
+        .environment(\.colorScheme, .dark)
+        .padding(dimensions.spacing.space8)
     }
 
     private var Empty: some View {
@@ -244,24 +313,19 @@ struct PanelBookmarksScreen: View {
 
     private var Skeleton: some View {
         ScrollView {
-            LazyVGrid(columns: columns, spacing: dimensions.spacing.space16) {
-                ForEach(0..<Layout.skeletonCards, id: \.self) { _ in
-                    VStack(alignment: .leading, spacing: dimensions.spacing.space8) {
-                        RoundedRectangle(cornerRadius: dimensions.radius.radius12)
-                            .fill(.primary.opacity(Layout.fillOpacity))
-                            .aspectRatio(11 / 16, contentMode: .fit)
-
-                        RoundedRectangle(cornerRadius: dimensions.radius.radius4)
-                            .fill(.primary.opacity(Layout.fillOpacity))
-                            .frame(height: 14)
-
-                        RoundedRectangle(cornerRadius: dimensions.radius.radius4)
-                            .fill(.primary.opacity(Layout.fillOpacity))
-                            .frame(width: 72, height: 10)
+            HStack(alignment: .top, spacing: dimensions.spacing.space8) {
+                ForEach(Layout.skeletonAspects.indices, id: \.self) { column in
+                    VStack(spacing: dimensions.spacing.space8) {
+                        ForEach(Layout.skeletonAspects[column].indices, id: \.self) { row in
+                            RoundedRectangle(cornerRadius: dimensions.radius.radius12)
+                                .fill(.primary.opacity(Layout.fillOpacity))
+                                .aspectRatio(Layout.skeletonAspects[column][row], contentMode: .fit)
+                        }
                     }
+                    .frame(maxWidth: .infinity)
                 }
             }
-            .padding(.horizontal, dimensions.screenMargin)
+            .padding(.horizontal, dimensions.spacing.space8)
             .padding(.vertical, dimensions.spacing.space16)
         }
         .shimmer()

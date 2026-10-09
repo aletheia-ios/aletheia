@@ -15,11 +15,12 @@ import Testing
 @Suite("PanelBookmarksViewModel")
 struct PanelBookmarksViewModelTests {
 
-    private func model(_ client: DatabaseClient) -> PanelBookmarksViewModel {
+    private func model(_ client: DatabaseClient, seriesId: SeriesRecord.ID? = nil) -> PanelBookmarksViewModel {
         let registry = Seed.registry(client)
         return PanelBookmarksViewModel(
             database: client,
-            assets: Compositor.Assets(database: client, registry: registry, network: NetworkService()))
+            assets: Compositor.Assets(database: client, registry: registry, network: NetworkService()),
+            seriesId: seriesId)
     }
 
     private func eventually(_ condition: () throws -> Bool) async rethrows -> Bool {
@@ -62,6 +63,66 @@ struct PanelBookmarksViewModelTests {
         #expect(vm.bookmarks.map(\.id) == [newer.id, older.id])
         #expect(!vm.isLoading)
         #expect(vm.failure == nil)
+    }
+
+    @Test
+    func observeScoped() async throws {
+        let client = try DatabaseClient(inMemory: ())
+        let (alpha, kept) = try await client.writer.write { db in
+            let alpha = try Seed.series(in: db)
+            let beta = try Seed.series(in: db)
+            let kept = try Self.panel(alpha.id!, number: 1, created: 100, in: db)
+            _ = try Self.panel(beta.id!, number: 1, created: 200, in: db)
+            return (alpha, kept)
+        }
+        let vm = model(client, seriesId: alpha.id)
+
+        vm.observe()
+
+        #expect(await eventually { !vm.isLoading })
+        #expect(vm.bookmarks.map(\.id) == [kept.id])
+    }
+
+    @Test
+    func columns() throws {
+        let panels = (1...4).map { number in
+            PanelBookmarkRecord(
+                seriesId: SeriesRecord.ID(rawValue: 1), seriesTitle: "Alpha", chapterNumber: Double(number),
+                chapterTitle: "", index: 0, path: "")
+        }
+        let aspects: [Double: CGFloat] = [1: 0.5, 2: 2, 3: 2, 4: 2]
+
+        let columns = PanelBookmarksViewModel.columns(panels, count: 2) { aspects[$0.chapterNumber] ?? 1 }
+
+        #expect(columns.map { $0.map(\.chapterNumber) } == [[1], [2, 3, 4]])
+    }
+
+    @Test
+    func columnsBalance() throws {
+        let panels = (1...4).map { number in
+            PanelBookmarkRecord(
+                seriesId: SeriesRecord.ID(rawValue: 1), seriesTitle: "Alpha", chapterNumber: Double(number),
+                chapterTitle: "", index: 0, path: "")
+        }
+        let aspects: [Double: CGFloat] = [1: 1, 2: 1, 3: 0.5, 4: 1]
+
+        let columns = PanelBookmarksViewModel.columns(panels, count: 2) { aspects[$0.chapterNumber] ?? 1 }
+
+        #expect(columns.map { $0.map(\.chapterNumber) } == [[1, 3], [2, 4]])
+    }
+
+    @Test
+    func columnsNearTie() throws {
+        let panels = (1...3).map { number in
+            PanelBookmarkRecord(
+                seriesId: SeriesRecord.ID(rawValue: 1), seriesTitle: "Alpha", chapterNumber: Double(number),
+                chapterTitle: "", index: 0, path: "")
+        }
+        let aspects: [Double: CGFloat] = [1: 0.709, 2: 0.711, 3: 0.71]
+
+        let columns = PanelBookmarksViewModel.columns(panels, count: 2) { aspects[$0.chapterNumber] ?? 1 }
+
+        #expect(columns.map { $0.map(\.chapterNumber) } == [[1, 3], [2]])
     }
 
     @Test
