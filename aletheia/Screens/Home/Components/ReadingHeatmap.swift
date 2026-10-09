@@ -106,6 +106,10 @@ struct ReadingHeatmap: View {
         }
     }
 
+    static func weeks(fitting width: CGFloat) -> Int {
+        max(1, Int((width - Layout.stubWidth) / (Layout.cell + Layout.spacing)))
+    }
+
     private func inPeriod(_ date: Date) -> Bool {
         guard let highlight else { return true }
         return date >= highlight.start && date < highlight.end
@@ -180,6 +184,7 @@ struct ReadingHeatmap: View {
     }
 
     private func markedRun(_ week: Int, data: RenderData) -> (start: Int, count: Int)? {
+        guard highlight != nil else { return nil }
         let marked = (0..<7).filter { day in
             guard let date = data.dates[week][day] else { return false }
             return inPeriod(date)
@@ -199,12 +204,18 @@ struct ReadingHeatmap: View {
     @ViewBuilder
     private func Cell(for date: Date?, data: RenderData) -> some View {
         if let date, date <= asOf {
-            RoundedRectangle(cornerRadius: dimensions.radius.radius4)
+            let cell = RoundedRectangle(cornerRadius: dimensions.radius.radius4)
                 .fill(fill(for: heat[date.localDayKey] ?? 0, data: data))
                 .frame(width: Layout.cell, height: Layout.cell)
                 .opacity(inPeriod(date) ? 1 : Layout.dimmed)
-                .contentShape(.rect)
-                .tappable { onSelect?(date) }
+
+            if let onSelect {
+                cell
+                    .contentShape(.rect)
+                    .tappable { onSelect(date) }
+            } else {
+                cell
+            }
         } else {
             Color.clear
                 .frame(width: Layout.cell, height: Layout.cell)

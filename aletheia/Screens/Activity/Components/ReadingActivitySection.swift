@@ -411,21 +411,3 @@ struct ReadingActivitySkeleton: View {
             .frame(height: height)
     }
 }
-
-// MARK: - Counting text
-
-private struct CountingText: View, Animatable {
-    var value: Double
-    let format: (Double) -> String
-
-    var animatableData: Double {
-        get { value }
-        set { value = newValue }
-    }
-
-    var body: some View {
-        Text(format(value))
-            .monospacedDigit()
-            .contentTransition(.numericText())
-    }
-}
