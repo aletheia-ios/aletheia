@@ -26,7 +26,7 @@ struct DetailsContent: View {
             TrackingSection(
                 tracking: composer.tracking, library: composer.library, actions: actions)
             SourcesSection(sources: composer.sources, refresh: composer.refresh, actions: actions)
-            MetadataSection(series: composer.series)
+            MetadataSection(series: composer.series, actions: actions)
             ChaptersSection(composer: composer, actions: actions)
             DetailsRecommendations(
                 phase: composer.recommendations.phase,
@@ -63,6 +63,8 @@ extension DetailsContent {
         var read: (DetailsComposer.Chapters.Row) -> Void
         var inspect: (Recommendation) -> Void
         var openRecommendations: () -> Void
+        var openPanels: () -> Void
+        var openHistory: () -> Void
         var confirmReset: () -> Void
         var confirmDownloadUnread: () -> Void
         var confirmDownloadAll: () -> Void
@@ -253,6 +255,7 @@ private struct SourcesSection: View {
 
 private struct MetadataSection: View {
     let series: DetailsComposer.Series
+    let actions: DetailsContent.Actions
 
     var body: some View {
         DetailsMetadata(
@@ -261,7 +264,14 @@ private struct MetadataSection: View {
             readCount: series.readCount,
             totalCount: series.totalCount,
             lastFetchedDate: series.metadataFetchedDate,
-            lastReadDate: series.lastReadDate
+            lastReadDate: series.lastReadDate,
+            panelCount: series.panelCount,
+            panelChapter: series.panelChapter,
+            sessionCount: series.sessionCount,
+            readSeconds: series.readSeconds,
+            activity: series.activity,
+            onOpenPanels: actions.openPanels,
+            onOpenHistory: actions.openHistory
         )
     }
 }

@@ -138,6 +138,53 @@ struct DetailsComposerSeriesTests {
         #expect(saved.preferredPublicationId == supplier.id)
     }
 
+    @Test
+    func activityArrival() async throws {
+        let client = try DatabaseClient(inMemory: ())
+        let series = try await client.writer.write { db in
+            let series = try Seed.series(title: "Alpha", configure: { $0.addedDate = Date(timeIntervalSince1970: 0) }, in: db)
+            let origin = try Seed.origin(series: series, source: try Seed.source(in: db), in: db)
+            try Seed.chapter(1, origin: origin, in: db)
+            try Seed.chapter(2, origin: origin, in: db)
+            return series
+        }
+
+        let model = try model(for: series, in: client)
+
+        #expect(model.activity?.kind == .chapters(2))
+    }
+
+    @Test
+    func activityPanel() async throws {
+        let client = try DatabaseClient(inMemory: ())
+        let series = try await client.writer.write { db in
+            let series = try Seed.series(title: "Alpha", configure: { $0.addedDate = Date(timeIntervalSince1970: 0) }, in: db)
+            let origin = try Seed.origin(series: series, source: try Seed.source(in: db), in: db)
+            try Seed.chapter(1, origin: origin, in: db)
+            var panel = PanelBookmarkRecord(
+                seriesId: series.id!, seriesTitle: "Alpha", chapterNumber: 1, chapterTitle: "",
+                index: 0, path: "", createdDate: .now.addingTimeInterval(60))
+            try panel.insert(db)
+            return series
+        }
+
+        let model = try model(for: series, in: client)
+
+        #expect(model.activity?.kind == .panel)
+        #expect(model.panelCount == 1)
+        #expect(model.panelChapter == 1)
+    }
+
+    @Test
+    func activityNone() async throws {
+        let client = try DatabaseClient(inMemory: ())
+        let series = try await client.writer.write { db in try Seed.series(title: "Alpha", inLibrary: false, in: db) }
+
+        let model = try model(for: series, in: client)
+
+        #expect(model.activity == nil)
+    }
+
     @Test(arguments: [
             (DetailsComposer.Series.Preference.cover(nil), "Couldn't Set Cover"),
             (.title(nil), "Couldn't Set Title"),

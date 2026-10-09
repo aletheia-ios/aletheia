@@ -22,6 +22,7 @@ extension DetailsComposer {
         let trackers: [SeriesTrackerRecord]
         let furthest: Int
         let duplicates: Int
+        let history: History
     }
 }
 
@@ -84,7 +85,7 @@ extension DetailsComposer.Stored {
         guard sync else { return false }
 
         return lhs.chapters == rhs.chapters && lhs.furthest == rhs.furthest
-            && lhs.duplicates == rhs.duplicates
+            && lhs.duplicates == rhs.duplicates && lhs.history == rhs.history
     }
 }
 
@@ -147,6 +148,16 @@ extension DetailsComposer.Stored {
         let tracker: Tracker?
         let isPreferred: Bool
     }
+
+    struct History: Sendable, Equatable {
+        let panels: Int
+        let panelChapter: Double?
+        let panelDate: Date?
+        let sessions: Int
+        let seconds: Int
+        let arrivals: Int
+        let arrivalDate: Date?
+    }
 }
 
 extension DetailsComposer {
@@ -177,6 +188,7 @@ extension DetailsComposer {
                     .fetchAll(db)
                 let furthest = try SeriesTrackerRecord.furthest(for: id, in: db)
                 let duplicates = try Identity.definite(for: id, in: db).count
+                let history = try Self.history(for: id, in: db)
 
                 guard let series, let entry else { return nil }
 
@@ -191,7 +203,8 @@ extension DetailsComposer {
                     collections: collections,
                     trackers: trackers,
                     furthest: furthest,
-                    duplicates: duplicates
+                    duplicates: duplicates,
+                    history: history
                 )
             }
 
@@ -376,6 +389,58 @@ extension DetailsComposer {
 }
 
 extension DetailsComposer {
+    nonisolated static func history(
+        for id: SeriesRecord.ID,
+        in db: Database
+    ) throws -> Stored.History {
+        let panels = PanelBookmarkRecord.filter(PanelBookmarkRecord.Columns.seriesId == id.rawValue)
+        let panelCount = try panels.fetchCount(db)
+        let latest = try panels.order(PanelBookmarkRecord.Columns.createdDate.desc).fetchOne(db)
+
+        let (sessions, seconds) =
+            try Row.fetchOne(
+                db,
+                sql: """
+                    SELECT
+                        COUNT(*) AS count,
+                        IFNULL(SUM(
+                            strftime('%s', \(ReadingSessionRecord.Columns.endedDate.name))
+                            - strftime('%s', \(ReadingSessionRecord.Columns.startedDate.name))
+                        ), 0) AS seconds
+                    FROM \(ReadingSessionRecord.databaseTableName)
+                    WHERE \(ReadingSessionRecord.Columns.seriesId.name) = ?
+                    """,
+                arguments: [id]
+            ).map { ($0["count"] as Int? ?? 0, $0["seconds"] as Int? ?? 0) } ?? (0, 0)
+
+        let arrived = try Date.fetchAll(
+            db,
+            sql: """
+                SELECT MIN(c.\(ChapterRecord.Columns.addedDate.name))
+                FROM \(ChapterRecord.databaseTableName) c
+                JOIN \(OriginRecord.databaseTableName) o ON o.id = c.\(ChapterRecord.Columns.originId.name)
+                WHERE o.\(OriginRecord.Columns.seriesId.name) = ?
+                GROUP BY c.\(ChapterRecord.Columns.number.name)
+                """,
+            arguments: [id]
+        )
+        let newest = arrived.max()
+        let arrivals =
+            newest.map { day in
+                arrived.filter { Calendar.current.isDate($0, inSameDayAs: day) }.count
+            } ?? 0
+
+        return Stored.History(
+            panels: panelCount,
+            panelChapter: latest?.chapterNumber,
+            panelDate: latest?.createdDate,
+            sessions: sessions,
+            seconds: seconds,
+            arrivals: arrivals,
+            arrivalDate: newest
+        )
+    }
+
     nonisolated static func origins(
         for id: SeriesRecord.ID,
         in db: Database

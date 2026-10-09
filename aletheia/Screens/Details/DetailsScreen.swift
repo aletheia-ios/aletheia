@@ -35,6 +35,8 @@ struct DetailsScreen: View {
     @State private var managing: DetailsComposer.Tracking.Link?
     @State private var showingTracking = false
     @State private var showingRecommendations = false
+    @State private var showingPanels = false
+    @State private var showingHistory = false
     @State private var marking: DetailsComposer.Chapters.Request?
     @State private var markCommitted: UUID?
     @State private var showingDisambiguation = false
@@ -131,6 +133,35 @@ struct DetailsScreen: View {
             }
             .presentationDetents([.medium, .large])
             .presentationDragIndicator(.visible)
+        }
+        .fullScreenCover(isPresented: $showingPanels) {
+            if let id = composer?.seriesId {
+                NavigationStack {
+                    PanelBookmarksScreen(seriesId: id)
+                        .toolbar {
+                            ToolbarItem(placement: .cancellationAction) {
+                                Button(role: .close) { showingPanels = false }
+                            }
+                        }
+                }
+            }
+        }
+        .fullScreenCover(isPresented: $showingHistory) {
+            if let composer, let id = composer.seriesId {
+                NavigationStack {
+                    ReadHistoryScreen(
+                        seriesId: id,
+                        seriesTitle: composer.series.title,
+                        readCount: composer.series.readCount,
+                        totalCount: composer.series.totalCount
+                    )
+                        .toolbar {
+                            ToolbarItem(placement: .cancellationAction) {
+                                Button(role: .close) { showingHistory = false }
+                            }
+                        }
+                }
+            }
         }
         .sheet(item: $linking) { tracker in
             if let composer {
@@ -639,6 +670,8 @@ struct DetailsScreen: View {
             read: { chapter in open(chapter, in: composer) },
             inspect: { inspecting = $0 },
             openRecommendations: { showingRecommendations = true },
+            openPanels: { showingPanels = true },
+            openHistory: { showingHistory = true },
             confirmReset: { showingResetConfirmation = true },
             confirmDownloadUnread: { requestDownloadUnread(composer) },
             confirmDownloadAll: { requestDownloadAll(composer) },
