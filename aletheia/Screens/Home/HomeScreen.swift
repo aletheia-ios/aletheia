@@ -320,6 +320,18 @@ extension HomeScreen {
                             .contentShape(.rect)
                         }
                         .buttonStyle(.plain)
+                        .contextMenu {
+                            UpdateCard.Actions(
+                                target: entry.target,
+                                onRead: {
+                                    path.append(
+                                        Route.reading(
+                                            ReadingTarget(
+                                                seriesId: entry.id,
+                                                chapterId: entry.target.chapterId)))
+                                },
+                                onMarkRead: { Task { await vm?.markNewRead([entry.id]) } })
+                        }
                     }
                 }
             }
@@ -360,7 +372,9 @@ extension HomeScreen {
         if compositor.backups.failure != nil || BackupLocation.isUnreachableNow {
             Banner(
                 "Backups aren't running",
-                message: "Your backup folder can't be reached",
+                message: BackupLocation.isUnreachableNow
+                    ? "Choose your backup folder again to restart them"
+                    : "See what went wrong in backup settings",
                 systemImage: "externaldrive.badge.exclamationmark",
                 action: { path.append(Route.autoBackup) }
             )
@@ -391,8 +405,8 @@ extension HomeScreen {
 
     fileprivate func SourceUpdatesBanner(_ count: Int) -> some View {
         Banner(
-            "^[\(count) source](inflect: true) can be updated",
-            message: "Newer versions are in your source lists",
+            "Updates ready for ^[\(count) source](inflect: true)",
+            message: "Install them from the Sources tab",
             systemImage: "arrow.down.circle",
             tone: .brand,
             action: { router.tab = .sources }

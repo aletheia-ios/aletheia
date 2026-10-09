@@ -81,6 +81,10 @@ final class UpdatesViewModel {
         }
     }
 
+    func markNewRead(_ seriesIds: [SeriesRecord.ID]) async {
+        await HomeViewModel.markNewRead(seriesIds, database: database)
+    }
+
     func retry() {
         stream?.cancel()
         stream = nil

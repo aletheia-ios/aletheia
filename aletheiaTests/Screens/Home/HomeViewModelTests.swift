@@ -138,6 +138,32 @@ struct HomeViewModelTests {
     }
 
     @Test
+    func markNewReadClearsOnlyNew() throws {
+        let client = try DatabaseClient(inMemory: ())
+        let (a, b, older) = try client.writer.write { db in
+            let source = try Seed.source(in: db)
+            let (a, oa) = try Self.series("Alpha", source: source, in: db)
+            let (b, ob) = try Self.series("Beta", source: source, in: db)
+            let older = try Self.chapter(1, of: oa, days: -1, in: db)
+            try Self.chapter(2, of: oa, days: 1, in: db)
+            try Self.chapter(3, of: oa, days: 2, in: db)
+            try Self.chapter(1, of: ob, days: 1, in: db)
+            return (a, b, older)
+        }
+
+        try client.writer.write { db in try HomeViewModel.markNewRead([a.id!], in: db) }
+
+        let (rows, olderProgress) = try client.reader.read { db in
+            (
+                try HomeViewModel.updating(excluded: [], limit: 5, canRead: { _ in true }, in: db),
+                try ChapterRecord.fetchOne(db, key: older.id!)?.progress
+            )
+        }
+        #expect(rows.map(\.entry.seriesId) == [b.id!.rawValue])
+        #expect(olderProgress == 0)
+    }
+
+    @Test
     func activityWindow() throws {
         let client = try DatabaseClient(inMemory: ())
         try client.writer.write { db in

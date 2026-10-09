@@ -127,6 +127,22 @@ final class HomeViewModel {
         observe()
     }
 
+    func markNewRead(_ seriesIds: [SeriesRecord.ID]) async {
+        await Self.markNewRead(seriesIds, database: database)
+    }
+
+    nonisolated static func markNewRead(_ seriesIds: [SeriesRecord.ID], database: DatabaseClient)
+        async
+    {
+        do {
+            try await database.writer.write { db in try markNewRead(seriesIds, in: db) }
+        } catch {
+            AppLog.shared.log(
+                "marking \(seriesIds.count) series' new chapters read failed - \(error)",
+                level: .error, category: .app)
+        }
+    }
+
     // MARK: Query
 
     fileprivate struct Stored: Equatable, Sendable {
@@ -219,6 +235,32 @@ final class HomeViewModel {
             failingSources: try failing(in: db),
             failingTrackers: try failingLinks(in: db)
         )
+    }
+
+    nonisolated static func markNewRead(_ seriesIds: [SeriesRecord.ID], in db: Database) throws {
+        guard !seriesIds.isEmpty else { return }
+        let marks = seriesIds.map { _ in "?" }.joined(separator: ", ")
+        let sql = """
+            SELECT bc.seriesId AS seriesId, c.\(ChapterRecord.Columns.number.name) AS number
+            FROM \(BestChapterView.databaseTableName) bc
+            JOIN \(ChapterRecord.databaseTableName) c ON c.id = bc.chapterId
+            JOIN \(SeriesRecord.databaseTableName) s ON s.id = bc.seriesId
+            WHERE bc.seriesId IN (\(marks))
+              AND bc.rank = 1
+              AND bc.isVisible = 1
+              AND c.\(ChapterRecord.Columns.publishedDate.name) > s.\(SeriesRecord.Columns.addedDate.name)
+              AND c.\(ChapterRecord.Columns.progress.name) < 1.0
+            """
+        let rows = try Row.fetchAll(
+            db, sql: sql, arguments: StatementArguments(seriesIds.map(\.rawValue)))
+        let numbers = Dictionary(grouping: rows) { $0["seriesId"] as Int64 }
+
+        for (id, rows) in numbers {
+            let seriesId = SeriesRecord.ID(rawValue: id)
+            try ChapterRecord.apply(
+                progress: 1.0, toNumbers: rows.map { $0["number"] }, in: seriesId, db: db)
+            try SeriesTrackerRecord.enqueue(for: seriesId, in: db)
+        }
     }
 
     nonisolated static func updating(

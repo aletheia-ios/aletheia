@@ -74,6 +74,22 @@ struct UpdateCard: View {
         }
     }
 
+    struct Actions: View {
+        let target: ContinueTarget
+        let onRead: () -> Void
+        let onMarkRead: () -> Void
+
+        var body: some View {
+            let number = ReadingFormat.number(target.number)
+            let resuming = if case .resume = target { true } else { false }
+
+            Button(
+                resuming ? "Continue Chapter \(number)" : "Read Chapter \(number)",
+                systemImage: "book", action: onRead)
+            Button("Mark New Chapters as Read", systemImage: "checkmark.circle", action: onMarkRead)
+        }
+    }
+
     private var Progress: some View {
         let total = Double(totalChapters)
         let read = min(Double(readChapters) / total, 1)

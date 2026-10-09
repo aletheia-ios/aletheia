@@ -12,10 +12,13 @@ import Tagged
 struct UpdatesScreen: View {
     @Environment(\.compositor) private var compositor
     @Environment(\.dimensions) private var dimensions
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @State private var vm: UpdatesViewModel?
     @Namespace private var zoom
     @State private var selectedDay: Date?
+    @State private var reading: ReadingTarget?
+    @State private var confirmingRefresh = false
 
     init(vm: UpdatesViewModel? = nil) {
         _vm = State(initialValue: vm)
@@ -80,6 +83,23 @@ struct UpdatesScreen: View {
         .animation(.settle, value: phase)
         .navigationTitle("New Chapters")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button("Refresh Library", systemImage: "arrow.clockwise") {
+                    confirmingRefresh = true
+                }
+                .disabled(compositor.refresh.total > 0)
+            }
+        }
+        .alert("Refresh Library?", isPresented: $confirmingRefresh) {
+            Button("Refresh") { compositor.refresh.start() }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Every series in your library will be checked for new chapters.")
+        }
+        .navigationDestination(item: $reading) { target in
+            ReaderScreen(seriesId: target.seriesId, chapterId: target.chapterId)
+        }
         .task {
             guard vm == nil else { return }
             let model = UpdatesViewModel(
@@ -228,8 +248,20 @@ extension UpdatesScreen {
                                     .contentShape(.rect)
                                 }
                                 .buttonStyle(.plain)
+                                .contextMenu {
+                                    UpdateCard.Actions(
+                                        target: entry.target,
+                                        onRead: {
+                                            reading = ReadingTarget(
+                                                seriesId: entry.id,
+                                                chapterId: entry.target.chapterId)
+                                        },
+                                        onMarkRead: { Task { await vm?.markNewRead([entry.id]) } })
+                                }
+                                .transition(cardTransition)
                             }
                         }
+                        .animation(reduceMotion ? .default : .settle, value: filtered.map(\.id))
                     }
                 }
             }
@@ -237,7 +269,12 @@ extension UpdatesScreen {
             .padding(.vertical, dimensions.spacing.space16)
         }
         .scrollIndicators(.hidden)
+        .refreshable { confirmingRefresh = true }
         .animation(.settle, value: selectedDay)
+    }
+
+    private var cardTransition: AnyTransition {
+        reduceMotion ? .opacity : .move(edge: .top).combined(with: .opacity)
     }
 
     fileprivate func StatsSection(_ entries: [HomeViewModel.UpdateEntry], buckets: [UpdateBuckets.Bucket])

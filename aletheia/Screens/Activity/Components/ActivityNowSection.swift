@@ -241,69 +241,21 @@ extension ActivityNowSection {
     }
 
     fileprivate var FailingRow: some View {
-        HStack(spacing: dimensions.spacing.space12) {
-            Image(systemName: "exclamationmark.triangle.fill")
-                .font(.caption)
-                .foregroundStyle(Palette.warningText)
-
-            VStack(alignment: .leading, spacing: dimensions.spacing.space2) {
-                Text("^[\(model.failing) source](inflect: true) couldn't update")
-                    .font(.subheadline)
-                    .fontWeight(.medium)
-                    .lineLimit(1)
-
-                Text("Their series aren't getting new chapters")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-
-            Image(systemName: "chevron.right")
-                .font(.caption)
-                .foregroundStyle(.tertiary)
-        }
-        .padding(dimensions.spacing.space12)
-        .background(
-            .primary.opacity(Layout.fillOpacity),
-            in: .rect(cornerRadius: dimensions.radius.radius12)
+        Banner(
+            "^[\(model.failing) source](inflect: true) couldn't update",
+            message: "Their series aren't getting new chapters",
+            systemImage: "exclamationmark.triangle.fill",
+            action: onOpenFailures
         )
-        .contentShape(.rect)
-        .tappable { onOpenFailures() }
     }
 
     fileprivate func SignedOutRow(_ tracker: Tracker) -> some View {
-        HStack(spacing: dimensions.spacing.space12) {
-            Image(tracker.icon)
-                .resizable()
-                .scaledToFit()
-                .frame(width: dimensions.size.icon24, height: dimensions.size.icon24)
-                .clipShape(.rect(cornerRadius: dimensions.radius.radius8))
-
-            VStack(alignment: .leading, spacing: dimensions.spacing.space2) {
-                Text("Reconnect \(tracker.name)")
-                    .font(.subheadline)
-                    .fontWeight(.medium)
-                    .lineLimit(1)
-
-                Text("Your progress isn't syncing until you sign in again")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-
-            Image(systemName: "chevron.right")
-                .font(.caption)
-                .foregroundStyle(.tertiary)
-        }
-        .padding(dimensions.spacing.space12)
-        .background(
-            .primary.opacity(Layout.fillOpacity),
-            in: .rect(cornerRadius: dimensions.radius.radius12)
+        Banner(
+            "Reconnect \(tracker.name)",
+            message: "Your progress isn't syncing until you sign in again",
+            systemImage: "person.crop.circle.badge.exclamationmark",
+            action: onOpenTracking
         )
-        .contentShape(.rect)
-        .tappable { onOpenTracking() }
     }
 
     fileprivate func Card(@ViewBuilder content: () -> some View) -> some View {
