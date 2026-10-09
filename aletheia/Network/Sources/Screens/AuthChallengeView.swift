@@ -56,6 +56,8 @@ struct AuthChallengeSheet: View {
     let maneuver: String
     let onClose: () -> Void
 
+    @State private var confirmingClose = false
+
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
@@ -72,9 +74,20 @@ struct AuthChallengeSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button("Close", action: onClose)
+                    Button("Close") { confirmingClose = true }
+                }
+            }
+            .alert("Stop Verifying?", isPresented: $confirmingClose) {
+                Button("Stop Verifying", role: .destructive, action: onClose)
+                Button("Keep Verifying", role: .cancel) {}
+            } message: {
+                if let host = page.url?.host() {
+                    Text("\(host) won't load until you verify. It asks again the next time you use it.")
+                } else {
+                    Text("This source won't load until you verify. It asks again the next time you use it.")
                 }
             }
         }
+        .interactiveDismissDisabled()
     }
 }
