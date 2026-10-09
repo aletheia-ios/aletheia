@@ -163,6 +163,12 @@ struct SourceRow<Trailing: View, Badges: View>: View {
                         .font(.caption2)
                         .foregroundStyle(color(for: ping.status))
                         .contentTransition(.numericText())
+                } else if case .down(let reason) = ping.status {
+                    explanation(for: reason)
+                        .font(.caption2)
+                        .fontWeight(.medium)
+                        .foregroundStyle(color(for: ping.status))
+                        .lineLimit(1)
                 }
                 Circle()
                     .fill(color(for: ping.status))
@@ -179,7 +185,20 @@ struct SourceRow<Trailing: View, Badges: View>: View {
         switch status {
         case .healthy: Text("Responding")
         case .slow: Text("Slow")
-        case .down: Text("Not responding")
+        case .down(let reason): Text("Not responding, \(explanation(for: reason))")
+        }
+    }
+
+    private func explanation(for reason: PingStatus.Reason) -> Text {
+        switch reason {
+        case .timedOut: Text("Timed out")
+        case .offline: Text("Offline")
+        case .unreachable: Text("Can't connect")
+        case .status(401), .status(403): Text("Access denied")
+        case .status(404): Text("Not found")
+        case .status(429): Text("Too many requests")
+        case .status(500..<600): Text("Server error")
+        case .status(let code): Text("Error \(code)")
         }
     }
 

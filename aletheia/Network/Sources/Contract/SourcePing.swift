@@ -7,10 +7,26 @@
 
 import Foundation
 
-enum PingStatus: Sendable {
+enum PingStatus: Sendable, Equatable {
     case healthy
     case slow
-    case down
+    case down(Reason)
+
+    enum Reason: Sendable, Equatable {
+        case timedOut
+        case offline
+        case unreachable
+        case status(Int)
+
+        init(_ error: Error) {
+            switch error {
+            case is CancellationError, NetworkError.timeout: self = .timedOut
+            case NetworkError.offline: self = .offline
+            case NetworkError.badResponse(let status, _): self = .status(status)
+            default: self = .unreachable
+            }
+        }
+    }
 }
 
 struct PingResult: Sendable {
@@ -42,12 +58,12 @@ extension SourceService {
             let elapsed = clock.now - start
 
             guard (200..<300).contains(response.statusCode) else {
-                return PingResult(status: .down, latency: nil)
+                return PingResult(status: .down(.status(response.statusCode)), latency: nil)
             }
             let status: PingStatus = elapsed < .milliseconds(500) ? .healthy : .slow
             return PingResult(status: status, latency: elapsed)
         } catch {
-            return PingResult(status: .down, latency: nil)
+            return PingResult(status: .down(.init(error)), latency: nil)
         }
     }
 }
