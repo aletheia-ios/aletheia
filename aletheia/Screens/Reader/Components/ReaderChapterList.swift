@@ -68,8 +68,7 @@ extension ReaderChapterList {
     fileprivate var subtitle: Text {
         guard !slots.isEmpty else { return Text("") }
         guard let current else { return Text("^[\(slots.count) chapter](inflect: true)") }
-
-        return Text("^[\(slots.count) chapter](inflect: true) · on \(number(current))")
+        return Text("Reading Chapter \(number(current)) of \(slots.count)")
     }
 
     @ViewBuilder
@@ -232,7 +231,7 @@ extension ReaderChapterList {
 
     fileprivate func meta(_ slot: ChapterSlot) -> String {
         [
-            slot.best.scanlator,
+            slot.best.scanlator.isEmpty ? "" : "by \(slot.best.scanlator)",
             slot.best.language.flag,
             slot.best.publishedDate.relative() ?? "",
         ]
