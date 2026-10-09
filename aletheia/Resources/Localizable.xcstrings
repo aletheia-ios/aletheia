@@ -87,6 +87,7 @@
     "%@ is stored on this device once downloaded." : {},
     "%@ isn't downloaded" : {},
     "%@ read" : {},
+    "%@ won't load until you verify. It asks again the next time you use it." : {},
     "%@ · %@" : {
       "localizations" : {
         "en" : {
@@ -388,6 +389,7 @@
     "A source list is where sources come from. Add one to browse and install them." : {},
     "About" : {},
     "About & Settings" : {},
+    "Access denied" : {},
     "Acknowledgements" : {},
     "Activity" : {},
     "Add" : {},
@@ -448,6 +450,7 @@
     "Browsing and downloads use your data plan" : {},
     "Browsing this source needs Face ID. Series you already have from it stay in your library and open normally. Unlocking lasts until you quit the app." : {},
     "Brush Size" : {},
+    "Can't connect" : {},
     "Cancel" : {},
     "Cancel All" : {},
     "Cancel library update" : {},
@@ -523,6 +526,7 @@
     "Choose a Match" : {},
     "Choose a Model" : {},
     "Choose which tracker to pull your library from" : {},
+    "Choose your backup folder again to restart them" : {},
     "Chosen: %@ on %@" : {
       "localizations" : {
         "en" : {
@@ -564,6 +568,7 @@
     "Content" : {},
     "Contents" : {},
     "Continue" : {},
+    "Continue Chapter %@" : {},
     "Continue Reading" : {},
     "Contract" : {},
     "Control and group your library" : {},
@@ -644,12 +649,14 @@
     "End Session" : {},
     "Enter a number" : {},
     "Enter the chapter you are up to on %@." : {},
+    "Error %lld" : {},
     "Estimates the next chapter anyway" : {},
     "Estimating the next chapter" : {},
     "Every chapter here is marked read." : {},
     "Every collection's filters are working." : {},
     "Every entry gets searched on these sources." : {},
     "Every language a series is published in is ready to translate." : {},
+    "Every series in your library will be checked for new chapters." : {},
     "Every source this backup used is already here." : {},
     "Everything's Working" : {},
     "Everything's moved over. It's empty now and does nothing." : {},
@@ -716,6 +723,7 @@
     "Install Sources" : {},
     "Install a source before moving series between them." : {},
     "Install a source before reconnecting series to one." : {},
+    "Install them from the Sources tab" : {},
     "Installed" : {},
     "Installing this one replaces it. Updates will come from this source list. Your series stay put." : {},
     "Interface" : {},
@@ -731,6 +739,7 @@
     "Keep Going" : {},
     "Keep Installing" : {},
     "Keep Screen On" : {},
+    "Keep Verifying" : {},
     "Language Priority" : {},
     "Language not recognised" : {},
     "Languages" : {},
@@ -778,6 +787,7 @@
     "Manage Sources" : {},
     "Mark All as Read" : {},
     "Mark All as Unread" : {},
+    "Mark New Chapters as Read" : {},
     "Mark as Completed" : {},
     "Mark as Read" : {},
     "Mark as Unread" : {},
@@ -803,7 +813,6 @@
     "New Chapters" : {},
     "New Collection" : {},
     "New chapters by publish date, last 7 days" : {},
-    "Newer versions are in your source lists" : {},
     "Next" : {},
     "Next Backup" : {},
     "Next Chapter" : {},
@@ -898,10 +907,11 @@
     "Not connected" : {},
     "Not downloaded" : {},
     "Not enough separate releases to predict yet" : {},
+    "Not found" : {},
     "Not in your library" : {},
     "Not linked" : {},
     "Not on your %@ list yet." : {},
-    "Not responding" : {},
+    "Not responding, %@" : {},
     "Not sent securely" : {},
     "Not supported by this source" : {},
     "Not tracked on %@" : {},
@@ -922,6 +932,7 @@
     "Nothing yet, check back after the next automatic backup." : {},
     "Numbering" : {},
     "OK" : {},
+    "Offline" : {},
     "Older data may not restore correctly. Anything backups started saving after that version isn't in this file, so those details won't come back." : {},
     "On hiatus" : {},
     "On hiatus, per %@" : {},
@@ -999,12 +1010,23 @@
     "Read" : {},
     "Read Above" : {},
     "Read Below" : {},
+    "Read Chapter %@" : {},
     "Read From" : {},
     "Read on ^[%lld day](inflect: true)" : {},
     "Read through %@" : {},
     "Reader" : {},
     "Reader Settings" : {},
     "Reading" : {},
+    "Reading Chapter %@ of %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Reading Chapter %1$@ of %2$lld"
+          }
+        }
+      }
+    },
     "Reading Mode" : {},
     "Reading Status" : {},
     "Reading activity over the last %lld weeks" : {},
@@ -1026,6 +1048,7 @@
     "Refresh %@?" : {},
     "Refresh Chapters" : {},
     "Refresh Details" : {},
+    "Refresh Library" : {},
     "Refresh Library?" : {},
     "Releases are paused for now" : {},
     "Reload" : {},
@@ -1126,6 +1149,7 @@
     "Searching" : {},
     "Searching %@" : {},
     "See All" : {},
+    "See what went wrong in backup settings" : {},
     "Select All" : {},
     "Select None" : {},
     "Selected" : {},
@@ -1143,6 +1167,7 @@
     "Series was removed from this device. Panel is still saved." : {},
     "Series you add from a source appear here." : {},
     "Series you read and add to your library will appear here." : {},
+    "Server error" : {},
     "Set" : {},
     "Set a backup folder and automatic backups show up here." : {},
     "Set as Primary" : {},
@@ -1227,6 +1252,8 @@
     "Start of series" : {},
     "Start reading and your activity shows up here." : {},
     "Starts fresh" : {},
+    "Stop Verifying" : {},
+    "Stop Verifying?" : {},
     "Stopped" : {},
     "Storage" : {},
     "Storage Breakdown" : {},
@@ -1275,12 +1302,15 @@
     "This series is no longer in your library." : {},
     "This series: %@" : {},
     "This source list doesn't publish any sources yet." : {},
+    "This source won't load until you verify. It asks again the next time you use it." : {},
     "Time" : {},
+    "Timed out" : {},
     "Tint" : {},
     "Title" : {},
     "Titles" : {},
     "To install a source that isn't in any source list you've added, add its source list by address from Sources." : {},
     "To take one out, change the filters so it no longer matches, then rebuild the collection" : {},
+    "Too many requests" : {},
     "Top group wins a chapter more than one posted" : {},
     "Top language wins a chapter available in more than one" : {},
     "Top source wins a chapter more than one carries" : {},
@@ -1331,6 +1361,7 @@
     "Update to %@ available" : {},
     "Updated" : {},
     "Updates" : {},
+    "Updates ready for ^[%lld source](inflect: true)" : {},
     "Updating %@" : {},
     "Updating library" : {},
     "Using mobile data" : {},
@@ -1364,7 +1395,6 @@
     "You haven't backed up before" : {},
     "You're all caught up" : {},
     "You're at chapter %lld here" : {},
-    "Your backup folder can't be reached" : {},
     "Your library is only checked when you pull to refresh." : {},
     "Your library will be replaced to match this backup exactly. Series still on an installed source connect automatically; others are added as disconnected and reconnect once their source is installed." : {},
     "Your links stay and nothing's removed from your list. Progress won't sync until you reconnect." : {},
@@ -1410,16 +1440,6 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "^[%1$lld chapter](inflect: true) · %2$@"
-          }
-        }
-      }
-    },
-    "^[%lld chapter](inflect: true) · on %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "^[%1$lld chapter](inflect: true) · on %2$@"
           }
         }
       }
@@ -1544,7 +1564,6 @@
         }
       }
     },
-    "^[%lld source](inflect: true) can be updated" : {},
     "^[%lld source](inflect: true) couldn't update" : {},
     "^[%lld source](inflect: true) selected" : {},
     "^[%lld source](inflect: true) to search" : {},
