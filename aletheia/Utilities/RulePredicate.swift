@@ -147,7 +147,15 @@ extension RulePredicate {
         case .lastReadDate:
             date(condition, column: "\(Alias.series).\(SeriesRecord.Columns.lastReadDate.name)")
         case .lastCheckedDate:
-            date(condition, column: "\(Alias.series).\(SeriesRecord.Columns.lastFetchedDate.name)")
+            date(
+                condition,
+                column: """
+                    COALESCE((
+                      SELECT MAX(o.\(OriginRecord.Columns.chaptersFetchedDate.name))
+                      FROM \(OriginRecord.databaseTableName) o
+                      WHERE o.\(OriginRecord.Columns.seriesId.name) = \(Alias.series).id
+                    ), \(epoch))
+                    """)
         case .chapterPublishedDate: published(condition)
 
         case .unknown: nil

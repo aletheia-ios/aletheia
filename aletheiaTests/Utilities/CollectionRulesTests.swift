@@ -131,6 +131,52 @@ struct CollectionRulesTests {
         #expect(matched == [never.id!])
     }
 
+    private func checked(
+        _ title: String, daysAgo: Double?, source: SourceRecord, in db: Database
+    ) throws -> SeriesRecord {
+        let series = try Seed.series(
+            title: title, configure: { $0.lastFetchedDate = Date(timeIntervalSince1970: 0) }, in: db)
+        if let daysAgo {
+            var origin = try Seed.origin(title, series: series, source: source, in: db)
+            origin.chaptersFetchedDate = Date.now.addingTimeInterval(-daysAgo * 86_400)
+            try origin.update(db)
+        }
+        return series
+    }
+
+    @Test
+    func lastCheckedWithin() throws {
+        let client = try DatabaseClient(inMemory: ())
+        let recent = try client.writer.write { db in
+            let source = try Seed.source(in: db)
+            let recent = try checked("Recent", daysAgo: 1, source: source, in: db)
+            _ = try checked("Stale", daysAgo: 30, source: source, in: db)
+            _ = try checked("Never", daysAgo: nil, source: source, in: db)
+            return recent
+        }
+        let rule = Rule.condition(RuleCondition(field: .lastCheckedDate, comparator: .within, value: .days(7)))
+
+        let matched = try matches(rule, in: client)
+
+        #expect(matched == [recent.id!])
+    }
+
+    @Test
+    func lastCheckedNever() throws {
+        let client = try DatabaseClient(inMemory: ())
+        let never = try client.writer.write { db in
+            let source = try Seed.source(in: db)
+            _ = try checked("Recent", daysAgo: 1, source: source, in: db)
+            return try checked("Never", daysAgo: nil, source: source, in: db)
+        }
+        let rule = Rule.condition(
+            RuleCondition(field: .lastCheckedDate, comparator: .never, value: RuleField.lastCheckedDate.value))
+
+        let matched = try matches(rule, in: client)
+
+        #expect(matched == [never.id!])
+    }
+
     @Test
     func libraryOnly() throws {
         let client = try DatabaseClient(inMemory: ())
