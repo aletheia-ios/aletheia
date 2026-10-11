@@ -33,6 +33,37 @@ enum Changelog {
 
     static let releases: [Release] = [
         Release(
+            version: DatabaseVersion(1, 5, 4),
+            date: day(2026, 10, 11),
+            notes: [
+                .init(
+                    kind: .added, symbol: "sparkles", title: "Insights",
+                    text:
+                        "Play back your story with a series, page by page: when you started, your busiest day, the hours you read most, and how it ranks in your library."
+                ),
+                .init(
+                    kind: .added, symbol: "clock.arrow.circlepath", title: "Read History",
+                    text:
+                        "See every session you've spent on a series, your reading rhythm over five weeks, and how long until you're caught up."
+                ),
+                .init(
+                    kind: .changed, symbol: "rectangle.split.3x1", title: "More on the Details page",
+                    text:
+                        "Swipe the cards in a series' Details section to reach Saved Panels, Read History and Insights."
+                ),
+                .init(
+                    kind: .changed, symbol: "square.grid.2x2", title: "Saved panels as a wall",
+                    text:
+                        "Saved Panels shows each panel uncropped in two columns, tagged with its chapter, and can show one series at a time."
+                ),
+                .init(
+                    kind: .fixed, symbol: "square.on.square", title: "Two listings on one source",
+                    text:
+                        "A series listed twice on the same source shows a short code beside each, so priorities, refresh results, the reader and Failures tell them apart."
+                ),
+            ]
+        ),
+        Release(
             version: DatabaseVersion(1, 5, 3),
             date: day(2026, 10, 9),
             notes: [
