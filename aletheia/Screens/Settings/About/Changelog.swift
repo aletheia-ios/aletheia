@@ -33,6 +33,41 @@ enum Changelog {
 
     static let releases: [Release] = [
         Release(
+            version: DatabaseVersion(1, 6, 0),
+            date: day(2026, 10, 12),
+            notes: [
+                .init(
+                    kind: .added, symbol: "eye.slash", title: "Privacy in Activity",
+                    text:
+                        "Choose per collection or source whether its series show, blur or hide in Activity. Hidden series leave every total, streak and session list."
+                ),
+                .init(
+                    kind: .added, symbol: "sparkles", title: "Blur in Insights",
+                    text:
+                        "Blur a collection's or source's series where they appear in another series' Insights story. Their ranks stay as they are."
+                ),
+                .init(
+                    kind: .changed, symbol: "hand.raised", title: "Adult-only sources stay private",
+                    text:
+                        "Reading from adult-only sources is hidden from Activity and blurred in Insights unless you show it in that source's settings."
+                ),
+                .init(
+                    kind: .changed, symbol: "photo.on.rectangle", title: "Smoother scrolling",
+                    text: "Covers and the New Chapters list scroll more smoothly."
+                ),
+                .init(
+                    kind: .fixed, symbol: "arrow.triangle.merge", title: "Merging series",
+                    text:
+                        "Merging two series left the saved panels and reading history of the one that went away behind."
+                ),
+                .init(
+                    kind: .fixed, symbol: "line.3.horizontal.decrease.circle", title: "Last Checked filter",
+                    text:
+                        "The Last Checked smart filter matched when a series was first saved, not when its chapters were last checked."
+                ),
+            ]
+        ),
+        Release(
             version: DatabaseVersion(1, 5, 4),
             date: day(2026, 10, 11),
             notes: [
