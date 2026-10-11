@@ -41,13 +41,16 @@ extension DetailsComposer {
         func apply(_ stored: Stored) {
             seriesId = stored.series.id
 
-            let mapped = stored.origins.map { row in
+            let names = stored.origins.map { $0.sourceName ?? $0.sourceSlug ?? "Unknown Source" }
+
+            let mapped = zip(stored.origins, names).map { row, name in
                 let source = row.sourceSlug.flatMap { registry.source(slug: $0) }
 
                 return Origin(
                     id: row.id,
-                    name: row.sourceName ?? row.sourceSlug ?? "Unknown Source",
+                    name: name,
                     slug: row.slug,
+                    marker: OriginMarker.make(slug: row.slug, name: name, among: names),
                     sourceSlug: row.sourceSlug,
                     host: row.sourceBaseURL?.host() ?? row.sourceSlug ?? "",
                     url: URL(string: row.url),
@@ -227,6 +230,7 @@ extension DetailsComposer.Sources {
         let id: Int64
         let name: String
         let slug: String
+        let marker: String?
         let sourceSlug: String?
         let host: String
         let url: URL?
@@ -238,6 +242,8 @@ extension DetailsComposer.Sources {
         let availability: Availability
         let failureReason: String?
         let failedDate: Date?
+
+        var label: String { OriginMarker.label(name, marker: marker) }
 
         var unavailable: Bool { availability != .available }
 
@@ -258,6 +264,7 @@ extension DetailsComposer.Sources {
     struct Group: Identifiable, Hashable {
         let id: Int64
         let name: String
+        let marker: String?
         let icon: URL?
         var scanlators: [Scanlator]
     }
@@ -381,6 +388,7 @@ extension DetailsComposer.Sources {
                     Group(
                         id: row.originId,
                         name: origin?.name ?? "Unknown Source",
+                        marker: origin?.marker,
                         icon: origin?.icon,
                         scanlators: [scanlator]
                     )

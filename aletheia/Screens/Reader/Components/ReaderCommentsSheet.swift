@@ -258,10 +258,15 @@ extension ReaderCommentsSheet {
 
 extension ReaderCommentsSheet {
     fileprivate var Pills: some View {
-        ScrollView(.horizontal) {
+        let names = origins.map(\.name)
+
+        return ScrollView(.horizontal) {
             HStack(spacing: dimensions.spacing.space8) {
                 ForEach(origins) { origin in
-                    Pill(origin)
+                    Pill(
+                        origin,
+                        marker: OriginMarker.make(
+                            slug: origin.option.seriesSlug, name: origin.name, among: names))
                 }
             }
             .padding(.horizontal, dimensions.screenMargin)
@@ -270,7 +275,7 @@ extension ReaderCommentsSheet {
         .scrollIndicators(.hidden)
     }
 
-    fileprivate func Pill(_ origin: Origin) -> some View {
+    fileprivate func Pill(_ origin: Origin, marker: String?) -> some View {
         let active = origin.id == selected?.id
 
         return HStack(spacing: dimensions.spacing.space4) {
@@ -279,6 +284,11 @@ extension ReaderCommentsSheet {
             Text(origin.name)
                 .font(.subheadline)
                 .fontWeight(active ? .semibold : .regular)
+
+            if let marker {
+                Text(marker)
+                    .font(.caption)
+            }
         }
         .padding(.horizontal, dimensions.spacing.space12)
         .padding(.vertical, dimensions.spacing.space8)

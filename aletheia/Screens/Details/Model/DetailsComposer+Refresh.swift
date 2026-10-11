@@ -55,17 +55,22 @@ extension DetailsComposer {
         func apply(_ stored: Stored) {
             seriesId = stored.series.id
 
+            let names = stored.origins.map { $0.sourceName ?? $0.sourceSlug ?? "" }
+
             let mapped = stored.origins.compactMap { row -> Origin? in
                 guard row.installed, !row.disconnected, !row.disabled else { return nil }
                 guard let slug = row.sourceSlug, let source = registry.source(slug: slug) else {
                     return nil
                 }
 
+                let name = row.sourceName ?? slug
+                let marker = OriginMarker.make(slug: row.slug, name: name, among: names)
+
                 return Origin(
                     id: row.id,
                     slug: row.slug,
                     sourceSlug: slug,
-                    name: row.sourceName ?? slug,
+                    name: OriginMarker.label(name, marker: marker),
                     icon: source.descriptor.icon
                 )
             }

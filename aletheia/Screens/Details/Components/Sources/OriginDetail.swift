@@ -58,7 +58,7 @@ struct OriginDetail: View {
                 Text(origin.name)
                     .font(.headline)
 
-                Text(origin.host)
+                Text(origin.marker.map { "\($0) · \(origin.host)" } ?? origin.host)
                     .font(.caption)
                     .foregroundStyle(.muted)
             }

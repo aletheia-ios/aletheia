@@ -74,7 +74,7 @@ struct OriginOrder: View {
                     .font(.subheadline)
                     .fontWeight(.medium)
 
-                Text(origin.host)
+                Text(origin.marker.map { "\($0) · \(origin.host)" } ?? origin.host)
                     .font(.caption2)
                     .foregroundStyle(.muted)
             }

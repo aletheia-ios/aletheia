@@ -92,7 +92,7 @@ extension FailuresScreen {
                             Header(section, vm: vm)
 
                             ForEach(section.entries) { entry in
-                                Row(entry, vm: vm)
+                                Row(entry, marker: section.markers[entry.id], vm: vm)
                             }
                         }
                     }
@@ -220,24 +220,28 @@ extension FailuresScreen {
     }
 
     @ViewBuilder
-    fileprivate func Row(_ entry: FailuresViewModel.Entry, vm: FailuresViewModel) -> some View {
+    fileprivate func Row(_ entry: FailuresViewModel.Entry, marker: String?, vm: FailuresViewModel)
+        -> some View
+    {
         if grouping == .source {
             NavigationLink {
                 DetailsScreen(entry: .library(SeriesRecord.ID(rawValue: entry.seriesId)))
                     .navigationTransition(
-                        .zoom(sourceID: "failures-row-\(entry.seriesId)", in: zoom))
+                        .zoom(sourceID: "failures-row-\(entry.id)", in: zoom))
             } label: {
-                RowCard(entry, vm: vm)
+                RowCard(entry, marker: marker, vm: vm)
                     .contentShape(.rect)
-                    .matchedTransitionSource(id: "failures-row-\(entry.seriesId)", in: zoom)
+                    .matchedTransitionSource(id: "failures-row-\(entry.id)", in: zoom)
             }
             .buttonStyle(.plain)
         } else {
-            RowCard(entry, vm: vm)
+            RowCard(entry, marker: marker, vm: vm)
         }
     }
 
-    fileprivate func RowCard(_ entry: FailuresViewModel.Entry, vm: FailuresViewModel) -> some View {
+    fileprivate func RowCard(_ entry: FailuresViewModel.Entry, marker: String?, vm: FailuresViewModel)
+        -> some View
+    {
         HStack(spacing: 0) {
             if grouping == .source {
                 Cover(entry)
@@ -249,12 +253,20 @@ extension FailuresScreen {
                         Icon(entry)
                     }
 
-                    Text(grouping == .source ? entry.title : entry.sourceName)
-                        .font(.subheadline)
-                        .fontWeight(.semibold)
-                        .lineLimit(2)
-                        .multilineTextAlignment(.leading)
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                    HStack(alignment: .firstTextBaseline, spacing: dimensions.spacing.space4) {
+                        Text(grouping == .source ? entry.title : entry.sourceName)
+                            .font(.subheadline)
+                            .fontWeight(.semibold)
+                            .lineLimit(2)
+                            .multilineTextAlignment(.leading)
+
+                        if let marker {
+                            Text(marker)
+                                .font(.caption)
+                                .foregroundStyle(.muted)
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
 
                     if grouping == .source {
                         Image(systemName: "chevron.right")

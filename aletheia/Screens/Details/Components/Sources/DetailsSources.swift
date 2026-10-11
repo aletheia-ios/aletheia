@@ -27,7 +27,6 @@ struct DetailsSources: View {
         static let rankWidth: CGFloat = 20
         static let placeholderOpacity: Double = 0.06
         static let unavailableOpacity: Double = 0.5
-        static let slugLength = 8
         static let retryFill: Double = 0.1
         static let settle: Animation = .smooth(duration: 0.3)
     }
@@ -169,10 +168,6 @@ struct DetailsSources: View {
         }
     }
 
-    private var duplicatedNames: Set<String> {
-        Set(Dictionary(grouping: origins, by: \.name).filter { $1.count > 1 }.keys)
-    }
-
     @ViewBuilder
     private func Subtitle(_ origin: Origin) -> some View {
         HStack(spacing: dimensions.spacing.space4) {
@@ -180,8 +175,8 @@ struct DetailsSources: View {
                 Text(origin.slug)
                     .monospaced()
                 Text("·")
-            } else if duplicatedNames.contains(origin.name) {
-                Text(marker(for: origin.slug))
+            } else if let marker = origin.marker {
+                Text(marker)
                 Text("·")
             }
 
@@ -190,10 +185,6 @@ struct DetailsSources: View {
         .font(.caption2)
         .foregroundStyle(.muted)
         .lineLimit(1)
-    }
-
-    private func marker(for slug: String) -> String {
-        slug.count <= Layout.slugLength ? slug : slug.prefix(Layout.slugLength) + "..."
     }
 
     private func Actions(_ origin: Origin) -> some View {

@@ -69,7 +69,7 @@ struct DetailsSplit: View {
             }
         }
         .sensoryFeedback(.impact(weight: .heavy), trigger: committed)
-        .alert("Split \(origin.name) Out?", isPresented: $confirming) {
+        .alert("Split \(origin.label) Out?", isPresented: $confirming) {
             Button("Split", role: .destructive) { commit() }
             Button("Cancel", role: .cancel) {}
         } message: {

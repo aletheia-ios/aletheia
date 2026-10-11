@@ -109,6 +109,11 @@ extension ScanlatorOrder {
             Icon(group.icon)
 
             Text(group.name)
+
+            if let marker = group.marker {
+                Text(verbatim: "· \(marker)")
+                    .textCase(nil)
+            }
         }
     }
 

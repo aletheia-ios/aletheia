@@ -41,7 +41,7 @@ extension DetailsComposer {
                     let detail = try? await source?.details(seriesSlug: origin.slug)
                     return Split.Answer(
                         order: order,
-                        name: origin.name,
+                        name: origin.label,
                         supply: detail.map {
                             Split.Supply(
                                 owner: .origin(OriginRecord.ID(rawValue: origin.id)),
@@ -77,7 +77,7 @@ extension DetailsComposer {
             return await group.reduce(into: []) { $0.append($1) }.sorted { $0.order < $1.order }
         }
 
-        let skipped = rest.filter { !askable.contains($0) }.map(\.name)
+        let skipped = rest.filter { !askable.contains($0) }.map(\.label)
         let silent = answers.filter { $0.supply == nil }.map(\.name)
 
         let split = Split(
@@ -94,7 +94,7 @@ extension DetailsComposer {
 
         return Split.Preview(
             split: split,
-            name: target.name,
+            name: target.label,
             title: split.detail?.title ?? diff.movingTitles.first?.value ?? target.name,
             cover: split.detail?.covers.first ?? diff.movingCovers.first?.url,
             chapters: diff.chapters,

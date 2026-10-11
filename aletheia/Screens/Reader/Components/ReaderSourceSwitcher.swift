@@ -32,6 +32,7 @@ struct ReaderSourceSwitcher: View {
     fileprivate struct Source: Identifiable {
         let id: OriginRecord.ID
         let name: String
+        let slug: String
         let icon: URL?
         var options: [ChapterSlot.Option]
     }
@@ -46,6 +47,7 @@ struct ReaderSourceSwitcher: View {
                     Source(
                         id: option.originId,
                         name: option.sourceName ?? "Unavailable Source",
+                        slug: option.seriesSlug,
                         icon: option.sourceIcon,
                         options: [option]
                     )
@@ -114,13 +116,17 @@ extension ReaderSourceSwitcher {
 
     fileprivate func Options(_ slot: ChapterSlot) -> some View {
         let grouped = sources(of: slot)
+        let names = grouped.map(\.name)
 
         return ScrollView {
             GlassEffectContainer(spacing: dimensions.spacing.space4) {
                 LazyVStack(alignment: .leading, spacing: Layout.sectionGap) {
                     ForEach(grouped) { source in
                         VStack(alignment: .leading, spacing: Layout.rowSpacing) {
-                            SourceHeader(source)
+                            SourceHeader(
+                                source,
+                                marker: OriginMarker.make(
+                                    slug: source.slug, name: source.name, among: names))
 
                             ForEach(source.options) { option in
                                 OptionRow(option, slot: slot)
@@ -141,7 +147,7 @@ extension ReaderSourceSwitcher {
         .animation(.settle, value: active)
     }
 
-    fileprivate func SourceHeader(_ source: Source) -> some View {
+    fileprivate func SourceHeader(_ source: Source, marker: String?) -> some View {
         HStack(spacing: dimensions.spacing.space8) {
             Icon(source.icon)
 
@@ -150,6 +156,13 @@ extension ReaderSourceSwitcher {
                 .fontWeight(.semibold)
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
+
+            if let marker {
+                Text(marker)
+                    .font(.footnote)
+                    .foregroundStyle(.tertiary)
+                    .lineLimit(1)
+            }
         }
         .padding(.horizontal, dimensions.spacing.space12)
         .padding(.bottom, dimensions.spacing.space4)

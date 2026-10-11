@@ -178,6 +178,7 @@ extension FailuresViewModel {
         let count: Int
         let sourceSlug: String?
         let entries: [Entry]
+        let markers: [Int64: String]
     }
 
     func sections(by grouping: Grouping) -> [Section] {
@@ -193,7 +194,8 @@ extension FailuresViewModel {
                     sourceSlug: slug,
                     entries: rows.sorted {
                         $0.title.localizedStandardCompare($1.title) == .orderedAscending
-                    }
+                    },
+                    markers: Self.markers(rows, by: \.title)
                 )
             }
 
@@ -206,9 +208,17 @@ extension FailuresViewModel {
                     sourceSlug: nil,
                     entries: rows.sorted {
                         $0.sourceName.localizedStandardCompare($1.sourceName) == .orderedAscending
-                    }
+                    },
+                    markers: Self.markers(rows, by: \.sourceName)
                 )
             }
+        }
+    }
+
+    private static func markers(_ rows: [Entry], by name: (Entry) -> String) -> [Int64: String] {
+        let names = rows.map(name)
+        return rows.reduce(into: [:]) { markers, row in
+            markers[row.id] = OriginMarker.make(slug: row.slug, name: name(row), among: names)
         }
     }
 

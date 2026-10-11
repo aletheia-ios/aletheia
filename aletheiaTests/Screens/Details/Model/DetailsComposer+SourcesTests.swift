@@ -64,6 +64,30 @@ struct DetailsComposerSourcesTests {
     }
 
     @Test
+    func markers() async throws {
+        let client = try DatabaseClient(inMemory: ())
+        let series = try await client.writer.write { db in
+            let series = try Seed.series(title: "Alpha", in: db)
+            let one = try Seed.source("moe.test.one", in: db)
+            let two = try Seed.source("moe.test.two", in: db)
+            let first = try Seed.origin("y1YN", series: series, source: one, priority: 0, in: db)
+            let second = try Seed.origin("Ockd", series: series, source: one, priority: 1, in: db)
+            let lone = try Seed.origin("solo", series: series, source: two, priority: 2, in: db)
+            try Seed.chapter(1, origin: first, in: db)
+            try Seed.chapter(1, origin: second, in: db)
+            try Seed.chapter(1, origin: lone, in: db)
+            return series
+        }
+
+        let model = try model(for: series, in: client)
+        await model.scanlators()
+
+        #expect(model.origins.map(\.marker) == ["y1YN", "Ockd", nil])
+        #expect(model.origins.map(\.label) == ["moe.test.one (y1YN)", "moe.test.one (Ockd)", "moe.test.two"])
+        #expect(model.scanlatorOrder.map(\.marker) == ["y1YN", "Ockd", nil])
+    }
+
+    @Test
     func promote() async throws {
         let client = try DatabaseClient(inMemory: ())
         let (series, origins) = try await seeded(["a", "b", "c"], in: client)

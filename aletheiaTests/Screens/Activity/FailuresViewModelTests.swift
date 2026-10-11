@@ -105,6 +105,33 @@ struct FailuresViewModelTests {
     }
 
     @Test
+    func markers() async throws {
+        let client = try DatabaseClient(inMemory: ())
+        try await client.writer.write { db in
+            let one = try Seed.source("moe.test.one", in: db)
+            let two = try Seed.source("moe.test.two", in: db)
+            let alpha = try Seed.series(title: "Alpha", in: db)
+            let beta = try Seed.series(title: "Beta", in: db)
+            try Self.failing("y1YN", series: alpha, source: one, attempted: 100, in: db)
+            try Self.failing("Ockd", series: alpha, source: one, attempted: 200, in: db)
+            try Self.failing("alpha-two", series: alpha, source: two, attempted: 300, in: db)
+            try Self.failing("beta-one", series: beta, source: one, attempted: 400, in: db)
+        }
+        let vm = model(client)
+        vm.observe()
+        _ = await eventually { vm.entries != nil }
+
+        let bySource = vm.sections(by: .source)
+        let bySeries = vm.sections(by: .series)
+
+        let marked = { (sections: [FailuresViewModel.Section]) in
+            Set(sections.flatMap { section in section.entries.compactMap { section.markers[$0.id] } })
+        }
+        #expect(marked(bySource) == ["y1YN", "Ockd"])
+        #expect(marked(bySeries) == ["y1YN", "Ockd"])
+    }
+
+    @Test
     func links() async throws {
         let client = try DatabaseClient(inMemory: ())
         try await client.writer.write { db in
