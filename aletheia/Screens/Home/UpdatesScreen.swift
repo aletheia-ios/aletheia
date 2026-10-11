@@ -225,7 +225,7 @@ extension UpdatesScreen {
                         .padding(.vertical, dimensions.spacing.space24)
                 } else {
                     GlassEffectContainer(spacing: dimensions.spacing.space12) {
-                        VStack(spacing: dimensions.spacing.space12) {
+                        LazyVStack(spacing: dimensions.spacing.space12) {
                             ForEach(filtered) { entry in
                                 NavigationLink {
                                     DetailsScreen(entry: .library(entry.id))
