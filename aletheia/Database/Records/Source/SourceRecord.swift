@@ -36,6 +36,10 @@ struct SourceRecord: Codable, DatabaseRecord {
     var hideFromSearch: SearchVisibility = .unset
     var requiresFaceId: Bool = false
 
+    var activityVisibility: Visibility = .unset
+    var insightsVisibility: Visibility = .unset
+    var hideFromRecommendations: Visibility = .unset
+
     init(
         slug: String,
         name: String,
@@ -86,6 +90,20 @@ struct SourceRecord: Codable, DatabaseRecord {
 }
 
 extension SourceRecord {
+    var activityDefault: Visibility {
+        adult ? .hidden : requiresFaceId ? .blurred : .shown
+    }
+
+    var insightsDefault: Visibility {
+        adult || requiresFaceId ? .blurred : .shown
+    }
+
+    var recommendationsDefault: Visibility {
+        adult ? .hidden : .shown
+    }
+}
+
+extension SourceRecord {
     init(package: SourcePackage, descriptor: SourceDescriptor) {
         self.init(
             slug: descriptor.slug,
@@ -129,6 +147,9 @@ extension SourceRecord {
         static let listURL = Column(CodingKeys.listURL)
         static let installedDate = Column(CodingKeys.installedDate)
         static let packagePath = Column(CodingKeys.packagePath)
+        static let activityVisibility = Column(CodingKeys.activityVisibility)
+        static let insightsVisibility = Column(CodingKeys.insightsVisibility)
+        static let hideFromRecommendations = Column(CodingKeys.hideFromRecommendations)
     }
 
     static func createTable(db: Database) throws {
@@ -151,6 +172,13 @@ extension SourceRecord {
             t.column(Columns.listURL.name, .text)
             t.column(Columns.installedDate.name, .datetime)
             t.column(Columns.packagePath.name, .text)
+
+            for column in [
+                Columns.activityVisibility, Columns.insightsVisibility,
+                Columns.hideFromRecommendations,
+            ] {
+                t.column(column.name, .text).notNull().defaults(to: Visibility.unset.rawValue)
+            }
         }
     }
 

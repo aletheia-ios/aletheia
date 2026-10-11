@@ -34,10 +34,20 @@ final class PanelBookmarksViewModel {
 
     private(set) var bookmarks: [PanelBookmarkRecord] = []
     private(set) var aspects: [PanelBookmarkRecord.ID: CGFloat] = [:]
+    private(set) var blurred: Set<Int64> = []
     private(set) var isLoading = false
     private(set) var failure: Failure?
 
     @ObservationIgnored private var stream: Task<Void, Never>?
+
+    private struct Wall: Equatable, Sendable {
+        let rows: [PanelBookmarkRecord]
+        var blurred: Set<Int64> = []
+    }
+
+    func isBlurred(_ bookmark: PanelBookmarkRecord) -> Bool {
+        blurred.contains(bookmark.seriesId.rawValue)
+    }
 
     init(database: DatabaseClient, assets: Compositor.Assets, seriesId: SeriesRecord.ID? = nil) {
         self.database = database
@@ -69,16 +79,25 @@ final class PanelBookmarksViewModel {
                     var request = PanelBookmarkRecord.order(PanelBookmarkRecord.Columns.createdDate.desc)
                     if let seriesId {
                         request = request.filter(PanelBookmarkRecord.Columns.seriesId == seriesId.rawValue)
+                        return Wall(rows: try request.fetchAll(db))
                     }
-                    return try request.fetchAll(db)
+
+                    let activity = try VisibilityGate.resolve(in: db).activity
+                    let hidden = activity.filter { $0.value == .hidden }.map(\.key)
+                    request = request.filter(!hidden.contains(PanelBookmarkRecord.Columns.seriesId))
+                    return Wall(
+                        rows: try request.fetchAll(db),
+                        blurred: Set(activity.filter { $0.value == .blurred }.keys))
                 }
                 .removeDuplicates()
 
             do {
-                for try await rows in observation.values(in: database.reader) {
+                for try await wall in observation.values(in: database.reader) {
+                    let rows = wall.rows
                     let aspects = await Self.aspects(of: rows, assets: assets)
                     guard let self, !Task.isCancelled else { break }
                     self.aspects = aspects
+                    self.blurred = wall.blurred
                     self.bookmarks = rows
                     self.isLoading = false
                     self.failure = nil

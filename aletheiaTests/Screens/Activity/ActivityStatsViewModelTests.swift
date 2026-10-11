@@ -7,6 +7,7 @@
 
 import Foundation
 import GRDB
+import Tagged
 import Testing
 @testable import aletheia
 
@@ -68,6 +69,48 @@ struct ActivityStatsViewModelTests {
         #expect(snapshot.heat.isEmpty)
         #expect(snapshot.recent.isEmpty)
         #expect(!snapshot.isEmpty)
+    }
+
+    @Test
+    func visibility() async throws {
+        let client = try DatabaseClient(inMemory: ())
+        let now = Date.now
+        let (plain, blurred, hidden) = try await client.writer.write { db in
+            let plain = try Seed.series(title: "Plain", in: db)
+            let blurred = try Seed.series(title: "Blurred", in: db)
+            let hidden = try Seed.series(title: "Hidden", in: db)
+            for (series, visibility) in [(blurred, Visibility.blurred), (hidden, .hidden)] {
+                var collection = try Seed.collection(series.id!.rawValue.description, in: db)
+                collection.activityVisibility = visibility
+                try collection.update(db)
+                try Seed.member(series, of: collection, in: db)
+            }
+            for (offset, series) in [plain, blurred, hidden].enumerated() {
+                let begin = now.addingTimeInterval(-Double(offset + 1) * 86_400)
+                var session = ReadingSessionRecord(
+                    seriesId: series.id!, seriesTitle: "", pagesRead: 10, chaptersRead: 1,
+                    startedDate: begin, endedDate: begin.addingTimeInterval(600))
+                try session.insert(db)
+                var event = ReadingEventRecord(
+                    kind: .chapterCompleted, seriesId: series.id!, seriesTitle: "", chapterNumber: 1,
+                    occurredDate: begin)
+                try event.insert(db)
+            }
+            return (plain, blurred, hidden)
+        }
+        let vm = StatsViewModel(database: client)
+
+        vm.observe()
+
+        #expect(await eventually { vm.snapshot != nil })
+        let snapshot = try #require(vm.snapshot)
+        #expect(snapshot.chaptersAllTime == 2)
+        #expect(snapshot.secondsAllTime == 1_200)
+        #expect(snapshot.pagesAllTime == 20)
+        #expect(snapshot.longestRun == 2)
+        #expect(Set(snapshot.recent.map(\.seriesId)) == [plain.id!.rawValue, blurred.id!.rawValue])
+        #expect(snapshot.blurred == [blurred.id!.rawValue])
+        #expect(!snapshot.recent.contains { $0.seriesId == hidden.id!.rawValue })
     }
 
     @Test

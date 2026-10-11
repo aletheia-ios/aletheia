@@ -11,6 +11,7 @@ import Tagged
 struct SessionRow: View {
     let session: ReadingSessionEntry
     var detail: StatsViewModel.SessionDetail?
+    var blurred = false
     let open: (SeriesEntry) -> Void
     var zoom: ZoomSource?
 
@@ -31,15 +32,25 @@ struct SessionRow: View {
         }
     }
 
+    @ViewBuilder
     private var Card: some View {
-        SeriesCard(
-            title: session.seriesTitle,
+        let card = SeriesCard(
+            title: blurred ? BrailleText.encode(session.seriesTitle) : session.seriesTitle,
             cover: compositor.assets.local(for: session.path) ?? session.cover,
-            authors: detail?.authors,
+            authors: blurred ? nil : detail?.authors,
+            obscured: blurred,
             dimmed: !session.alive,
             zoom: zoom
         ) {
             Footer
+        }
+
+        if blurred {
+            card
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("Blurred series")
+        } else {
+            card
         }
     }
 

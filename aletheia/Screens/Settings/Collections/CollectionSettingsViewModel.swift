@@ -388,6 +388,36 @@ final class CollectionSettingsViewModel {
         await load()
     }
 
+    func setActivityVisibility(_ value: Visibility, for id: CollectionRecord.ID) async {
+        await write { db in
+            _ =
+                try CollectionRecord
+                .filter(key: id.rawValue)
+                .updateAll(db, CollectionRecord.Columns.activityVisibility.set(to: value.rawValue))
+        }
+        await load()
+    }
+
+    func setInsightsVisibility(_ value: Visibility, for id: CollectionRecord.ID) async {
+        await write { db in
+            _ =
+                try CollectionRecord
+                .filter(key: id.rawValue)
+                .updateAll(db, CollectionRecord.Columns.insightsVisibility.set(to: value.rawValue))
+        }
+        await load()
+    }
+
+    func setHideFromRecommendations(_ value: Bool, for id: CollectionRecord.ID) async {
+        await write { db in
+            _ =
+                try CollectionRecord
+                .filter(key: id.rawValue)
+                .updateAll(db, CollectionRecord.Columns.hideFromRecommendations.set(to: value))
+        }
+        await load()
+    }
+
     func setRequiresFaceId(_ value: Bool, for id: CollectionRecord.ID) async {
         await write { db in
             _ =

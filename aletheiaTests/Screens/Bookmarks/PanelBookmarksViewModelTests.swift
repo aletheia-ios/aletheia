@@ -83,6 +83,56 @@ struct PanelBookmarksViewModelTests {
         #expect(vm.bookmarks.map(\.id) == [kept.id])
     }
 
+    private nonisolated static func collection(
+        _ visibility: Visibility, holding series: SeriesRecord, in db: Database
+    ) throws {
+        var collection = try Seed.collection(visibility.rawValue, in: db)
+        collection.activityVisibility = visibility
+        try collection.update(db)
+        try Seed.member(series, of: collection, in: db)
+    }
+
+    @Test
+    func observeVisibility() async throws {
+        let client = try DatabaseClient(inMemory: ())
+        let (plain, blurred) = try await client.writer.write { db in
+            let plain = try Seed.series(in: db)
+            let blurred = try Seed.series(in: db)
+            let hidden = try Seed.series(in: db)
+            try Self.collection(.blurred, holding: blurred, in: db)
+            try Self.collection(.hidden, holding: hidden, in: db)
+            let kept = try Self.panel(plain.id!, number: 1, created: 300, in: db)
+            let veiled = try Self.panel(blurred.id!, number: 1, created: 200, in: db)
+            _ = try Self.panel(hidden.id!, number: 1, created: 100, in: db)
+            return (kept, veiled)
+        }
+        let vm = model(client)
+
+        vm.observe()
+
+        #expect(await eventually { !vm.isLoading })
+        #expect(vm.bookmarks.map(\.id) == [plain.id, blurred.id])
+        #expect(!vm.isBlurred(plain))
+        #expect(vm.isBlurred(blurred))
+    }
+
+    @Test
+    func observeScopedIgnoresVisibility() async throws {
+        let client = try DatabaseClient(inMemory: ())
+        let (hidden, panel) = try await client.writer.write { db in
+            let hidden = try Seed.series(in: db)
+            try Self.collection(.hidden, holding: hidden, in: db)
+            return (hidden, try Self.panel(hidden.id!, number: 1, created: 100, in: db))
+        }
+        let vm = model(client, seriesId: hidden.id)
+
+        vm.observe()
+
+        #expect(await eventually { !vm.isLoading })
+        #expect(vm.bookmarks.map(\.id) == [panel.id])
+        #expect(!vm.isBlurred(panel))
+    }
+
     @Test
     func columns() throws {
         let panels = (1...4).map { number in

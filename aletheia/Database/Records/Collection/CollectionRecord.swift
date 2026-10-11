@@ -29,6 +29,20 @@ struct CollectionRecord: Codable, DatabaseRecord {
     var sortAscending: Bool = false
 
     var order: Int = 0
+
+    var activityVisibility: Visibility = .unset
+    var insightsVisibility: Visibility = .unset
+    var hideFromRecommendations: Bool = false
+}
+
+extension CollectionRecord {
+    var activityDefault: Visibility {
+        requiresFaceId ? .blurred : .shown
+    }
+
+    var insightsDefault: Visibility {
+        requiresFaceId ? .blurred : .shown
+    }
 }
 
 // MARK: - DatabaseRecord
@@ -52,6 +66,9 @@ extension CollectionRecord {
         static let sort = Column(CodingKeys.sort)
         static let sortAscending = Column(CodingKeys.sortAscending)
         static let order = Column(CodingKeys.order)
+        static let activityVisibility = Column(CodingKeys.activityVisibility)
+        static let insightsVisibility = Column(CodingKeys.insightsVisibility)
+        static let hideFromRecommendations = Column(CodingKeys.hideFromRecommendations)
     }
 
     static let reservedNames: Set<String> = ["all", "library", "uncategorised", "uncategorized"]
@@ -85,6 +102,14 @@ extension CollectionRecord {
             t.column(Columns.rule.name, .blob)
             t.column(Columns.skipChapterUpdates.name, .boolean).notNull().defaults(to: false)
             t.column(Columns.ruleEnabled.name, .boolean).notNull().defaults(to: true)
+
+            t.column(Columns.activityVisibility.name, .text)
+                .notNull()
+                .defaults(to: Visibility.unset.rawValue)
+            t.column(Columns.insightsVisibility.name, .text)
+                .notNull()
+                .defaults(to: Visibility.unset.rawValue)
+            t.column(Columns.hideFromRecommendations.name, .boolean).notNull().defaults(to: false)
 
             t.check(sql: "TRIM(LOWER(\(Columns.name.name))) NOT IN (\(reserved))")
         }

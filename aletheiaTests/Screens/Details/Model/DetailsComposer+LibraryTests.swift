@@ -95,6 +95,63 @@ struct DetailsComposerLibraryTests {
         #expect(try links(of: series, in: client).map(\.collectionId) == [smart.id!])
     }
 
+    private func events(of series: SeriesRecord, in client: DatabaseClient) throws
+        -> [SeriesEventRecord]
+    {
+        try client.reader.read { db in
+            try SeriesEventRecord
+                .filter(SeriesEventRecord.Columns.seriesId == series.id!)
+                .order(SeriesEventRecord.Columns.id)
+                .fetchAll(db)
+        }
+    }
+
+    @Test
+    func logsMembership() async throws {
+        let client = try DatabaseClient(inMemory: ())
+        let series = try await client.writer.write { db in
+            try Seed.series(title: "Alpha", inLibrary: false, in: db)
+        }
+
+        try await library(for: series, in: client).toggle()
+        try await library(for: series, in: client).toggle()
+
+        let logged = try events(of: series, in: client)
+        #expect(logged.map(\.kind) == [.added, .removed])
+        #expect(logged.map(\.seriesTitle) == ["Alpha", "Alpha"])
+    }
+
+    @Test
+    func readdKeeps() async throws {
+        let client = try DatabaseClient(inMemory: ())
+        let added = Date(timeIntervalSince1970: 1_700_000_000)
+        let series = try await client.writer.write { db in
+            try Seed.series(title: "Alpha", configure: { $0.addedDate = added }, in: db)
+        }
+
+        try await client.writer.write { db in
+            try DetailsComposer.Library.set(inLibrary: true, for: series.id!, in: db)
+        }
+
+        #expect(try row(of: series, in: client).addedDate == added)
+        #expect(try events(of: series, in: client).isEmpty)
+    }
+
+    @Test
+    func logsStatus() async throws {
+        let client = try DatabaseClient(inMemory: ())
+        let series = try await client.writer.write { db in
+            try Seed.series(title: "Alpha", in: db)
+        }
+        let model = try library(for: series, in: client)
+
+        await model.set(status: .dropped)
+
+        let logged = try events(of: series, in: client)
+        #expect(logged.map(\.kind) == [.status])
+        #expect(logged.map(\.status) == [.dropped])
+    }
+
     @Test
     func join() async throws {
         let client = try DatabaseClient(inMemory: ())

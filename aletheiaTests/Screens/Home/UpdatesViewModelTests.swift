@@ -68,6 +68,26 @@ struct UpdatesViewModelTests {
     }
 
     @Test
+    func observeExcludesHiddenFromActivity() async throws {
+        let client = try DatabaseClient(inMemory: ())
+        let shown = try await client.writer.write { db in
+            let source = try Seed.source(in: db)
+            let shown = try Self.updated("Alpha", published: Self.added.addingTimeInterval(86_400), source: source, in: db)
+            let hidden = try Self.updated("Beta", published: Self.added.addingTimeInterval(86_400), source: source, in: db)
+            var secret = CollectionRecord(name: "Secret", activityVisibility: .hidden)
+            try secret.insert(db)
+            try Seed.member(hidden, of: secret, in: db)
+            return shown
+        }
+        let vm = model(client)
+
+        vm.observe()
+
+        #expect(await eventually { vm.entries != nil })
+        #expect(vm.entries?.map(\.id) == [shown.id!])
+    }
+
+    @Test
     func observeNeedsReadableSource() async throws {
         let client = try DatabaseClient(inMemory: ())
         _ = try await client.writer.write { db in

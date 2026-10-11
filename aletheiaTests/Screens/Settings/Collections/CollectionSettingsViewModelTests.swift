@@ -69,6 +69,23 @@ struct CollectionSettingsViewModelTests {
     }
 
     @Test
+    func visibility() async throws {
+        let client = try DatabaseClient(inMemory: ())
+        let collection = try await client.writer.write { db in try Seed.collection("Slop", in: db) }
+        let vm = model(client)
+
+        await vm.setActivityVisibility(.hidden, for: collection.id!)
+        await vm.setInsightsVisibility(.blurred, for: collection.id!)
+        await vm.setHideFromRecommendations(true, for: collection.id!)
+
+        let row = try record(collection.id!, in: client)
+        #expect(row.activityVisibility == .hidden)
+        #expect(row.insightsVisibility == .blurred)
+        #expect(row.hideFromRecommendations)
+        #expect(vm.collections.first?.activityVisibility == .hidden)
+    }
+
+    @Test
     func update() async throws {
         let client = try DatabaseClient(inMemory: ())
         let collection = try await client.writer.write { db in try Seed.collection("Old", in: db) }

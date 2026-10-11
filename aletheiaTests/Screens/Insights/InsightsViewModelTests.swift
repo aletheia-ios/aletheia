@@ -224,4 +224,60 @@ struct InsightsViewModelTests {
         #expect(snapshot.busiest?.chapters == 3)
         #expect(snapshot.gap.map { Calendar.current.isDate($0.end, inSameDayAs: Self.at(day: 30, hour: 22)) } == true)
     }
+
+    @Test
+    func foldsMergedTime() async throws {
+        let client = try DatabaseClient(inMemory: ())
+        let ids = try await client.writer.write { db in
+            try ["A", "B", "C", "D", "E"].enumerated().map { offset, title in
+                let id = try Seed.series(title: title, in: db).id!
+                try Self.session(id, start: Self.at(day: 10, hour: 22), minutes: Double(offset + 1) * 10, in: db)
+                return id
+            }
+        }
+        let target = ids[0]
+        try await client.writer.write { db in
+            let gone = SeriesRecord.ID(rawValue: 999)
+            try Self.session(gone, start: Self.at(day: 11, hour: 22), minutes: 100, in: db)
+            var merged = SeriesEventRecord(
+                kind: .merged, seriesId: target, seriesTitle: "A", status: .reading, relatedId: gone)
+            try merged.insert(db)
+        }
+        let assets = Compositor.Assets(database: client, registry: Seed.registry(client), network: NetworkService())
+
+        let snapshot = try await client.reader.read { db in
+            try InsightsViewModel.snapshot(for: target, in: db, assets: assets)
+        }
+
+        #expect(snapshot.seconds == 6_600)
+        #expect(snapshot.sessions == 2)
+        #expect(snapshot.rank == 1)
+        #expect(snapshot.read.first?.title == "A")
+    }
+
+    @Test
+    func blursNeighbours() async throws {
+        let client = try DatabaseClient(inMemory: ())
+        let ids = try await client.writer.write { db in
+            var veiled = try Seed.collection("Veiled", in: db)
+            veiled.insightsVisibility = .blurred
+            try veiled.update(db)
+            return try ["A", "B", "C"].enumerated().map { offset, title in
+                let series = try Seed.series(
+                    title: title, configure: { $0.addedDate = Self.at(day: offset + 1, hour: 9) }, in: db)
+                if title != "A" { try Seed.member(series, of: veiled, in: db) }
+                return series.id!
+            }
+        }
+        let target = ids[1]
+        let assets = Compositor.Assets(database: client, registry: Seed.registry(client), network: NetworkService())
+
+        let snapshot = try await client.reader.read { db in
+            try InsightsViewModel.snapshot(for: target, in: db, assets: assets)
+        }
+
+        #expect(snapshot.added.map(\.title) == ["A", "B", "C"])
+        #expect(snapshot.added.map(\.place) == [1, 2, 3])
+        #expect(snapshot.added.map(\.blurred) == [false, false, true])
+    }
 }

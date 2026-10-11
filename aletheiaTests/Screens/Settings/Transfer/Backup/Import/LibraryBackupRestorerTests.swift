@@ -100,6 +100,9 @@ final class LibraryBackupRestorerTests {
         reading.sort = .title
         reading.sortAscending = true
         reading.order = 2
+        reading.activityVisibility = .hidden
+        reading.insightsVisibility = .blurred
+        reading.hideFromRecommendations = true
         try reading.update(db)
         var later = try Seed.collection("Later", in: db)
         later.skipChapterUpdates = true
@@ -205,8 +208,35 @@ final class LibraryBackupRestorerTests {
         #expect(reading.sort == .title)
         #expect(reading.sortAscending)
         #expect(reading.order == 2)
+        #expect(reading.activityVisibility == .hidden)
+        #expect(reading.insightsVisibility == .blurred)
+        #expect(reading.hideFromRecommendations)
         #expect(later.skipChapterUpdates)
         #expect(later.order == 5)
+        #expect(later.activityVisibility == .unset)
+        #expect(later.insightsVisibility == .unset)
+        #expect(!later.hideFromRecommendations)
+    }
+
+    @Test
+    func collectionsBeforeVisibility() async throws {
+        var backup = try await Self.backup(Self.library)
+        for index in backup.collectionSettings.indices {
+            backup.collectionSettings[index].activityVisibility = ""
+            backup.collectionSettings[index].insightsVisibility = ""
+            backup.collectionSettings[index].hideFromRecommendations = false
+        }
+        let client = try DatabaseClient(inMemory: ())
+
+        _ = await restore(backup, into: client)
+
+        let reading = try #require(
+            try await client.reader.read { db in
+                try CollectionRecord.filter(CollectionRecord.Columns.name == "Reading").fetchOne(db)
+            })
+        #expect(reading.activityVisibility == .unset)
+        #expect(reading.insightsVisibility == .unset)
+        #expect(!reading.hideFromRecommendations)
     }
 
     @Test
@@ -233,6 +263,49 @@ final class LibraryBackupRestorerTests {
         #expect(session.chaptersRead == 1)
         #expect(session.startedDate == Self.stamp)
         #expect(session.endedDate == Self.stamp + 600)
+    }
+
+    @Test
+    func seedsAdded() async throws {
+        var backup = try await Self.backup(Self.library)
+        backup.series[0].seriesEvents = []
+        let client = try DatabaseClient(inMemory: ())
+
+        _ = await restore(backup, into: client)
+
+        let events = try await client.reader.read { try SeriesEventRecord.fetchAll($0) }
+        #expect(events.map(\.kind) == [.added])
+        #expect(events.map(\.status) == [.reading])
+        #expect(events.map(\.occurredDate) == [Self.addedDate])
+        #expect(events.map(\.seriesTitle) == ["Solo Leveling"])
+    }
+
+    @Test
+    func restoresEvents() async throws {
+        var backup = try await Self.backup(Self.library)
+        let rows: [(String, String, Int64, String)] = [
+            ("status", "dropped", 100, "Old Name"), ("added", "dropped", 200, ""),
+            ("merged", "reading", 300, ""),
+        ]
+        backup.series[0].seriesEvents = rows.map { kind, status, date, title in
+            var event = LibraryBackup.SeriesEntry.SeriesEvent()
+            event.kind = kind
+            event.status = status
+            event.occurredDate = date
+            event.seriesTitle = title
+            return event
+        }
+        let client = try DatabaseClient(inMemory: ())
+
+        _ = await restore(backup, into: client)
+
+        let events = try await client.reader.read {
+            try SeriesEventRecord.order(SeriesEventRecord.Columns.id).fetchAll($0)
+        }
+        #expect(events.map(\.kind) == [.status, .added, .merged])
+        #expect(events.map(\.status) == [.dropped, .dropped, .reading])
+        #expect(events.map(\.seriesTitle) == ["Old Name", "Solo Leveling", "Solo Leveling"])
+        #expect(events.allSatisfy { $0.relatedId == nil })
     }
 
     @Test

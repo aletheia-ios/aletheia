@@ -81,6 +81,31 @@ struct ReadHistoryViewModelTests {
     }
 
     @Test
+    func snapshotFollowsMerges() async throws {
+        let client = try DatabaseClient(inMemory: ())
+        let id = try await client.writer.write { db in
+            let series = try Seed.series(title: "Alpha", in: db).id!
+            let absorbed = SeriesRecord.ID(rawValue: 999)
+            try Self.session(series, start: Self.at(daysAgo: 0, hour: 20), minutes: 20, pages: 90, in: db)
+            try Self.session(absorbed, start: Self.at(daysAgo: 1, hour: 20), minutes: 10, pages: 30, in: db)
+            try Self.completed(absorbed, chapter: 1, at: Self.at(daysAgo: 1, hour: 20).addingTimeInterval(300), in: db)
+            var merged = SeriesEventRecord(
+                kind: .merged, seriesId: series, seriesTitle: "Alpha", status: .reading, relatedId: absorbed)
+            try merged.insert(db)
+            return series
+        }
+
+        let snapshot = try await client.reader.read { db in
+            try ReadHistoryViewModel.snapshot(for: id, asOf: Self.now, in: db)
+        }
+
+        #expect(snapshot.summary.sessions == 2)
+        #expect(snapshot.summary.seconds == 1_800)
+        #expect(snapshot.summary.chapters == 1)
+        #expect(snapshot.days.count == 2)
+    }
+
+    @Test
     func snapshotEmpty() async throws {
         let client = try DatabaseClient(inMemory: ())
         let id = try await client.writer.write { db in try Seed.series(title: "Alpha", in: db).id! }

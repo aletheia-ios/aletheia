@@ -7,6 +7,7 @@
 
 import Foundation
 import GRDB
+import Tagged
 import Testing
 @testable import aletheia
 
@@ -30,6 +31,62 @@ struct LibraryBackupBuilderTests {
         let backup = try await export(client)
 
         #expect(backup.series.map(\.preferredTitle) == ["Kept"])
+    }
+
+    @Test
+    func flattensLineage() async throws {
+        let client = try DatabaseClient(inMemory: ())
+        try await client.writer.write { db in
+            let kept = try Seed.series(title: "Kept", in: db)
+            let gone = try Seed.series(title: "Gone", inLibrary: false, in: db)
+            let rows: [(SeriesEventRecord.Kind, SeriesRecord.ID, String, SeriesRecord.ID?, Double)] = [
+                (.added, kept.id!, "Kept", nil, 300),
+                (.status, gone.id!, "Gone", nil, 100),
+                (.merged, kept.id!, "Kept", gone.id, 400),
+            ]
+            for (kind, id, title, related, seconds) in rows {
+                var event = SeriesEventRecord(
+                    kind: kind, seriesId: id, seriesTitle: title, status: .reading,
+                    relatedId: related, occurredDate: Date(timeIntervalSince1970: seconds))
+                try event.insert(db)
+            }
+        }
+
+        let backup = try await export(client)
+
+        let events = try #require(backup.series.first?.seriesEvents)
+        #expect(events.map(\.kind) == ["status", "added", "merged"])
+        #expect(events.map(\.seriesTitle) == ["Gone", "Kept", "Kept"])
+        #expect(events.map(\.occurredDate) == [100, 300, 400])
+    }
+
+    @Test
+    func flattensReading() async throws {
+        let client = try DatabaseClient(inMemory: ())
+        try await client.writer.write { db in
+            let kept = try Seed.series(title: "Kept", in: db)
+            let gone = SeriesRecord.ID(rawValue: 999)
+            for (series, seconds) in [(kept.id!, 200.0), (gone, 100.0)] {
+                let start = Date(timeIntervalSince1970: seconds)
+                var session = ReadingSessionRecord(
+                    seriesId: series, seriesTitle: "", pagesRead: 5, chaptersRead: 1,
+                    startedDate: start, endedDate: start.addingTimeInterval(60))
+                try session.insert(db)
+                var event = ReadingEventRecord(
+                    kind: .chapterCompleted, seriesId: series, seriesTitle: "", chapterNumber: seconds,
+                    occurredDate: start)
+                try event.insert(db)
+            }
+            var merged = SeriesEventRecord(
+                kind: .merged, seriesId: kept.id!, seriesTitle: "Kept", status: .reading, relatedId: gone)
+            try merged.insert(db)
+        }
+
+        let backup = try await export(client)
+
+        let entry = try #require(backup.series.first)
+        #expect(entry.readingSessions.map(\.startedDate) == [100, 200])
+        #expect(entry.readingEvents.map(\.chapterNumber) == [100, 200])
     }
 
     @Test

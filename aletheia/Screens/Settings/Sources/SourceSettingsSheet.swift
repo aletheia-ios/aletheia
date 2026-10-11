@@ -18,6 +18,9 @@ struct SourceSettingsSheet: View {
 
     @State private var hideFromSearch: SearchVisibility
     @State private var requiresFaceId: Bool
+    @State private var activity: Visibility
+    @State private var insights: Visibility
+    @State private var recommendations: Visibility
     @State private var options: SourceSettingValues = [:]
     @State private var saved: SourceSettingValues = [:]
     @State private var confirmingRemoval = false
@@ -40,6 +43,15 @@ struct SourceSettingsSheet: View {
         self.source = source
         _hideFromSearch = State(initialValue: source.hideFromSearch)
         _requiresFaceId = State(initialValue: source.requiresFaceId)
+        _activity = State(initialValue: source.activityVisibility)
+        _insights = State(initialValue: source.insightsVisibility)
+        _recommendations = State(initialValue: source.hideFromRecommendations)
+    }
+
+    private var live: SourceRecord {
+        var live = source
+        live.requiresFaceId = requiresFaceId
+        return live
     }
 
     private var declared: [SourceSetting] {
@@ -84,6 +96,24 @@ struct SourceSettingsSheet: View {
                 }
 
                 Section {
+                    VisibilityPicker(
+                        title: "Activity", selection: $activity, fallback: live.activityDefault)
+
+                    VisibilityPicker(
+                        title: "Insights", selection: $insights, fallback: live.insightsDefault,
+                        options: [.shown, .blurred])
+
+                    VisibilityPicker(
+                        title: "Recommendations", selection: $recommendations,
+                        fallback: live.recommendationsDefault, options: [.shown, .hidden],
+                        label: { $0 == .hidden ? "Exclude" : "Include" })
+                } footer: {
+                    Text(
+                        "Covers every series with a listing on this source, in your library or not. By default adult-only sources are hidden from Activity, blurred in Insights and left out of recommendations, and Face ID blurs a source in both."
+                    )
+                }
+
+                Section {
                     Toggle("Require Face ID", isOn: $requiresFaceId)
                 } footer: {
                     Text(
@@ -108,6 +138,18 @@ struct SourceSettingsSheet: View {
             .onChange(of: requiresFaceId) { _, value in
                 guard let id = source.id else { return }
                 Task { await vm.setRequiresFaceId(value, for: id) }
+            }
+            .onChange(of: activity) { _, value in
+                guard let id = source.id else { return }
+                Task { await vm.set(value, at: SourceRecord.Columns.activityVisibility, for: id) }
+            }
+            .onChange(of: insights) { _, value in
+                guard let id = source.id else { return }
+                Task { await vm.set(value, at: SourceRecord.Columns.insightsVisibility, for: id) }
+            }
+            .onChange(of: recommendations) { _, value in
+                guard let id = source.id else { return }
+                Task { await vm.set(value, at: SourceRecord.Columns.hideFromRecommendations, for: id) }
             }
             .alert("Remove \(source.name)?", isPresented: $confirmingRemoval) {
                 Button("Remove", role: .destructive) {

@@ -213,19 +213,29 @@ enum LibraryBackupBuilder {
 
         let originsBySeriesId = Dictionary(grouping: origins, by: \.seriesId)
 
+        let lineage = try SeriesEventRecord.lineage(of: seriesIds, in: db)
+        let historyIds = Array(lineage.values.joined())
+
         let readingEvents =
             try ReadingEventRecord
-            .filter(seriesIds.contains(ReadingEventRecord.Columns.seriesId))
+            .filter(historyIds.contains(ReadingEventRecord.Columns.seriesId))
             .order(ReadingEventRecord.Columns.occurredDate.asc)
             .fetchAll(db)
         let eventsBySeriesId = Dictionary(grouping: readingEvents, by: \.seriesId)
 
         let readingSessions =
             try ReadingSessionRecord
-            .filter(seriesIds.contains(ReadingSessionRecord.Columns.seriesId))
+            .filter(historyIds.contains(ReadingSessionRecord.Columns.seriesId))
             .order(ReadingSessionRecord.Columns.startedDate.asc)
             .fetchAll(db)
         let sessionsBySeriesId = Dictionary(grouping: readingSessions, by: \.seriesId)
+
+        let seriesEvents =
+            try SeriesEventRecord
+            .filter(historyIds.contains(SeriesEventRecord.Columns.seriesId))
+            .order(SeriesEventRecord.Columns.occurredDate.asc, SeriesEventRecord.Columns.id.asc)
+            .fetchAll(db)
+        let seriesEventsById = Dictionary(grouping: seriesEvents, by: \.seriesId)
 
         var backup = LibraryBackup()
         backup.exportedByAppVersion = Constants.App.version
@@ -240,6 +250,9 @@ enum LibraryBackupBuilder {
             settings.order = Int32(collection.order)
             settings.sort = collection.sort.rawValue
             settings.sortAscending = collection.sortAscending
+            settings.activityVisibility = collection.activityVisibility.rawValue
+            settings.insightsVisibility = collection.insightsVisibility.rawValue
+            settings.hideFromRecommendations = collection.hideFromRecommendations
 
             if let rule = collection.rule {
                 settings.rule = rule
@@ -348,21 +361,39 @@ enum LibraryBackupBuilder {
                 return trackerLink
             }
 
-            entry.readingEvents = (eventsBySeriesId[seriesId] ?? []).map { row in
-                var event = LibraryBackup.SeriesEntry.ReadingEvent()
-                event.chapterNumber = row.chapterNumber
-                event.occurredDate = Int64(row.occurredDate.timeIntervalSince1970)
-                return event
-            }
+            let history = lineage[seriesId] ?? [seriesId]
 
-            entry.readingSessions = (sessionsBySeriesId[seriesId] ?? []).map { row in
-                var session = LibraryBackup.SeriesEntry.ReadingSession()
-                session.pagesRead = Int32(row.pagesRead)
-                session.chaptersRead = Int32(row.chaptersRead)
-                session.startedDate = Int64(row.startedDate.timeIntervalSince1970)
-                session.endedDate = Int64(row.endedDate.timeIntervalSince1970)
-                return session
-            }
+            entry.readingEvents = history.flatMap { eventsBySeriesId[$0] ?? [] }
+                .sorted { $0.occurredDate < $1.occurredDate }
+                .map { row in
+                    var event = LibraryBackup.SeriesEntry.ReadingEvent()
+                    event.chapterNumber = row.chapterNumber
+                    event.occurredDate = Int64(row.occurredDate.timeIntervalSince1970)
+                    return event
+                }
+
+            entry.readingSessions = history.flatMap { sessionsBySeriesId[$0] ?? [] }
+                .sorted { $0.startedDate < $1.startedDate }
+                .map { row in
+                    var session = LibraryBackup.SeriesEntry.ReadingSession()
+                    session.pagesRead = Int32(row.pagesRead)
+                    session.chaptersRead = Int32(row.chaptersRead)
+                    session.startedDate = Int64(row.startedDate.timeIntervalSince1970)
+                    session.endedDate = Int64(row.endedDate.timeIntervalSince1970)
+                    return session
+                }
+
+            entry.seriesEvents = history
+                .flatMap { seriesEventsById[$0] ?? [] }
+                .sorted { ($0.occurredDate, $0.id?.rawValue ?? 0) < ($1.occurredDate, $1.id?.rawValue ?? 0) }
+                .map { row in
+                    var event = LibraryBackup.SeriesEntry.SeriesEvent()
+                    event.kind = row.kind.rawValue
+                    event.status = row.status.rawValue
+                    event.occurredDate = Int64(row.occurredDate.timeIntervalSince1970)
+                    event.seriesTitle = row.seriesTitle
+                    return event
+                }
 
             return entry
         }

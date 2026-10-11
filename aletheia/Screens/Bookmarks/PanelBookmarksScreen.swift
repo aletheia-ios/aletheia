@@ -221,7 +221,9 @@ struct PanelBookmarksScreen: View {
             route = bookmark.id
         } label: {
             Art(bookmark, vm: vm)
-                .overlay(alignment: .bottomLeading) { Tag(bookmark) }
+                .obscured(vm.isBlurred(bookmark))
+                .clipShape(RoundedRectangle(cornerRadius: dimensions.radius.radius12))
+                .overlay(alignment: .bottomLeading) { Tag(bookmark, blurred: vm.isBlurred(bookmark)) }
                 .overlay(alignment: .topTrailing) {
                     if let note = bookmark.note, !note.isEmpty {
                         Image(systemName: "text.quote")
@@ -241,7 +243,8 @@ struct PanelBookmarksScreen: View {
                 deleting = bookmark
             }
         }
-        .accessibilityLabel(cardLabel(bookmark))
+        .accessibilityLabel(
+            vm.isBlurred(bookmark) ? Text("Blurred panel") : Text(cardLabel(bookmark)))
         .accessibilityHint("Opens saved panel")
     }
 
@@ -269,10 +272,10 @@ struct PanelBookmarksScreen: View {
             .clipShape(shape)
     }
 
-    private func Tag(_ bookmark: PanelBookmarkRecord) -> some View {
+    private func Tag(_ bookmark: PanelBookmarkRecord, blurred: Bool) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             if seriesId == nil {
-                Text(bookmark.seriesTitle)
+                Text(blurred ? BrailleText.encode(bookmark.seriesTitle) : bookmark.seriesTitle)
                     .fontWeight(.semibold)
             }
 

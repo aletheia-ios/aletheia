@@ -296,7 +296,10 @@ extension DetailsComposer {
         }
     }
 
-    func store(into existing: SeriesRecord.ID?, opener: Source, stub: SeriesStub) async {
+    func store(
+        into existing: SeriesRecord.ID?, opener: Source, stub: SeriesStub,
+        resetting replaced: SeriesRecord.ID? = nil
+    ) async {
         do {
             let detail = try await opener.details(seriesSlug: stub.slug)
             let sourceSlug = opener.descriptor.slug
@@ -321,13 +324,17 @@ extension DetailsComposer {
                     return (known.seriesId, originId)
                 }
 
-                return try Self.write(
+                let written = try Self.write(
                     detail,
                     sourceId: sourceId,
                     matching: stubCover,
                     into: existing,
                     in: db
                 )
+                if let replaced {
+                    try SeriesEventRecord.record(.reset, for: written.0, related: replaced, in: db)
+                }
+                return written
             }
 
             observe(ids.0)
@@ -374,6 +381,9 @@ extension DetailsComposer {
 
         do {
             try await database.writer.write { db in
+                if try SeriesRecord.fetchOne(db, key: id.rawValue)?.inLibrary == true {
+                    try SeriesEventRecord.record(.removed, for: id, in: db)
+                }
                 _ = try SeriesRecord.deleteOne(db, key: id.rawValue)
             }
         } catch {
@@ -384,7 +394,7 @@ extension DetailsComposer {
 
         seriesId = nil
         held = nil
-        await store(into: nil, opener: opener, stub: stub)
+        await store(into: nil, opener: opener, stub: stub, resetting: id)
     }
 }
 
@@ -397,6 +407,10 @@ extension DetailsComposer {
         let panelCount = try panels.fetchCount(db)
         let latest = try panels.order(PanelBookmarkRecord.Columns.createdDate.desc).fetchOne(db)
 
+        let lineage = try SeriesEventRecord.lineage(of: id, in: db)
+        let ids = lineage.map(\.rawValue)
+        let marks = lineage.map { _ in "?" }.joined(separator: ", ")
+
         let (sessions, seconds) =
             try Row.fetchOne(
                 db,
@@ -408,15 +422,15 @@ extension DetailsComposer {
                             - strftime('%s', \(ReadingSessionRecord.Columns.startedDate.name))
                         ), 0) AS seconds
                     FROM \(ReadingSessionRecord.databaseTableName)
-                    WHERE \(ReadingSessionRecord.Columns.seriesId.name) = ?
+                    WHERE \(ReadingSessionRecord.Columns.seriesId.name) IN (\(marks))
                     """,
-                arguments: [id]
+                arguments: StatementArguments(ids)
             ).map { ($0["count"] as Int? ?? 0, $0["seconds"] as Int? ?? 0) } ?? (0, 0)
 
         let completed = ReadingEventRecord.Kind.chapterCompleted.rawValue
         let firstEvent =
             try ReadingEventRecord
-            .filter(ReadingEventRecord.Columns.seriesId == id.rawValue)
+            .filter(ids.contains(ReadingEventRecord.Columns.seriesId))
             .filter(ReadingEventRecord.Columns.kind == completed)
             .order(ReadingEventRecord.Columns.occurredDate.asc)
             .fetchOne(db)
@@ -426,9 +440,9 @@ extension DetailsComposer {
             sql: """
                 SELECT MIN(\(ReadingSessionRecord.Columns.startedDate.name))
                 FROM \(ReadingSessionRecord.databaseTableName)
-                WHERE \(ReadingSessionRecord.Columns.seriesId.name) = ?
+                WHERE \(ReadingSessionRecord.Columns.seriesId.name) IN (\(marks))
                 """,
-            arguments: [id]
+            arguments: StatementArguments(ids)
         )
 
         let firstOpened = try Date.fetchOne(
@@ -448,12 +462,12 @@ extension DetailsComposer {
                 SELECT MAX(first) FROM (
                     SELECT MIN(\(ReadingEventRecord.Columns.occurredDate.name)) AS first
                     FROM \(ReadingEventRecord.databaseTableName)
-                    WHERE \(ReadingEventRecord.Columns.seriesId.name) = ?
+                    WHERE \(ReadingEventRecord.Columns.seriesId.name) IN (\(marks))
                       AND \(ReadingEventRecord.Columns.kind.name) = ?
                     GROUP BY \(ReadingEventRecord.Columns.chapterNumber.name)
                 )
                 """,
-            arguments: [id, completed]
+            arguments: StatementArguments(ids) + [completed]
         )
 
         let rereads =
@@ -463,13 +477,13 @@ extension DetailsComposer {
                     SELECT COUNT(*) FROM (
                         SELECT \(ReadingEventRecord.Columns.chapterNumber.name)
                         FROM \(ReadingEventRecord.databaseTableName)
-                        WHERE \(ReadingEventRecord.Columns.seriesId.name) = ?
+                        WHERE \(ReadingEventRecord.Columns.seriesId.name) IN (\(marks))
                           AND \(ReadingEventRecord.Columns.kind.name) = ?
                         GROUP BY \(ReadingEventRecord.Columns.chapterNumber.name)
                         HAVING COUNT(DISTINCT \(ReadingEventRecord.Columns.localDayKey.name)) > 1
                     )
                     """,
-                arguments: [id, completed]
+                arguments: StatementArguments(ids) + [completed]
             ) ?? 0
 
         return Stored.History(

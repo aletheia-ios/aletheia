@@ -136,15 +136,17 @@ final class ReadHistoryViewModel {
         asOf now: Date,
         in db: Database
     ) throws -> Snapshot {
+        let lineage = try SeriesEventRecord.lineage(of: seriesId, in: db)
+
         let records =
             try ReadingSessionRecord
-            .filter(ReadingSessionRecord.Columns.seriesId == seriesId.rawValue)
+            .filter(lineage.contains(ReadingSessionRecord.Columns.seriesId))
             .order(ReadingSessionRecord.Columns.startedDate.desc)
             .fetchAll(db)
 
         let events =
             try ReadingEventRecord
-            .filter(ReadingEventRecord.Columns.seriesId == seriesId.rawValue)
+            .filter(lineage.contains(ReadingEventRecord.Columns.seriesId))
             .filter(ReadingEventRecord.Columns.kind == ReadingEventRecord.Kind.chapterCompleted.rawValue)
             .fetchAll(db)
 

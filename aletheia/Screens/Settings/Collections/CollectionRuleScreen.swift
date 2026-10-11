@@ -91,14 +91,32 @@ struct CollectionRuleScreen: View {
             missing = await vm.missing(in: root.rule())
             names = await vm.sourceNames(for: missing)
         }
-        .alert("Hidden from Home", isPresented: $confirmingHidden) {
+        .alert("Hidden Collection", isPresented: $confirmingHidden) {
             Button("Save") { commit() }
             Button("Cancel", role: .cancel) {}
         } message: {
             Text(
-                "This collection is hidden from Home, so ^[\(hiddenCount) series](inflect: true) matching these filters will stop appearing there, including in Continue Reading."
+                "\(Text("^[\(hiddenCount) series](inflect: true) match these filters.")) \(consequences)"
             )
         }
+    }
+
+    private var hidesActivity: Bool {
+        collection.activityVisibility == .hidden
+    }
+
+    private var consequences: Text {
+        let home =
+            collection.hideFromHome
+            ? Text("They will stop appearing on Home, including in Continue Reading. ")
+            : Text(verbatim: "")
+        let activity =
+            hidesActivity
+            ? Text("They will leave Activity and every reading total. ") : Text(verbatim: "")
+        let picks =
+            collection.hideFromRecommendations
+            ? Text("They will no longer be used for recommendations.") : Text(verbatim: "")
+        return Text("\(home)\(activity)\(picks)")
     }
 
     private var blocking: Bool {
@@ -110,7 +128,8 @@ struct CollectionRuleScreen: View {
     }
 
     private func save() {
-        guard collection.hideFromHome else {
+        guard collection.hideFromHome || hidesActivity || collection.hideFromRecommendations
+        else {
             commit()
             return
         }

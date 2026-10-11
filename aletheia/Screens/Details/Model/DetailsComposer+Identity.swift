@@ -513,10 +513,17 @@ extension DetailsComposer.Identity {
             )
         }
 
+        _ =
+            try PanelBookmarkRecord
+            .filter(PanelBookmarkRecord.Columns.seriesId == series)
+            .updateAll(db, PanelBookmarkRecord.Columns.seriesId.set(to: target))
+
         try db.execute(
             sql: "DELETE FROM \(SeriesRecord.databaseTableName) WHERE id = ?",
             arguments: [series]
         )
+
+        try SeriesEventRecord.record(.merged, for: target, related: series, in: db)
 
         try SeriesFTS5View.reindex([target], in: db)
     }

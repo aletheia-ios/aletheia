@@ -427,6 +427,7 @@ extension DetailsComposer.Split {
 
         try CollectionRules.reconcile(series: id, in: db)
         try SeriesFTS5View.reindex([seriesId, id], in: db)
+        try SeriesEventRecord.record(.split, for: id, related: seriesId, in: db)
 
         return id
     }

@@ -188,6 +188,71 @@ struct DetailsComposerIdentityTests {
     }
 
     @Test
+    func carriesPanelsAndHistory() throws {
+        let client = try DatabaseClient(inMemory: ())
+        let (target, merged) = try client.writer.write { db in
+            let target = try Seed.series(title: "Target", in: db)
+            let merged = try Seed.series(title: "Merged", in: db)
+            var panel = PanelBookmarkRecord(
+                seriesId: merged.id!, seriesTitle: "Merged", chapterNumber: 3, chapterTitle: "",
+                index: 0, path: "")
+            try panel.insert(db)
+            let start = Date(timeIntervalSince1970: 1_700_000_000)
+            var session = ReadingSessionRecord(
+                seriesId: merged.id!, seriesTitle: "Merged", pagesRead: 20, chaptersRead: 1,
+                startedDate: start, endedDate: start.addingTimeInterval(900))
+            try session.insert(db)
+            var event = ReadingEventRecord(
+                kind: .chapterCompleted, seriesId: merged.id!, seriesTitle: "Merged", chapterNumber: 3,
+                occurredDate: start.addingTimeInterval(600))
+            try event.insert(db)
+            return (target, merged)
+        }
+
+        try merge(merged, into: target, in: client)
+
+        let (panels, history, kept) = try client.reader.read { db in
+            (
+                try PanelBookmarkRecord.fetchAll(db),
+                try DetailsComposer.history(for: target.id!, in: db),
+                try ReadingSessionRecord.fetchAll(db)
+            )
+        }
+        #expect(panels.map(\.seriesId) == [target.id!])
+        #expect(history.panels == 1)
+        #expect(history.sessions == 1)
+        #expect(history.seconds == 900)
+        #expect(history.firstRead == Date(timeIntervalSince1970: 1_700_000_000))
+        #expect(kept.map(\.seriesId) == [merged.id!])
+    }
+
+    @Test
+    func logsMerge() throws {
+        let client = try DatabaseClient(inMemory: ())
+        let (target, merged) = try client.writer.write { db in
+            let target = try Seed.series(title: "Target", in: db)
+            let merged = try Seed.series(title: "Merged", in: db)
+            try SeriesEventRecord.record(.added, for: merged.id!, in: db)
+            return (target, merged)
+        }
+
+        try merge(merged, into: target, in: client)
+
+        let (logged, kept, lineage) = try client.reader.read { db in
+            (
+                try SeriesEventRecord.filter(SeriesEventRecord.Columns.seriesId == target.id!).fetchAll(db),
+                try SeriesEventRecord.filter(SeriesEventRecord.Columns.seriesId == merged.id!).fetchAll(db),
+                try SeriesEventRecord.lineage(of: target.id!, in: db)
+            )
+        }
+        #expect(logged.map(\.kind) == [.merged])
+        #expect(logged.first?.relatedId == merged.id)
+        #expect(logged.first?.seriesTitle == "Target")
+        #expect(kept.map(\.kind) == [.added])
+        #expect(Set(lineage) == [target.id!, merged.id!])
+    }
+
+    @Test
     func search() throws {
         let client = try DatabaseClient(inMemory: ())
         let (target, merged) = try client.writer.write { db in

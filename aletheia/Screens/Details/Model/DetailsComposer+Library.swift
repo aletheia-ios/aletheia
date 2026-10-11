@@ -90,10 +90,15 @@ extension DetailsComposer {
 
             do {
                 try await database.writer.write { db in
-                    _ =
+                    let changed =
                         try SeriesRecord
                         .filter(key: seriesId.rawValue)
+                        .filter(SeriesRecord.Columns.status != value.rawValue)
                         .updateAll(db, SeriesRecord.Columns.status.set(to: value.rawValue))
+
+                    if changed > 0 {
+                        try SeriesEventRecord.record(.status, for: seriesId, in: db)
+                    }
 
                     try CollectionRules.reconcile(series: seriesId, in: db)
                 }
@@ -224,14 +229,19 @@ extension DetailsComposer.Library {
         for id: SeriesRecord.ID,
         in db: Database
     ) throws {
-        _ =
+        let changed =
             try SeriesRecord
             .filter(key: id.rawValue)
+            .filter(SeriesRecord.Columns.inLibrary != value)
             .updateAll(
                 db,
                 SeriesRecord.Columns.inLibrary.set(to: value),
                 SeriesRecord.Columns.addedDate.set(to: value ? Date.now : Date.distantPast)
             )
+
+        if changed > 0 {
+            try SeriesEventRecord.record(value ? .added : .removed, for: id, in: db)
+        }
 
         guard !value else { return }
 

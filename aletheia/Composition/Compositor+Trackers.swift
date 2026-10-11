@@ -850,13 +850,12 @@ actor TrackerSyncer {
     }
 
     private static func startDate(for series: SeriesRecord.ID, in db: Database) throws -> Date? {
+        let lineage = try SeriesEventRecord.lineage(of: series, in: db)
         if let earliest = try Date.fetchOne(
             db,
-            sql: """
-                SELECT MIN(\(ReadingEventRecord.Columns.occurredDate.name))
-                FROM \(ReadingEventRecord.databaseTableName)
-                WHERE \(ReadingEventRecord.Columns.seriesId.name) = ?
-                """, arguments: [series.rawValue])
+            ReadingEventRecord
+                .select(min(ReadingEventRecord.Columns.occurredDate))
+                .filter(lineage.contains(ReadingEventRecord.Columns.seriesId)))
         {
             return earliest
         }

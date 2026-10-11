@@ -75,6 +75,17 @@ final class StatsViewModel {
         heatKey: Int,
         in db: Database
     ) throws -> Snapshot {
+        let resolved = try VisibilityGate.resolve(in: db)
+        let hidden = resolved.activity.filter { $0.value == .hidden }.map(\.key)
+        let blurred = Set(resolved.activity.filter { $0.value == .blurred }.keys)
+
+        let excluding = StatementArguments(hidden)
+        func visible(_ column: String) -> String {
+            hidden.isEmpty
+                ? "1"
+                : "\(column) NOT IN (\(hidden.map { _ in "?" }.joined(separator: ", ")))"
+        }
+
         let chapters =
             try Int.fetchOne(
                 db,
@@ -82,8 +93,9 @@ final class StatsViewModel {
                     SELECT COUNT(*)
                     FROM \(ReadingEventRecord.databaseTableName)
                     WHERE \(ReadingEventRecord.Columns.kind.name) = ?
+                      AND \(visible(ReadingEventRecord.Columns.seriesId.name))
                     """,
-                arguments: [ReadingEventRecord.Kind.chapterCompleted.rawValue]
+                arguments: [ReadingEventRecord.Kind.chapterCompleted.rawValue] + excluding
             ) ?? 0
 
         let (seconds, pages) =
@@ -97,7 +109,9 @@ final class StatsViewModel {
                         ), 0) AS seconds,
                         IFNULL(SUM(\(ReadingSessionRecord.Columns.pagesRead.name)), 0) AS pages
                     FROM \(ReadingSessionRecord.databaseTableName)
-                    """
+                    WHERE \(visible(ReadingSessionRecord.Columns.seriesId.name))
+                    """,
+                arguments: excluding
             ).map { ($0["seconds"] as Int? ?? 0, $0["pages"] as Int? ?? 0) } ?? (0, 0)
 
         let days = try Int.fetchAll(
@@ -105,10 +119,13 @@ final class StatsViewModel {
             sql: """
                 SELECT DISTINCT \(ReadingEventRecord.Columns.localDayKey.name)
                 FROM \(ReadingEventRecord.databaseTableName)
+                WHERE \(visible(ReadingEventRecord.Columns.seriesId.name))
                 UNION
                 SELECT DISTINCT \(ReadingSessionRecord.Columns.localDayKey.name)
                 FROM \(ReadingSessionRecord.databaseTableName)
-                """
+                WHERE \(visible(ReadingSessionRecord.Columns.seriesId.name))
+                """,
+            arguments: excluding + excluding
         )
         let daySet = Set(days)
 
@@ -121,9 +138,10 @@ final class StatsViewModel {
                     IFNULL(SUM(\(ReadingSessionRecord.Columns.chaptersRead.name)), 0) AS chapters
                 FROM \(ReadingSessionRecord.databaseTableName)
                 WHERE \(ReadingSessionRecord.Columns.localDayKey.name) >= ?
+                  AND \(visible(ReadingSessionRecord.Columns.seriesId.name))
                 GROUP BY day
                 """,
-            arguments: [heatKey]
+            arguments: [heatKey] + excluding
         )
         let heat = Dictionary(
             uniqueKeysWithValues: heatRows.map {
@@ -143,7 +161,7 @@ final class StatsViewModel {
 
         let recent = try ReadingSessionEntry.fetch(
             sinceKey: chartKey,
-            excluded: [],
+            excluded: Set(hidden),
             limit: Rule.chartLimit,
             in: db
         )
@@ -159,7 +177,8 @@ final class StatsViewModel {
             heatChapters: heatChapters,
             heatStartKey: heatKey,
             recent: recent,
-            details: details
+            details: details,
+            blurred: blurred
         )
     }
 
@@ -238,6 +257,7 @@ extension StatsViewModel {
         }
         let recent: [ReadingSessionEntry]
         var details: [Int64: SessionDetail] = [:]
+        var blurred: Set<Int64> = []
 
         var isEmpty: Bool {
             chaptersAllTime == 0 && secondsAllTime == 0 && recent.isEmpty

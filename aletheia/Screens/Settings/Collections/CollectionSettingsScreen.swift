@@ -16,6 +16,9 @@ struct CollectionSettingsScreen: View {
     @State private var hideFromHome: Bool
     @State private var requiresFaceId: Bool
     @State private var skipChapterUpdates: Bool
+    @State private var activity: Visibility
+    @State private var insights: Visibility
+    @State private var hideFromRecommendations: Bool
     @State private var ruleEnabled: Bool
     @State private var editing = false
     @State private var showingMembers = false
@@ -33,7 +36,16 @@ struct CollectionSettingsScreen: View {
         _hideFromHome = State(initialValue: collection.hideFromHome)
         _requiresFaceId = State(initialValue: collection.requiresFaceId)
         _skipChapterUpdates = State(initialValue: collection.skipChapterUpdates)
+        _activity = State(initialValue: collection.activityVisibility)
+        _insights = State(initialValue: collection.insightsVisibility)
+        _hideFromRecommendations = State(initialValue: collection.hideFromRecommendations)
         _ruleEnabled = State(initialValue: collection.ruleEnabled)
+    }
+
+    private var live: CollectionRecord {
+        var live = collection
+        live.requiresFaceId = requiresFaceId
+        return live
     }
 
     var body: some View {
@@ -75,12 +87,21 @@ struct CollectionSettingsScreen: View {
             Section {
                 Toggle("Hide from Home", isOn: $hideFromHome)
 
+                VisibilityPicker(
+                    title: "Activity", selection: $activity, fallback: live.activityDefault)
+
+                VisibilityPicker(
+                    title: "Insights", selection: $insights, fallback: live.insightsDefault,
+                    options: [.shown, .blurred])
+
+                Toggle("Hide from Recommendations", isOn: $hideFromRecommendations)
+
                 Toggle("Require Face ID", isOn: $requiresFaceId)
             } header: {
                 Text("Privacy")
             } footer: {
                 Text(
-                    "Hide from Home keeps its series off Home. Require Face ID locks it in Library. Once unlocked it stays open until you quit the app."
+                    "Hide from Home keeps its series off Home entirely. Activity can blur them, or hide them and leave them out of every count. Insights blurs them in other series' stories. Hide from Recommendations keeps them out of personalised picks. Require Face ID locks it in Library, and unlocking lasts until you quit the app."
                 )
             }
 
@@ -119,6 +140,18 @@ struct CollectionSettingsScreen: View {
         .onChange(of: skipChapterUpdates) { _, value in
             guard let id = collection.id else { return }
             Task { await vm.setSkipChapterUpdates(value, for: id) }
+        }
+        .onChange(of: activity) { _, value in
+            guard let id = collection.id else { return }
+            Task { await vm.setActivityVisibility(value, for: id) }
+        }
+        .onChange(of: insights) { _, value in
+            guard let id = collection.id else { return }
+            Task { await vm.setInsightsVisibility(value, for: id) }
+        }
+        .onChange(of: hideFromRecommendations) { _, value in
+            guard let id = collection.id else { return }
+            Task { await vm.setHideFromRecommendations(value, for: id) }
         }
         .onChange(of: ruleEnabled) { _, value in
             guard let id = collection.id else { return }

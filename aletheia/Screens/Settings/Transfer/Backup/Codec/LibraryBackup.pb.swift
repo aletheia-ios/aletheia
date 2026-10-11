@@ -78,6 +78,12 @@ nonisolated struct LibraryBackup: Sendable {
 
     var sortAscending: Bool = false
 
+    var activityVisibility: String = String()
+
+    var insightsVisibility: String = String()
+
+    var hideFromRecommendations: Bool = false
+
     var unknownFields = SwiftProtobuf.UnknownStorage()
 
     init() {}
@@ -171,7 +177,26 @@ nonisolated struct LibraryBackup: Sendable {
       set {_uniqueStorage()._readingSessions = newValue}
     }
 
+    var seriesEvents: [LibraryBackup.SeriesEntry.SeriesEvent] {
+      get {_storage._seriesEvents}
+      set {_uniqueStorage()._seriesEvents = newValue}
+    }
+
     var unknownFields = SwiftProtobuf.UnknownStorage()
+
+    nonisolated struct SeriesEvent: Sendable {
+      var kind: String = String()
+
+      var status: String = String()
+
+      var occurredDate: Int64 = 0
+
+      var seriesTitle: String = String()
+
+      var unknownFields = SwiftProtobuf.UnknownStorage()
+
+      init() {}
+    }
 
     nonisolated struct ReadingEvent: Sendable {
       var chapterNumber: Double = 0
@@ -438,7 +463,7 @@ nonisolated extension LibraryBackup.SourceEntry: SwiftProtobuf.Message, SwiftPro
 
 nonisolated extension LibraryBackup.CollectionSettings: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   static let protoMessageName: String = LibraryBackup.protoMessageName + ".CollectionSettings"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}name\0\u{3}hide_from_home\0\u{3}requires_face_id\0\u{3}skip_chapter_updates\0\u{1}rule\0\u{3}rule_enabled\0\u{1}description\0\u{1}order\0\u{1}sort\0\u{3}sort_ascending\0")
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}name\0\u{3}hide_from_home\0\u{3}requires_face_id\0\u{3}skip_chapter_updates\0\u{1}rule\0\u{3}rule_enabled\0\u{1}description\0\u{1}order\0\u{1}sort\0\u{3}sort_ascending\0\u{3}activity_visibility\0\u{3}insights_visibility\0\u{3}hide_from_recommendations\0")
 
   mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -453,6 +478,9 @@ nonisolated extension LibraryBackup.CollectionSettings: SwiftProtobuf.Message, S
       case 8: try { try decoder.decodeSingularInt32Field(value: &self.order) }()
       case 9: try { try decoder.decodeSingularStringField(value: &self.sort) }()
       case 10: try { try decoder.decodeSingularBoolField(value: &self.sortAscending) }()
+      case 11: try { try decoder.decodeSingularStringField(value: &self.activityVisibility) }()
+      case 12: try { try decoder.decodeSingularStringField(value: &self.insightsVisibility) }()
+      case 13: try { try decoder.decodeSingularBoolField(value: &self.hideFromRecommendations) }()
       default: break
       }
     }
@@ -489,6 +517,15 @@ nonisolated extension LibraryBackup.CollectionSettings: SwiftProtobuf.Message, S
     if self.sortAscending != false {
       try visitor.visitSingularBoolField(value: self.sortAscending, fieldNumber: 10)
     }
+    if !self.activityVisibility.isEmpty {
+      try visitor.visitSingularStringField(value: self.activityVisibility, fieldNumber: 11)
+    }
+    if !self.insightsVisibility.isEmpty {
+      try visitor.visitSingularStringField(value: self.insightsVisibility, fieldNumber: 12)
+    }
+    if self.hideFromRecommendations != false {
+      try visitor.visitSingularBoolField(value: self.hideFromRecommendations, fieldNumber: 13)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -503,6 +540,9 @@ nonisolated extension LibraryBackup.CollectionSettings: SwiftProtobuf.Message, S
     if lhs.order != rhs.order {return false}
     if lhs.sort != rhs.sort {return false}
     if lhs.sortAscending != rhs.sortAscending {return false}
+    if lhs.activityVisibility != rhs.activityVisibility {return false}
+    if lhs.insightsVisibility != rhs.insightsVisibility {return false}
+    if lhs.hideFromRecommendations != rhs.hideFromRecommendations {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -510,7 +550,7 @@ nonisolated extension LibraryBackup.CollectionSettings: SwiftProtobuf.Message, S
 
 nonisolated extension LibraryBackup.SeriesEntry: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   static let protoMessageName: String = LibraryBackup.protoMessageName + ".SeriesEntry"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}preferred_title\0\u{1}status\0\u{3}added_date\0\u{3}last_read_date\0\u{1}orientation\0\u{3}show_all_chapters\0\u{3}show_half_chapters\0\u{1}origins\0\u{1}tags\0\u{1}authors\0\u{1}collections\0\u{3}tracker_links\0\u{3}catalog_id\0\u{1}numbering\0\u{3}chapter_sort\0\u{3}reading_events\0\u{3}reading_sessions\0")
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}preferred_title\0\u{1}status\0\u{3}added_date\0\u{3}last_read_date\0\u{1}orientation\0\u{3}show_all_chapters\0\u{3}show_half_chapters\0\u{1}origins\0\u{1}tags\0\u{1}authors\0\u{1}collections\0\u{3}tracker_links\0\u{3}catalog_id\0\u{1}numbering\0\u{3}chapter_sort\0\u{3}reading_events\0\u{3}reading_sessions\0\u{3}series_events\0")
 
   fileprivate class _StorageClass {
     var _preferredTitle: String = String()
@@ -530,6 +570,7 @@ nonisolated extension LibraryBackup.SeriesEntry: SwiftProtobuf.Message, SwiftPro
     var _chapterSort: String = String()
     var _readingEvents: [LibraryBackup.SeriesEntry.ReadingEvent] = []
     var _readingSessions: [LibraryBackup.SeriesEntry.ReadingSession] = []
+    var _seriesEvents: [LibraryBackup.SeriesEntry.SeriesEvent] = []
 
       static nonisolated(unsafe) let defaultInstance = _StorageClass()
 
@@ -553,6 +594,7 @@ nonisolated extension LibraryBackup.SeriesEntry: SwiftProtobuf.Message, SwiftPro
       _chapterSort = source._chapterSort
       _readingEvents = source._readingEvents
       _readingSessions = source._readingSessions
+      _seriesEvents = source._seriesEvents
     }
   }
 
@@ -585,6 +627,7 @@ nonisolated extension LibraryBackup.SeriesEntry: SwiftProtobuf.Message, SwiftPro
         case 15: try { try decoder.decodeSingularStringField(value: &_storage._chapterSort) }()
         case 16: try { try decoder.decodeRepeatedMessageField(value: &_storage._readingEvents) }()
         case 17: try { try decoder.decodeRepeatedMessageField(value: &_storage._readingSessions) }()
+        case 18: try { try decoder.decodeRepeatedMessageField(value: &_storage._seriesEvents) }()
         default: break
         }
       }
@@ -644,6 +687,9 @@ nonisolated extension LibraryBackup.SeriesEntry: SwiftProtobuf.Message, SwiftPro
       if !_storage._readingSessions.isEmpty {
         try visitor.visitRepeatedMessageField(value: _storage._readingSessions, fieldNumber: 17)
       }
+      if !_storage._seriesEvents.isEmpty {
+        try visitor.visitRepeatedMessageField(value: _storage._seriesEvents, fieldNumber: 18)
+      }
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -670,10 +716,53 @@ nonisolated extension LibraryBackup.SeriesEntry: SwiftProtobuf.Message, SwiftPro
         if _storage._chapterSort != rhs_storage._chapterSort {return false}
         if _storage._readingEvents != rhs_storage._readingEvents {return false}
         if _storage._readingSessions != rhs_storage._readingSessions {return false}
+        if _storage._seriesEvents != rhs_storage._seriesEvents {return false}
         return true
       }
       if !storagesAreEqual {return false}
     }
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension LibraryBackup.SeriesEntry.SeriesEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  static let protoMessageName: String = LibraryBackup.SeriesEntry.protoMessageName + ".SeriesEvent"
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}kind\0\u{1}status\0\u{3}occurred_date\0\u{3}series_title\0")
+
+  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularStringField(value: &self.kind) }()
+      case 2: try { try decoder.decodeSingularStringField(value: &self.status) }()
+      case 3: try { try decoder.decodeSingularInt64Field(value: &self.occurredDate) }()
+      case 4: try { try decoder.decodeSingularStringField(value: &self.seriesTitle) }()
+      default: break
+      }
+    }
+  }
+
+  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.kind.isEmpty {
+      try visitor.visitSingularStringField(value: self.kind, fieldNumber: 1)
+    }
+    if !self.status.isEmpty {
+      try visitor.visitSingularStringField(value: self.status, fieldNumber: 2)
+    }
+    if self.occurredDate != 0 {
+      try visitor.visitSingularInt64Field(value: self.occurredDate, fieldNumber: 3)
+    }
+    if !self.seriesTitle.isEmpty {
+      try visitor.visitSingularStringField(value: self.seriesTitle, fieldNumber: 4)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  static func ==(lhs: LibraryBackup.SeriesEntry.SeriesEvent, rhs: LibraryBackup.SeriesEntry.SeriesEvent) -> Bool {
+    if lhs.kind != rhs.kind {return false}
+    if lhs.status != rhs.status {return false}
+    if lhs.occurredDate != rhs.occurredDate {return false}
+    if lhs.seriesTitle != rhs.seriesTitle {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

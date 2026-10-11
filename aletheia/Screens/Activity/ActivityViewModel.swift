@@ -93,7 +93,11 @@ final class ActivityViewModel {
                     """
             ) ?? 0
 
-        let bookmarkedPanels = try PanelBookmarkRecord.fetchCount(db)
+        let hidden = try VisibilityGate.resolve(in: db).activity.filter { $0.value == .hidden }.map(\.key)
+        let bookmarkedPanels =
+            try PanelBookmarkRecord
+            .filter(!hidden.contains(PanelBookmarkRecord.Columns.seriesId))
+            .fetchCount(db)
 
         return Snapshot(
             lastChecked: lastChecked,

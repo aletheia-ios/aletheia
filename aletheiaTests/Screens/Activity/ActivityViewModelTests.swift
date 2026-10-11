@@ -71,4 +71,29 @@ struct ActivityViewModelTests {
         #expect(vm.snapshot?.bookmarkedPanels == 2)
         #expect(vm.snapshot?.downloadedChapters == 0)
     }
+
+    @Test
+    func countsVisiblePanels() async throws {
+        let client = try DatabaseClient(inMemory: ())
+        try await client.writer.write { db in
+            let plain = try Seed.series(in: db)
+            let hidden = try Seed.series(in: db)
+            var collection = try Seed.collection("Hidden", in: db)
+            collection.activityVisibility = .hidden
+            try collection.update(db)
+            try Seed.member(hidden, of: collection, in: db)
+            for series in [plain, hidden] {
+                var panel = PanelBookmarkRecord(
+                    seriesId: series.id!, seriesTitle: "", chapterNumber: 1, chapterTitle: "",
+                    index: 0, path: "")
+                try panel.insert(db)
+            }
+        }
+        let vm = ActivityViewModel(database: client)
+
+        vm.observe()
+
+        #expect(await eventually { vm.snapshot != nil })
+        #expect(vm.snapshot?.bookmarkedPanels == 1)
+    }
 }

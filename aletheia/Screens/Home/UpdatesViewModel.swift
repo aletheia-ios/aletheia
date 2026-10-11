@@ -47,7 +47,10 @@ final class UpdatesViewModel {
             let observation =
                 ValueObservation
                 .tracking { db -> Fetched in
+                    let hiddenFromActivity = try VisibilityGate.resolve(in: db).activity
+                        .filter { $0.value == .hidden }.keys
                     let excluded = try CollectionGate.hiddenFromHome(in: db)
+                        .union(hiddenFromActivity)
                     let since =
                         Calendar.current.date(
                             byAdding: .day, value: -6, to: Calendar.current.startOfDay(for: .now))

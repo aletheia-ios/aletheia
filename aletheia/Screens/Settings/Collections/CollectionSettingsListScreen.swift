@@ -177,6 +177,13 @@ struct CollectionSettingsListScreen: View {
             }
         }
         if collection.hideFromHome { parts.append("Hidden from Home") }
+        switch collection.activityVisibility {
+        case .hidden: parts.append("Hidden from Activity")
+        case .blurred: parts.append("Blurred in Activity")
+        case .unset, .shown: break
+        }
+        if collection.insightsVisibility == .blurred { parts.append("Blurred in Insights") }
+        if collection.hideFromRecommendations { parts.append("Hidden from Recommendations") }
         if collection.requiresFaceId { parts.append("Face ID required") }
         if collection.skipChapterUpdates { parts.append("Chapter updates skipped") }
         return parts.isEmpty ? "No restrictions" : parts.joined(separator: " · ")

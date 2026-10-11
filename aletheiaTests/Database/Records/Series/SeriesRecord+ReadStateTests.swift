@@ -26,6 +26,33 @@ struct SeriesRecordReadStateTests {
         }
     }
 
+    @Test(arguments: [Status.planning, .paused, .dropped])
+    func logsPromotion(from status: Status) throws {
+        let client = try DatabaseClient(inMemory: ())
+        try client.writer.write { db in
+            let series = try Seed.series(configure: { $0.status = status }, in: db)
+
+            try SeriesRecord.markRead(series.id!, at: .now, db: db)
+            try SeriesRecord.markRead(series.id!, at: .now, db: db)
+
+            let events = try SeriesEventRecord.fetchAll(db)
+            #expect(events.map(\.kind) == [.status])
+            #expect(events.map(\.status) == [.reading])
+        }
+    }
+
+    @Test(arguments: [Status.reading, .completed])
+    func logsNothing(from status: Status) throws {
+        let client = try DatabaseClient(inMemory: ())
+        try client.writer.write { db in
+            let series = try Seed.series(configure: { $0.status = status }, in: db)
+
+            try SeriesRecord.markRead(series.id!, at: .now, db: db)
+
+            #expect(try SeriesEventRecord.fetchCount(db) == 0)
+        }
+    }
+
     @Test
     func keepsCompleted() throws {
         let client = try DatabaseClient(inMemory: ())

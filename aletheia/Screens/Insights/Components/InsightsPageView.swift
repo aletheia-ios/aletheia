@@ -221,12 +221,14 @@ struct InsightsPageView: View {
 
                     CoverImage(url: row.cover)
                         .frame(width: Layout.thumbWidth, height: Layout.thumbHeight)
+                        .obscured(row.blurred)
                         .clipShape(.rect(cornerRadius: Layout.thumbRadius))
 
-                    Text(row.title)
+                    Text(row.blurred ? BrailleText.encode(row.title) : row.title)
                         .font(.subheadline)
                         .fontWeight(mine ? .bold : .medium)
                         .lineLimit(1)
+                        .accessibilityLabel(row.blurred ? Text("Blurred series") : Text(row.title))
 
                     Spacer(minLength: 0)
 

@@ -599,6 +599,11 @@ enum LibraryBackupRestorer {
                 collection.hideFromHome = matched?.hideFromHome ?? false
                 collection.requiresFaceId = matched?.requiresFaceID ?? false
                 collection.skipChapterUpdates = matched?.skipChapterUpdates ?? false
+                collection.activityVisibility =
+                    matched.flatMap { Visibility(rawValue: $0.activityVisibility) } ?? .unset
+                collection.insightsVisibility =
+                    matched.flatMap { Visibility(rawValue: $0.insightsVisibility) } ?? .unset
+                collection.hideFromRecommendations = matched?.hideFromRecommendations ?? false
 
                 if let description = matched?.description_p, !description.isEmpty {
                     collection.description = description
@@ -684,6 +689,27 @@ enum LibraryBackupRestorer {
                 chaptersRead: Int(session.chaptersRead),
                 startedDate: Date(timeIntervalSince1970: TimeInterval(session.startedDate)),
                 endedDate: Date(timeIntervalSince1970: TimeInterval(session.endedDate))
+            )
+            try record.insert(db)
+        }
+
+        let status = Status(rawValue: entry.status) ?? .planning
+        guard !entry.seriesEvents.isEmpty else {
+            var record = SeriesEventRecord(
+                kind: .added, seriesId: seriesId, seriesTitle: title, status: status,
+                occurredDate: Date(timeIntervalSince1970: TimeInterval(entry.addedDate)))
+            try record.insert(db)
+            return
+        }
+
+        for event in entry.seriesEvents {
+            guard let kind = SeriesEventRecord.Kind(rawValue: event.kind) else { continue }
+            var record = SeriesEventRecord(
+                kind: kind,
+                seriesId: seriesId,
+                seriesTitle: event.seriesTitle.isEmpty ? title : event.seriesTitle,
+                status: Status(rawValue: event.status) ?? status,
+                occurredDate: Date(timeIntervalSince1970: TimeInterval(event.occurredDate))
             )
             try record.insert(db)
         }

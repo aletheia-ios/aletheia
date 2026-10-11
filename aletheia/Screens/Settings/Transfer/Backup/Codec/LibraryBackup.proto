@@ -37,6 +37,10 @@ message LibraryBackup {
     int32 order = 8;
     string sort = 9;
     bool sort_ascending = 10;
+
+    string activity_visibility = 11;
+    string insights_visibility = 12;
+    bool hide_from_recommendations = 13;
   }
 
   message SeriesEntry {
@@ -61,6 +65,15 @@ message LibraryBackup {
 
     repeated ReadingEvent reading_events = 16;
     repeated ReadingSession reading_sessions = 17;
+
+    repeated SeriesEvent series_events = 18;
+
+    message SeriesEvent {
+      string kind = 1;
+      string status = 2;
+      int64 occurred_date = 3;
+      string series_title = 4;
+    }
 
     message ReadingEvent {
       double chapter_number = 1;

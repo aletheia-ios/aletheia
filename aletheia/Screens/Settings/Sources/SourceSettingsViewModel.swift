@@ -145,6 +145,21 @@ final class SourceSettingsViewModel {
         await setHideFromSearch(value, for: id)
     }
 
+    func set(_ value: Visibility, at column: Column, for id: SourceRecord.ID) async {
+        do {
+            try await database.writer.write { db in
+                _ = try SourceRecord
+                    .filter(key: id.rawValue)
+                    .updateAll(db, column.set(to: value.rawValue))
+            }
+        } catch {
+            AppLog.shared.log(
+                "source \(id.rawValue) \(column.name) setting failed - \(error)", category: .sources)
+            failure = Failure(presenting: error, fallback: "Couldn't Save Source Settings")
+        }
+        await load()
+    }
+
     func setRequiresFaceId(_ value: Bool, for id: SourceRecord.ID) async {
         do {
             try await database.writer.write { db in

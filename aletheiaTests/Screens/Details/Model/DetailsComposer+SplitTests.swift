@@ -149,6 +149,30 @@ struct DetailsComposerSplitTests {
     }
 
     @Test
+    func logsSplit() throws {
+        let client = try DatabaseClient(inMemory: ())
+        let fixture = try client.writer.write { db in
+            let fixture = try fixture(in: db)
+            try title("Only X", on: fixture.series, from: fixture.splitMetadata, in: db)
+            return fixture
+        }
+        let split = Split(
+            originId: fixture.split.id!, sourceSlug: "moe.test.source", detail: detail("Only X"),
+            others: [supply(fixture.kept, titles: ["Original"])], unchecked: [])
+
+        let id = try client.writer.write { db in
+            try Split.commit(split, from: fixture.series.id!, in: db)
+        }
+
+        let logged = try client.reader.read { db in
+            try SeriesEventRecord.filter(SeriesEventRecord.Columns.seriesId == id).fetchAll(db)
+        }
+        #expect(logged.map(\.kind) == [.split])
+        #expect(logged.first?.relatedId == fixture.series.id)
+        #expect(logged.first?.seriesTitle == "Only X")
+    }
+
+    @Test
     func uncheckedOrigin() throws {
         let client = try DatabaseClient(inMemory: ())
         let (fixture, disconnected) = try client.writer.write { db in

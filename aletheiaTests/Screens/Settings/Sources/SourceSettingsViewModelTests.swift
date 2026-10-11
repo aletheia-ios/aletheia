@@ -52,6 +52,21 @@ struct SourceSettingsViewModelTests {
     }
 
     @Test
+    func visibility() async throws {
+        let (client, source, vm) = try await seeded()
+
+        await vm.set(.hidden, at: SourceRecord.Columns.activityVisibility, for: source.id!)
+        await vm.set(.blurred, at: SourceRecord.Columns.insightsVisibility, for: source.id!)
+        await vm.set(.shown, at: SourceRecord.Columns.hideFromRecommendations, for: source.id!)
+
+        let row = try #require(try stored(source, in: client))
+        #expect(row.activityVisibility == .hidden)
+        #expect(row.insightsVisibility == .blurred)
+        #expect(row.hideFromRecommendations == .shown)
+        #expect(vm.failure == nil)
+    }
+
+    @Test
     func requiresFaceId() async throws {
         let (client, source, vm) = try await seeded()
 

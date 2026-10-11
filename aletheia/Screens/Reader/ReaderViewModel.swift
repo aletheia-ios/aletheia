@@ -1076,10 +1076,15 @@ final class ReaderViewModel {
 
         do {
             try await database.writer.write { [seriesId] db in
-                _ =
+                let changed =
                     try SeriesRecord
                     .filter(key: seriesId.rawValue)
+                    .filter(SeriesRecord.Columns.status != Status.completed.rawValue)
                     .updateAll(db, SeriesRecord.Columns.status.set(to: Status.completed.rawValue))
+
+                if changed > 0 {
+                    try SeriesEventRecord.record(.status, for: seriesId, in: db)
+                }
             }
         } catch {
             completable = true

@@ -47,6 +47,7 @@ final class InsightsViewModel {
         let cover: URL?
         var added: Date?
         var seconds: Int?
+        var blurred = false
     }
 
     struct Snapshot: Equatable, Sendable {
@@ -128,10 +129,12 @@ final class InsightsViewModel {
         let library = SeriesRecord.filter(SeriesRecord.Columns.inLibrary == true)
         snapshot.librarySize = try library.fetchCount(db)
 
+        let blurred = try VisibilityGate.resolve(in: db).insights
         func neighbour(_ entry: EntryView, place: Int) -> Neighbour {
             Neighbour(
                 id: entry.seriesId, place: place, title: entry.title,
-                cover: assets.local(for: entry.path) ?? entry.cover)
+                cover: assets.local(for: entry.path) ?? entry.cover,
+                blurred: entry.seriesId != id.rawValue && blurred.contains(entry.seriesId))
         }
 
         if let series = try SeriesRecord.fetchOne(db, key: id.rawValue), series.inLibrary,
@@ -171,17 +174,24 @@ final class InsightsViewModel {
             }
         }
 
+        let absorbed = try SeriesEventRecord.absorbed(in: db)
         let seconds = try Row.fetchAll(
             db,
             sql: """
                 SELECT rs.\(ReadingSessionRecord.Columns.seriesId.name) AS id,
+                    s.id IS NOT NULL AS live,
                     SUM(strftime('%s', rs.\(ReadingSessionRecord.Columns.endedDate.name))
                         - strftime('%s', rs.\(ReadingSessionRecord.Columns.startedDate.name))) AS seconds
                 FROM \(ReadingSessionRecord.databaseTableName) rs
-                JOIN \(SeriesRecord.databaseTableName) s ON s.id = rs.\(ReadingSessionRecord.Columns.seriesId.name)
+                LEFT JOIN \(SeriesRecord.databaseTableName) s ON s.id = rs.\(ReadingSessionRecord.Columns.seriesId.name)
                 GROUP BY rs.\(ReadingSessionRecord.Columns.seriesId.name)
                 """
-        ).reduce(into: [Int64: Int]()) { $0[$1["id"]] = $1["seconds"] }
+        ).reduce(into: [Int64: Int]()) { out, row in
+            let raw: Int64 = row["id"]
+            let owner = row["live"] ? raw : absorbed[SeriesRecord.ID(rawValue: raw)]?.rawValue
+            guard let owner else { return }
+            out[owner, default: 0] += row["seconds"] as Int? ?? 0
+        }
         (snapshot.rank, snapshot.beats) = rank(of: id.rawValue, in: seconds)
 
         if snapshot.rank != nil {
@@ -197,9 +207,10 @@ final class InsightsViewModel {
             }
         }
 
+        let lineage = try SeriesEventRecord.lineage(of: id, in: db)
         let sessions =
             try ReadingSessionRecord
-            .filter(ReadingSessionRecord.Columns.seriesId == id.rawValue)
+            .filter(lineage.contains(ReadingSessionRecord.Columns.seriesId))
             .fetchAll(db)
         let durations = sessions.map { ($0.startedDate, max(0, Int($0.endedDate.timeIntervalSince($0.startedDate)))) }
         snapshot.seconds = durations.reduce(0) { $0 + $1.1 }
@@ -213,11 +224,11 @@ final class InsightsViewModel {
                 SELECT \(ReadingEventRecord.Columns.localDayKey.name) AS day, COUNT(*) AS count,
                     MIN(\(ReadingEventRecord.Columns.occurredDate.name)) AS first
                 FROM \(ReadingEventRecord.databaseTableName)
-                WHERE \(ReadingEventRecord.Columns.seriesId.name) = ?
+                WHERE \(ReadingEventRecord.Columns.seriesId.name) IN (\(lineage.map { _ in "?" }.joined(separator: ", ")))
                   AND \(ReadingEventRecord.Columns.kind.name) = ?
                 GROUP BY \(ReadingEventRecord.Columns.localDayKey.name)
                 """,
-            arguments: [id, completed])
+            arguments: StatementArguments(lineage.map(\.rawValue)) + [completed])
         let usual = try Int.fetchAll(
             db,
             sql: """

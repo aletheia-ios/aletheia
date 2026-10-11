@@ -41,13 +41,14 @@ final class DatabaseClient: Sendable {
         SeriesLanguagePriorityRecord.self,
         ReadingEventRecord.self,
         ReadingSessionRecord.self,
+        SeriesEventRecord.self,
         PanelBookmarkRecord.self,
         SourceListRecord.self,
         SourceSettingRecord.self,
         SourceClaimRecord.self,
     ]
 
-    private static let allViews: [any ViewRecord.Type] = [
+    static let allViews: [any ViewRecord.Type] = [
         BestChapterView.self,
         EntryView.self,
         RichfulEntryView.self,
