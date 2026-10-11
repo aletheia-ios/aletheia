@@ -55,7 +55,7 @@ struct CollectionSettingsScreen: View {
             } header: {
                 Text("Details")
             } footer: {
-                Text("Both appear on this collection's section header in Library.")
+                Text("Shown on its section in Library.")
             }
 
             Section {
@@ -74,14 +74,20 @@ struct CollectionSettingsScreen: View {
                 Text("Smart Filters")
             } footer: {
                 if !ruleEnabled {
-                    Text("Paused. Nothing new gets added.")
+                    Text("Paused. Keeps its series but won't add new ones.")
                 } else if collection.rule == nil {
-                    Text("Add filters to fill this collection automatically.")
+                    Text("Fills itself as your library grows.")
                 } else {
-                    Text(
-                        "Matching series get added automatically. Only a rebuild removes anything."
-                    )
+                    Text("Matches are added automatically. Only a rebuild removes any.")
                 }
+            }
+
+            Section {
+                Toggle("Require Face ID", isOn: $requiresFaceId)
+            } header: {
+                Text("Privacy")
+            } footer: {
+                Text("Unlocking lasts until you quit the app.")
             }
 
             Section {
@@ -95,14 +101,8 @@ struct CollectionSettingsScreen: View {
                     options: [.shown, .blurred])
 
                 Toggle("Hide from Recommendations", isOn: $hideFromRecommendations)
-
-                Toggle("Require Face ID", isOn: $requiresFaceId)
             } header: {
-                Text("Privacy")
-            } footer: {
-                Text(
-                    "Hide from Home keeps its series off Home entirely. Activity can blur them, or hide them and leave them out of every count. Insights blurs them in other series' stories. Hide from Recommendations keeps them out of personalised picks. Require Face ID locks it in Library, and unlocking lasts until you quit the app."
-                )
+                Text("Visibility")
             }
 
             Section {
@@ -110,9 +110,7 @@ struct CollectionSettingsScreen: View {
             } header: {
                 Text("Updates")
             } footer: {
-                Text(
-                    "Left out when your whole library is checked for new chapters. Refreshing this collection still works."
-                )
+                Text("Skipped when your whole library is checked.")
             }
         }
         .task {

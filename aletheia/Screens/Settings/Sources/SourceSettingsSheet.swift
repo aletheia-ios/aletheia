@@ -107,10 +107,8 @@ struct SourceSettingsSheet: View {
                         title: "Recommendations", selection: $recommendations,
                         fallback: live.recommendationsDefault, options: [.shown, .hidden],
                         label: { $0 == .hidden ? "Exclude" : "Include" })
-                } footer: {
-                    Text(
-                        "Covers every series with a listing on this source, in your library or not. By default adult-only sources are hidden from Activity, blurred in Insights and left out of recommendations, and Face ID blurs a source in both."
-                    )
+                } header: {
+                    Text("Visibility")
                 }
 
                 Section {
