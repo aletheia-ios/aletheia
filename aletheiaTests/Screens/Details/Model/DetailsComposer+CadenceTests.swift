@@ -23,13 +23,14 @@ struct DetailsComposerCadenceTests {
     }
 
     private func stored(releasedDaysAgo days: [Double]) throws -> DetailsComposer.Stored {
+        let now = Date(timeIntervalSince1970: Date.now.timeIntervalSince1970.rounded(.down))
         let client = try DatabaseClient(inMemory: ())
         return try client.writer.write { db in
             let series = try Seed.series(in: db)
             let origin = try Seed.origin(series: series, source: Seed.source(in: db), in: db)
             for (index, ago) in days.enumerated() {
                 var chapter = try Seed.chapter(Double(index + 1), origin: origin, in: db)
-                chapter.publishedDate = Date.now.addingTimeInterval(-ago * 86400)
+                chapter.publishedDate = now.addingTimeInterval(-ago * 86400)
                 try chapter.update(db)
             }
             return try Seed.stored(series.id!, registry: Seed.registry(client), in: db)
