@@ -16,7 +16,11 @@ extension View {
 
 private struct Shimmer: ViewModifier {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var isInitial = true
+
+    private enum Timing {
+        static let rest: TimeInterval = 0.25
+        static let sweep: TimeInterval = 1.5
+    }
 
     @ViewBuilder
     func body(content: Content) -> some View {
@@ -25,25 +29,23 @@ private struct Shimmer: ViewModifier {
         } else {
             content
                 .mask {
-                    Rectangle()
-                        .animation(
-                            .linear(duration: 1.5).delay(0.25).repeatForever(autoreverses: false)
-                        ) {
-                            $0.modifier(Sweep(progress: isInitial ? 0 : 1))
-                        }
+                    TimelineView(.animation) { context in
+                        Rectangle()
+                            .modifier(Sweep(progress: progress(at: context.date)))
+                    }
                 }
-                .onAppear { isInitial = false }
         }
+    }
+
+    private func progress(at date: Date) -> CGFloat {
+        let elapsed = date.timeIntervalSinceReferenceDate
+            .truncatingRemainder(dividingBy: Timing.rest + Timing.sweep)
+        return max(elapsed - Timing.rest, 0) / Timing.sweep
     }
 }
 
-private struct Sweep: ViewModifier, Animatable {
-    var progress: CGFloat
-
-    var animatableData: CGFloat {
-        get { progress }
-        set { progress = newValue }
-    }
+private struct Sweep: ViewModifier {
+    let progress: CGFloat
 
     func body(content: Content) -> some View {
         let start = -0.3 + progress * 1.3
