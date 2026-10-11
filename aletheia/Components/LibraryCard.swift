@@ -61,8 +61,9 @@ struct LibraryCard: View {
                 if let cover {
                     if slot.width > 0 {
                         KFImage(cover)
-                            .setProcessor(DownsamplingImageProcessor(size: slot))
+                            .setProcessor(CoverDownsampler(size: slot))
                             .scaleFactor(displayScale)
+                            .loadDiskFileSynchronously(false)
                             .backgroundDecode()
                             .resizable()
                             .placeholder { Placeholder.shimmer() }

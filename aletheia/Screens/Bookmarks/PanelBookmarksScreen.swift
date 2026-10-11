@@ -253,6 +253,7 @@ struct PanelBookmarksScreen: View {
             .overlay {
                 if let cover = vm.cover(for: bookmark) {
                     KFImage(cover)
+                        .loadDiskFileSynchronously(false)
                         .resizable()
                         .placeholder { shape.fill(.primary.opacity(Layout.fillOpacity)) }
                         .fade(duration: 0.25)

@@ -476,6 +476,7 @@ extension HomeScreen {
                 .overlay {
                     if let cover {
                         KFImage(cover)
+                            .loadDiskFileSynchronously(false)
                             .resizable()
                             .placeholder { Panel.shimmer() }
                             .fade(duration: 0.25)

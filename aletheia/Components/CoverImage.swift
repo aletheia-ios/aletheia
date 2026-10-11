@@ -27,7 +27,7 @@ struct CoverImage: View {
     var body: some View {
         let processor: any ImageProcessor =
             if let downsampleSize {
-                DownsamplingImageProcessor(size: downsampleSize)
+                CoverDownsampler(size: downsampleSize)
             } else {
                 DefaultImageProcessor.default
             }

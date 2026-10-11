@@ -85,7 +85,7 @@ struct DetailsHeader: View {
     private var Artwork: some View {
         KFImage(cover)
             .requestModifier(AnyModifier.cover(source, referer: referer))
-            .setProcessor(DownsamplingImageProcessor(size: Layout.coverTarget))
+            .setProcessor(CoverDownsampler(size: Layout.coverTarget))
             .scaleFactor(displayScale)
             .backgroundDecode()
             .onSuccess { measured = $0.image.size }

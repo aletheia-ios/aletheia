@@ -50,7 +50,7 @@ struct DetailsBackdrop: View {
     }
 
     private static let softened: any ImageProcessor =
-        DownsamplingImageProcessor(size: Layout.sample)
+        CoverDownsampler(size: Layout.sample)
         |> BlurImageProcessor(blurRadius: Layout.radius)
 
     private var progress: Double {

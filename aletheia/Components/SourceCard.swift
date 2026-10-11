@@ -50,7 +50,7 @@ struct SourceCard: View {
                     if slot.width > 0 {
                         KFImage(cover)
                             .requestModifier(AnyModifier.cover(source))
-                            .setProcessor(DownsamplingImageProcessor(size: slot))
+                            .setProcessor(CoverDownsampler(size: slot))
                             .scaleFactor(displayScale)
                             .backgroundDecode()
                             .resizable()
