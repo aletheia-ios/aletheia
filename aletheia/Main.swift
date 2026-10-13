@@ -72,7 +72,6 @@ struct AletheiaApp: App {
                         bootstrap.compositor?.recommendations.release("memory warning")
                     }
                 }
-                .overlay { IncognitoBorder(mode: incognitoMode) }
                 .animation(.settle, value: incognitoMode)
         }
     }
@@ -103,8 +102,9 @@ struct AletheiaApp: App {
             }
     }
 
+    @ViewBuilder
     private var Tabs: some View {
-        TabView(selection: selection) {
+        let tabs = TabView(selection: selection) {
             Tab("Home", systemImage: "house", value: .home) { HomeScreen() }
             Tab("Library", systemImage: "books.vertical", value: .library) { LibraryScreen() }
             Tab("Search", systemImage: "magnifyingglass", value: .search) {
@@ -114,6 +114,14 @@ struct AletheiaApp: App {
             Tab("Activity", systemImage: "arrow.triangle.2.circlepath", value: .activity) {
                 ActivityScreen()
             }
+        }
+
+        if #available(iOS 26.1, *) {
+            tabs.tabViewBottomAccessory(isEnabled: incognitoMode != .off && !router.isReading) {
+                IncognitoBar()
+            }
+        } else {
+            tabs
         }
     }
 

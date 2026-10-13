@@ -12,7 +12,6 @@ struct TranslationOverlay: View {
     let translation: TranslationStore
 
     let engineChoice: TranslationEngine
-    let incognitoMode: IncognitoMode
 
     var onWand: () -> Void
     var onUndo: () -> Void
@@ -58,19 +57,11 @@ struct TranslationOverlay: View {
 
                 ChromeCircular(
                     "gearshape", tint: engine.configuration.chromeTint, action: onSettings)
-                    .accessibilityValue("Incognito: \(incognitoMode.label)")
+                    .accessibilityLabel("Translation Settings")
 
                 ChromeCircular(
                     "xmark", tint: engine.configuration.chromeTint, action: onDone)
             }
-        }
-        .overlay(alignment: .topTrailing) {
-            ReaderIncognitoBadge(mode: incognitoMode)
-                .offset(
-                    x: -(dimensions.size.control + dimensions.spacing.space8)
-                        + ReaderIncognitoBadge.overhang,
-                    y: -ReaderIncognitoBadge.overhang
-                )
         }
     }
 

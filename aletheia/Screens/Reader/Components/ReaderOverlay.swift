@@ -26,6 +26,7 @@ struct ReaderOverlay: View {
     var onChapters: () -> Void
     var onSources: () -> Void
     var onSettings: () -> Void
+    var onIncognitoMode: (IncognitoMode) -> Void
     var onTapZones: () -> Void
     var onReload: () -> Void
     var onInfo: () -> Void
@@ -82,22 +83,37 @@ extension ReaderOverlay {
 
                 Spacer(minLength: 0)
 
+                if incognitoMode != .off { IncognitoMenu }
+
                 Circular("gearshape", action: onSettings)
                     .accessibilityLabel("Reader Settings")
-                    .accessibilityValue("Incognito: \(incognitoMode.label)")
 
                 Circular("xmark", action: onDismiss)
             }
             .animation(Layout.identity, value: sourceIcon)
+            .animation(Layout.identity, value: incognitoMode)
         }
-        .overlay(alignment: .topTrailing) {
-            ReaderIncognitoBadge(mode: incognitoMode)
-                .offset(
-                    x: -(dimensions.size.control + dimensions.spacing.space8)
-                        + ReaderIncognitoBadge.overhang,
-                    y: -ReaderIncognitoBadge.overhang
-                )
+    }
+
+    fileprivate var IncognitoMenu: some View {
+        Menu {
+            Section(incognitoMode.status) {
+                Toggle(
+                    "Keep Progress and Trackers",
+                    isOn: Binding(get: { incognitoMode }, set: onIncognitoMode).keepsProgress)
+
+                Button("Turn Off Incognito") { onIncognitoMode(.off) }
+            }
+        } label: {
+            Icon(incognitoMode.symbol)
+                .frame(width: dimensions.size.control, height: dimensions.size.control)
+                .glassEffect(surface, in: .circle)
+                .contentShape(.circle)
         }
+        .menuStyle(.button)
+        .buttonStyle(.plain)
+        .accessibilityLabel("Incognito")
+        .accessibilityValue(incognitoMode.status)
     }
 
     @ViewBuilder

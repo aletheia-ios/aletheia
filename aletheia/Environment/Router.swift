@@ -15,6 +15,7 @@ enum AppTab: Hashable {
 @Observable
 final class Router {
     var tab: AppTab = .home
+    var isReading = false
 
     static let fallback = Router()
 }

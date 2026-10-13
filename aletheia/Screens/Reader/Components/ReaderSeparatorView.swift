@@ -190,7 +190,7 @@ extension ReaderSeparatorView {
                     .transition(reduceMotion ? .opacity : AnyTransition(.symbolEffect(.drawOn)))
 
             case .paused:
-                Image(systemName: "eye.slash")
+                Image(systemName: "sunglasses")
                     .transition(reduceMotion ? .opacity : AnyTransition(.symbolEffect(.drawOn)))
 
             case .errored:
@@ -378,8 +378,7 @@ extension ReaderSeparatorModel.Tracker.State {
     fileprivate var tint: Color {
         switch self {
         case .queued, .loading, .tracked: Palette.muted
-        case .skipped: Palette.muted
-        case .paused: Palette.privacy
+        case .skipped, .paused: Palette.muted
         case .errored, .signedOut: Palette.warningText
         }
     }

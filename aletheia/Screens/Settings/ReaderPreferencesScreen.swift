@@ -8,7 +8,7 @@
 import SwiftUI
 
 struct ReaderPreferencesScreen: View {
-    @State private var incognitoMode = ReaderSettings.standard.incognitoMode
+    @AppStorage(ReaderSettings.incognitoModeKey) private var incognitoMode: IncognitoMode = .off
     @State private var horizontalPadding = ReaderSettings.standard.horizontalPadding
     @State private var chromeTint = ReaderSettings.standard.chromeTint
     @State private var prefetchCount = ReaderSettings.standard.prefetchCount
@@ -21,20 +21,11 @@ struct ReaderPreferencesScreen: View {
     var body: some View {
         Form {
             Section {
-                Picker("Incognito Mode", selection: $incognitoMode) {
-                    ForEach(IncognitoMode.allCases) { mode in
-                        Text(mode.label).tag(mode)
-                    }
-                }
-                .pickerStyle(.menu)
+                IncognitoToggles(mode: $incognitoMode)
             } header: {
                 Text("Privacy")
             } footer: {
-                if incognitoMode == .off {
-                    Text(incognitoMode.summary)
-                } else {
-                    Text("\(incognitoMode.summary) Saved panels and Mark as Completed still save.")
-                }
+                Text(incognitoMode.summary)
             }
 
             Section {
@@ -96,9 +87,7 @@ struct ReaderPreferencesScreen: View {
         }
         .navigationTitle("Reader")
         .navigationSubtitle("Reading controls and privacy")
-        .onChange(of: incognitoMode) { _, mode in
-            ReaderSettings.standard.incognitoMode = mode
-        }
+        .animation(.settle, value: incognitoMode)
         .onChange(of: horizontalPadding) { _, value in
             ReaderSettings.standard.horizontalPadding = value
         }

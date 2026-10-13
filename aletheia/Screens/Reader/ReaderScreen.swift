@@ -16,6 +16,7 @@ struct ReaderScreen: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dimensions) private var dimensions
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.router) private var router
 
     @State private var vm: ReaderViewModel?
     @State private var showingChapters = false
@@ -32,7 +33,6 @@ struct ReaderScreen: View {
     @State private var confirmingReload = false
     @State private var translationEngine = TranslationConfiguration.engine
     @State private var incognitoNotice: IncognitoMode?
-    @State private var pendingIncognitoNotice: IncognitoMode?
     @State private var incognitoNoticeTask: Task<Void, Never>?
     @State private var notingBookmark: PanelBookmarkRecord.ID?
     @State private var panelNote = ""
@@ -49,7 +49,7 @@ struct ReaderScreen: View {
 
     private enum Notice {
         static let settle: Animation = .snappy(duration: 0.25)
-        static let incognito: Duration = .seconds(1.5)
+        static let incognito: Duration = .seconds(4)
         static let bookmark: Duration = .seconds(4)
     }
 
@@ -91,6 +91,7 @@ struct ReaderScreen: View {
     private func showIncognitoNotice(_ mode: IncognitoMode) {
         incognitoNoticeTask?.cancel()
         withAnimation(Notice.settle) { incognitoNotice = mode }
+        AccessibilityNotification.Announcement(String(localized: "Incognito. \(mode.status)")).post()
 
         incognitoNoticeTask = Task { @MainActor in
             try? await Task.sleep(for: Notice.incognito)
@@ -268,26 +269,13 @@ struct ReaderScreen: View {
             Text("The panel wasn't saved. Try again.")
         }
         .sensoryFeedback(trigger: vm?.bookmarkOutcome, bookmarkHaptic)
-        .sheet(isPresented: $showingSettings, onDismiss: {
-            guard let mode = pendingIncognitoNotice else { return }
-            pendingIncognitoNotice = nil
-            showIncognitoNotice(mode)
-        }) {
+        .sheet(isPresented: $showingSettings) {
             if let vm, let engine = vm.engine {
                 ReaderSettingsSheet(
                     engine: engine,
                     incognitoMode: vm.incognitoMode,
                     onIncognitoMode: { mode in
-                        Task {
-                            await vm.setIncognitoMode(mode)
-                            guard vm.incognitoMode == mode else { return }
-
-                            if showingSettings {
-                                pendingIncognitoNotice = mode
-                            } else {
-                                showIncognitoNotice(mode)
-                            }
-                        }
+                        Task { await vm.setIncognitoMode(mode) }
                     },
                     onPadding: { vm.setHorizontalPadding($0) },
                     onTint: { vm.setChromeTint($0) },
@@ -354,7 +342,9 @@ struct ReaderScreen: View {
             UIApplication.shared.isIdleTimerDisabled =
                 vm?.engine?.configuration.keepScreenOn ?? false
         }
+        .onAppear { router.isReading = true }
         .onDisappear {
+            router.isReading = false
             incognitoNoticeTask?.cancel()
             UIApplication.shared.isIdleTimerDisabled = false
             guard let vm else { return }
@@ -417,18 +407,6 @@ extension ReaderScreen {
                 Failed(error, engine: engine)
             }
 
-            if let incognitoNotice {
-                VStack {
-                    ReaderIncognitoNotice(mode: incognitoNotice)
-                        .padding(.top, dimensions.size.control + dimensions.spacing.space16)
-
-                    Spacer(minLength: 0)
-                }
-                .padding(.horizontal, dimensions.screenMargin)
-                .allowsHitTesting(false)
-                .transition(.move(edge: .top).combined(with: .opacity))
-            }
-
             if vm.chrome == .translating {
                 TranslationBorder(mode: vm.translation.mode)
                     .transition(.opacity)
@@ -439,7 +417,6 @@ extension ReaderScreen {
                     engine: engine,
                     translation: vm.translation,
                     engineChoice: translationEngine,
-                    incognitoMode: vm.incognitoMode,
                     onWand: {
                         guard !vm.translation.wanding else { return }
 
@@ -485,6 +462,7 @@ extension ReaderScreen {
                         showingSources = true
                     },
                     onSettings: { showingSettings = true },
+                    onIncognitoMode: { mode in Task { await vm.setIncognitoMode(mode) } },
                     onTapZones: { vm.isShowingTapZones = true },
                     onReload: { confirmingReload = true },
                     onInfo: { showingInfo = true },
@@ -492,6 +470,18 @@ extension ReaderScreen {
                     onDismiss: { dismiss() }
                 )
                 .transition(.opacity)
+            }
+
+            if let incognitoNotice {
+                VStack {
+                    ReaderIncognitoNotice(mode: incognitoNotice)
+                        .padding(.top, dimensions.size.control + dimensions.spacing.space16)
+
+                    Spacer(minLength: 0)
+                }
+                .padding(.horizontal, dimensions.screenMargin)
+                .allowsHitTesting(false)
+                .transition(.blurReplace)
             }
 
             if case .saved(let id) = vm.bookmarkOutcome {

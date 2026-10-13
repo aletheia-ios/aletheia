@@ -14,34 +14,42 @@ enum IncognitoMode: String, CaseIterable, Hashable, Identifiable, Sendable {
 
     var id: Self { self }
 
-    var label: String {
-        switch self {
-        case .off: "Off"
-        case .activityOnly: "Activity Only"
-        case .full: "Full"
-        }
-    }
-
-    var pickerLabel: String {
-        self == .activityOnly ? "Activity" : label
-    }
-
     var summary: String {
         switch self {
         case .off:
-            "Activity, progress and trackers save as normal."
+            "Read without saving progress or stats, or updating trackers."
         case .activityOnly:
-            "Hides Activity. Progress and trackers still update."
+            "Progress and trackers still update, but what you read is not counted in your stats. Saved panels and Mark as Completed are always kept."
         case .full:
-            "Hides Activity and pauses progress and tracker updates."
+            "Progress, stats and trackers aren't saved while you read. Saved panels and Mark as Completed are always kept."
         }
     }
 
-    var notice: String {
+    var status: String {
         switch self {
-        case .off: "Incognito off"
-        case .activityOnly: "Activity paused"
-        case .full: "Progress and tracking paused"
+        case .off: "Off"
+        case .activityOnly: "Not counting your stats"
+        case .full: "Not saving progress or trackers"
+        }
+    }
+
+    var symbol: String {
+        self == .full ? "sunglasses.fill" : "sunglasses"
+    }
+
+    var isOn: Bool {
+        get { self != .off }
+        set {
+            guard newValue != isOn else { return }
+            self = newValue ? .full : .off
+        }
+    }
+
+    var keepsProgress: Bool {
+        get { self == .activityOnly }
+        set {
+            guard self != .off else { return }
+            self = newValue ? .activityOnly : .full
         }
     }
 

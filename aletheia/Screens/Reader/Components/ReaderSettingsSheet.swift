@@ -69,40 +69,17 @@ extension ReaderSettingsSheet {
 
     fileprivate var IncognitoRow: some View {
         Card {
-            HStack {
-                Text("Incognito Mode")
-                    .font(.subheadline)
-                    .fontWeight(.semibold)
-
-                Spacer(minLength: dimensions.spacing.space8)
-
-                Image(systemName: incognitoMode == .off ? "eye" : "eye.slash")
-                    .foregroundStyle(incognitoMode == .off ? AnyShapeStyle(.secondary) : AnyShapeStyle(Palette.privacy))
-            }
-
-            Picker(
-                "Incognito Mode",
-                selection: Binding(get: { incognitoMode }, set: onIncognitoMode)
-            ) {
-                ForEach(IncognitoMode.allCases) { mode in
-                    Text(mode.pickerLabel).tag(mode)
-                }
-            }
-            .pickerStyle(.segmented)
-            .tint(Palette.privacy)
+            IncognitoToggles(mode: Binding(get: { incognitoMode }, set: onIncognitoMode))
+                .font(.subheadline)
+                .fontWeight(.semibold)
 
             Text(incognitoMode.summary)
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
-
-            if incognitoMode != .off {
-                Text("Saved panels and Mark as Completed still save.")
-                    .font(.caption2)
-                    .foregroundStyle(.tertiary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
         }
+        .tint(Palette.brand)
+        .animation(.settle, value: incognitoMode)
     }
 
     fileprivate func PaddingRow(_ configuration: ReaderConfiguration) -> some View {
