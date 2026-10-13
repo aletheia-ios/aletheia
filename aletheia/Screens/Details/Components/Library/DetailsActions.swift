@@ -63,6 +63,7 @@ struct DetailsActions: View {
             }
         }
         .frame(height: dimensions.size.controlL)
+        .modifier(DetailsOverflowFlag(shown: overflow.flagged, cornerRadius: dimensions.radius.radius12))
         .animation(.snappy, value: inLibrary)
         .animation(.snappy, value: isSaving)
         .animation(.snappy, value: status)
@@ -180,11 +181,11 @@ struct DetailsActions: View {
         } label: {
             Image(systemName: "ellipsis")
                 .modifier(Square(tint: fill(true), label: label(true)))
-                .modifier(DetailsOverflowFlag(shown: overflow.flagged))
         }
         .menuStyle(.button)
         .buttonStyle(.plain)
         .accessibilityLabel("More actions")
+        .accessibilityValue(overflow.flagged ? "Possible duplicate" : "")
     }
 
 }

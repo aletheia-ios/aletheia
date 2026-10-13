@@ -122,6 +122,7 @@ struct DetailsOverflowMenu: View {
 
 struct DetailsOverflowFlag: ViewModifier {
     let shown: Bool
+    var cornerRadius: CGFloat = 0
 
     @Environment(\.dimensions) private var dimensions
 
@@ -132,10 +133,14 @@ struct DetailsOverflowFlag: ViewModifier {
                     Circle()
                         .fill(.dangerVivid)
                         .frame(width: dimensions.size.dot, height: dimensions.size.dot)
+                        .offset(x: outset, y: -outset)
                         .transition(.scale.combined(with: .opacity))
                 }
             }
             .animation(.settle, value: shown)
-            .accessibilityValue(shown ? "Possible duplicate" : "")
+    }
+
+    private var outset: CGFloat {
+        dimensions.size.dot / 2 - cornerRadius * (1 - 1 / 2.squareRoot())
     }
 }

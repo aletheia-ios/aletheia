@@ -401,6 +401,27 @@ final class LibraryViewModelTests {
     }
 
     @Test
+    func sectionFiltered() async throws {
+        let client = try DatabaseClient(inMemory: ())
+        let library = try await seed(client)
+        try await client.writer.write { db in
+            let favourites = try Seed.collection("Favourites", in: db)
+            try Seed.member(try #require(try SeriesRecord.fetchOne(db, key: library.omniscient.rawValue)), of: favourites, in: db)
+        }
+        let vm = model(client)
+        await vm.load()
+        let unfiltered = vm.sections.map(\.isFiltered)
+
+        vm.filter.statuses.set(.reading, to: .included)
+
+        let favourites = try #require(vm.sections.first { $0.name == "Favourites" })
+        #expect(unfiltered.allSatisfy { !$0 })
+        #expect(favourites.isFiltered)
+        #expect(favourites.entries.isEmpty)
+        #expect(favourites.total == 1)
+    }
+
+    @Test
     func clearFilters() async throws {
         let (vm, library, _) = try await loaded()
         vm.searchText = "solo"

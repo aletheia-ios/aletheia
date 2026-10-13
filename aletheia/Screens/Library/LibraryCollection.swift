@@ -548,7 +548,13 @@ struct LibraryLockedSection: View {
         ContentUnavailableView {
             Label("Locked", systemImage: "faceid")
         } description: {
-            Text("^[\(section.total) series](inflect: true) behind Face ID.")
+            if !section.isFiltered {
+                Text("^[\(section.total) series](inflect: true) behind Face ID.")
+            } else if section.entries.isEmpty {
+                Text("None of the ^[\(section.total) series](inflect: true) behind Face ID match your filters.")
+            } else {
+                Text("\(section.entries.count) of ^[\(section.total) series](inflect: true) behind Face ID.")
+            }
         } actions: {
             Button("Unlock", action: onUnlock)
                 .buttonStyle(.glassProminent)

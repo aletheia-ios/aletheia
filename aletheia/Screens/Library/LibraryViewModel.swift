@@ -201,7 +201,8 @@ final class LibraryViewModel {
                     sort: collection.sort,
                     ascending: collection.ascending,
                     isLocked: locked,
-                    isFilteredOut: matched.isEmpty && collection.count > 0))
+                    isFilteredOut: matched.isEmpty && collection.count > 0,
+                    isFiltered: isFiltered))
         }
 
         return result
@@ -728,6 +729,7 @@ extension LibraryViewModel {
         let ascending: Bool
         var isLocked: Bool = false
         var isFilteredOut = false
+        var isFiltered = false
 
         var collectionId: CollectionRecord.ID? {
             guard case .collection(let id) = id else { return nil }

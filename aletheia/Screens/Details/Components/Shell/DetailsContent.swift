@@ -160,6 +160,7 @@ private struct ActionsSection: View {
                 .disabled(onScreen)
                 .accessibilityHidden(onScreen)
                 .accessibilityLabel("More actions")
+                .accessibilityValue(overflow.flagged ? "Possible duplicate" : "")
                 .animation(.settle, value: onScreen)
             }
             .sharedBackgroundVisibility(onScreen ? .hidden : .automatic)
