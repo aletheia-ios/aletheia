@@ -657,6 +657,35 @@ final class LibraryViewModel {
         }
     }
 
+    func markAllRead(_ section: Section) async {
+        let ids = section.entries.filter { $0.unreadCount > 0 }.map(\.id.rawValue)
+        guard !ids.isEmpty else { return }
+
+        do {
+            try await database.writer.write { db in
+                let unread =
+                    try BestChapterView
+                    .filter(ids.contains(Column("seriesId")))
+                    .filter(Column("rank") == 1)
+                    .filter(Column("isVisible") == true)
+                    .filter(Column("progress") < 1.0)
+                    .fetchAll(db)
+
+                for (id, chapters) in Dictionary(grouping: unread, by: \.seriesId) {
+                    let seriesId = SeriesRecord.ID(rawValue: id)
+                    try ChapterRecord.apply(
+                        progress: 1.0, toNumbers: chapters.map(\.number), in: seriesId, db: db)
+                    try SeriesTrackerRecord.enqueue(for: seriesId, in: db)
+                }
+            }
+            await load()
+        } catch {
+            actionFailure = Failure(error, fallback: "Couldn't Mark as Read")
+            AppLog.shared.log(
+                "marking \(ids.count) series read failed - \(error)", level: .error, category: .library)
+        }
+    }
+
     func deleteCollection(_ id: CollectionRecord.ID) async {
         do {
             try await database.writer.write { db in

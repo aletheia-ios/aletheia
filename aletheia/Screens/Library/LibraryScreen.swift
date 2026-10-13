@@ -27,6 +27,11 @@ struct LibraryScreen: View {
     @State private var route: LibraryRoute?
     @State private var confirmingLibraryRefresh = false
     @State private var confirmingSectionRefresh: LibraryViewModel.Section?
+    @State private var deletingSection: LibraryViewModel.Section?
+    @State private var markingRead: LibraryViewModel.Section?
+    @State private var randomSeries: SeriesRecord.ID?
+    @State private var editingCollection: CollectionRecord.ID?
+    @State private var settings: CollectionSettingsViewModel?
     @State private var globalSearch: GlobalSearch?
     @State private var barHeight: CGFloat = 0
 
@@ -68,6 +73,16 @@ struct LibraryScreen: View {
                             onFold: { folded.formSymmetricDifference([$0.id]) },
                             onSort: { sortingSection = $0 },
                             onRefreshSection: { confirmingSectionRefresh = $0 },
+                            onRandom: { randomSeries = $0.entries.randomElement()?.id },
+                            onCollapseOthers: { section in
+                                folded = Set(vm.sections.map(\.id)).subtracting([section.id])
+                            },
+                            onMarkAllRead: { markingRead = $0 },
+                            onEditSection: { section in
+                                guard let id = section.collectionId else { return }
+                                Task { await edit(id) }
+                            },
+                            onDeleteSection: { deletingSection = $0 },
                             onRefresh: { confirmingLibraryRefresh = true },
                             onUnlock: { section in
                                 guard case .collection(let id) = section.id else { return }
@@ -97,6 +112,11 @@ struct LibraryScreen: View {
                 }
             }
             .animation(.settle, value: phase)
+            .sensoryFeedback(.selection, trigger: folded)
+            .sensoryFeedback(.impact(weight: .light), trigger: sortingSection?.id) { _, new in new != nil }
+            .sensoryFeedback(.impact(weight: .light), trigger: confirmingSectionRefresh?.id) { _, new in
+                new != nil
+            }
             .wallpaper()
             .searchable(
                 text: Binding(get: { vm?.searchText ?? "" }, set: { vm?.searchText = $0 }),
@@ -182,6 +202,34 @@ struct LibraryScreen: View {
             .navigationDestination(item: $globalSearch) { search in
                 SearchScreen(query: search.text, embedded: true)
             }
+            .navigationDestination(item: $editingCollection) { id in
+                if let settings, let collection = settings.collections.first(where: { $0.id == id }) {
+                    CollectionSettingsScreen(vm: settings, collection: collection)
+                }
+            }
+            .onChange(of: editingCollection) { _, id in
+                guard id == nil else { return }
+                Task { await vm?.loadCollections() }
+            }
+            .navigationDestination(item: $randomSeries) { id in
+                DetailsScreen(entry: .library(id))
+            }
+            .alert(
+                "Mark All as Read?",
+                isPresented: Binding(
+                    get: { markingRead != nil }, set: { if !$0 { markingRead = nil } }),
+                presenting: markingRead
+            ) { section in
+                Button("Mark as Read") { Task { await vm?.markAllRead(section) } }
+                Button("Cancel", role: .cancel) {}
+            } message: { section in
+                let unread = section.entries.count { $0.unreadCount > 0 }
+                Text("Every chapter of ^[\(unread) series](inflect: true) in \(section.name) will be marked read.")
+            }
+            .deleteCollectionAlert($deletingSection) { section in
+                guard let id = section.collectionId else { return }
+                Task { await vm?.deleteCollection(id) }
+            }
             .sheet(item: $sortingSection) { section in
                 if let vm {
                     LibrarySortSheet(section: section) { sort, ascending in
@@ -241,6 +289,17 @@ struct LibraryScreen: View {
     private var subtitle: Text {
         guard let vm, !vm.isLoading, !vm.entries.isEmpty else { return Text("") }
         return Text("^[\(vm.filtered.count) series](inflect: true)")
+    }
+
+    private func edit(_ id: CollectionRecord.ID) async {
+        let model =
+            settings
+            ?? CollectionSettingsViewModel(
+                database: database, assets: compositor.assets, rules: compositor.rules,
+                lists: compositor.lists)
+        settings = model
+        await model.load()
+        editingCollection = id
     }
 }
 

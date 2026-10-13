@@ -144,25 +144,7 @@ extension LibraryCategoryHopper {
                     .disabled(editing)
                 }
             }
-            .alert(
-                deleting?.isLocked == true
-                    ? Text("Delete Locked Collection?") : Text("Delete \(deleting?.name ?? "")?"),
-                isPresented: Binding(
-                    get: { deleting != nil }, set: { if !$0 { deleting = nil } }),
-                presenting: deleting
-            ) { section in
-                Button("Delete", role: .destructive) {
-                    onDelete(section)
-                    deleting = nil
-                }
-                Button("Cancel", role: .cancel) { deleting = nil }
-            } message: { section in
-                if section.total == 1 {
-                    Text("1 series in it stays in your library.")
-                } else if section.total > 1 {
-                    Text("\(section.total) series in it stay in your library.")
-                }
-            }
+            .deleteCollectionAlert($deleting, onDelete: onDelete)
         }
         .presentationDetents([.medium, .large])
         .presentationDragIndicator(.visible)
@@ -204,5 +186,32 @@ extension LibraryCategoryHopper {
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(active ? .isSelected : [])
+    }
+}
+
+extension View {
+    func deleteCollectionAlert(
+        _ deleting: Binding<LibraryViewModel.Section?>,
+        onDelete: @escaping (LibraryViewModel.Section) -> Void
+    ) -> some View {
+        alert(
+            deleting.wrappedValue?.isLocked == true
+                ? Text("Delete Locked Collection?") : Text("Delete \(deleting.wrappedValue?.name ?? "")?"),
+            isPresented: Binding(
+                get: { deleting.wrappedValue != nil }, set: { if !$0 { deleting.wrappedValue = nil } }),
+            presenting: deleting.wrappedValue
+        ) { section in
+            Button("Delete", role: .destructive) {
+                onDelete(section)
+                deleting.wrappedValue = nil
+            }
+            Button("Cancel", role: .cancel) { deleting.wrappedValue = nil }
+        } message: { section in
+            if section.total == 1 {
+                Text("1 series in it stays in your library.")
+            } else if section.total > 1 {
+                Text("\(section.total) series in it stay in your library.")
+            }
+        }
     }
 }

@@ -634,6 +634,31 @@ final class LibraryViewModelTests {
     }
 
     @Test
+    func markAllRead() async throws {
+        let client = try DatabaseClient(inMemory: ())
+        let library = try await seed(client)
+        try await client.writer.write { db in
+            let origin = try #require(
+                try OriginRecord.filter(OriginRecord.Columns.seriesId == library.solo.rawValue).fetchOne(db))
+            try Seed.chapter(2, origin: origin, progress: 1, in: db)
+        }
+        let vm = model(client)
+        await vm.load()
+        let section = try #require(vm.sections.first)
+        let unread = section.entries.count { $0.unreadCount > 0 }
+
+        await vm.markAllRead(section)
+
+        let progress = try await client.reader.read { db in
+            try ChapterRecord.fetchAll(db).map(\.progress)
+        }
+        #expect(unread == 2)
+        #expect(vm.entries.allSatisfy { $0.unreadCount == 0 })
+        #expect(progress.allSatisfy { $0 == 1 })
+        #expect(vm.actionFailure == nil)
+    }
+
+    @Test
     func scanlatorsAndLanguages() async throws {
         let client = try DatabaseClient(inMemory: ())
         let library = try await seed(client)

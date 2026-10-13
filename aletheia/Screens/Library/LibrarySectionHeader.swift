@@ -15,6 +15,11 @@ struct LibrarySectionHeader: View {
     var onFold: () -> Void
     var onSort: () -> Void
     var onRefresh: () -> Void
+    var onRandom: () -> Void
+    var onCollapseOthers: () -> Void
+    var onMarkAllRead: () -> Void
+    var onEdit: () -> Void
+    var onDelete: () -> Void
 
     @Environment(\.dimensions) private var dimensions
 
@@ -57,7 +62,27 @@ struct LibrarySectionHeader: View {
             }
         }
         .padding(.top, dimensions.spacing.space12)
-        .padding(.bottom, dimensions.spacing.space8)
+        .padding(.bottom, dimensions.spacing.space12)
+        .contentShape(.rect)
+        .contextMenu {
+            Section {
+                Button("Open Random", systemImage: "dice", action: onRandom)
+                    .disabled(section.isLocked || section.entries.isEmpty)
+                Button("Collapse Others", systemImage: "rectangle.compress.vertical", action: onCollapseOthers)
+            }
+
+            Section {
+                Button("Mark All as Read", systemImage: "checkmark.circle", action: onMarkAllRead)
+                    .disabled(section.isLocked || section.entries.allSatisfy { $0.unreadCount == 0 })
+            }
+
+            Section {
+                Button("Edit", systemImage: "pencil", action: onEdit)
+                    .disabled(section.collectionId == nil || section.isLocked)
+                Button("Delete", systemImage: "trash", role: .destructive, action: onDelete)
+                    .disabled(section.collectionId == nil)
+            }
+        }
     }
 
     private var FoldControl: some View {

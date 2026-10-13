@@ -23,6 +23,11 @@ struct LibraryCollection: UIViewControllerRepresentable {
     var onFold: (LibraryViewModel.Section) -> Void
     var onSort: (LibraryViewModel.Section) -> Void
     var onRefreshSection: (LibraryViewModel.Section) -> Void
+    var onRandom: (LibraryViewModel.Section) -> Void
+    var onCollapseOthers: (LibraryViewModel.Section) -> Void
+    var onMarkAllRead: (LibraryViewModel.Section) -> Void
+    var onEditSection: (LibraryViewModel.Section) -> Void
+    var onDeleteSection: (LibraryViewModel.Section) -> Void
     var onRefresh: () -> Void
     var onUnlock: (LibraryViewModel.Section) -> Void
     var onClearFilters: () -> Void
@@ -50,6 +55,11 @@ struct LibraryCollection: UIViewControllerRepresentable {
             onFold: onFold,
             onSort: onSort,
             onRefreshSection: onRefreshSection,
+            onRandom: onRandom,
+            onCollapseOthers: onCollapseOthers,
+            onMarkAllRead: onMarkAllRead,
+            onEditSection: onEditSection,
+            onDeleteSection: onDeleteSection,
             onRefresh: onRefresh,
             onUnlock: onUnlock,
             onClearFilters: onClearFilters
@@ -71,6 +81,11 @@ struct LibraryCollection: UIViewControllerRepresentable {
         let onFold: (LibraryViewModel.Section) -> Void
         let onSort: (LibraryViewModel.Section) -> Void
         let onRefreshSection: (LibraryViewModel.Section) -> Void
+        let onRandom: (LibraryViewModel.Section) -> Void
+        let onCollapseOthers: (LibraryViewModel.Section) -> Void
+        let onMarkAllRead: (LibraryViewModel.Section) -> Void
+        let onEditSection: (LibraryViewModel.Section) -> Void
+        let onDeleteSection: (LibraryViewModel.Section) -> Void
         let onRefresh: () -> Void
         let onUnlock: (LibraryViewModel.Section) -> Void
         let onClearFilters: () -> Void
@@ -223,7 +238,12 @@ final class LibraryCollectionController: UIViewController, UICollectionViewDeleg
                 folded: folded.contains(section.id),
                 onFold: { hooks.onFold(section) },
                 onSort: { hooks.onSort(section) },
-                onRefresh: { hooks.onRefreshSection(section) }
+                onRefresh: { hooks.onRefreshSection(section) },
+                onRandom: { hooks.onRandom(section) },
+                onCollapseOthers: { hooks.onCollapseOthers(section) },
+                onMarkAllRead: { hooks.onMarkAllRead(section) },
+                onEdit: { hooks.onEditSection(section) },
+                onDelete: { hooks.onDeleteSection(section) }
             )
         }
         .margins(.all, 0)
@@ -256,6 +276,7 @@ final class LibraryCollectionController: UIViewController, UICollectionViewDeleg
         view.backgroundColor = .clear
         collectionView.frame = view.bounds
         collectionView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        collectionView.showsVerticalScrollIndicator = false
         view.addSubview(collectionView)
 
         let refresh = UIRefreshControl()
