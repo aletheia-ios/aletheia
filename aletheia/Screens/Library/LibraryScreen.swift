@@ -197,9 +197,20 @@ struct LibraryScreen: View {
                         authors: vm.authors,
                         sources: vm.sources,
                         trackers: vm.trackers,
+                        collections: vm.collectionOptions,
+                        scanlators: vm.scanlators,
+                        languages: vm.languages,
+                        tally: vm.tally,
                         matching: vm.filtered.count,
-                        total: vm.entries.count
-                    )
+                        total: vm.entries.count,
+                        isSaving: vm.isSaving
+                    ) { draft, rule in
+                        Task {
+                            if let frozen = await vm.createSmartCollection(draft, rule: rule) {
+                                compositor.rules.replace(frozen)
+                            }
+                        }
+                    }
                 }
             }
             .sheet(isPresented: $showingCollectionForm) {

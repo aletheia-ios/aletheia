@@ -128,23 +128,33 @@ struct LibraryFilterTests {
     private func entry(
         status: Status = .reading,
         publication: Publication? = .Ongoing,
-        classification: Classification? = .Safe
+        classification: Classification? = .Safe,
+        unreadCount: Int = 0
     ) -> LibraryViewModel.Entry {
         LibraryViewModel.Entry(
-            id: SeriesRecord.ID(rawValue: 1), title: "Title", cover: nil, unreadCount: 0,
+            id: SeriesRecord.ID(rawValue: 1), title: "Title", cover: nil, unreadCount: unreadCount,
             status: status, publication: publication, classification: classification,
             addedDate: .distantPast, updatedDate: .distantPast, lastReadDate: .distantPast)
     }
 
     private func matches(
         _ filter: LibraryFilter,
+        tags: Set<TagRecord.ID> = [],
         sources: Set<SourceRecord.ID> = [],
         linked: Set<Tracker> = [],
-        downloaded: Bool = false
+        downloaded: Bool = false,
+        collections: Set<CollectionRecord.ID> = [],
+        scanlators: Set<ScanlatorRecord.ID> = [],
+        languages: Set<LanguageCode> = []
     ) -> Bool {
         filter.matches(
-            tagIDs: [], authorIDs: [], sourceIDs: sources, linked: linked, downloaded: downloaded)
+            tagIDs: tags, authorIDs: [], sourceIDs: sources, linked: linked, downloaded: downloaded,
+            collectionIDs: collections, scanlatorIDs: scanlators, languages: languages)
     }
+
+    private let romance = TagRecord.ID(rawValue: 1)
+    private let comedy = TagRecord.ID(rawValue: 2)
+    private let drama = TagRecord.ID(rawValue: 3)
 
     @Test
     func decodesEmpty() throws {
@@ -291,6 +301,109 @@ struct LibraryFilterTests {
 
         filter.clear()
 
+        #expect(filter == LibraryFilter())
+    }
+
+    @Test
+    func unread() {
+        var filter = LibraryFilter()
+        filter.progress.set(.unread, to: .included)
+
+        let includedHas = filter.matches(entry(unreadCount: 3))
+        let includedLacks = filter.matches(entry(unreadCount: 0))
+
+        #expect(includedHas)
+        #expect(!includedLacks)
+
+        filter.progress.set(.unread, to: .excluded)
+        let excludedHas = filter.matches(entry(unreadCount: 3))
+        let excludedLacks = filter.matches(entry(unreadCount: 0))
+
+        #expect(!excludedHas)
+        #expect(excludedLacks)
+    }
+
+    @Test
+    func matchAllTags() {
+        var filter = LibraryFilter()
+        filter.tags.set(romance, to: .included)
+        filter.tags.set(comedy, to: .included)
+
+        let anyOne = matches(filter, tags: [romance])
+        let anyBoth = matches(filter, tags: [romance, comedy])
+
+        #expect(anyOne)
+        #expect(anyBoth)
+
+        filter.matchAllTags = true
+        let allOne = matches(filter, tags: [romance])
+        let allBoth = matches(filter, tags: [romance, comedy, drama])
+
+        #expect(!allOne)
+        #expect(allBoth)
+    }
+
+    @Test
+    func matchAllExcluded() {
+        var filter = LibraryFilter()
+        filter.matchAllTags = true
+        filter.tags.set(romance, to: .included)
+        filter.tags.set(drama, to: .excluded)
+
+        let clean = matches(filter, tags: [romance])
+        let tainted = matches(filter, tags: [romance, drama])
+
+        #expect(clean)
+        #expect(!tainted)
+    }
+
+    @Test
+    func collections() {
+        var filter = LibraryFilter()
+        let peak = CollectionRecord.ID(rawValue: 1)
+        let slop = CollectionRecord.ID(rawValue: 2)
+        filter.collections.set(slop, to: .excluded)
+
+        let inside = matches(filter, collections: [peak, slop])
+        let outside = matches(filter, collections: [peak])
+        let none = matches(filter)
+
+        #expect(!inside)
+        #expect(outside)
+        #expect(none)
+    }
+
+    @Test
+    func scanlatorsAndLanguages() {
+        var filter = LibraryFilter()
+        let group = ScanlatorRecord.ID(rawValue: 7)
+        filter.scanlators.set(group, to: .included)
+        filter.languages.set(.english, to: .included)
+
+        let both = matches(filter, scanlators: [group], languages: [.english, .korean])
+        let wrongLanguage = matches(filter, scanlators: [group], languages: [.korean])
+        let noGroup = matches(filter, languages: [.english])
+
+        #expect(both)
+        #expect(!wrongLanguage)
+        #expect(!noGroup)
+    }
+
+    @Test
+    func newFieldsRoundTrip() throws {
+        var filter = LibraryFilter()
+        filter.progress.set(.unread, to: .included)
+        filter.matchAllTags = true
+        filter.collections.set(CollectionRecord.ID(rawValue: 1), to: .excluded)
+        filter.scanlators.set(ScanlatorRecord.ID(rawValue: 2), to: .included)
+        filter.languages.set(.japanese, to: .included)
+
+        let decoded = try JSONDecoder().decode(LibraryFilter.self, from: JSONEncoder().encode(filter))
+        filter.clear()
+
+        #expect(decoded.count == 4)
+        #expect(decoded.matchAllTags)
+        #expect(decoded.languages.included == [.japanese])
         #expect(filter == LibraryFilter())
     }
 }

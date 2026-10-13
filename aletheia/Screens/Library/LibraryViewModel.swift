@@ -27,6 +27,18 @@ final class LibraryViewModel {
     private(set) var authors: [Option<AuthorRecord.ID>] = []
     private(set) var sources: [Option<SourceRecord.ID>] = []
     private(set) var trackers: [Option<TrackerFilter>] = []
+    private(set) var scanlators: [Option<ScanlatorRecord.ID>] = []
+    private(set) var languages: [Option<LanguageCode>] = []
+
+    private var scanlatorMembership: [SeriesRecord.ID: Set<ScanlatorRecord.ID>] = [:] {
+        didSet { invalidate() }
+    }
+    private var languageMembership: [SeriesRecord.ID: Set<LanguageCode>] = [:] {
+        didSet { invalidate() }
+    }
+    private var collectionsBySeries: [SeriesRecord.ID: Set<CollectionRecord.ID>] = [:] {
+        didSet { invalidate() }
+    }
 
     private var tagMembership: [SeriesRecord.ID: Set<TagRecord.ID>] = [:] {
         didSet { invalidate() }
@@ -142,7 +154,10 @@ final class LibraryViewModel {
                         authorIDs: authorMembership[$0.id] ?? [],
                         sourceIDs: sourceMembership[$0.id] ?? [],
                         linked: trackerMembership[$0.id] ?? [],
-                        downloaded: downloaded.contains($0.id)
+                        downloaded: downloaded.contains($0.id),
+                        collectionIDs: collectionsBySeries[$0.id] ?? [],
+                        scanlatorIDs: scanlatorMembership[$0.id] ?? [],
+                        languages: languageMembership[$0.id] ?? []
                     )
             }
         }
@@ -200,6 +215,27 @@ final class LibraryViewModel {
             }
     }
 
+    var collectionOptions: [Option<CollectionRecord.ID>] {
+        collections.map { collection in
+            let locked = collection.requiresFaceId && !privacy.isUnlocked(collection.id)
+            return Option(
+                id: collection.id, name: locked ? BrailleText.encode(collection.name) : collection.name,
+                count: collection.count, reference: collection.name)
+        }
+    }
+
+    var tally: Tally {
+        var tally = Tally()
+        for entry in entries {
+            tally.statuses[entry.status, default: 0] += 1
+            tally.publications[entry.publication ?? .Unknown, default: 0] += 1
+            tally.classifications[entry.classification ?? .Unknown, default: 0] += 1
+            if entry.unreadCount > 0 { tally.unread += 1 }
+        }
+        tally.downloaded = downloaded.count
+        return tally
+    }
+
     // MARK: Loading
 
     func load() async {
@@ -248,15 +284,68 @@ final class LibraryViewModel {
             authors = []
             sources = []
             trackers = []
+            scanlators = []
+            languages = []
             tagMembership = [:]
             authorMembership = [:]
             sourceMembership = [:]
             trackerMembership = [:]
+            scanlatorMembership = [:]
+            languageMembership = [:]
             downloaded = []
             return
         }
 
         do {
+            func pairs(_ column: String) -> String {
+                """
+                SELECT DISTINCT o.\(OriginRecord.Columns.seriesId.name), c.\(column)
+                FROM \(OriginRecord.databaseTableName) o
+                JOIN \(ChapterRecord.databaseTableName) c
+                  ON c.\(ChapterRecord.Columns.originId.name) = o.id
+                WHERE c.\(column) IS NOT NULL
+                """
+            }
+
+            let scanlatorSQL = pairs(ChapterRecord.Columns.scanlatorId.name)
+            let languageSQL = pairs(ChapterRecord.Columns.language.name)
+
+            let (scanlatorRows, scanlatorPairs, languagePairs) = try await database.reader.read { db in
+                (
+                    try ScanlatorRecord.fetchAll(db),
+                    try Row.fetchAll(db, sql: scanlatorSQL).map { ($0[0] as Int64, $0[1] as Int64) },
+                    try Row.fetchAll(db, sql: languageSQL).map { ($0[0] as Int64, $0[1] as String) }
+                )
+            }
+
+            scanlatorMembership = scanlatorPairs.reduce(into: [:]) { result, row in
+                let series = SeriesRecord.ID(rawValue: row.0)
+                guard library.contains(series) else { return }
+                result[series, default: []].insert(ScanlatorRecord.ID(rawValue: row.1))
+            }
+            let scanlatorCounts = scanlatorMembership.values.reduce(into: [ScanlatorRecord.ID: Int]()) {
+                for id in $1 { $0[id, default: 0] += 1 }
+            }
+            scanlators = scanlatorRows.compactMap { scanlator in
+                guard let id = scanlator.id, let count = scanlatorCounts[id] else { return nil }
+                return Option(id: id, name: scanlator.name, count: count, reference: scanlator.name)
+            }
+            .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+
+            languageMembership = languagePairs.reduce(into: [:]) { result, row in
+                let series = SeriesRecord.ID(rawValue: row.0)
+                guard library.contains(series), let code = LanguageCode(rawValue: row.1) else { return }
+                result[series, default: []].insert(code)
+            }
+            let languageCounts = languageMembership.values.reduce(into: [LanguageCode: Int]()) {
+                for code in $1 { $0[code, default: 0] += 1 }
+            }
+            languages = LanguageCode.defaultPriority.compactMap { code in
+                languageCounts[code].map {
+                    Option(id: code, name: code.displayName, count: $0, reference: code.rawValue)
+                }
+            }
+
             let (tagRows, tagLinks, authorRows, authorLinks, sourceRows, origins, links, downloadedOrigins) =
                 try await database.reader.read {
                     db in
@@ -281,12 +370,14 @@ final class LibraryViewModel {
             tagMembership = Dictionary(grouping: owned, by: \.seriesId)
                 .mapValues { Set($0.map(\.tagId)) }
 
-            let usedTags = Set(owned.map(\.tagId))
+            let tagCounts = tagMembership.values.reduce(into: [TagRecord.ID: Int]()) {
+                for id in $1 { $0[id, default: 0] += 1 }
+            }
             tags =
                 tagRows
                 .compactMap { tag in
-                    guard let id = tag.id, usedTags.contains(id) else { return nil }
-                    return Option(id: id, name: tag.displayName)
+                    guard let id = tag.id, let count = tagCounts[id] else { return nil }
+                    return Option(id: id, name: tag.displayName, count: count, reference: tag.displayName)
                 }
                 .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
 
@@ -294,12 +385,14 @@ final class LibraryViewModel {
             authorMembership = Dictionary(grouping: ownedAuthors, by: \.seriesId)
                 .mapValues { Set($0.map(\.authorId)) }
 
-            let usedAuthors = Set(ownedAuthors.map(\.authorId))
+            let authorCounts = authorMembership.values.reduce(into: [AuthorRecord.ID: Int]()) {
+                for id in $1 { $0[id, default: 0] += 1 }
+            }
             authors =
                 authorRows
                 .compactMap { author in
-                    guard let id = author.id, usedAuthors.contains(id) else { return nil }
-                    return Option(id: id, name: author.name)
+                    guard let id = author.id, let count = authorCounts[id] else { return nil }
+                    return Option(id: id, name: author.name, count: count, reference: author.name)
                 }
                 .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
 
@@ -330,7 +423,8 @@ final class LibraryViewModel {
                         },
                         count: count,
                         version: source.version.isEmpty ? nil : source.version,
-                        hash: source.hash.isEmpty ? nil : String(source.hash.prefix(7))
+                        hash: source.hash.isEmpty ? nil : String(source.hash.prefix(7)),
+                        reference: source.slug
                     )
                 }
                 .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
@@ -386,6 +480,8 @@ final class LibraryViewModel {
 
             membership = Dictionary(grouping: links, by: \.collectionId)
                 .mapValues { Set($0.map(\.seriesId)) }
+            collectionsBySeries = Dictionary(grouping: links, by: \.seriesId)
+                .mapValues { Set($0.map(\.collectionId)) }
 
             let library = Set(entries.map(\.id))
             collections = records.compactMap { record in
@@ -478,6 +574,44 @@ final class LibraryViewModel {
         }
     }
 
+    func createSmartCollection(_ draft: CollectionForm.Draft, rule: Rule) async -> Set<CollectionRecord.ID>? {
+        isSaving = true
+        defer { isSaving = false }
+
+        do {
+            let encoded = try rule.encoded()
+            let frozen = try await database.writer.write { db in
+                let next =
+                    try Int.fetchOne(
+                        db,
+                        sql: """
+                            SELECT COALESCE(MAX("order"), -1) + 1
+                            FROM \(CollectionRecord.databaseTableName)
+                            """
+                    ) ?? 0
+
+                var collection = CollectionRecord(
+                    name: draft.name,
+                    description: draft.description,
+                    hideFromHome: draft.hideFromHome,
+                    requiresFaceId: draft.requiresFaceId,
+                    order: next
+                )
+                collection.rule = encoded
+                collection.ruleEnabled = true
+                try collection.insert(db)
+                return try CollectionRules.reconcile(in: db)
+            }
+            await loadCollections()
+            return frozen
+        } catch {
+            actionFailure = Failure(error, fallback: "Couldn't Create Collection")
+            AppLog.shared.log(
+                "smart collection create failed - \(error)", level: .error, category: .library)
+            return nil
+        }
+    }
+
     func setSort(_ value: LibrarySort, ascending: Bool, for section: Section) async {
         guard let collectionId = section.collectionId else {
             sort = value
@@ -557,6 +691,15 @@ extension LibraryViewModel {
         var count: Int? = nil
         var version: String? = nil
         var hash: String? = nil
+        var reference: String? = nil
+    }
+
+    struct Tally {
+        var statuses: [Status: Int] = [:]
+        var publications: [Publication: Int] = [:]
+        var classifications: [Classification: Int] = [:]
+        var downloaded = 0
+        var unread = 0
     }
 
     struct Collection: Identifiable, Hashable {

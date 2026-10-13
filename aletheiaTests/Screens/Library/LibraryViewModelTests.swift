@@ -611,4 +611,83 @@ final class LibraryViewModelTests {
         #expect(vm.sections.map(\.id) == [.uncategorized])
         #expect(vm.sections[0].entries.count == 3)
     }
+
+    @Test
+    func scanlatorsAndLanguages() async throws {
+        let client = try DatabaseClient(inMemory: ())
+        let library = try await seed(client)
+        try await client.writer.write { db in
+            let origin = try #require(
+                try OriginRecord.filter(OriginRecord.Columns.seriesId == library.omniscient.rawValue).fetchOne(db))
+            try Seed.chapter(2, origin: origin, scanlator: "Reset", language: .korean, in: db)
+        }
+        let vm = model(client)
+        await vm.load()
+        let reset = try #require(vm.scanlators.first { $0.name == "Reset" }?.id)
+
+        vm.filter.scanlators.set(reset, to: .included)
+        let byGroup = ids(vm)
+
+        vm.filter.clear()
+        vm.filter.languages.set(.korean, to: .excluded)
+        let withoutKorean = ids(vm)
+
+        #expect(vm.scanlators.map(\.name) == ["Group", "Reset"])
+        #expect(vm.scanlators.map(\.count) == [2, 1])
+        #expect(vm.languages.map(\.id) == [.english, .korean])
+        #expect(vm.languages.map(\.count) == [2, 1])
+        #expect(byGroup == [library.omniscient])
+        #expect(withoutKorean == [library.solo, library.tower])
+    }
+
+    @Test
+    func tagCounts() async throws {
+        let (vm, _, _) = try await loaded()
+
+        #expect(vm.tags.map(\.count) == [2, 1])
+        #expect(vm.tags.map(\.reference) == ["Action", "Fantasy"])
+        #expect(vm.tally.downloaded == 1)
+        #expect(vm.tally.unread == vm.entries.count { $0.unreadCount > 0 })
+    }
+
+    @Test
+    func filterCollection() async throws {
+        let client = try DatabaseClient(inMemory: ())
+        let library = try await seed(client)
+        try await client.writer.write { db in
+            let favourites = try Seed.collection("Favourites", in: db)
+            try Seed.member(try #require(try SeriesRecord.fetchOne(db, key: library.solo.rawValue)), of: favourites, in: db)
+        }
+        let vm = model(client)
+        await vm.load()
+        let favourites = try #require(vm.collectionOptions.first)
+
+        vm.filter.collections.set(favourites.id, to: .excluded)
+
+        #expect(favourites.name == "Favourites")
+        #expect(favourites.count == 1)
+        #expect(ids(vm) == [library.omniscient, library.tower])
+    }
+
+    @Test
+    func createSmartCollection() async throws {
+        let (vm, library, client) = try await loaded()
+        vm.filter.tags.set(library.action, to: .included)
+        let rule = try #require(LibraryFilterMenu(filter: vm.filter, tags: vm.tags).rule)
+        let draft = CollectionForm.Draft(name: "Action", description: nil, hideFromHome: false, requiresFaceId: false)
+
+        let frozen = await vm.createSmartCollection(draft, rule: rule)
+
+        let record = try #require(try collections(client).first)
+        let members = try await client.reader.read { db in
+            try SeriesCollectionRecord.filter(SeriesCollectionRecord.Columns.collectionId == record.id!.rawValue)
+                .fetchAll(db).map(\.seriesId)
+        }
+        #expect(frozen == [])
+        #expect(record.name == "Action")
+        #expect(record.ruleEnabled)
+        #expect(Rule.decode(record.rule) == rule)
+        #expect(Set(members) == [library.solo, library.tower])
+        #expect(vm.collections.map(\.name) == ["Action"])
+    }
 }

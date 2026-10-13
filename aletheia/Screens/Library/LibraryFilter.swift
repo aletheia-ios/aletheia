@@ -14,11 +14,16 @@ struct LibraryFilter: Equatable, Codable {
     var publications = TriSet<Publication>()
     var classifications = TriSet<Classification>()
     var downloads = TriSet<DownloadFilter>()
+    var progress = TriSet<ProgressFilter>()
 
     var tags = TriSet<TagRecord.ID>()
+    var matchAllTags = false
     var authors = TriSet<AuthorRecord.ID>()
     var sources = TriSet<SourceRecord.ID>()
     var trackers = TriSet<TrackerFilter>()
+    var collections = TriSet<CollectionRecord.ID>()
+    var scanlators = TriSet<ScanlatorRecord.ID>()
+    var languages = TriSet<LanguageCode>()
 
     static let detachedSource = SourceRecord.ID(rawValue: -1)
 
@@ -31,10 +36,14 @@ struct LibraryFilter: Equatable, Codable {
             + publications.count
             + classifications.count
             + downloads.count
+            + progress.count
             + tags.count
             + authors.count
             + sources.count
             + trackers.count
+            + collections.count
+            + scanlators.count
+            + languages.count
     }
 
     init() {}
@@ -50,14 +59,23 @@ struct LibraryFilter: Equatable, Codable {
         publications = set(.publications)
         classifications = set(.classifications)
         downloads = set(.downloads)
+        progress = set(.progress)
         tags = set(.tags)
+        matchAllTags = (try? container.decodeIfPresent(Bool.self, forKey: .matchAllTags)) ?? false
         authors = set(.authors)
         sources = set(.sources)
         trackers = set(.trackers)
+        collections = set(.collections)
+        scanlators = set(.scanlators)
+        languages = set(.languages)
     }
 
     func matches(_ entry: LibraryViewModel.Entry) -> Bool {
         if !statuses.matches(entry.status) {
+            return false
+        }
+
+        if !progress.matchesAny(entry.unreadCount > 0 ? [.unread] : []) {
             return false
         }
 
@@ -81,13 +99,32 @@ struct LibraryFilter: Equatable, Codable {
         authorIDs: Set<AuthorRecord.ID>,
         sourceIDs: Set<SourceRecord.ID>,
         linked: Set<Tracker>,
-        downloaded: Bool
+        downloaded: Bool,
+        collectionIDs: Set<CollectionRecord.ID> = [],
+        scanlatorIDs: Set<ScanlatorRecord.ID> = [],
+        languages: Set<LanguageCode> = []
     ) -> Bool {
         if !downloads.matchesAny(downloaded ? [.downloaded] : []) {
             return false
         }
 
-        if !tags.matchesAny(tagIDs) {
+        if matchAllTags {
+            if !tags.excluded.isDisjoint(with: tagIDs) || !tags.included.isSubset(of: tagIDs) {
+                return false
+            }
+        } else if !tags.matchesAny(tagIDs) {
+            return false
+        }
+
+        if !collections.matchesAny(collectionIDs) {
+            return false
+        }
+
+        if !scanlators.matchesAny(scanlatorIDs) {
+            return false
+        }
+
+        if !self.languages.matchesAny(languages) {
             return false
         }
 
@@ -115,10 +152,15 @@ struct LibraryFilter: Equatable, Codable {
         publications = TriSet()
         classifications = TriSet()
         downloads = TriSet()
+        progress = TriSet()
         tags = TriSet()
+        matchAllTags = false
         authors = TriSet()
         sources = TriSet()
         trackers = TriSet()
+        collections = TriSet()
+        scanlators = TriSet()
+        languages = TriSet()
     }
 }
 
@@ -223,6 +265,16 @@ enum DownloadFilter: String, CaseIterable, Codable {
     var label: String {
         switch self {
         case .downloaded: "Downloaded"
+        }
+    }
+}
+
+enum ProgressFilter: String, CaseIterable, Codable {
+    case unread
+
+    var label: String {
+        switch self {
+        case .unread: "Unread Chapters"
         }
     }
 }

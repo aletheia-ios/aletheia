@@ -14,103 +14,173 @@ struct LibraryFilterSheet: View {
     var authors: [LibraryViewModel.Option<AuthorRecord.ID>] = []
     var sources: [LibraryViewModel.Option<SourceRecord.ID>] = []
     var trackers: [LibraryViewModel.Option<TrackerFilter>] = []
+    var collections: [LibraryViewModel.Option<CollectionRecord.ID>] = []
+    var scanlators: [LibraryViewModel.Option<ScanlatorRecord.ID>] = []
+    var languages: [LibraryViewModel.Option<LanguageCode>] = []
+    var tally = LibraryViewModel.Tally()
     var matching: Int
     var total: Int
+    var isSaving = false
+    var onSave: (CollectionForm.Draft, Rule) -> Void = { _, _ in }
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dimensions) private var dimensions
 
     private enum Threshold {
+        static let featured = 12
         static let searchable = 15
         static let shown = 60
     }
 
     private enum Layout {
-        static let artwork: CGFloat = 22
+        static let artwork: CGFloat = 18
+        static let chipHeight: CGFloat = 36
+        static let headerHeight: CGFloat = 28
+        static let tabHeight: CGFloat = 32
+        static let tabFill = 0.14
+        static let badgeOffset = CGSize(width: 14, height: -10)
         static let restFill = 0.06
         static let tintFill = 0.14
-        static let quickColumns = 2
-        static let cellRadius: CGFloat = 26
+        static let tintStroke = 0.35
+        static let tintCount = 0.7
     }
 
+    private enum Motion {
+        static let tap: Animation = .snappy(duration: 0.18)
+        static let swap: Animation = .snappy(duration: 0.22)
+    }
+
+    @State private var group = Group.reading
     @State private var detent: PresentationDetent = .large
     @State private var query = ""
     @State private var searches: [Category: String] = [:]
+    @State private var naming = false
+    @Namespace private var tabs
 
     var body: some View {
         NavigationStack {
             Overview
-                .navigationDestination(for: Category.self) { Editor($0) }
+                .navigationDestination(for: Category.self) { AllOptions($0) }
+                .navigationDestination(isPresented: $naming) {
+                    CollectionForm(isSaving: isSaving, smartFilters: Summary(menu.active)) { draft in
+                        guard let rule = menu.rule else { return }
+                        onSave(draft, rule)
+                    }
+                }
         }
         .presentationDetents([.medium, .large], selection: $detent)
         .sensoryFeedback(.selection, trigger: filter)
     }
 
+    private func Save(_ menu: LibraryFilterMenu) -> some View {
+        let rule = menu.rule
+
+        return VStack(spacing: dimensions.spacing.space8) {
+            Button {
+                naming = true
+            } label: {
+                Label("Save as Smart Collection", systemImage: "rectangle.stack.badge.plus")
+                    .fontWeight(.semibold)
+                    .frame(maxWidth: .infinity, minHeight: dimensions.size.control)
+            }
+            .buttonStyle(.glassProminent)
+            .disabled(rule == nil || isSaving)
+
+            SwiftUI.Group {
+                if rule == nil {
+                    Text("Disconnected can't be saved to a smart collection.")
+                } else {
+                    Text("^[\(matching) series](inflect: true) match today")
+                        .contentTransition(.numericText(value: Double(matching)))
+                }
+            }
+            .font(.caption2)
+            .foregroundStyle(.secondary)
+            .animation(Motion.tap, value: matching)
+        }
+        .padding(.horizontal, dimensions.screenMargin)
+        .padding(.vertical, dimensions.spacing.space8)
+    }
+
+    private func Summary(_ active: [Choice]) -> Text {
+        let parts = active.map { choice in
+            Text("\(Image(systemName: choice.state.glyph ?? "")) \(choice.label)")
+                .foregroundStyle(choice.state.tint(choice.tint) ?? .primary)
+                .strikethrough(choice.state == .excluded)
+        }
+        let joined = parts.dropFirst().reduce(parts.first ?? Text(verbatim: "")) { Text("\($0)   \($1)") }
+
+        guard filter.matchAllTags, filter.tags.included.count > 1 else { return joined }
+        return Text("\(joined)   \(Text("All tags must match").foregroundStyle(.secondary))")
+    }
+
     private var menu: LibraryFilterMenu {
-        LibraryFilterMenu(filter: filter, tags: tags, authors: authors, sources: sources, trackers: trackers)
+        LibraryFilterMenu(
+            filter: filter, tags: tags, authors: authors, sources: sources, trackers: trackers,
+            collections: collections, scanlators: scanlators, languages: languages, tally: tally)
     }
 
     private var Overview: some View {
         let text = query.trimmingCharacters(in: .whitespacesAndNewlines)
-        let results = menu.hits(for: text, limit: Threshold.shown)
+        let menu = menu
+        let active = menu.active
 
-        return List {
-            Section {
-                SearchRow($query, prompt: String(localized: "Find a filter"))
-            }
+        return ScrollView {
+            VStack(alignment: .leading, spacing: dimensions.spacing.space32) {
+                VStack(alignment: .leading, spacing: dimensions.spacing.space16) {
+                    Searchbar(searchText: $query, placeholder: String(localized: "Find a filter"))
 
-            if text.isEmpty {
-                let active = menu.active
-                if !active.isEmpty {
-                    Section { ActiveChips(active) }
-                }
-
-                ForEach(Category.quick, id: \.self) { category in
-                    Section {
-                        QuickChoices(category)
-                    } header: {
-                        Header(category.title)
+                    if text.isEmpty {
+                        Tabs(menu)
                     }
-                }
 
-                Section {
-                    ForEach(menu.refinements, id: \.self) { CategoryRow($0) }
-                } header: {
-                    Header(String(localized: "More Filters"))
-                }
-            } else {
-                ForEach(results.hits, id: \.category) { hit in
-                    Section {
-                        if hit.categoryMatches {
-                            CategoryRow(hit.category)
+                    ZStack(alignment: .leading) {
+                        if active.isEmpty {
+                            Text("Tap once to include, twice to exclude.")
+                                .font(.footnote)
+                                .foregroundStyle(.tertiary)
+                                .transition(.opacity)
+                        } else {
+                            ActiveChips(active)
+                                .transition(.opacity)
                         }
-                        ForEach(hit.matches) { OptionRow($0, in: hit.category) }
-                    } header: {
-                        Header(hit.category.title)
                     }
+                    .frame(height: Layout.chipHeight)
                 }
 
-                if results.omitted > 0 {
-                    Section {
-                    } footer: {
-                        Text("^[\(results.omitted) more match](inflect: true) not shown.")
+                if text.isEmpty {
+                    ForEach(menu.categories(in: group), id: \.self) { category in
+                        let featured = menu.featured(for: category, limit: Threshold.featured)
+                        CategorySection(category, choices: featured.choices, total: featured.total)
                     }
+                    .id(group)
+                    .transition(.opacity)
+                } else {
+                    Results(menu, text: text)
                 }
 
-                if results.hits.isEmpty {
-                    Section { ContentUnavailableView.search(text: text) }
-                        .listRowBackground(Color.clear)
-                }
+            }
+            .padding(.horizontal, dimensions.screenMargin)
+            .padding(.bottom, dimensions.spacing.space32)
+            .animation(Motion.tap, value: active.isEmpty)
+            .animation(Motion.swap, value: group)
+        }
+        .scrollDismissesKeyboard(.immediately)
+        .scrollEdgeEffectStyle(.soft, for: .all)
+        .safeAreaBar(edge: .bottom) {
+            if !active.isEmpty {
+                Save(menu)
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
             }
         }
-        .listSectionSpacing(.compact)
+        .animation(Motion.swap, value: active.isEmpty)
         .navigationTitle("Filters")
         .navigationSubtitle(Count)
         .toolbarTitleDisplayMode(.large)
         .toolbar {
             if filter.isActive {
                 ToolbarItem(placement: .topBarLeading) {
-                    Button("Clear All", role: .destructive) { withAnimation { filter.clear() } }
+                    Button("Clear All", role: .destructive) { withAnimation(Motion.tap) { filter.clear() } }
                         .tint(Palette.danger)
                 }
             }
@@ -118,97 +188,324 @@ struct LibraryFilterSheet: View {
         }
     }
 
-    private func Editor(_ category: Category) -> some View {
+    private func Tabs(_ menu: LibraryFilterMenu) -> some View {
+        HStack(spacing: 0) {
+            ForEach(Group.allCases, id: \.self) { tab in
+                let count = filter.count(for: tab)
+                let selected = tab == group
+
+                Text(tab.title)
+                    .font(.subheadline)
+                    .fontWeight(selected ? .semibold : .regular)
+                    .foregroundStyle(selected ? Color.primary : Color.secondary)
+                    .overlay(alignment: .topTrailing) {
+                        if count > 0 {
+                            Text("\(count)")
+                                .font(.caption2)
+                                .fontWeight(.bold)
+                                .monospacedDigit()
+                                .contentTransition(.numericText(value: Double(count)))
+                                .foregroundStyle(.onBrand)
+                                .padding(.horizontal, dimensions.spacing.space4 + dimensions.spacing.space2)
+                                .padding(.vertical, dimensions.spacing.space2)
+                                .background(.danger, in: .capsule)
+                                .fixedSize()
+                                .offset(x: Layout.badgeOffset.width, y: Layout.badgeOffset.height)
+                                .transition(.scale.combined(with: .opacity))
+                        }
+                    }
+                    .animation(Motion.tap, value: count)
+                    .frame(maxWidth: .infinity, minHeight: Layout.tabHeight)
+                    .background {
+                        if selected {
+                            Capsule()
+                                .fill(Color.primary.opacity(Layout.tabFill))
+                                .matchedGeometryEffect(id: "tab", in: tabs)
+                        }
+                    }
+                    .contentShape(.capsule)
+                    .tappable { withAnimation(Motion.swap) { group = tab } }
+                    .accessibilityLabel(tab.title)
+                    .accessibilityValue(count > 0 ? Text("^[\(count) filter](inflect: true) set") : Text(""))
+                    .accessibilityAddTraits(selected ? .isSelected : [])
+            }
+        }
+        .padding(dimensions.spacing.space4)
+        .background(Color.primary.opacity(Layout.restFill), in: .capsule)
+    }
+
+    @ViewBuilder
+    private func Results(_ menu: LibraryFilterMenu, text: String) -> some View {
+        let results = menu.hits(for: text, limit: Threshold.shown)
+
+        if results.hits.isEmpty {
+            ContentUnavailableView.search(text: text)
+        } else {
+            ForEach(results.hits, id: \.category) { hit in
+                let choices = hit.categoryMatches && hit.matches.isEmpty
+                    ? menu.featured(for: hit.category, limit: Threshold.featured).choices
+                    : hit.matches
+                CategorySection(hit.category, choices: choices, total: menu.choices(for: hit.category).count)
+            }
+
+            if results.omitted > 0 {
+                Text("^[\(results.omitted) more match](inflect: true) not shown.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    private func CategorySection(_ category: Category, choices: [Choice], total: Int) -> some View {
+        let selected = filter.count(for: category)
+
+        return VStack(alignment: .leading, spacing: dimensions.spacing.space12) {
+            HStack(spacing: dimensions.spacing.space12) {
+                Text(category.title)
+                    .font(.headline)
+
+                Spacer(minLength: 0)
+
+                if category == .tags, filter.tags.included.count > 1 {
+                    Match
+                        .transition(.opacity)
+                }
+
+                if selected > 0 {
+                    Button("Clear", role: .destructive) { withAnimation(Motion.tap) { filter.clear(category) } }
+                        .font(.subheadline)
+                        .buttonStyle(.borderless)
+                        .tint(Palette.danger)
+                        .transition(.opacity)
+                }
+            }
+            .frame(height: Layout.headerHeight)
+            .animation(Motion.tap, value: selected > 0)
+
+            FlowLayout(spacing: dimensions.spacing.space8) {
+                ForEach(choices) { Chip($0) }
+            }
+
+            if category.isLarge, total > choices.count {
+                NavigationLink(value: category) {
+                    HStack(spacing: dimensions.spacing.space4) {
+                        Text("Show All \(total)")
+                        Image(systemName: "chevron.right")
+                            .font(.caption.weight(.semibold))
+                    }
+                    .font(.subheadline.weight(.medium))
+                }
+                .buttonStyle(.borderless)
+                .tint(.brandText)
+            }
+        }
+    }
+
+    private var Match: some View {
+        Button {
+            withAnimation(Motion.tap) { filter.matchAllTags.toggle() }
+        } label: {
+            Label(
+                filter.matchAllTags ? "Match All" : "Match Any",
+                systemImage: filter.matchAllTags ? "circle.grid.2x2.fill" : "circle.grid.2x2"
+            )
+            .contentTransition(.symbolEffect(.replace))
+            .font(.footnote.weight(.semibold))
+            .padding(.horizontal, dimensions.spacing.space8)
+            .padding(.vertical, dimensions.spacing.space4)
+            .background(Color.primary.opacity(Layout.restFill), in: .capsule)
+        }
+        .buttonStyle(.plain)
+        .accessibilityHint("Switches between series with any of these tags and series with all of them")
+    }
+
+    private func Chip(_ choice: Choice) -> some View {
+        let tint = choice.state.tint(choice.tint)
+
+        return HStack(spacing: dimensions.spacing.space4 + dimensions.spacing.space2) {
+            if let artwork = choice.artwork {
+                SourceIcon(artwork, size: Layout.artwork)
+                    .overlay(alignment: .bottomTrailing) {
+                        if let glyph = choice.state.glyph {
+                            Image(systemName: glyph)
+                                .font(.system(size: Layout.artwork / 2, weight: .bold))
+                                .foregroundStyle(tint ?? .primary)
+                                .background(Palette.canvas, in: .circle)
+                                .offset(x: dimensions.spacing.space4, y: dimensions.spacing.space4)
+                                .transition(.scale.combined(with: .opacity))
+                        }
+                    }
+            } else if let icon = choice.icon {
+                Image(systemName: choice.state.glyph ?? icon)
+                    .contentTransition(.symbolEffect(.replace))
+            }
+
+            Text(choice.label)
+                .strikethrough(choice.state == .excluded)
+
+            if let count = choice.count {
+                Text("\(count)")
+                    .font(.caption)
+                    .monospacedDigit()
+                    .foregroundStyle(tint.map { AnyShapeStyle($0.opacity(Layout.tintCount)) } ?? AnyShapeStyle(.tertiary))
+            }
+        }
+        .font(.subheadline)
+        .foregroundStyle(tint ?? .primary)
+        .padding(.horizontal, dimensions.spacing.space12)
+        .frame(minHeight: Layout.chipHeight)
+        .background {
+            Capsule()
+                .fill((tint ?? .primary).opacity(tint == nil ? Layout.restFill : Layout.tintFill))
+            Capsule()
+                .strokeBorder((tint ?? .clear).opacity(Layout.tintStroke))
+        }
+        .contentShape(.capsule)
+        .animation(Motion.tap, value: choice.state)
+        .tappable { withAnimation(Motion.tap) { choice.apply(&filter, choice.state.next) } }
+        .contextMenu { StatePicker(choice) }
+        .accessibilityLabel(choice.label)
+        .accessibilityValue(Text(choice.state.name))
+        .accessibilityHint("Cycles between include, exclude and any")
+    }
+
+    private func StatePicker(_ choice: Choice) -> some View {
+        Picker(
+            choice.label,
+            selection: Binding(
+                get: { choice.state },
+                set: { state in withAnimation(Motion.tap) { choice.apply(&filter, state) } }
+            )
+        ) {
+            ForEach([TriState.off, .included, .excluded], id: \.self) {
+                Label($0.name, systemImage: $0.glyph ?? "circle").tag($0)
+            }
+        }
+    }
+
+    fileprivate func ActiveChips(_ active: [Choice]) -> some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: dimensions.spacing.space8) {
+                ForEach(active) { choice in
+                    let tint = choice.state.tint(choice.tint) ?? Color.primary
+
+                    HStack(spacing: dimensions.spacing.space4) {
+                        if let glyph = choice.state.glyph {
+                            Image(systemName: glyph)
+                                .font(.caption.weight(.bold))
+                        }
+                        if let artwork = choice.artwork {
+                            SourceIcon(artwork, size: dimensions.size.icon16)
+                        }
+                        Text(choice.label)
+                            .strikethrough(choice.state == .excluded)
+                        Image(systemName: "xmark")
+                            .font(.caption2.weight(.semibold))
+                            .foregroundStyle(.secondary)
+                            .padding(.leading, dimensions.spacing.space2)
+                    }
+                    .font(.footnote.weight(.medium))
+                    .foregroundStyle(tint)
+                    .padding(.horizontal, dimensions.spacing.space12)
+                    .padding(.vertical, dimensions.spacing.space8)
+                    .background(tint.opacity(Layout.tintFill), in: .capsule)
+                    .contentShape(.capsule)
+                    .tappable { withAnimation(Motion.tap) { choice.apply(&filter, .off) } }
+                    .transition(.scale(scale: 0.6).combined(with: .opacity))
+                    .accessibilityHint("Removes this filter")
+                }
+            }
+        }
+        .scrollClipDisabled()
+    }
+
+
+    private func AllOptions(_ category: Category) -> some View {
         let all = menu.choices(for: category)
         let query = Binding(get: { searches[category] ?? "" }, set: { searches[category] = $0 })
+        let text = query.wrappedValue.trimmingCharacters(in: .whitespacesAndNewlines)
+        let rest = all.filter { text.isEmpty || $0.label.localizedCaseInsensitiveContains(text) }
+            .sorted { ($0.count ?? 0) > ($1.count ?? 0) }
 
-        return Options(
-            category, all: all, searchable: category.searchFirst || all.count > Threshold.searchable, query: query
-        )
+        return List {
+            if all.count > Threshold.searchable {
+                Section {
+                    Searchbar(
+                        searchText: query, placeholder: String(localized: "Search \(all.count) \(category.title.lowercased())"),
+                        style: .inline
+                    )
+                    .listRowInsets(
+                        EdgeInsets(top: 0, leading: dimensions.spacing.space12, bottom: 0, trailing: dimensions.spacing.space12))
+                }
+            }
+
+            if !rest.isEmpty {
+                Section {
+                    ForEach(rest.prefix(Threshold.shown)) { Row($0) }
+                } header: {
+                    HStack {
+                        Text(text.isEmpty ? "Most Common" : "Results")
+                        Spacer()
+                        if category == .tags, filter.tags.included.count > 1 { Match }
+                    }
+                } footer: {
+                    if rest.count > Threshold.shown {
+                        Text("Showing \(Threshold.shown) of \(rest.count), type to narrow")
+                    }
+                }
+            } else if !text.isEmpty {
+                Section { ContentUnavailableView.search(text: text) }
+                    .listRowBackground(Color.clear)
+            }
+        }
         .listSectionSpacing(.compact)
         .navigationTitle(category.title)
         .navigationSubtitle(Count)
         .toolbarTitleDisplayMode(.large)
-        .toolbar { Close }
-    }
-
-    private func Options(_ category: Category, all: [Choice], searchable: Bool, query: Binding<String>) -> some View {
-        let text = query.wrappedValue.trimmingCharacters(in: .whitespacesAndNewlines)
-        let selected = filter.count(for: category)
-        let chosen = all.filter { $0.state != .off }
-        let rest = all.filter {
-            $0.state == .off && (text.isEmpty || $0.label.localizedCaseInsensitiveContains(text))
-        }
-        let prompting = category.searchFirst && text.isEmpty
-
-        return List {
-            if searchable {
-                Section {
-                    SearchRow(
-                        query,
-                        prompt: String(localized: "Search \(all.count) \(category.title.lowercased())")
-                    )
+        .toolbar {
+            if filter.count(for: category) > 0 {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button("Clear", role: .destructive) { withAnimation(Motion.tap) { filter.clear(category) } }
+                        .tint(Palette.danger)
                 }
             }
-
-            if !searchable {
-                Section {
-                    ForEach(all) { OptionRow($0, in: category) }
-                } footer: {
-                    if let note = category.note { Text(note) }
-                }
-            } else {
-                if selected > 0 {
-                    Section {
-                        ForEach(chosen) { OptionRow($0, in: category) }
-                    } header: {
-                        Header(String(localized: "Selected"))
-                    } footer: {
-                        if selected > chosen.count {
-                            Text("^[\(selected - chosen.count) selected option](inflect: true) no longer in library")
-                        } else if let note = category.note {
-                            Text(note)
-                        }
-                    }
-                }
-
-                if !prompting, !rest.isEmpty {
-                    Section {
-                        ForEach(rest.prefix(Threshold.shown)) { OptionRow($0, in: category) }
-                    } header: {
-                        Header(text.isEmpty ? String(localized: "All") : String(localized: "Results"))
-                    } footer: {
-                        if rest.count > Threshold.shown {
-                            Text("Showing \(Threshold.shown) of \(rest.count), type to narrow")
-                        }
-                    }
-                } else if prompting, selected == 0 {
-                    Section {
-                        ContentUnavailableView(
-                            "Search \(all.count) \(category.title)",
-                            systemImage: "magnifyingglass",
-                            description: Text("Search for an option to include or exclude.")
-                        )
-                    }
-                    .listRowBackground(Color.clear)
-                } else if !text.isEmpty {
-                    Section { ContentUnavailableView.search(text: text) }
-                        .listRowBackground(Color.clear)
-                }
-            }
-
-            if selected > 0 {
-                Section {
-                    Button("Clear Selection", role: .destructive) { withAnimation { filter.clear(category) } }
-                }
-            }
+            Close
         }
     }
 
-    private func SearchRow(_ text: Binding<String>, prompt: String) -> some View {
-        Searchbar(searchText: text, placeholder: prompt, style: .inline)
-            .listRowInsets(
-                EdgeInsets(top: 0, leading: dimensions.spacing.space12, bottom: 0, trailing: dimensions.spacing.space12))
+    private func Row(_ choice: Choice) -> some View {
+        let tint = choice.state.tint(choice.tint)
+
+        return HStack(spacing: dimensions.spacing.space12) {
+            Image(systemName: choice.state.glyph ?? "circle")
+                .font(.title3)
+                .foregroundStyle(tint.map(AnyShapeStyle.init) ?? AnyShapeStyle(.tertiary))
+                .contentTransition(.symbolEffect(.replace))
+
+            if let artwork = choice.artwork {
+                SourceIcon(artwork, size: dimensions.size.icon24)
+            }
+
+            Text(choice.label)
+                .strikethrough(choice.state == .excluded)
+                .foregroundStyle(tint ?? .primary)
+
+            Spacer(minLength: 0)
+
+            if let count = choice.count {
+                Text("\(count)")
+                    .font(.subheadline)
+                    .monospacedDigit()
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .contentShape(.rect)
+        .animation(Motion.tap, value: choice.state)
+        .tappable { withAnimation(Motion.tap) { choice.apply(&filter, choice.state.next) } }
+        .contextMenu { StatePicker(choice) }
+        .accessibilityLabel(choice.label)
+        .accessibilityValue(Text(choice.state.name))
+        .accessibilityHint("Cycles between include, exclude and any")
     }
 
     private var Count: Text {
@@ -225,205 +522,9 @@ struct LibraryFilterSheet: View {
 }
 
 extension LibraryFilterSheet {
-    fileprivate func CategoryRow(_ category: Category) -> some View {
-        NavigationLink(value: category) {
-            Label {
-                VStack(alignment: .leading, spacing: dimensions.spacing.space2) {
-                    Text(category.title)
-                    if filter.count(for: category) > 0 {
-                        Summary(category)
-                            .font(.footnote)
-                            .lineLimit(2)
-                    }
-                }
-            } icon: {
-                Image(systemName: category.icon)
-                    .foregroundStyle(.primary)
-            }
-        }
-    }
-
-    fileprivate func Summary(_ category: Category) -> Text {
-        let chosen = menu.choices(for: category).filter { $0.state != .off }
-        let count = filter.count(for: category)
-
-        guard count == chosen.count else {
-            return Text("\(count) selected").foregroundStyle(.secondary)
-        }
-
-        return chosen.enumerated().reduce(Text(verbatim: "")) { text, item in
-            let (index, choice) = item
-            let part = Text("\(Image(systemName: choice.state.glyph ?? "")) \(choice.title)")
-                .foregroundStyle(choice.state.tint ?? Color.secondary)
-            return index == 0 ? part : Text("\(text)   \(part)")
-        }
-    }
-
-    private func Header(_ title: String) -> some View {
-        Text(title)
-            .font(.title3.bold())
-            .foregroundStyle(Color.primary)
-            .textCase(nil)
-    }
-
-    fileprivate func ActiveChips(_ active: [Choice]) -> some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: dimensions.spacing.space8) {
-                ForEach(active) { choice in
-                    let tint = choice.state.tint ?? Color.primary
-
-                    HStack(spacing: dimensions.spacing.space4) {
-                        if let glyph = choice.state.glyph {
-                            Image(systemName: glyph)
-                                .font(.caption2.weight(.bold))
-                        }
-                        if let artwork = choice.artwork {
-                            SourceIcon(artwork, size: dimensions.size.icon16)
-                        }
-                        Text(choice.title)
-                        Image(systemName: "xmark")
-                            .font(.caption2.weight(.semibold))
-                            .foregroundStyle(.secondary)
-                            .padding(.leading, dimensions.spacing.space2)
-                    }
-                    .font(.footnote.weight(.medium))
-                    .foregroundStyle(tint)
-                    .padding(.horizontal, dimensions.spacing.space12)
-                    .padding(.vertical, dimensions.spacing.space8)
-                    .background(tint.opacity(Layout.tintFill), in: .capsule)
-                    .contentShape(.capsule)
-                    .tappable { withAnimation { choice.apply(&filter, .off) } }
-                    .accessibilityHint("Removes this filter")
-                }
-            }
-        }
-        .scrollClipDisabled()
-        .listRowInsets(EdgeInsets())
-        .listRowBackground(Color.clear)
-    }
-
-    fileprivate func QuickChoices(_ category: Category) -> some View {
-        let options = menu.choices(for: category)
-        let columns = Array(
-            repeating: GridItem(.flexible(), spacing: dimensions.spacing.space8),
-            count: min(options.count, Layout.quickColumns)
-        )
-
-        return LazyVGrid(columns: columns, spacing: dimensions.spacing.space8) {
-            ForEach(options) { choice in
-                Menu {
-                    StatePicker(choice) { Text(choice.label) }
-                } label: {
-                    QuickChip(choice, icon: choice.icon ?? category.icon)
-                }
-                .menuStyle(.button)
-                .buttonStyle(.plain)
-                .accessibilityLabel(choice.label)
-                .accessibilityValue(Text(choice.state.name))
-            }
-        }
-        .listRowInsets(EdgeInsets(
-            top: dimensions.spacing.space4,
-            leading: 0,
-            bottom: dimensions.spacing.space4,
-            trailing: 0
-        ))
-        .listRowBackground(Color.clear)
-    }
-
-    private func QuickChip(_ choice: Choice, icon: String) -> some View {
-        let tint = choice.state.tint
-
-        return HStack(spacing: dimensions.spacing.space8) {
-            Image(systemName: icon)
-                .frame(width: dimensions.size.icon20)
-            Text(choice.title)
-            if let glyph = choice.state.glyph {
-                Image(systemName: glyph)
-                    .font(.footnote.weight(.bold))
-            }
-            Spacer(minLength: 0)
-            Image(systemName: "chevron.down")
-                .font(.footnote.weight(.semibold))
-                .foregroundStyle(tint ?? Color.secondary)
-        }
-        .font(.subheadline)
-        .fontWeight(tint == nil ? .regular : .medium)
-        .foregroundStyle(tint ?? Color.primary)
-        .padding(.horizontal, dimensions.spacing.space12)
-        .frame(minHeight: dimensions.size.controlL)
-        .background(
-            (tint ?? Color.primary).opacity(tint == nil ? Layout.restFill : Layout.tintFill),
-            in: .rect(cornerRadius: Layout.cellRadius)
-        )
-        .contentShape(.rect(cornerRadius: Layout.cellRadius))
-    }
-
-    fileprivate func OptionRow(_ choice: Choice, in category: Category) -> some View {
-        let tint = choice.state.tint
-
-        return Menu {
-            StatePicker(choice) { Text(choice.label) }
-        } label: {
-            HStack(spacing: dimensions.spacing.space12) {
-                ChoiceIcon(choice)
-                VStack(alignment: .leading, spacing: dimensions.spacing.space2) {
-                    Text(choice.title)
-                        .foregroundStyle(tint ?? Color.primary)
-                    if let detail = choice.detail {
-                        Text(detail)
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                            .lineLimit(1)
-                    }
-                }
-                Spacer(minLength: 0)
-                if let glyph = choice.state.glyph {
-                    Image(systemName: glyph)
-                        .fontWeight(.semibold)
-                        .foregroundStyle(tint ?? Color.primary)
-                }
-                Image(systemName: "chevron.up.chevron.down")
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(.tertiary)
-            }
-            .contentShape(.rect)
-        }
-        .menuStyle(.button)
-        .buttonStyle(.plain)
-        .accessibilityLabel(choice.label)
-        .accessibilityValue(Text(choice.state.name))
-    }
-
-    private func StatePicker(_ choice: Choice, @ViewBuilder label: () -> some View) -> some View {
-        Picker(
-            selection: Binding(
-                get: { choice.state },
-                set: { state in withAnimation { choice.apply(&filter, state) } }
-            )
-        ) {
-            ForEach([TriState.off, .included, .excluded], id: \.self) { Text($0.name).tag($0) }
-        } label: {
-            label()
-        }
-    }
-
-    @ViewBuilder
-    private func ChoiceIcon(_ choice: Choice) -> some View {
-        if let artwork = choice.artwork {
-            SourceIcon(artwork, size: Layout.artwork)
-        } else if let icon = choice.icon {
-            Image(systemName: icon)
-                .foregroundStyle(choice.state.tint ?? Color.primary)
-                .frame(width: dimensions.size.icon24)
-        }
-    }
-
-}
-
-extension LibraryFilterSheet {
     typealias Category = LibraryFilterMenu.Category
     typealias Choice = LibraryFilterMenu.Choice
+    typealias Group = LibraryFilterMenu.Group
 }
 
 extension TriState {
@@ -435,19 +536,27 @@ extension TriState {
         }
     }
 
-    fileprivate var tint: Color? {
+    fileprivate var next: TriState {
+        switch self {
+        case .off: .included
+        case .included: .excluded
+        case .excluded: .off
+        }
+    }
+
+    fileprivate func tint(_ included: Color) -> Color? {
         switch self {
         case .off: nil
-        case .included: .success
-        case .excluded: .danger
+        case .included: included
+        case .excluded: .dangerText
         }
     }
 
     fileprivate var glyph: String? {
         switch self {
         case .off: nil
-        case .included: "checkmark"
-        case .excluded: "minus.circle"
+        case .included: "checkmark.circle.fill"
+        case .excluded: "minus.circle.fill"
         }
     }
 }

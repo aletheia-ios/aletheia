@@ -10,6 +10,7 @@ import SwiftUI
 struct CollectionForm: View {
     let isSaving: Bool
     let editing: Draft?
+    var smartFilters: Text? = nil
     var onSubmit: (Draft) -> Void
 
     @Environment(\.dimensions) private var dimensions
@@ -21,9 +22,13 @@ struct CollectionForm: View {
     @State private var hideFromHome: Bool
     @State private var requiresFaceId: Bool
 
-    init(isSaving: Bool, editing: Draft? = nil, onSubmit: @escaping (Draft) -> Void) {
+    init(
+        isSaving: Bool, editing: Draft? = nil, smartFilters: Text? = nil,
+        onSubmit: @escaping (Draft) -> Void
+    ) {
         self.isSaving = isSaving
         self.editing = editing
+        self.smartFilters = smartFilters
         self.onSubmit = onSubmit
         _name = State(initialValue: editing?.name ?? "")
         _summary = State(initialValue: editing?.description ?? "")
@@ -75,103 +80,124 @@ struct CollectionForm: View {
     }
 
     var body: some View {
-        NavigationStack {
-            Form {
-                Section {
-                    Preview
-                        .listRowInsets(EdgeInsets())
-                        .listRowBackground(Color.clear)
-                }
+        if smartFilters != nil {
+            Content
+        } else {
+            NavigationStack { Content }
+                .presentationDetents([.large])
+        }
+    }
 
-                Section {
-                    TextField("Name", text: $name)
-                        .focused($focused, equals: .name)
-                        .submitLabel(.next)
-                        .onSubmit { focused = .summary }
-                        .onChange(of: name) { _, value in
-                            name = String(value.prefix(Layout.nameLimit))
-                        }
-                } header: {
-                    Text("Name")
-                } footer: {
-                    if isReserved {
-                        Text("\"\(trimmed)\" is used by the library itself. Pick another name.")
-                            .foregroundStyle(Palette.warning)
-                    } else {
-                        Remaining(name.count, of: Layout.nameLimit)
+    private var Content: some View {
+        Form {
+            Section {
+                Preview
+                    .listRowInsets(EdgeInsets())
+                    .listRowBackground(Color.clear)
+            }
+
+            Section {
+                TextField("Name", text: $name)
+                    .focused($focused, equals: .name)
+                    .submitLabel(.next)
+                    .onSubmit { focused = .summary }
+                    .onChange(of: name) { _, value in
+                        name = String(value.prefix(Layout.nameLimit))
                     }
-                }
-
-                Section {
-                    TextField("Optional", text: $summary, axis: .vertical)
-                        .lineLimit(Layout.summaryLines)
-                        .focused($focused, equals: .summary)
-                        .onChange(of: summary) { _, value in
-                            summary = String(value.prefix(Layout.summaryLimit))
-                        }
-                } header: {
-                    Text("Description")
-                } footer: {
-                    Remaining(summary.count, of: Layout.summaryLimit)
-                }
-
-                if editing == nil {
-                    Section {
-                        Banner(
-                            "Smart Filters",
-                            message:
-                                "Add smart filters to automatically add series that fit the criteria into a collection",
-                            systemImage: "line.3.horizontal.decrease",
-                            tone: .neutral
-                        )
-                        .listRowInsets(EdgeInsets())
-                        .listRowBackground(Color.clear)
-                    }
-                }
-
-
-                if editing == nil {
-                    Section {
-                        Toggle("Hide from Home", isOn: $hideFromHome)
-                    } footer: {
-                        Text("Series in this collection won't appear anywhere on Home.")
-                    }
-
-                    Section {
-                        Toggle("Require Face ID", isOn: $requiresFaceId)
-                    } footer: {
-                        Text("Locked in Library until you unlock it. Unlocking lasts until you quit the app.")
-                    }
+            } header: {
+                Text("Name")
+            } footer: {
+                if isReserved {
+                    Text("\"\(trimmed)\" is used by the library itself. Pick another name.")
+                        .foregroundStyle(Palette.warning)
+                } else {
+                    Remaining(name.count, of: Layout.nameLimit)
                 }
             }
-            .navigationTitle(editing == nil ? "New Collection" : "Edit Collection")
-            .navigationBarTitleDisplayMode(.inline)
-            .scrollDismissesKeyboard(.interactively)
-            .toolbar {
+
+            Section {
+                TextField("Optional", text: $summary, axis: .vertical)
+                    .lineLimit(Layout.summaryLines)
+                    .focused($focused, equals: .summary)
+                    .onChange(of: summary) { _, value in
+                        summary = String(value.prefix(Layout.summaryLimit))
+                    }
+            } header: {
+                Text("Description")
+            } footer: {
+                Remaining(summary.count, of: Layout.summaryLimit)
+            }
+
+            if let smartFilters {
+                Section {
+                    Banner(
+                        title: Text("Smart Filters"),
+                        message: smartFilters,
+                        systemImage: "line.3.horizontal.decrease",
+                        tone: .brand
+                    )
+                    .listRowInsets(EdgeInsets())
+                    .listRowBackground(Color.clear)
+                } footer: {
+                    Text("Series matching these are added automatically.")
+                }
+            } else if editing == nil {
+                Section {
+                    Banner(
+                        "Smart Filters",
+                        message:
+                            "Add smart filters to automatically add series that fit the criteria into a collection",
+                        systemImage: "line.3.horizontal.decrease",
+                        tone: .neutral
+                    )
+                    .listRowInsets(EdgeInsets())
+                    .listRowBackground(Color.clear)
+                }
+            }
+
+
+            if editing == nil {
+                Section {
+                    Toggle("Hide from Home", isOn: $hideFromHome)
+                } footer: {
+                    Text("Series in this collection won't appear anywhere on Home.")
+                }
+
+                Section {
+                    Toggle("Require Face ID", isOn: $requiresFaceId)
+                } footer: {
+                    Text("Locked in Library until you unlock it. Unlocking lasts until you quit the app.")
+                }
+            }
+        }
+        .navigationTitle(editing == nil ? "New Collection" : "Edit Collection")
+        .navigationBarTitleDisplayMode(.inline)
+        .scrollDismissesKeyboard(.interactively)
+        .toolbar {
+            if smartFilters == nil {
                 ToolbarItem(placement: .topBarLeading) {
                     Button("Cancel") { dismiss() }
                         .disabled(isSaving)
                 }
-
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button(editing == nil ? "Create" : "Save") {
-                        onSubmit(
-                            Draft(
-                                name: trimmed,
-                                description: trimmedSummary.isEmpty ? nil : trimmedSummary,
-                                hideFromHome: hideFromHome,
-                                requiresFaceId: requiresFaceId
-                            )
-                        )
-                        dismiss()
-                    }
-                    .fontWeight(.semibold)
-                    .disabled(!canSubmit)
-                }
             }
-            .task { focused = .name }
+
+            ToolbarItem(placement: .topBarTrailing) {
+                Button(editing == nil ? "Create" : "Save") {
+                    onSubmit(
+                        Draft(
+                            name: trimmed,
+                            description: trimmedSummary.isEmpty ? nil : trimmedSummary,
+                            hideFromHome: hideFromHome,
+                            requiresFaceId: requiresFaceId
+                        )
+                    )
+                    dismiss()
+                }
+                .fontWeight(.semibold)
+                .disabled(!canSubmit)
+            }
         }
-        .presentationDetents([.large])
+        .task { focused = .name }
     }
 
     @ViewBuilder
