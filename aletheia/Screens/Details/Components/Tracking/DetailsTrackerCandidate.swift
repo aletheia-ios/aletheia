@@ -622,6 +622,7 @@ struct DetailsTrackerCandidate: View {
                     .foregroundStyle(.secondary)
             }
         }
+        .fixedSize()
         .padding(.horizontal, dimensions.spacing.space12)
         .frame(minHeight: dimensions.touchTarget)
         .contentShape(.rect)
