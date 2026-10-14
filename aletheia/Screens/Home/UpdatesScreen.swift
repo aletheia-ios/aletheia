@@ -19,6 +19,8 @@ struct UpdatesScreen: View {
     @State private var selectedDay: Date?
     @State private var reading: ReadingTarget?
     @State private var confirmingRefresh = false
+    @State private var stopped = false
+    @State private var counted: Double = 0
 
     init(vm: UpdatesViewModel? = nil) {
         _vm = State(initialValue: vm)
@@ -55,12 +57,22 @@ struct UpdatesScreen: View {
                         .transition(.opacity)
                 }
             case .empty:
-                ContentUnavailableView {
-                    Label("No New Chapters", systemImage: "bell.slash")
-                } description: {
-                    Text("Series in your library will appear here when they get new chapters.")
+                if compositor.refresh.isRunning {
+                    ScrollView {
+                        Queue
+                            .padding(.horizontal, dimensions.screenMargin)
+                            .padding(.vertical, dimensions.spacing.space16)
+                    }
+                    .scrollIndicators(.hidden)
+                    .transition(.opacity)
+                } else {
+                    ContentUnavailableView {
+                        Label("No New Chapters", systemImage: "bell.slash")
+                    } description: {
+                        Text("Series in your library will appear here when they get new chapters.")
+                    }
+                    .transition(.opacity)
                 }
-                .transition(.opacity)
             case .failed:
                 if let vm, let failure = vm.failure {
                     ContentUnavailableView {
@@ -81,15 +93,28 @@ struct UpdatesScreen: View {
             }
         }
         .animation(.settle, value: phase)
+        .animation(.settle, value: compositor.refresh.isRunning)
         .navigationTitle("New Chapters")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
-                Button("Refresh Library", systemImage: "arrow.clockwise") {
+                Button {
                     confirmingRefresh = true
+                } label: {
+                    Label("Refresh Library", systemImage: "arrow.clockwise")
+                        .symbolEffect(
+                            .rotate, options: .repeat(.continuous),
+                            isActive: compositor.refresh.isRunning && !reduceMotion)
                 }
                 .disabled(compositor.refresh.total > 0)
             }
+        }
+        .sensoryFeedback(trigger: compositor.refresh.isRunning) { _, running in
+            running ? .impact(weight: .light) : stopped ? nil : .success
+        }
+        .sensoryFeedback(.selection, trigger: selectedDay)
+        .onChange(of: compositor.refresh.isRunning) { _, running in
+            if running { stopped = false }
         }
         .alert("Refresh Library?", isPresented: $confirmingRefresh) {
             Button("Refresh") { compositor.refresh.start() }
@@ -109,6 +134,28 @@ struct UpdatesScreen: View {
             )
             vm = model
             model.observe()
+            if compositor.refresh.isRunning { await model.loadQueue() }
+        }
+        .task(id: compositor.refresh.isRunning) {
+            guard compositor.refresh.isRunning else { return }
+            await vm?.loadQueue()
+        }
+    }
+
+    @ViewBuilder
+    fileprivate var Queue: some View {
+        if compositor.refresh.isRunning {
+            let concealed = vm?.queueConcealed ?? VisibilityGate.Concealed()
+            RefreshQueueSection(
+                refresh: compositor.refresh,
+                covers: vm?.queueCovers ?? [:],
+                obscures: { [privacy = compositor.privacy] in concealed.obscures($0, privacy: privacy) },
+                onStop: {
+                    stopped = true
+                    compositor.refresh.cancel()
+                }
+            )
+            .transition(.move(edge: .top).combined(with: .opacity))
         }
     }
 }
@@ -213,6 +260,8 @@ extension UpdatesScreen {
 
         return ScrollView {
             VStack(alignment: .leading, spacing: dimensions.spacing.space24) {
+                Queue
+
                 StatsSection(entries, buckets: buckets)
 
                 SectionHeader(selectedDay.map(dayLabel) ?? "All Updates")
@@ -269,7 +318,16 @@ extension UpdatesScreen {
             .padding(.vertical, dimensions.spacing.space16)
         }
         .scrollIndicators(.hidden)
-        .refreshable { confirmingRefresh = true }
+        .refreshable { confirmingRefresh = !compositor.refresh.isRunning }
+        .task {
+            guard counted == 0 else { return }
+            guard !reduceMotion else {
+                counted = 1
+                return
+            }
+            CountUpHaptic.play(duration: Layout.rollDuration)
+            withAnimation(.easeOut(duration: Layout.rollDuration)) { counted = 1 }
+        }
         .animation(.settle, value: selectedDay)
     }
 
@@ -305,17 +363,17 @@ extension UpdatesScreen {
 
                 HStack(spacing: dimensions.spacing.space12) {
                     StatTile(
-                        label: "Series Updated", value: "\(series.count)",
+                        label: "Series Updated", value: series.count,
                         trend: comparable
                             ? (current: series.count, previous: previousSeries.count) : nil,
                         reservesTrend: comparable)
                     StatTile(
-                        label: "New Chapters", value: "\(chapters)",
+                        label: "New Chapters", value: chapters,
                         trend: comparable
                             ? (current: chapters, previous: previousChapters) : nil,
                         reservesTrend: comparable)
                     StatTile(
-                        label: "Unread", value: "\(unread)",
+                        label: "Unread", value: unread,
                         trend: comparable ? (current: unread, previous: previousUnread) : nil,
                         reservesTrend: comparable)
                 }
@@ -342,14 +400,13 @@ extension UpdatesScreen {
     }
 
     fileprivate func StatTile(
-        label: String, value: String, trend: (current: Int, previous: Int)? = nil,
+        label: String, value: Int, trend: (current: Int, previous: Int)? = nil,
         reservesTrend: Bool = true
     ) -> some View {
         VStack(spacing: dimensions.spacing.space4) {
-            Text(value)
+            CountingText(value: counted * Double(value)) { "\(Int($0.rounded()))" }
                 .font(.title3)
                 .fontWeight(.bold)
-                .contentTransition(.numericText())
 
             Text(label)
                 .font(.caption2)
@@ -384,7 +441,9 @@ extension UpdatesScreen {
 
         return HStack(spacing: dimensions.spacing.space2) {
             Image(systemName: icon)
+                .contentTransition(.symbolEffect(.replace))
             Text("\(trend.previous) yesterday")
+                .contentTransition(.numericText(value: Double(trend.previous)))
         }
         .font(.system(size: Layout.trendFontSize))
         .fontDesign(.monospaced)
@@ -395,7 +454,7 @@ extension UpdatesScreen {
         Chart(buckets) { bucket in
             BarMark(
                 x: .value("Day", bucket.start, unit: .day),
-                y: .value("Chapters", bucket.count),
+                y: .value("Chapters", Double(bucket.count) * counted),
                 width: .fixed(Layout.barWidth)
             )
             .clipShape(.rect(cornerRadius: Layout.barRadius))
@@ -427,6 +486,7 @@ extension UpdatesScreen {
                 }
             }
         }
+        .chartYScale(domain: 0...max(buckets.map(\.count).max() ?? 0, 1))
         .frame(height: Layout.chartHeight)
         .animation(.snappy, value: selectedDay)
     }
@@ -469,6 +529,7 @@ extension UpdatesScreen {
         static let skeletonRowMetaWidth: CGFloat = 96
         static let skeletonRowDateWidth: CGFloat = 72
         static let chartHeight: CGFloat = 168
+        static let rollDuration: TimeInterval = 1.1
         static let barWidth: CGFloat = 34
         static let barRadius: CGFloat = 4
         static let unselectedOpacity = 0.35

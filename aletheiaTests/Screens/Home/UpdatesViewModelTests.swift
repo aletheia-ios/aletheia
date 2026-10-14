@@ -7,6 +7,7 @@
 
 import Foundation
 import GRDB
+import Tagged
 import Testing
 @testable import aletheia
 
@@ -114,5 +115,28 @@ struct UpdatesViewModelTests {
 
         #expect(await eventually { vm.activity?.isEmpty == false })
         #expect(vm.activity?.count == 1)
+    }
+
+    @Test
+    func loadQueue() async throws {
+        let client = try DatabaseClient(inMemory: ())
+        let (covered, bare, hidden) = try await client.writer.write { db in
+            let covered = try Seed.series(title: "Alpha", in: db)
+            var cover = CoverRecord(id: nil, seriesId: covered.id!, metadataId: nil, url: Seed.url, path: nil)
+            try cover.insert(db)
+            let bare = try Seed.series(title: "Beta", in: db)
+            let hidden = try Seed.series(title: "Gamma", in: db)
+            var secret = CollectionRecord(name: "Secret", hideFromHome: true)
+            try secret.insert(db)
+            try Seed.member(hidden, of: secret, in: db)
+            return (covered, bare, hidden)
+        }
+        let vm = model(client)
+
+        await vm.loadQueue()
+
+        #expect(vm.queueCovers == [covered.id!.rawValue: Seed.url])
+        #expect(vm.queueCovers[bare.id!.rawValue] == nil)
+        #expect(vm.queueConcealed.series == [hidden.id!.rawValue])
     }
 }

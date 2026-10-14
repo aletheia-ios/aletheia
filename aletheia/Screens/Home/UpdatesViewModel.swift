@@ -20,6 +20,8 @@ final class UpdatesViewModel {
     private(set) var entries: [HomeViewModel.UpdateEntry]?
     private(set) var activity: [Date]?
     private(set) var failure: Failure?
+    private(set) var queueConcealed = VisibilityGate.Concealed()
+    private(set) var queueCovers: [Int64: URL] = [:]
 
     @ObservationIgnored private var stream: Task<Void, Never>?
 
@@ -81,6 +83,33 @@ final class UpdatesViewModel {
                 AppLog.shared.log(
                     "updates observation failed - \(error)", level: .error, category: .app)
             }
+        }
+    }
+
+    func loadQueue() async {
+        do {
+            let (concealed, covers) = try await database.reader.read { db in
+                let concealed = try VisibilityGate.concealed(in: db)
+                let covers = try Row.fetchAll(
+                    db,
+                    EntryView
+                        .select(EntryView.Columns.seriesId, EntryView.Columns.cover, EntryView.Columns.path)
+                        .filter(EntryView.Columns.inLibrary == true)
+                ).map { row -> (id: Int64, cover: URL?, path: String?) in
+                    (row[EntryView.Columns.seriesId.name], row[EntryView.Columns.cover.name],
+                     row[EntryView.Columns.path.name])
+                }
+                return (concealed, covers)
+            }
+            queueConcealed = concealed
+            queueCovers = Dictionary(
+                covers.compactMap { row in
+                    (assets.local(for: row.path) ?? row.cover).map { (row.id, $0) }
+                },
+                uniquingKeysWith: { first, _ in first }
+            )
+        } catch {
+            AppLog.shared.log("refresh queue artwork failed - \(error)", level: .error, category: .app)
         }
     }
 

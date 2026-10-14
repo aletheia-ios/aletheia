@@ -123,7 +123,10 @@ extension ActivityScreen {
                 refresh: refresh.isRunning
                     ? .running(
                         scope: refresh.scope,
-                        seriesTitle: refresh.current,
+                        seriesTitle: refresh.checking.last.map {
+                            snapshot.concealed.obscures($0.id, privacy: compositor.privacy)
+                                ? BrailleText.encode($0.title) : $0.title
+                        },
                         completed: refresh.completed,
                         total: refresh.total
                     )

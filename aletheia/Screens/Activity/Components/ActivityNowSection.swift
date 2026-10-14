@@ -101,14 +101,19 @@ extension ActivityNowSection {
         case .running(let scope, let seriesTitle, let completed, let total):
             VStack(alignment: .leading, spacing: dimensions.spacing.space8) {
                 HStack(spacing: dimensions.spacing.space12) {
-                    VStack(alignment: .leading, spacing: dimensions.spacing.space2) {
-                        Text(scope.map { "Updating \($0)" } ?? "Updating library")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
+                    Image(systemName: "arrow.triangle.2.circlepath")
+                        .font(.caption)
+                        .foregroundStyle(.brand)
+                        .symbolEffect(.rotate, options: .repeat(.continuous))
 
-                        Text(seriesTitle ?? "Starting")
+                    VStack(alignment: .leading, spacing: dimensions.spacing.space2) {
+                        Text("New Chapters")
                             .font(.subheadline)
                             .fontWeight(.medium)
+
+                        Text([scope, seriesTitle ?? "Starting"].compactMap(\.self).joined(separator: " · "))
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
                             .lineLimit(1)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -121,12 +126,17 @@ extension ActivityNowSection {
                     Button {
                         onCancelRefresh()
                     } label: {
-                        Image(systemName: "xmark")
-                            .font(.caption)
+                        Image(systemName: "xmark.circle.fill")
+                            .font(.subheadline)
+                            .symbolRenderingMode(.hierarchical)
                     }
                     .buttonStyle(.plain)
                     .foregroundStyle(.secondary)
-                    .accessibilityLabel("Cancel library update")
+                    .accessibilityLabel("Stop checking for new chapters")
+
+                    Image(systemName: "chevron.right")
+                        .font(.caption)
+                        .foregroundStyle(.tertiary)
                 }
 
                 ProgressView(value: Double(completed), total: Double(max(1, total)))
@@ -135,7 +145,12 @@ extension ActivityNowSection {
             .padding(dimensions.spacing.space12)
             .background(
                 .primary.opacity(Layout.fillOpacity),
-                in: .rect(cornerRadius: dimensions.radius.radius12))
+                in: .rect(cornerRadius: dimensions.radius.radius12)
+            )
+            .contentShape(.rect)
+            .tappable { onOpenUpdates() }
+            .accessibilityLabel("New Chapters, checking \(completed) of \(total). Opens new chapters.")
+            .accessibilityAction(named: "Stop Checking") { onCancelRefresh() }
         }
     }
 

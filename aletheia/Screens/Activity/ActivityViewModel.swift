@@ -93,7 +93,8 @@ final class ActivityViewModel {
                     """
             ) ?? 0
 
-        let hidden = try VisibilityGate.resolve(in: db).activity.filter { $0.value == .hidden }.map(\.key)
+        let resolved = try VisibilityGate.resolve(in: db)
+        let hidden = resolved.activity.filter { $0.value == .hidden }.map(\.key)
         let bookmarkedPanels =
             try PanelBookmarkRecord
             .filter(!hidden.contains(PanelBookmarkRecord.Columns.seriesId))
@@ -104,7 +105,8 @@ final class ActivityViewModel {
             downloadedChapters: downloadedChapters,
             downloadedBytes: downloadedBytes,
             failingSources: failingSources,
-            bookmarkedPanels: bookmarkedPanels
+            bookmarkedPanels: bookmarkedPanels,
+            concealed: try VisibilityGate.concealed(in: db, resolved: resolved)
         )
     }
 
@@ -142,6 +144,7 @@ extension ActivityViewModel {
         let downloadedBytes: Int64
         let failingSources: Int
         let bookmarkedPanels: Int
+        let concealed: VisibilityGate.Concealed
     }
 
 }

@@ -78,3 +78,53 @@ enum VisibilityGate {
         return Resolved(activity: activity, insights: insights, recommendations: recommendations)
     }
 }
+
+extension VisibilityGate {
+    struct Concealed: Equatable, Sendable {
+        var series: Set<Int64> = []
+        var collections: [Int64: Set<CollectionRecord.ID>] = [:]
+        var sources: [Int64: Set<SourceRecord.ID>] = [:]
+
+        @MainActor
+        func obscures(_ seriesId: Int64, privacy: Compositor.Privacy) -> Bool {
+            guard series.contains(seriesId) else { return false }
+            let collections = collections[seriesId] ?? []
+            let sources = sources[seriesId] ?? []
+            guard !collections.isEmpty || !sources.isEmpty else { return true }
+            return !collections.allSatisfy(privacy.isUnlocked) || !sources.allSatisfy(privacy.isUnlocked)
+        }
+    }
+
+    static func concealed(in db: Database, resolved: Resolved? = nil) throws -> Concealed {
+        let activity = try (resolved ?? resolve(in: db)).activity
+        var concealed = Concealed(
+            series: Set(activity.keys).union(try CollectionGate.hiddenFromHome(in: db)))
+
+        let collections = try Row.fetchAll(
+            db,
+            sql: """
+                SELECT sc.\(SeriesCollectionRecord.Columns.seriesId.name) AS seriesId, c.id AS ownerId
+                FROM \(SeriesCollectionRecord.databaseTableName) sc
+                JOIN \(CollectionRecord.databaseTableName) c
+                  ON c.id = sc.\(SeriesCollectionRecord.Columns.collectionId.name)
+                WHERE c.\(CollectionRecord.Columns.requiresFaceId.name) = 1
+                """)
+        for row in collections {
+            concealed.collections[row["seriesId"], default: []].insert(CollectionRecord.ID(rawValue: row["ownerId"]))
+        }
+
+        let sources = try Row.fetchAll(
+            db,
+            sql: """
+                SELECT DISTINCT o.\(OriginRecord.Columns.seriesId.name) AS seriesId, s.id AS ownerId
+                FROM \(OriginRecord.databaseTableName) o
+                JOIN \(SourceRecord.databaseTableName) s ON s.id = o.\(OriginRecord.Columns.sourceId.name)
+                WHERE s.\(SourceRecord.Columns.requiresFaceId.name) = 1
+                """)
+        for row in sources {
+            concealed.sources[row["seriesId"], default: []].insert(SourceRecord.ID(rawValue: row["ownerId"]))
+        }
+
+        return concealed
+    }
+}

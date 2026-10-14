@@ -22,7 +22,6 @@ extension Compositor {
         private let log: AppLog
 
         private(set) var scope: String?
-        private(set) var current: String?
         private(set) var completed = 0
         private(set) var total = 0
         private(set) var failures = 0
@@ -30,6 +29,21 @@ extension Compositor {
 
         private(set) var active: Set<Int64> = []
         private(set) var queued: Set<Int64> = []
+
+        private(set) var checking: [Entry] = []
+        private(set) var checked: [Entry] = []
+
+        struct Entry: Identifiable, Equatable {
+            let id: Int64
+            let title: String
+            var outcome: Outcome?
+
+            enum Outcome: Equatable {
+                case found(Int)
+                case upToDate
+                case failed
+            }
+        }
 
         private var fetching: [Int64: Int] = [:]
 
@@ -159,7 +173,6 @@ extension Compositor {
             }
 
             scope = name
-            current = nil
             completed = 0
             total = 0
             failures = 0
@@ -167,6 +180,8 @@ extension Compositor {
             skipped = 0
             added = 0
             touched = 0
+            checking = []
+            checked = []
 
             run = Task { [weak self] in
                 await self?.walk(series: series, order: order)
@@ -200,7 +215,8 @@ extension Compositor {
             pending = []
             active = []
             queued = []
-            current = nil
+            checking = []
+            checked = []
             scope = nil
             total = 0
 
@@ -256,6 +272,7 @@ extension Compositor {
                     failures += result.failures
                     added += result.added
                     if result.added > 0 { touched += 1 }
+                    settle(result)
                     advance()
 
                     guard !Task.isCancelled else { continue }
@@ -285,8 +302,16 @@ extension Compositor {
             queued.remove(series.id)
             active.insert(series.id)
             drift[series.id] = 0
-            current = series.title
+            checking.append(Entry(id: series.id, title: series.title))
             advance()
+        }
+
+        private func settle(_ result: Completion) {
+            guard let index = checking.firstIndex(where: { $0.id == result.id }) else { return }
+            var entry = checking.remove(at: index)
+            entry.outcome =
+                result.added > 0 ? .found(result.added) : result.failures > 0 ? .failed : .upToDate
+            checked.append(entry)
         }
 
         // MARK: The schedule

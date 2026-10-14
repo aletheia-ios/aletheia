@@ -180,4 +180,43 @@ struct VisibilityGateTests {
         #expect(resolved.activity.isEmpty)
         #expect(resolved.insights.isEmpty)
     }
+
+    @Test
+    func concealed() throws {
+        let client = try DatabaseClient(inMemory: ())
+        let (locked, homeHidden, plain, owner) = try client.writer.write { db in
+            let locked = try Seed.series(title: "Locked", in: db)
+            let homeHidden = try Seed.series(title: "Hidden", in: db)
+            let plain = try Seed.series(title: "Plain", in: db)
+            let owner = try collection("Vault", configure: { $0.requiresFaceId = true }, in: db)
+            try Seed.member(locked, of: owner, in: db)
+            try Seed.member(
+                homeHidden, of: try collection("Away", configure: { $0.hideFromHome = true }, in: db), in: db)
+            try Seed.member(plain, of: try Seed.collection("Plain", in: db), in: db)
+            return (locked, homeHidden, plain, owner)
+        }
+
+        let concealed = try client.reader.read { try VisibilityGate.concealed(in: $0) }
+
+        #expect(concealed.series == [locked.id!.rawValue, homeHidden.id!.rawValue])
+        #expect(concealed.collections == [locked.id!.rawValue: [owner.id!]])
+        #expect(concealed.sources.isEmpty)
+        #expect(!concealed.series.contains(plain.id!.rawValue))
+    }
+
+    @Test
+    @MainActor
+    func obscures() {
+        let concealed = VisibilityGate.Concealed(
+            series: [1, 2], collections: [1: [CollectionRecord.ID(rawValue: 9)]])
+        let privacy = Compositor.Privacy()
+
+        let locked = concealed.obscures(1, privacy: privacy)
+        let lockless = concealed.obscures(2, privacy: privacy)
+        let shown = concealed.obscures(3, privacy: privacy)
+
+        #expect(locked)
+        #expect(lockless)
+        #expect(!shown)
+    }
 }

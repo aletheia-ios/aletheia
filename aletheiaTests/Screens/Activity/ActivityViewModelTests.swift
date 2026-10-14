@@ -31,7 +31,8 @@ struct ActivityViewModelTests {
 
         #expect(await eventually { vm.snapshot != nil })
         #expect(vm.snapshot == ActivityViewModel.Snapshot(
-            lastChecked: nil, downloadedChapters: 0, downloadedBytes: 0, failingSources: 0, bookmarkedPanels: 0))
+            lastChecked: nil, downloadedChapters: 0, downloadedBytes: 0, failingSources: 0, bookmarkedPanels: 0,
+            concealed: VisibilityGate.Concealed()))
     }
 
     @Test
