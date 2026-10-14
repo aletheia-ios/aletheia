@@ -21,6 +21,7 @@ struct UpdatesScreen: View {
     @State private var confirmingRefresh = false
     @State private var stopped = false
     @State private var counted: Double = 0
+    @State private var grown: Double = 0
 
     init(vm: UpdatesViewModel? = nil) {
         _vm = State(initialValue: vm)
@@ -323,10 +324,12 @@ extension UpdatesScreen {
             guard counted == 0 else { return }
             guard !reduceMotion else {
                 counted = 1
+                grown = 1
                 return
             }
             CountUpHaptic.play(duration: Layout.rollDuration)
             withAnimation(.easeOut(duration: Layout.rollDuration)) { counted = 1 }
+            withAnimation(.bouncy(duration: Layout.growDuration)) { grown = 1 }
         }
         .animation(.settle, value: selectedDay)
     }
@@ -454,13 +457,25 @@ extension UpdatesScreen {
         Chart(buckets) { bucket in
             BarMark(
                 x: .value("Day", bucket.start, unit: .day),
-                y: .value("Chapters", Double(bucket.count) * counted),
+                y: .value("Chapters", Double(bucket.count) * grown),
                 width: .fixed(Layout.barWidth)
             )
             .clipShape(.rect(cornerRadius: Layout.barRadius))
             .foregroundStyle(Palette.brand)
             .opacity(
                 selectedDay == nil || selectedDay == bucket.start ? 1 : Layout.unselectedOpacity)
+            .annotation(position: .top, spacing: dimensions.spacing.space4) {
+                if bucket.count > 0 {
+                    Text("\(bucket.count)")
+                        .font(.caption2)
+                        .fontWeight(.semibold)
+                        .monospacedDigit()
+                        .foregroundStyle(.secondary)
+                        .opacity(
+                            selectedDay == nil || selectedDay == bucket.start
+                                ? 1 : Layout.unselectedOpacity)
+                }
+            }
         }
         .chartXSelection(value: selection(over: buckets))
         .chartGesture { proxy in
@@ -486,7 +501,7 @@ extension UpdatesScreen {
                 }
             }
         }
-        .chartYScale(domain: 0...max(buckets.map(\.count).max() ?? 0, 1))
+        .chartYScale(domain: 0...Double(max(buckets.map(\.count).max() ?? 0, 1)) * Layout.headroom)
         .frame(height: Layout.chartHeight)
         .animation(.snappy, value: selectedDay)
     }
@@ -530,6 +545,8 @@ extension UpdatesScreen {
         static let skeletonRowDateWidth: CGFloat = 72
         static let chartHeight: CGFloat = 168
         static let rollDuration: TimeInterval = 1.1
+        static let growDuration: TimeInterval = 0.55
+        static let headroom = 1.2
         static let barWidth: CGFloat = 34
         static let barRadius: CGFloat = 4
         static let unselectedOpacity = 0.35
