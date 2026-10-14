@@ -97,7 +97,7 @@ struct DetailsComposerSplitTests {
     func sharedTitle() throws {
         let client = try DatabaseClient(inMemory: ())
         let fixture = try client.writer.write { db in
-            let fixture = try fixture(in: db)
+            let fixture = try self.fixture(in: db)
             try title("Shared", on: fixture.series, from: fixture.splitMetadata, in: db)
             return fixture
         }
@@ -129,7 +129,7 @@ struct DetailsComposerSplitTests {
     func movingTitle() throws {
         let client = try DatabaseClient(inMemory: ())
         let fixture = try client.writer.write { db in
-            let fixture = try fixture(in: db)
+            let fixture = try self.fixture(in: db)
             try title("Only X", on: fixture.series, from: fixture.splitMetadata, in: db)
             return fixture
         }
@@ -152,7 +152,7 @@ struct DetailsComposerSplitTests {
     func logsSplit() throws {
         let client = try DatabaseClient(inMemory: ())
         let fixture = try client.writer.write { db in
-            let fixture = try fixture(in: db)
+            let fixture = try self.fixture(in: db)
             try title("Only X", on: fixture.series, from: fixture.splitMetadata, in: db)
             return fixture
         }
@@ -176,7 +176,7 @@ struct DetailsComposerSplitTests {
     func uncheckedOrigin() throws {
         let client = try DatabaseClient(inMemory: ())
         let (fixture, disconnected) = try client.writer.write { db in
-            let fixture = try fixture(in: db)
+            let fixture = try self.fixture(in: db)
             let disconnected = try Seed.origin(
                 "d", series: fixture.series, source: nil, priority: 2, in: db)
             try title("From D", on: fixture.series, from: try metadata(for: disconnected, in: db), in: db)
@@ -204,7 +204,7 @@ struct DetailsComposerSplitTests {
     func trackerTitle() throws {
         let client = try DatabaseClient(inMemory: ())
         let fixture = try client.writer.write { db in
-            let fixture = try fixture(in: db)
+            let fixture = try self.fixture(in: db)
             var link = SeriesTrackerRecord(
                 seriesId: fixture.series.id!, tracker: .anilist, remoteId: 1, remoteTitle: "T")
             try link.insert(db)
@@ -230,7 +230,7 @@ struct DetailsComposerSplitTests {
     func tags(checked: Bool) throws {
         let client = try DatabaseClient(inMemory: ())
         let fixture = try client.writer.write { db in
-            let fixture = try fixture(in: db)
+            let fixture = try self.fixture(in: db)
             try TagRecord.attach("Comedy", to: fixture.series.id!, in: db)
             try TagRecord.attach("Romance", to: fixture.series.id!, in: db)
             return fixture
@@ -255,7 +255,7 @@ struct DetailsComposerSplitTests {
     func progress() throws {
         let client = try DatabaseClient(inMemory: ())
         let fixture = try client.writer.write { db in
-            let fixture = try fixture(in: db)
+            let fixture = try self.fixture(in: db)
             try Seed.chapter(40, origin: fixture.kept, progress: 1, in: db)
             for number in 38...42 {
                 try Seed.chapter(Double(number), origin: fixture.split, in: db)
@@ -287,7 +287,7 @@ struct DetailsComposerSplitTests {
     func freshSeries() throws {
         let client = try DatabaseClient(inMemory: ())
         let (fixture, chapter) = try client.writer.write { db in
-            let fixture = try fixture(in: db)
+            let fixture = try self.fixture(in: db)
             try Seed.member(fixture.series, of: try Seed.collection("Favourites", in: db), in: db)
             var link = SeriesTrackerRecord(
                 seriesId: fixture.series.id!, tracker: .anilist, remoteId: 1, remoteTitle: "T")
@@ -370,7 +370,7 @@ struct DetailsComposerSplitTests {
     func search() throws {
         let client = try DatabaseClient(inMemory: ())
         let fixture = try client.writer.write { db in
-            let fixture = try fixture(in: db)
+            let fixture = try self.fixture(in: db)
             try title("Solo Leveling", on: fixture.series, from: fixture.splitMetadata, in: db)
             return fixture
         }
@@ -422,7 +422,7 @@ struct DetailsComposerSplitTests {
     @Test
     func newSeriesKeepsTitle() throws {
         let client = try DatabaseClient(inMemory: ())
-        let fixture = try client.writer.write { db in try fixture(in: db) }
+        let fixture = try client.writer.write { db in try self.fixture(in: db) }
         let split = Split(
             originId: fixture.split.id!, sourceSlug: nil, detail: nil,
             others: [supply(fixture.kept, titles: ["Original"])], unchecked: [])
@@ -445,7 +445,7 @@ struct DetailsComposerSplitTests {
     func unreachable() throws {
         let client = try DatabaseClient(inMemory: ())
         let fixture = try client.writer.write { db in
-            let fixture = try fixture(in: db)
+            let fixture = try self.fixture(in: db)
             try title("Only X", on: fixture.series, from: fixture.splitMetadata, in: db)
             return fixture
         }
