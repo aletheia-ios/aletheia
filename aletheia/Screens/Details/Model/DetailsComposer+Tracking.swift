@@ -169,7 +169,7 @@ extension DetailsComposer {
             }
         }
 
-        private static func match(_ outcome: Search, against titles: [String]) -> Match? {
+        nonisolated static func match(_ outcome: Search, against titles: [String]) -> Match? {
             guard !outcome.failed else { return nil }
 
             var exact = outcome.results.filter { candidate in
@@ -179,10 +179,14 @@ extension DetailsComposer {
 
             if exact.count > 1 { exact.removeAll(where: \.isNovel) }
 
-            guard exact.count == 1, let only = exact.first else {
-                return .unmatched(count: outcome.results.count)
+            if exact.count == 1, let only = exact.first { return .found(only) }
+
+            if outcome.results.count == 1, let only = outcome.results.first,
+                outcome.conflicts[only.id] == nil, !only.isNovel
+            {
+                return .found(only)
             }
-            return .found(only)
+            return .unmatched(count: outcome.results.count)
         }
 
         func prefetched(_ tracker: Tracker) async -> Search? {

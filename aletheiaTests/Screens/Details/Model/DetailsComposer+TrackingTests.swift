@@ -71,4 +71,52 @@ struct DetailsComposerTrackingTests {
         #expect(queued == nil)
         #expect(syncing == nil)
     }
+
+    @Test
+    func exactAmongMany() {
+        let exact = TrackerCandidate(id: 1, title: "Alpha")
+        let search = Tracking.Search(results: [exact, TrackerCandidate(id: 2, title: "Beta")])
+
+        let match = Tracking.match(search, against: ["Alpha"])
+
+        #expect(match == .found(exact))
+    }
+
+    @Test
+    func loneResult() {
+        let only = TrackerCandidate(id: 1, title: "Alpha: The Subtitle")
+
+        let match = Tracking.match(Tracking.Search(results: [only]), against: ["Alpha"])
+
+        #expect(match == .found(only))
+    }
+
+    @Test
+    func loneResultClaimed() {
+        let search = Tracking.Search(
+            results: [TrackerCandidate(id: 1, title: "Alpha: The Subtitle")], conflicts: [1: "Beta"])
+
+        let match = Tracking.match(search, against: ["Alpha"])
+
+        #expect(match == .unmatched(count: 1))
+    }
+
+    @Test
+    func loneResultNovel() {
+        let novel = TrackerCandidate(id: 1, title: "Alpha: The Subtitle", format: "Light Novel")
+
+        let match = Tracking.match(Tracking.Search(results: [novel]), against: ["Alpha"])
+
+        #expect(match == .unmatched(count: 1))
+    }
+
+    @Test
+    func noExactAmongMany() {
+        let search = Tracking.Search(
+            results: [TrackerCandidate(id: 1, title: "Beta"), TrackerCandidate(id: 2, title: "Gamma")])
+
+        let match = Tracking.match(search, against: ["Alpha"])
+
+        #expect(match == .unmatched(count: 2))
+    }
 }
