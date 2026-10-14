@@ -24,14 +24,14 @@ struct BackupPhaseIcon: View {
 
     var body: some View {
         Group {
-            if let systemImage {
+            if isSpinning {
+                Spinner(tint: tint)
+                    .font(.system(size: Layout.iconSize))
+                    .transition(reduceMotion ? .opacity : AnyTransition(.symbolEffect(.drawOn)))
+            } else if let systemImage {
                 Image(systemName: systemImage)
                     .font(.system(size: Layout.iconSize))
                     .foregroundStyle(tint)
-                    .symbolEffect(
-                        .rotate, options: .repeat(.continuous),
-                        isActive: isSpinning && !reduceMotion
-                    )
                     .symbolEffect(.bounce, value: bounceTrigger)
                     .contentTransition(reduceMotion ? .opacity : .symbolEffect(.replace))
                     .transition(reduceMotion ? .opacity : AnyTransition(.symbolEffect(.drawOn)))

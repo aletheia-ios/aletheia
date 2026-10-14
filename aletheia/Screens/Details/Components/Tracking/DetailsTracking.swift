@@ -402,17 +402,20 @@ struct DetailsTracking: View {
     }
 
     private func Glyph(for tracker: Tracker, link: Link?) -> some View {
-        Image(systemName: glyph(for: tracker, link: link))
-            .font(.footnote)
-            .foregroundStyle(.secondary)
-            .contentTransition(.symbolEffect(.replace))
-            .symbolEffect(
-                .rotate,
-                options: .repeat(.continuous),
-                isActive: syncing.contains(tracker) && !reduceMotion
-            )
-            .frame(width: dimensions.touchTarget, height: dimensions.touchTarget)
-            .animation(.settle, value: syncing)
+        ZStack {
+            if syncing.contains(tracker) {
+                Spinner()
+                    .transition(reduceMotion ? .opacity : AnyTransition(.symbolEffect(.drawOn)))
+            } else {
+                Image(systemName: glyph(for: tracker, link: link))
+                    .contentTransition(.symbolEffect(.replace))
+                    .transition(reduceMotion ? .opacity : AnyTransition(.symbolEffect(.drawOn)))
+            }
+        }
+        .font(.footnote)
+        .foregroundStyle(.secondary)
+        .frame(width: dimensions.touchTarget, height: dimensions.touchTarget)
+        .animation(.settle, value: syncing)
     }
 
     private func Circular(
@@ -420,14 +423,19 @@ struct DetailsTracking: View {
         busy: Bool = false,
         action: @escaping () -> Void
     ) -> some View {
-        Image(systemName: busy ? "progress.indicator" : symbol)
-            .font(.footnote)
-            .foregroundStyle(.secondary)
-            .symbolEffect(.rotate, options: .repeat(.continuous), isActive: busy && !reduceMotion)
-            .frame(width: Layout.tile, height: Layout.tile)
-            .glassEffect(.regular.interactive(), in: .circle)
-            .contentShape(.circle)
-            .tappable(action: action)
+        ZStack {
+            if busy {
+                Spinner()
+            } else {
+                Image(systemName: symbol)
+            }
+        }
+        .font(.footnote)
+        .foregroundStyle(.secondary)
+        .frame(width: Layout.tile, height: Layout.tile)
+        .glassEffect(.regular.interactive(), in: .circle)
+        .contentShape(.circle)
+        .tappable(action: action)
     }
 
     private func name(_ tracker: Tracker, link: Link?) -> String {
@@ -446,7 +454,6 @@ struct DetailsTracking: View {
     }
 
     private func glyph(for tracker: Tracker, link: Link?) -> String {
-        if syncing.contains(tracker) { return "progress.indicator" }
         if unavailable(tracker) { return "person.crop.circle.badge.exclamationmark" }
         if link?.failing == true { return "arrow.clockwise" }
         return link == nil ? "link" : "chevron.right"

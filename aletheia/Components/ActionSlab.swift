@@ -23,23 +23,20 @@ struct ActionSlab: View {
         static let disabledOpacity: Double = 0.35
     }
 
-    private var glyph: String? {
-        isLoading ? "progress.indicator" : icon
-    }
-
     private var muted: Bool {
         isLoading || !isEnabled
     }
 
     var body: some View {
         HStack(spacing: dimensions.spacing.space12) {
-            if let glyph {
-                Image(systemName: glyph)
+            if isLoading {
+                Spinner()
                     .font(.title2)
-                    .symbolEffect(
-                        .rotate, options: .repeat(.continuous), isActive: isLoading && !reduceMotion
-                    )
-                    .contentTransition(reduceMotion ? .opacity : .symbolEffect(.replace))
+                    .transition(reduceMotion ? .opacity : AnyTransition(.symbolEffect(.drawOn)))
+            } else if let icon {
+                Image(systemName: icon)
+                    .font(.title2)
+                    .transition(reduceMotion ? .opacity : AnyTransition(.symbolEffect(.drawOn)))
             }
 
             Text(label)
