@@ -11,16 +11,8 @@ import Testing
 @testable import aletheia
 
 @MainActor
-@Suite("DownloadStorageViewModel")
+@Suite("DownloadStorageViewModel", .timeLimit(.minutes(1)))
 struct DownloadStorageViewModelTests {
-
-    private func eventually(_ condition: () throws -> Bool) async rethrows -> Bool {
-        for _ in 0..<200 {
-            if try condition() { return true }
-            try? await Task.sleep(for: .milliseconds(5))
-        }
-        return try condition()
-    }
 
     @Test
     func noDownloads() async throws {
@@ -36,7 +28,7 @@ struct DownloadStorageViewModelTests {
 
         vm.observe()
 
-        #expect(await eventually { vm.snapshot != nil })
+        await until { vm.snapshot != nil }
         #expect(vm.snapshot == [])
         #expect(vm.failure == nil)
     }

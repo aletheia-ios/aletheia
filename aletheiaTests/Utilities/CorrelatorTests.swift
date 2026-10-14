@@ -11,21 +11,13 @@ import Testing
 @testable import aletheia
 
 @MainActor
-@Suite("Correlator")
+@Suite("Correlator", .timeLimit(.minutes(1)))
 struct CorrelatorTests {
 
     private let slug = "moe.test.source"
 
     private func stub(_ slug: String, _ title: String) -> SeriesStub {
         SeriesStub(slug: slug, title: title, cover: nil)
-    }
-
-    private func eventually(_ condition: () throws -> Bool) async rethrows -> Bool {
-        for _ in 0..<200 {
-            if try condition() { return true }
-            try? await Task.sleep(for: .milliseconds(5))
-        }
-        return try condition()
     }
 
     @Test
@@ -42,7 +34,7 @@ struct CorrelatorTests {
 
         correlator.observe([alpha, stub("beta", "Beta")])
 
-        #expect(await eventually { correlator.matches.count == 2 })
+        await until { correlator.matches.count == 2 }
         #expect(correlator[alpha] == SeriesMatch(outcome: .inLibrary(series.id!), existing: nil))
         #expect(correlator[stub("beta", "Beta")]?.outcome == .unmatched)
         correlator.stop()
@@ -55,7 +47,7 @@ struct CorrelatorTests {
         let correlator = Correlator(sourceSlug: slug, database: client)
         let alpha = stub("alpha", "Alpha")
         correlator.observe([alpha], immediate: false)
-        _ = await eventually { correlator[alpha]?.outcome == .unmatched }
+        await until { correlator[alpha]?.outcome == .unmatched }
 
         let series = try await client.writer.write { [slug] db in
             let source = try #require(try SourceRecord.filter(SourceRecord.Columns.slug == slug).fetchOne(db))
@@ -64,7 +56,7 @@ struct CorrelatorTests {
             return series
         }
 
-        #expect(await eventually { correlator[alpha]?.outcome == .inLibrary(series.id!) })
+        await until { correlator[alpha]?.outcome == .inLibrary(series.id!) }
         correlator.stop()
     }
 
@@ -73,7 +65,7 @@ struct CorrelatorTests {
         let client = try DatabaseClient(inMemory: ())
         let correlator = Correlator(sourceSlug: slug, database: client)
         correlator.observe([stub("alpha", "Alpha")])
-        _ = await eventually { !correlator.matches.isEmpty }
+        await until { !correlator.matches.isEmpty }
 
         correlator.observe([])
 

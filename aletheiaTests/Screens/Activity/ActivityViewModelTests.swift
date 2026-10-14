@@ -11,16 +11,8 @@ import Testing
 @testable import aletheia
 
 @MainActor
-@Suite("ActivityViewModel")
+@Suite("ActivityViewModel", .timeLimit(.minutes(1)))
 struct ActivityViewModelTests {
-
-    private func eventually(_ condition: () throws -> Bool) async rethrows -> Bool {
-        for _ in 0..<200 {
-            if try condition() { return true }
-            try? await Task.sleep(for: .milliseconds(5))
-        }
-        return try condition()
-    }
 
     @Test
     func empty() async throws {
@@ -29,7 +21,7 @@ struct ActivityViewModelTests {
 
         vm.observe()
 
-        #expect(await eventually { vm.snapshot != nil })
+        await until { vm.snapshot != nil }
         #expect(vm.snapshot == ActivityViewModel.Snapshot(
             lastChecked: nil, downloadedChapters: 0, downloadedBytes: 0, failingSources: 0, bookmarkedPanels: 0,
             concealed: VisibilityGate.Concealed()))
@@ -66,7 +58,7 @@ struct ActivityViewModelTests {
 
         vm.observe()
 
-        #expect(await eventually { vm.snapshot != nil })
+        await until { vm.snapshot != nil }
         #expect(vm.snapshot?.lastChecked == checked)
         #expect(vm.snapshot?.failingSources == 1)
         #expect(vm.snapshot?.bookmarkedPanels == 2)
@@ -94,7 +86,7 @@ struct ActivityViewModelTests {
 
         vm.observe()
 
-        #expect(await eventually { vm.snapshot != nil })
+        await until { vm.snapshot != nil }
         #expect(vm.snapshot?.bookmarkedPanels == 1)
     }
 }

@@ -11,7 +11,7 @@ import Testing
 @testable import aletheia
 
 @MainActor
-@Suite("FailuresViewModel")
+@Suite("FailuresViewModel", .timeLimit(.minutes(1)))
 struct FailuresViewModelTests {
 
     private func model(_ client: DatabaseClient) -> FailuresViewModel {
@@ -24,14 +24,6 @@ struct FailuresViewModelTests {
             registry: registry,
             refresher: Compositor.Refresh(database: client, registry: registry),
             trackers: Compositor.Trackers(database: client, authority: authority, services: [:]))
-    }
-
-    private func eventually(_ condition: () throws -> Bool) async rethrows -> Bool {
-        for _ in 0..<200 {
-            if try condition() { return true }
-            try? await Task.sleep(for: .milliseconds(5))
-        }
-        return try condition()
     }
 
     private nonisolated static func failing(
@@ -66,7 +58,7 @@ struct FailuresViewModelTests {
 
         vm.observe()
 
-        #expect(await eventually { vm.entries != nil })
+        await until { vm.entries != nil }
         #expect(vm.entries?.map(\.slug) == ["alpha-two", "beta-one", "alpha-one"])
         #expect(vm.entries?.first?.sourceSlug == "moe.test.two")
         #expect(vm.entries?.first?.title == "Alpha")
@@ -79,7 +71,7 @@ struct FailuresViewModelTests {
         try await seed(client)
         let vm = model(client)
         vm.observe()
-        _ = await eventually { vm.entries != nil }
+        await until { vm.entries != nil }
 
         let sections = vm.sections(by: .source)
 
@@ -95,7 +87,7 @@ struct FailuresViewModelTests {
         try await seed(client)
         let vm = model(client)
         vm.observe()
-        _ = await eventually { vm.entries != nil }
+        await until { vm.entries != nil }
 
         let sections = vm.sections(by: .series)
 
@@ -119,7 +111,7 @@ struct FailuresViewModelTests {
         }
         let vm = model(client)
         vm.observe()
-        _ = await eventually { vm.entries != nil }
+        await until { vm.entries != nil }
 
         let bySource = vm.sections(by: .source)
         let bySeries = vm.sections(by: .series)
@@ -152,7 +144,7 @@ struct FailuresViewModelTests {
 
         vm.observe()
 
-        #expect(await eventually { vm.outstanding != nil })
+        await until { vm.outstanding != nil }
         #expect(vm.outstanding?.count == 2)
         #expect(vm.links?.map(\.remoteTitle) == ["Alpha"])
         #expect(vm.outstanding?.first { $0.remoteTitle == "Beta" }?.isWaiting == true)

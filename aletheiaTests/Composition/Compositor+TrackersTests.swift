@@ -554,7 +554,7 @@ struct TrackerSyncerTests {
     }
 }
 
-@Suite("Compositor.Trackers")
+@Suite("Compositor.Trackers", .timeLimit(.minutes(1)))
 @MainActor
 struct CompositorTrackersTests {
 
@@ -568,13 +568,6 @@ struct CompositorTrackersTests {
             services: services)
         trackers.hydrate()
         return trackers
-    }
-
-    private func until(_ condition: () async throws -> Bool) async throws {
-        for _ in 0..<250 {
-            if try await condition() { return }
-            try await Task.sleep(for: .milliseconds(20))
-        }
     }
 
     @Test
@@ -601,9 +594,7 @@ struct CompositorTrackersTests {
         let subject = trackers(client, network, keychain)
 
         subject.flush()
-        try await until {
-            try await client.reader.read { try SeriesTrackerRecord.dirty(in: $0) }.isEmpty
-        }
+        for lane in Array(subject.drains.values) { await lane.value }
 
         let bodies = network.requests("PATCH", "/v1/my/library/7").map(\.jsonBody)
         #expect(bodies.count == 2)
@@ -638,7 +629,7 @@ struct CompositorTrackersTests {
         let subject = trackers(client, network, keychain)
 
         subject.flush()
-        try await until { subject.needingSignIn.contains(.mangaBaka) }
+        await until { subject.needingSignIn.contains(.mangaBaka) }
 
         let rows = try await client.reader.read { try SeriesTrackerRecord.fetchAll($0) }
         let listings = network.requests.filter { $0.url?.path().hasPrefix("/v1/my/library") == true }

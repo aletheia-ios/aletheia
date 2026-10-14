@@ -10,7 +10,7 @@ import Testing
 @testable import aletheia
 
 @MainActor
-@Suite("SearchGridViewModel")
+@Suite("SearchGridViewModel", .timeLimit(.minutes(1)))
 struct SearchGridViewModelTests {
 
     private let filters: [SourceFilter] = [
@@ -38,12 +38,6 @@ struct SearchGridViewModelTests {
 
     private func model(_ source: FakeSource, query: String = "solo") throws -> SearchGridViewModel {
         SearchGridViewModel(source: source, query: query, database: try DatabaseClient(inMemory: ()))
-    }
-
-    private func settle(_ done: () -> Bool) async {
-        for _ in 0..<300 where !done() {
-            try? await Task.sleep(for: .milliseconds(10))
-        }
     }
 
     @Test
@@ -281,7 +275,7 @@ struct SearchGridViewModelTests {
         let vm = try model(fake)
 
         vm.retry()
-        await settle { vm.entries.count == 2 && !vm.isLoading }
+        await until { vm.entries.count == 2 && !vm.isLoading }
 
         #expect(vm.entries.map(\.stub.slug) == ["a", "b"])
         #expect(vm.entries.allSatisfy { $0.page == 1 })
@@ -297,7 +291,7 @@ struct SearchGridViewModelTests {
         let vm = try model(fake)
 
         vm.retry()
-        await settle { vm.failure != nil && !vm.isLoading }
+        await until { vm.failure != nil && !vm.isLoading }
 
         #expect(vm.failure != nil)
         #expect(vm.entries.isEmpty)

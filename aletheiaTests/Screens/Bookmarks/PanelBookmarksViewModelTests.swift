@@ -12,7 +12,7 @@ import Testing
 @testable import aletheia
 
 @MainActor
-@Suite("PanelBookmarksViewModel")
+@Suite("PanelBookmarksViewModel", .timeLimit(.minutes(1)))
 struct PanelBookmarksViewModelTests {
 
     private func model(_ client: DatabaseClient, seriesId: SeriesRecord.ID? = nil) -> PanelBookmarksViewModel {
@@ -21,14 +21,6 @@ struct PanelBookmarksViewModelTests {
             database: client,
             assets: Compositor.Assets(database: client, registry: registry, network: NetworkService()),
             seriesId: seriesId)
-    }
-
-    private func eventually(_ condition: () throws -> Bool) async rethrows -> Bool {
-        for _ in 0..<200 {
-            if try condition() { return true }
-            try? await Task.sleep(for: .milliseconds(5))
-        }
-        return try condition()
     }
 
     private nonisolated static func panel(
@@ -59,7 +51,7 @@ struct PanelBookmarksViewModelTests {
 
         vm.observe()
 
-        #expect(await eventually { vm.bookmarks.count == 2 })
+        await until { vm.bookmarks.count == 2 }
         #expect(vm.bookmarks.map(\.id) == [newer.id, older.id])
         #expect(!vm.isLoading)
         #expect(vm.failure == nil)
@@ -79,7 +71,7 @@ struct PanelBookmarksViewModelTests {
 
         vm.observe()
 
-        #expect(await eventually { !vm.isLoading })
+        await until { !vm.isLoading }
         #expect(vm.bookmarks.map(\.id) == [kept.id])
     }
 
@@ -110,7 +102,7 @@ struct PanelBookmarksViewModelTests {
 
         vm.observe()
 
-        #expect(await eventually { !vm.isLoading })
+        await until { !vm.isLoading }
         #expect(vm.bookmarks.map(\.id) == [plain.id, blurred.id])
         #expect(!vm.isBlurred(plain))
         #expect(vm.isBlurred(blurred))
@@ -128,7 +120,7 @@ struct PanelBookmarksViewModelTests {
 
         vm.observe()
 
-        #expect(await eventually { !vm.isLoading })
+        await until { !vm.isLoading }
         #expect(vm.bookmarks.map(\.id) == [panel.id])
         #expect(!vm.isBlurred(panel))
     }

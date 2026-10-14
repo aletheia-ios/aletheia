@@ -50,7 +50,7 @@ extension Compositor {
                 .union(strandedAccounts.filter { accounts[$0] == nil })
         }
 
-        @ObservationIgnored private var drains: [Tracker: Task<Void, Never>] = [:]
+        @ObservationIgnored private(set) var drains: [Tracker: Task<Void, Never>] = [:]
         @ObservationIgnored private var watch: Task<Void, Never>?
 
         var isConnected: Bool { !accounts.isEmpty }
