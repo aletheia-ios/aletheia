@@ -2,9 +2,7 @@
 
 An offline-first reader for series, manhwa, and manhua. iPhone, iOS 26+.
 
-<!-- todo: replace the temporary destination with the testflight invitation url -->
-
-[Join TestFlight](https://www.google.com)
+[Join TestFlight](https://testflight.apple.com/join/pxcN5hVM)
 
 Aletheia keeps your library and reading progress on your iPhone. It merges releases from
 different sources into one title and can download chapters for offline reading.
