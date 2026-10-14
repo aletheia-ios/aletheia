@@ -19,7 +19,7 @@ extension SeriesRecord {
             .updateAll(db, Columns.status.set(to: Status.reading.rawValue))
 
         if promoted > 0 {
-            try SeriesEventRecord.record(.status, for: seriesId, in: db)
+            try SeriesEventRecord.record(.status, for: seriesId, at: date, in: db)
         }
 
         _ =

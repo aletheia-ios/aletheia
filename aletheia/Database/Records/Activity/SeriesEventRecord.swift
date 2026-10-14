@@ -49,6 +49,7 @@ extension SeriesEventRecord {
         _ kind: Kind,
         for seriesId: SeriesRecord.ID,
         related: SeriesRecord.ID? = nil,
+        at date: Date = .now,
         in db: Database
     ) throws {
         guard
@@ -60,7 +61,7 @@ extension SeriesEventRecord {
 
         var event = SeriesEventRecord(
             kind: kind, seriesId: seriesId, seriesTitle: entry.title, status: entry.status,
-            relatedId: related)
+            relatedId: related, occurredDate: date)
         try event.insert(db)
     }
 

@@ -29,15 +29,17 @@ struct SeriesRecordReadStateTests {
     @Test(arguments: [Status.planning, .paused, .dropped])
     func logsPromotion(from status: Status) throws {
         let client = try DatabaseClient(inMemory: ())
+        let date = Date(timeIntervalSince1970: 1_000_000)
         try client.writer.write { db in
             let series = try Seed.series(configure: { $0.status = status }, in: db)
 
-            try SeriesRecord.markRead(series.id!, at: .now, db: db)
-            try SeriesRecord.markRead(series.id!, at: .now, db: db)
+            try SeriesRecord.markRead(series.id!, at: date, db: db)
+            try SeriesRecord.markRead(series.id!, at: date.addingTimeInterval(60), db: db)
 
             let events = try SeriesEventRecord.fetchAll(db)
             #expect(events.map(\.kind) == [.status])
             #expect(events.map(\.status) == [.reading])
+            #expect(events.map(\.occurredDate) == [date])
         }
     }
 

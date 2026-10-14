@@ -32,19 +32,21 @@ enum RulePredicate {
 
     private static let matchesNothing = "0"
 
-    static func build(_ rule: Rule, resolution: RuleResolver.Resolution) -> Fragment {
+    static func build(
+        _ rule: Rule, resolution: RuleResolver.Resolution, asOf now: Date = .now
+    ) -> Fragment {
         switch rule {
-        case .group(let group): self.group(group, resolution: resolution)
-        case .condition(let condition): self.condition(condition, resolution: resolution)
+        case .group(let group): self.group(group, resolution: resolution, asOf: now)
+        case .condition(let condition): self.condition(condition, resolution: resolution, asOf: now)
         }
     }
 }
 
 extension RulePredicate {
-    fileprivate static func group(_ group: RuleGroup, resolution: RuleResolver.Resolution)
-        -> Fragment
-    {
-        let parts = group.children.map { build($0, resolution: resolution) }
+    fileprivate static func group(
+        _ group: RuleGroup, resolution: RuleResolver.Resolution, asOf now: Date
+    ) -> Fragment {
+        let parts = group.children.map { build($0, resolution: resolution, asOf: now) }
 
         guard !parts.isEmpty, group.op != .unknown else {
             return Fragment(sql: matchesNothing, arguments: [])
@@ -65,13 +67,13 @@ extension RulePredicate {
 
 extension RulePredicate {
     fileprivate static func condition(
-        _ condition: RuleCondition, resolution: RuleResolver.Resolution
+        _ condition: RuleCondition, resolution: RuleResolver.Resolution, asOf now: Date
     ) -> Fragment {
         guard condition.isSatisfiable else {
             return Fragment(sql: matchesNothing, arguments: [])
         }
 
-        guard let fragment = positive(condition, resolution: resolution) else {
+        guard let fragment = positive(condition, resolution: resolution, asOf: now) else {
             return Fragment(sql: matchesNothing, arguments: [])
         }
 
@@ -85,7 +87,7 @@ extension RulePredicate {
     }
 
     private static func positive(
-        _ condition: RuleCondition, resolution: RuleResolver.Resolution
+        _ condition: RuleCondition, resolution: RuleResolver.Resolution, asOf now: Date
     ) -> Fragment? {
         switch condition.field {
         case .title: text(condition, table: TitleRecord.self)
@@ -141,11 +143,17 @@ extension RulePredicate {
         case .sessions: number(condition, column: sessionCount)
 
         case .addedDate:
-            date(condition, column: "\(Alias.series).\(SeriesRecord.Columns.addedDate.name)")
+            date(
+                condition, column: "\(Alias.series).\(SeriesRecord.Columns.addedDate.name)",
+                asOf: now)
         case .updatedDate:
-            date(condition, column: "\(Alias.series).\(SeriesRecord.Columns.updatedDate.name)")
+            date(
+                condition, column: "\(Alias.series).\(SeriesRecord.Columns.updatedDate.name)",
+                asOf: now)
         case .lastReadDate:
-            date(condition, column: "\(Alias.series).\(SeriesRecord.Columns.lastReadDate.name)")
+            date(
+                condition, column: "\(Alias.series).\(SeriesRecord.Columns.lastReadDate.name)",
+                asOf: now)
         case .lastCheckedDate:
             date(
                 condition,
@@ -155,8 +163,9 @@ extension RulePredicate {
                       FROM \(OriginRecord.databaseTableName) o
                       WHERE o.\(OriginRecord.Columns.seriesId.name) = \(Alias.series).id
                     ), \(epoch))
-                    """)
-        case .chapterPublishedDate: published(condition)
+                    """,
+                asOf: now)
+        case .chapterPublishedDate: published(condition, asOf: now)
 
         case .unknown: nil
         }
@@ -451,14 +460,16 @@ extension RulePredicate {
 }
 
 extension RulePredicate {
-    fileprivate static func date(_ condition: RuleCondition, column: String) -> Fragment? {
+    fileprivate static func date(_ condition: RuleCondition, column: String, asOf now: Date)
+        -> Fragment?
+    {
         switch condition.comparator {
         case .never:
             return Fragment(sql: "\(column) <= \(epoch)", arguments: [])
 
         case .within:
             guard case .days(let days) = condition.value else { return nil }
-            return Fragment(sql: "\(column) > ?", arguments: [cutoff(days)])
+            return Fragment(sql: "\(column) > ?", arguments: [cutoff(days, asOf: now)])
 
         case .after:
             guard case .date(let value) = condition.value else { return nil }
@@ -473,7 +484,7 @@ extension RulePredicate {
         }
     }
 
-    fileprivate static func published(_ condition: RuleCondition) -> Fragment? {
+    fileprivate static func published(_ condition: RuleCondition, asOf now: Date) -> Fragment? {
         let sql = """
             EXISTS (
               SELECT 1
@@ -488,7 +499,7 @@ extension RulePredicate {
         switch condition.comparator {
         case .within:
             guard case .days(let days) = condition.value else { return nil }
-            return Fragment(sql: sql, arguments: [cutoff(days)])
+            return Fragment(sql: sql, arguments: [cutoff(days, asOf: now)])
 
         case .after:
             guard case .date(let value) = condition.value else { return nil }
@@ -503,8 +514,8 @@ extension RulePredicate {
         }
     }
 
-    private static func cutoff(_ days: Int) -> Date {
-        Date.now.addingTimeInterval(-Double(days) * 86_400)
+    private static func cutoff(_ days: Int, asOf now: Date) -> Date {
+        now.addingTimeInterval(-Double(days) * 86_400)
     }
 }
 

@@ -33,9 +33,10 @@ struct SeriesEventRecordTests {
         let series = try client.writer.write { db in
             try Seed.series(title: "Alpha", configure: { $0.status = .reading }, in: db)
         }
+        let date = Date(timeIntervalSince1970: 1_767_571_200)
 
         try client.writer.write { db in
-            try SeriesEventRecord.record(.added, for: series.id!, in: db)
+            try SeriesEventRecord.record(.added, for: series.id!, at: date, in: db)
         }
 
         let events = try client.reader.read { try SeriesEventRecord.fetchAll($0) }
@@ -44,7 +45,8 @@ struct SeriesEventRecordTests {
         #expect(events.first?.seriesTitle == "Alpha")
         #expect(events.first?.status == .reading)
         #expect(events.first?.relatedId == nil)
-        #expect(events.first?.localDayKey == Date.now.localDayKey)
+        #expect(events.first?.occurredDate == date)
+        #expect(events.first?.localDayKey == date.localDayKey)
     }
 
     @Test

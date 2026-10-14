@@ -18,8 +18,12 @@ struct CollectionRulesTests {
         .condition(RuleCondition(field: .title, comparator: comparator, value: .text(text)))
     }
 
+    private let now = Date(timeIntervalSince1970: 1_767_571_200)
+
     private func matches(_ rule: Rule, in client: DatabaseClient) throws -> Set<SeriesRecord.ID> {
-        try client.reader.read { db in try CollectionRules.matches(rule, series: nil, in: db) }
+        try client.reader.read { [now] db in
+            try CollectionRules.matches(rule, series: nil, asOf: now, in: db)
+        }
     }
 
     private func members(of collection: CollectionRecord, in client: DatabaseClient) throws
@@ -121,7 +125,7 @@ struct CollectionRulesTests {
     func neverRead() throws {
         let client = try DatabaseClient(inMemory: ())
         let never = try client.writer.write { db in
-            try Seed.series(title: "Read", configure: { $0.lastReadDate = .now }, in: db)
+            try Seed.series(title: "Read", configure: { [now] in $0.lastReadDate = now }, in: db)
             return try Seed.series(title: "Never", in: db)
         }
         let rule = Rule.condition(RuleCondition(field: .lastReadDate, comparator: .never, value: RuleField.lastReadDate.value))
@@ -138,7 +142,7 @@ struct CollectionRulesTests {
             title: title, configure: { $0.lastFetchedDate = Date(timeIntervalSince1970: 0) }, in: db)
         if let daysAgo {
             var origin = try Seed.origin(title, series: series, source: source, in: db)
-            origin.chaptersFetchedDate = Date.now.addingTimeInterval(-daysAgo * 86_400)
+            origin.chaptersFetchedDate = now.addingTimeInterval(-daysAgo * 86_400)
             try origin.update(db)
         }
         return series

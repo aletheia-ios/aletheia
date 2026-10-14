@@ -38,13 +38,21 @@ struct ReadingFormatTests {
         #expect(ReadingFormat.chapter(0) == "Chapter 0")
     }
 
+    private var utc: Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .gmt
+        return calendar
+    }
+
     @Test
     func relativeDays() throws {
-        let now = Date.now
-        let yesterday = try #require(Calendar.current.date(byAdding: .day, value: -1, to: now))
+        let now = try #require(utc.date(from: DateComponents(year: 2026, month: 3, day: 1, hour: 9)))
 
-        #expect(ReadingFormat.dayLabel(for: now.localDayKey) == "Today")
-        #expect(ReadingFormat.dayLabel(for: yesterday.localDayKey) == "Yesterday")
+        let today = ReadingFormat.dayLabel(for: 20_260_301, asOf: now, calendar: utc)
+        let yesterday = ReadingFormat.dayLabel(for: 20_260_228, asOf: now, calendar: utc)
+
+        #expect(today == "Today")
+        #expect(yesterday == "Yesterday")
     }
 
     @Test(arguments: [
@@ -65,7 +73,7 @@ struct ReadingFormatTests {
 
     @Test
     func spanBackwards() {
-        let start = Date.now
+        let start = Date(timeIntervalSince1970: 1_767_571_200)
 
         let span = ReadingFormat.span(from: start, to: start.addingTimeInterval(-60))
 
@@ -73,8 +81,10 @@ struct ReadingFormatTests {
     }
 
     @Test
-    func olderDay() {
-        let label = ReadingFormat.dayLabel(for: 20_200_115)
+    func olderDay() throws {
+        let now = try #require(utc.date(from: DateComponents(year: 2026, month: 3, day: 1, hour: 9)))
+
+        let label = ReadingFormat.dayLabel(for: 20_200_115, asOf: now, calendar: utc)
 
         #expect(!label.isEmpty)
         #expect(label != "Today")

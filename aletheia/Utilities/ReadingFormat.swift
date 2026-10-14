@@ -55,11 +55,16 @@ enum ReadingFormat {
             : String(format: "%g", number)
     }
 
-    static func dayLabel(for key: Int) -> String {
-        guard let date = ReadingStreak.date(from: key) else { return "" }
-        let calendar = Calendar.current
-        if calendar.isDateInToday(date) { return "Today" }
-        if calendar.isDateInYesterday(date) { return "Yesterday" }
+    static func dayLabel(
+        for key: Int, asOf now: Date = .now, calendar: Calendar = .current
+    ) -> String {
+        guard let date = ReadingStreak.date(from: key, in: calendar) else { return "" }
+        if calendar.isDate(date, inSameDayAs: now) { return "Today" }
+        if let yesterday = calendar.date(byAdding: .day, value: -1, to: now),
+            calendar.isDate(date, inSameDayAs: yesterday)
+        {
+            return "Yesterday"
+        }
         return date.formatted(date: .abbreviated, time: .omitted)
     }
 }

@@ -52,7 +52,11 @@ enum ReadingStreak {
     }
 
     static func date(from key: Int) -> Date? {
-        Calendar.current.date(
+        date(from: key, in: .current)
+    }
+
+    static func date(from key: Int, in calendar: Calendar) -> Date? {
+        calendar.date(
             from: DateComponents(
                 year: key / 10_000,
                 month: (key / 100) % 100,

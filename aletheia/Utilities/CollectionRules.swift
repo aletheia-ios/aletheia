@@ -102,22 +102,24 @@ enum CollectionRules {
 }
 
 extension CollectionRules {
-    static func matches(_ rule: Rule, series: SeriesRecord.ID?, in db: Database) throws
-        -> Set<SeriesRecord.ID>
-    {
+    static func matches(
+        _ rule: Rule, series: SeriesRecord.ID?, asOf now: Date = .now, in db: Database
+    ) throws -> Set<SeriesRecord.ID> {
         try matches(
-            rule, resolution: try RuleResolver.resolve(rule, in: db), series: series, in: db)
+            rule, resolution: try RuleResolver.resolve(rule, in: db), series: series, asOf: now,
+            in: db)
     }
 
     static func matches(
         _ rule: Rule,
         resolution: RuleResolver.Resolution,
         series: SeriesRecord.ID?,
+        asOf now: Date = .now,
         in db: Database
     ) throws -> Set<SeriesRecord.ID> {
         guard rule.isSupported else { return [] }
 
-        let fragment = RulePredicate.build(rule, resolution: resolution)
+        let fragment = RulePredicate.build(rule, resolution: resolution, asOf: now)
 
         var sql = """
             SELECT s.id
