@@ -42,7 +42,7 @@ final class UpdatesViewModel {
 
     var isEmpty: Bool { entries?.isEmpty == true }
 
-    func observe() {
+    func observe(asOf fixed: Date? = nil) {
         guard stream == nil else { return }
 
         stream = Task { [weak self, database, registry] in
@@ -53,10 +53,11 @@ final class UpdatesViewModel {
                         .filter { $0.value == .hidden }.keys
                     let excluded = try CollectionGate.hiddenFromHome(in: db)
                         .union(hiddenFromActivity)
+                    let now = fixed ?? .now
                     let since =
                         Calendar.current.date(
-                            byAdding: .day, value: -6, to: Calendar.current.startOfDay(for: .now))
-                        ?? .now
+                            byAdding: .day, value: -6, to: Calendar.current.startOfDay(for: now))
+                        ?? now
 
                     return Fetched(
                         rows: try HomeViewModel.updating(

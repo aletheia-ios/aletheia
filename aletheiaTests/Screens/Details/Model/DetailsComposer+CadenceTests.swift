@@ -22,8 +22,9 @@ struct DetailsComposerCadenceTests {
         (0..<count).map { start.addingTimeInterval(Double($0) * 7 * 86400) }
     }
 
+    private let now = Date(timeIntervalSince1970: 1_767_571_200)
+
     private func stored(releasedDaysAgo days: [Double]) throws -> DetailsComposer.Stored {
-        let now = Date(timeIntervalSince1970: Date.now.timeIntervalSince1970.rounded(.down))
         let client = try DatabaseClient(inMemory: ())
         return try client.writer.write { db in
             let series = try Seed.series(in: db)
@@ -117,7 +118,7 @@ struct DetailsComposerCadenceTests {
     func forceLands() async throws {
         let history = try stored(releasedDaysAgo: [10, 3])
         let last = try #require(Cadence.events(in: history).last)
-        let cadence = Cadence()
+        let cadence = Cadence(now: { [now] in now }, pause: .zero)
         cadence.apply(history)
 
         await cadence.force()
@@ -129,7 +130,7 @@ struct DetailsComposerCadenceTests {
 
     @Test
     func newChapterClearsForce() async throws {
-        let cadence = Cadence()
+        let cadence = Cadence(now: { [now] in now }, pause: .zero)
         cadence.apply(try stored(releasedDaysAgo: [10, 3]))
         await cadence.force()
 

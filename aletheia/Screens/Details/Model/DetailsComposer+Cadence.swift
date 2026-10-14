@@ -22,6 +22,14 @@ extension DetailsComposer {
         private(set) var forced: State?
         private(set) var forcing = false
 
+        @ObservationIgnored private let now: () -> Date
+        @ObservationIgnored private let pause: Duration
+
+        init(now: @escaping () -> Date = { .now }, pause: Duration = Limits.forcePause) {
+            self.now = now
+            self.pause = pause
+        }
+
         enum State: Equatable {
             case none
             case finished(Publication, source: String?)
@@ -60,12 +68,13 @@ extension DetailsComposer {
             forcing = true
             defer { forcing = false }
 
-            try? await Task.sleep(for: Limits.forcePause)
+            try? await Task.sleep(for: pause)
 
             forced =
                 Self.resolve(
                     events: events, claim: nil,
-                    minimum: Limits.forcedEvents
+                    minimum: Limits.forcedEvents,
+                    now: now()
                 ).state
         }
 
@@ -76,7 +85,7 @@ extension DetailsComposer {
             claim = Self.publication(in: stored)
             forced = nil
 
-            let resolved = Self.resolve(events: next, claim: claim)
+            let resolved = Self.resolve(events: next, claim: claim, now: now())
             if state != resolved.state { state = resolved.state }
             if interval != resolved.interval { interval = resolved.interval }
             if dispersion != resolved.dispersion { dispersion = resolved.dispersion }

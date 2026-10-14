@@ -363,7 +363,7 @@ struct ReaderViewModelProgressTests {
         }
     }
 
-    private func reader(tracked: Bool = false) async throws -> Reader {
+    private func reader(tracked: Bool = false, now: @escaping () -> Date = { .now }) async throws -> Reader {
         let client = try DatabaseClient(inMemory: ())
         let seeded = try await client.writer.write { db -> (SeriesRecord, [String: ChapterRecord]) in
             let series = try Seed.series(title: "Test Series", in: db)
@@ -404,20 +404,14 @@ struct ReaderViewModelProgressTests {
             registry: registry,
             trackers: Compositor.Trackers(database: client, authority: authority, services: [:]),
             assets: Compositor.Assets(database: client, registry: registry, network: NetworkService()),
-            settings: ReaderSettings(defaults: defaults)
+            settings: ReaderSettings(defaults: defaults),
+            now: now
         )
         await model.load()
 
         return Reader(
             model: model, client: client, series: seeded.0, rows: seeded.1, defaults: defaults,
             suite: suite)
-    }
-
-    private func until(_ condition: () throws -> Bool) async rethrows {
-        for _ in 0..<5_000 {
-            if try condition() { return }
-            await Task.yield()
-        }
     }
 
     @Test
@@ -466,7 +460,8 @@ struct ReaderViewModelProgressTests {
 
     @Test
     func seriesMovesToReading() async throws {
-        let reader = try await reader()
+        let frozen = Date(timeIntervalSince1970: 1_767_571_200)
+        let reader = try await reader(now: { frozen })
         defer { reader.discard() }
 
         reader.model.track(chapter: reader.chapter, page: 0, total: 4)
@@ -476,22 +471,23 @@ struct ReaderViewModelProgressTests {
             try SeriesRecord.fetchOne(db, key: reader.series.id!.rawValue)!
         }
         #expect(series.status == .reading)
-        #expect(series.lastReadDate > .distantPast)
+        #expect(series.lastReadDate == frozen)
     }
 
     @Test
     func saveThrottle() async throws {
-        let reader = try await reader()
+        let frozen = Date(timeIntervalSince1970: 1_767_571_200)
+        let reader = try await reader(now: { frozen })
         defer { reader.discard() }
 
         reader.model.track(chapter: reader.chapter, page: 0, total: 5)
-        try await until { try reader.progress("1a") == 0.2 }
+        await reader.model.drainWork()
 
         #expect(try reader.progress("1a") == 0.2)
 
         reader.model.track(chapter: reader.chapter, page: 1, total: 5)
         reader.model.track(chapter: reader.chapter, page: 2, total: 5)
-        await Task.yield()
+        await reader.model.drainWork()
 
         #expect(try reader.progress("1a") == 0.2)
 
@@ -502,7 +498,8 @@ struct ReaderViewModelProgressTests {
 
     @Test
     func sessionRecorded() async throws {
-        let reader = try await reader()
+        let frozen = Date(timeIntervalSince1970: 1_767_571_200)
+        let reader = try await reader(now: { frozen })
         defer { reader.discard() }
 
         reader.model.track(chapter: reader.chapter, page: 0, total: 4)
@@ -515,6 +512,8 @@ struct ReaderViewModelProgressTests {
         #expect(session?.seriesId == reader.series.id!)
         #expect(session?.chaptersRead == 1)
         #expect(session?.pagesRead == 3)
+        #expect(session?.startedDate == frozen)
+        #expect(session?.endedDate == frozen)
 
         let event = try await reader.client.reader.read { db in
             try ReadingEventRecord.fetchOne(db)
@@ -522,6 +521,7 @@ struct ReaderViewModelProgressTests {
         #expect(event?.kind == .chapterCompleted)
         #expect(event?.chapterNumber == 1)
         #expect(event?.seriesTitle == "Test Series")
+        #expect(event?.occurredDate == frozen)
     }
 
     @Test

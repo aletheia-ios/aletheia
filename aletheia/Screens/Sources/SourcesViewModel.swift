@@ -131,19 +131,23 @@ final class SourcesViewModel {
         task = nil
     }
 
-    func togglePinned(_ record: SourceRecord) {
+    @discardableResult
+    func togglePinned(_ record: SourceRecord) -> Task<Void, Never> {
         setPinned(!record.pinned, for: record)
     }
 
-    func toggleDisabled(_ record: SourceRecord) {
+    @discardableResult
+    func toggleDisabled(_ record: SourceRecord) -> Task<Void, Never> {
         setDisabled(!record.disabled, for: record)
     }
 
-    func setPinned(_ pinned: Bool, for record: SourceRecord) {
+    @discardableResult
+    func setPinned(_ pinned: Bool, for record: SourceRecord) -> Task<Void, Never> {
         update(slug: record.slug, field: .pinned, value: pinned)
     }
 
-    func setDisabled(_ disabled: Bool, for record: SourceRecord) {
+    @discardableResult
+    func setDisabled(_ disabled: Bool, for record: SourceRecord) -> Task<Void, Never> {
         update(slug: record.slug, field: .disabled, value: disabled)
     }
 
@@ -158,9 +162,9 @@ final class SourcesViewModel {
         }
     }
 
-    private func update(slug: String, field: Field, value: Bool) {
+    private func update(slug: String, field: Field, value: Bool) -> Task<Void, Never> {
         let writer = database.writer
-        Task {
+        return Task {
             do {
                 try await writer.write { db in
                     _ =

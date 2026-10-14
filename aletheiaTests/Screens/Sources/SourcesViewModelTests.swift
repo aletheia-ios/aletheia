@@ -11,7 +11,7 @@ import Testing
 @testable import aletheia
 
 @MainActor
-@Suite("SourcesViewModel")
+@Suite("SourcesViewModel", .timeLimit(.minutes(1)))
 struct SourcesViewModelTests {
 
     private struct Offline: NetworkConfiguration {
@@ -60,14 +60,6 @@ struct SourcesViewModelTests {
         }
     }
 
-    private func eventually(_ condition: () throws -> Bool) async rethrows -> Bool {
-        for _ in 0..<200 {
-            if try condition() { return true }
-            try? await Task.sleep(for: .milliseconds(5))
-        }
-        return try condition()
-    }
-
     private func stored(_ slug: String, in client: DatabaseClient) throws -> SourceRecord? {
         try client.reader.read { db in
             try SourceRecord.filter(SourceRecord.Columns.slug == slug).fetchOne(db)
@@ -86,9 +78,8 @@ struct SourcesViewModelTests {
 
         vm.start()
         defer { vm.stop() }
-        let loaded = await eventually { vm.sources.count == 5 }
+        await until { vm.sources.count == 5 }
 
-        #expect(loaded)
         #expect(vm.pinned.map(\.slug) == ["moe.test.pinned"])
         #expect(vm.active.map(\.slug) == ["moe.test.active"])
         #expect(vm.disabled.map(\.slug) == ["moe.test.both", "moe.test.disabled"])
@@ -105,7 +96,7 @@ struct SourcesViewModelTests {
 
         vm.start()
         defer { vm.stop() }
-        _ = await eventually { vm.sources.count == 3 }
+        await until { vm.sources.count == 3 }
 
         #expect(vm.active.map(\.name) == ["Bravo", "Charlie", "Alpha"])
     }
@@ -123,7 +114,7 @@ struct SourcesViewModelTests {
 
         vm.start()
         defer { vm.stop() }
-        _ = await eventually { !vm.successors.isEmpty }
+        await until { !vm.successors.isEmpty }
 
         #expect(vm.successors == ["moe.test.old": "moe.test.new"])
         #expect(vm.state(for: old) == .disconnected)
@@ -135,9 +126,9 @@ struct SourcesViewModelTests {
         let record = try await insert("moe.test.source", in: client)
         let vm = model(client)
 
-        vm.togglePinned(record)
+        await vm.togglePinned(record).value
 
-        #expect(try await eventually { try stored("moe.test.source", in: client)?.pinned == true })
+        #expect(try stored("moe.test.source", in: client)?.pinned == true)
     }
 
     @Test
@@ -146,8 +137,8 @@ struct SourcesViewModelTests {
         let record = try await insert("moe.test.source", disabled: true, in: client)
         let vm = model(client)
 
-        vm.toggleDisabled(record)
+        await vm.toggleDisabled(record).value
 
-        #expect(try await eventually { try stored("moe.test.source", in: client)?.disabled == false })
+        #expect(try stored("moe.test.source", in: client)?.disabled == false)
     }
 }

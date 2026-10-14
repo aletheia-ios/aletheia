@@ -30,9 +30,8 @@ final class StatsViewModel {
         self.database = database
     }
 
-    func observe() {
+    func observe(asOf: Date = .now) {
         guard stream == nil else { return }
-        let asOf = Date.now
         let heatKey =
             Calendar.current.date(
                 byAdding: .weekOfYear, value: -(Rule.heatWeeks - 1), to: asOf

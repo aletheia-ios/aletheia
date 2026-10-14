@@ -12,10 +12,11 @@ import Testing
 @testable import aletheia
 
 @MainActor
-@Suite("UpdatesViewModel")
+@Suite("UpdatesViewModel", .timeLimit(.minutes(1)))
 struct UpdatesViewModelTests {
 
     private nonisolated static let added = Date(timeIntervalSince1970: 1_767_571_200)
+    private nonisolated static let now = added.addingTimeInterval(30 * 86_400)
 
     private func model(_ client: DatabaseClient, sources: [Source] = [FakeSource()]) -> UpdatesViewModel {
         let registry = Compositor.Registry(sources: sources, database: client)
@@ -23,14 +24,6 @@ struct UpdatesViewModelTests {
             database: client,
             assets: Compositor.Assets(database: client, registry: registry, network: NetworkService()),
             registry: registry)
-    }
-
-    private func eventually(_ condition: () throws -> Bool) async rethrows -> Bool {
-        for _ in 0..<200 {
-            if try condition() { return true }
-            try? await Task.sleep(for: .milliseconds(5))
-        }
-        return try condition()
     }
 
     @discardableResult
@@ -58,9 +51,9 @@ struct UpdatesViewModelTests {
         }
         let vm = model(client)
 
-        vm.observe()
+        vm.observe(asOf: Self.now)
 
-        #expect(await eventually { vm.entries != nil })
+        await until { vm.entries != nil }
         #expect(vm.entries?.map(\.id) == [shown.id!])
         #expect(vm.entries?.first?.title == "Alpha")
         #expect(vm.entries?.first?.count == 1)
@@ -82,9 +75,9 @@ struct UpdatesViewModelTests {
         }
         let vm = model(client)
 
-        vm.observe()
+        vm.observe(asOf: Self.now)
 
-        #expect(await eventually { vm.entries != nil })
+        await until { vm.entries != nil }
         #expect(vm.entries?.map(\.id) == [shown.id!])
     }
 
@@ -96,24 +89,23 @@ struct UpdatesViewModelTests {
         }
         let vm = model(client, sources: [])
 
-        vm.observe()
+        vm.observe(asOf: Self.now)
 
-        #expect(await eventually { vm.entries != nil })
+        await until { vm.entries != nil }
         #expect(vm.isEmpty)
     }
 
     @Test
     func observeActivity() async throws {
         let client = try DatabaseClient(inMemory: ())
-        let now = Date.now
         _ = try await client.writer.write { db in
-            try Self.updated("Alpha", published: now, source: try Seed.source(in: db), in: db)
+            try Self.updated("Alpha", published: Self.now, source: try Seed.source(in: db), in: db)
         }
         let vm = model(client)
 
-        vm.observe()
+        vm.observe(asOf: Self.now)
 
-        #expect(await eventually { vm.activity?.isEmpty == false })
+        await until { vm.activity?.isEmpty == false }
         #expect(vm.activity?.count == 1)
     }
 

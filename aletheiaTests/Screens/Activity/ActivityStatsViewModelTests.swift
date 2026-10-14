@@ -12,18 +12,10 @@ import Testing
 @testable import aletheia
 
 @MainActor
-@Suite("StatsViewModel")
+@Suite("StatsViewModel", .timeLimit(.minutes(1)))
 struct ActivityStatsViewModelTests {
 
     private nonisolated static let start = Date(timeIntervalSince1970: 1_577_880_000)
-
-    private func eventually(_ condition: () throws -> Bool) async rethrows -> Bool {
-        for _ in 0..<200 {
-            if try condition() { return true }
-            try? await Task.sleep(for: .milliseconds(5))
-        }
-        return try condition()
-    }
 
     @Test
     func empty() async throws {
@@ -32,7 +24,7 @@ struct ActivityStatsViewModelTests {
 
         vm.observe()
 
-        #expect(await eventually { vm.snapshot != nil })
+        await until { vm.snapshot != nil }
         #expect(vm.snapshot?.isEmpty == true)
         #expect(vm.snapshot?.currentRun == 0)
         #expect(vm.snapshot?.longestRun == 0)
@@ -59,7 +51,7 @@ struct ActivityStatsViewModelTests {
 
         vm.observe()
 
-        #expect(await eventually { vm.snapshot != nil })
+        await until { vm.snapshot != nil }
         let snapshot = try #require(vm.snapshot)
         #expect(snapshot.chaptersAllTime == 1)
         #expect(snapshot.secondsAllTime == 1_800)
@@ -74,7 +66,7 @@ struct ActivityStatsViewModelTests {
     @Test
     func visibility() async throws {
         let client = try DatabaseClient(inMemory: ())
-        let now = Date.now
+        let now = try #require(Calendar.current.date(from: DateComponents(year: 2026, month: 3, day: 10, hour: 12)))
         let (plain, blurred, hidden) = try await client.writer.write { db in
             let plain = try Seed.series(title: "Plain", in: db)
             let blurred = try Seed.series(title: "Blurred", in: db)
@@ -86,7 +78,7 @@ struct ActivityStatsViewModelTests {
                 try Seed.member(series, of: collection, in: db)
             }
             for (offset, series) in [plain, blurred, hidden].enumerated() {
-                let begin = now.addingTimeInterval(-Double(offset + 1) * 86_400)
+                let begin = try #require(Calendar.current.date(byAdding: .day, value: -(offset + 1), to: now))
                 var session = ReadingSessionRecord(
                     seriesId: series.id!, seriesTitle: "", pagesRead: 10, chaptersRead: 1,
                     startedDate: begin, endedDate: begin.addingTimeInterval(600))
@@ -100,9 +92,9 @@ struct ActivityStatsViewModelTests {
         }
         let vm = StatsViewModel(database: client)
 
-        vm.observe()
+        vm.observe(asOf: now)
 
-        #expect(await eventually { vm.snapshot != nil })
+        await until { vm.snapshot != nil }
         let snapshot = try #require(vm.snapshot)
         #expect(snapshot.chaptersAllTime == 2)
         #expect(snapshot.secondsAllTime == 1_200)

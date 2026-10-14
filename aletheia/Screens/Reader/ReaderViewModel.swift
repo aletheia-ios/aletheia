@@ -22,6 +22,7 @@ final class ReaderViewModel {
     private let trackers: Compositor.Trackers
     private let assets: Compositor.Assets
     private let settings: ReaderSettings
+    private let now: () -> Date
 
     private let fill = ChapterFill()
 
@@ -130,7 +131,8 @@ final class ReaderViewModel {
         registry: Compositor.Registry,
         trackers: Compositor.Trackers,
         assets: Compositor.Assets,
-        settings: ReaderSettings = .standard
+        settings: ReaderSettings = .standard,
+        now: @escaping () -> Date = { .now }
     ) {
         self.seriesId = seriesId
         self.startingChapter = chapterId
@@ -140,6 +142,7 @@ final class ReaderViewModel {
         self.trackers = trackers
         self.assets = assets
         self.settings = settings
+        self.now = now
         self.incognitoMode = settings.incognitoMode
         self.tapZone = settings.tapZone
         self.isTapZoneFlipped = settings.tapZonesReversed
@@ -229,7 +232,7 @@ final class ReaderViewModel {
             engine.setCompletable(completable)
             setTrackerDefaults()
             watchTrackers()
-            if incognitoMode != .full { sessionStart = .now }
+            if incognitoMode != .full { sessionStart = now() }
 
             let progress = stored[ChapterRecord.ID(rawValue: snapshot.opening)]
             await engine.open(snapshot.opening, progress: progress, page: startingPage)
@@ -266,7 +269,7 @@ final class ReaderViewModel {
         await task.value
     }
 
-    private func drainWork() async {
+    func drainWork() async {
         while let pending = work {
             await pending.value
             if work == pending { work = nil }
@@ -307,7 +310,7 @@ final class ReaderViewModel {
     func foreground() async {
         await committing?.value
         guard !closed, engine != nil, incognitoMode != .full, sessionStart == nil else { return }
-        sessionStart = .now
+        sessionStart = now()
         entered = reached.mapValues(\.page)
         sessionChaptersRead = 0
     }
@@ -416,7 +419,7 @@ final class ReaderViewModel {
         incognitoMode = mode
         settings.incognitoMode = mode
         setTrackerDefaults()
-        sessionStart = mode == .full ? nil : .now
+        sessionStart = mode == .full ? nil : now()
     }
 
     func setMode(_ mode: Orientation) {
@@ -764,6 +767,7 @@ final class ReaderViewModel {
 
         let recordsActivity = incognitoMode.recordsActivity
         engine?.setEvent(recordsActivity ? .recording : nil, for: chapter.id)
+        let date = now()
 
         do {
             let links = try await database.writer.write {
@@ -773,12 +777,13 @@ final class ReaderViewModel {
                         kind: .chapterCompleted,
                         seriesId: seriesId,
                         seriesTitle: seriesTitle,
-                        chapterNumber: chapter.number
+                        chapterNumber: chapter.number,
+                        occurredDate: date
                     )
                     try event.insert(db)
                 }
 
-                try SeriesRecord.markRead(seriesId, at: .now, db: db)
+                try SeriesRecord.markRead(seriesId, at: date, db: db)
 
                 return
                     try SeriesTrackerRecord
@@ -1003,6 +1008,7 @@ final class ReaderViewModel {
         let chapters = sessionChaptersRead
         guard pages > 0 || chapters > 0 else { return }
         let recordsActivity = incognitoMode.recordsActivity
+        let end = now()
 
         do {
             try await database.writer.write { [seriesId, seriesTitle] db in
@@ -1013,7 +1019,7 @@ final class ReaderViewModel {
                         pagesRead: pages,
                         chaptersRead: chapters,
                         startedDate: start,
-                        endedDate: .now
+                        endedDate: end
                     )
                     try session.insert(db)
                 }
@@ -1073,6 +1079,7 @@ final class ReaderViewModel {
     func markCompleted() async {
         guard completable else { return }
         completable = false
+        let date = now()
 
         do {
             try await database.writer.write { [seriesId] db in
@@ -1083,7 +1090,7 @@ final class ReaderViewModel {
                     .updateAll(db, SeriesRecord.Columns.status.set(to: Status.completed.rawValue))
 
                 if changed > 0 {
-                    try SeriesEventRecord.record(.status, for: seriesId, in: db)
+                    try SeriesEventRecord.record(.status, for: seriesId, at: date, in: db)
                 }
             }
         } catch {
@@ -1098,30 +1105,31 @@ final class ReaderViewModel {
         guard let entry = reached[id], entry.total > 0 else { return }
         guard saved[id] != entry.page else { return }
 
-        if throttled, let lastSave, Date.now.timeIntervalSince(lastSave) < Save.throttle {
+        if throttled, let lastSave, now().timeIntervalSince(lastSave) < Save.throttle {
             return
         }
 
         let progress = Double(entry.page + 1) / Double(entry.total)
         guard progress > (stored[id] ?? 0) else { return }
         guard let number = numbers[id] else { return }
+        let date = now()
 
         do {
             try await database.writer.write { [seriesId] db in
                 try ChapterRecord.apply(
                     progress: progress,
-                    readDate: .now,
+                    readDate: date,
                     toNumbers: [number],
                     in: seriesId,
                     db: db
                 )
 
-                try SeriesRecord.markRead(seriesId, at: .now, db: db)
+                try SeriesRecord.markRead(seriesId, at: date, db: db)
             }
 
             saved[id] = entry.page
             stored[id] = progress
-            lastSave = .now
+            lastSave = now()
         } catch {
             AppLog.shared.log(
                 "progress save failed \(id.rawValue) - \(error)", category: .reader)

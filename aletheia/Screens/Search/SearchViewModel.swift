@@ -73,6 +73,7 @@ final class SearchViewModel {
     @ObservationIgnored private var task: Task<Void, Never>?
     @ObservationIgnored private var visibilityTask: Task<Void, Never>?
     @ObservationIgnored private var generation = 0
+    @ObservationIgnored var debounce = Timing.debounce
 
     private enum Timing {
         static let debounce: Duration = .milliseconds(400)
@@ -197,8 +198,8 @@ final class SearchViewModel {
         generation += 1
         let expected = generation
 
-        task = Task { [weak self] in
-            try? await Task.sleep(for: Timing.debounce)
+        task = Task { [weak self, debounce] in
+            try? await Task.sleep(for: debounce)
             guard let self, !Task.isCancelled, self.generation == expected else { return }
 
             let searching = self.searchable

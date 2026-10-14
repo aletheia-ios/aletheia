@@ -12,7 +12,7 @@ import Testing
 @testable import aletheia
 
 @MainActor
-@Suite("SearchViewModel")
+@Suite("SearchViewModel", .timeLimit(.minutes(1)))
 struct SearchViewModelTests {
 
     private final class Flaky: SourceService {
@@ -73,15 +73,15 @@ struct SearchViewModelTests {
         return source
     }
 
-    private func settle(_ done: () -> Bool) async {
-        for _ in 0..<300 where !done() {
-            try? await Task.sleep(for: .milliseconds(10))
-        }
+    private func model() -> SearchViewModel {
+        let vm = SearchViewModel()
+        vm.debounce = .zero
+        return vm
     }
 
     private func search(_ vm: SearchViewModel, expecting ids: [String]) async {
         vm.query = "x"
-        await settle { vm.sections.map(\.id) == ids && vm.sections.allSatisfy { $0.phase != .searching } }
+        await until { vm.sections.map(\.id) == ids && vm.sections.allSatisfy { $0.phase != .searching } }
     }
 
     @Test
@@ -94,7 +94,7 @@ struct SearchViewModelTests {
             try record("moe.test.adult", in: db)
             try record("moe.test.adultshown", visibility: .shown, in: db)
         }
-        let vm = SearchViewModel()
+        let vm = model()
         vm.configure(
             sources: [
                 source("moe.test.plain"), source("moe.test.hidden"), source("moe.test.disabled"),
@@ -116,11 +116,11 @@ struct SearchViewModelTests {
         let locked = try await client.writer.write { db in
             try record("moe.test.locked", locked: true, in: db)
         }
-        let vm = SearchViewModel()
+        let vm = model()
         vm.configure(sources: [source("moe.test.locked")], database: client)
 
         await search(vm, expecting: ["moe.test.locked"])
-        await settle { !vm.lockedSources.isEmpty }
+        await until { !vm.lockedSources.isEmpty }
 
         #expect(vm.sections.map(\.id) == ["moe.test.locked"])
         #expect(vm.lockedSources == ["moe.test.locked": locked.id!])
@@ -131,7 +131,7 @@ struct SearchViewModelTests {
         let client = try DatabaseClient(inMemory: ())
         var failing = source("moe.test.failing")
         failing.failure = NetworkError.offline
-        let vm = SearchViewModel()
+        let vm = model()
         vm.configure(sources: [source("moe.test.ok", stubs: 2), failing], database: client)
 
         await search(vm, expecting: ["moe.test.ok", "moe.test.failing"])
@@ -153,11 +153,11 @@ struct SearchViewModelTests {
             try record("moe.test.hidden", visibility: .hidden, in: db)
             try record("moe.test.disabled", disabled: true, in: db)
         }
-        let vm = SearchViewModel()
+        let vm = model()
         vm.configure(sources: [source("moe.test.hidden"), source("moe.test.disabled")], database: client)
 
         vm.query = "x"
-        await settle { vm.active && vm.sections.isEmpty }
+        await until { vm.active && vm.sections.isEmpty }
 
         #expect(vm.noSources)
         #expect(!vm.allEmpty)
@@ -166,11 +166,11 @@ struct SearchViewModelTests {
     @Test
     func noSourcesInstalled() async throws {
         let client = try DatabaseClient(inMemory: ())
-        let vm = SearchViewModel()
+        let vm = model()
         vm.configure(sources: [], database: client)
 
         vm.query = "x"
-        await settle { vm.active }
+        await until { vm.active }
 
         #expect(vm.noSources)
         #expect(vm.submitted == "x")
@@ -179,7 +179,7 @@ struct SearchViewModelTests {
     @Test
     func capped() async throws {
         let client = try DatabaseClient(inMemory: ())
-        let vm = SearchViewModel()
+        let vm = model()
         vm.configure(sources: [source("moe.test.many", stubs: 12)], database: client)
 
         await search(vm, expecting: ["moe.test.many"])
@@ -191,7 +191,7 @@ struct SearchViewModelTests {
     @Test
     func allEmpty() async throws {
         let client = try DatabaseClient(inMemory: ())
-        let vm = SearchViewModel()
+        let vm = model()
         vm.configure(sources: [source("moe.test.a", stubs: 0), source("moe.test.b", stubs: 0)], database: client)
 
         await search(vm, expecting: ["moe.test.a", "moe.test.b"])
@@ -202,12 +202,12 @@ struct SearchViewModelTests {
     @Test
     func retry() async throws {
         let client = try DatabaseClient(inMemory: ())
-        let vm = SearchViewModel()
+        let vm = model()
         vm.configure(sources: [Flaky(source("moe.test.flaky", stubs: 2))], database: client)
         await search(vm, expecting: ["moe.test.flaky"])
 
         vm.retry("moe.test.flaky")
-        await settle { vm.sections.first?.phase == .loaded }
+        await until { vm.sections.first?.phase == .loaded }
 
         #expect(vm.sections[0].phase == .loaded)
         #expect(vm.sections[0].stubs.count == 2)
@@ -217,7 +217,7 @@ struct SearchViewModelTests {
     @Test
     func retryLoaded() async throws {
         let client = try DatabaseClient(inMemory: ())
-        let vm = SearchViewModel()
+        let vm = model()
         vm.configure(sources: [source("moe.test.ok")], database: client)
         await search(vm, expecting: ["moe.test.ok"])
 
@@ -229,7 +229,7 @@ struct SearchViewModelTests {
     @Test
     func clear() async throws {
         let client = try DatabaseClient(inMemory: ())
-        let vm = SearchViewModel()
+        let vm = model()
         vm.configure(sources: [source("moe.test.ok")], database: client)
         await search(vm, expecting: ["moe.test.ok"])
 
@@ -247,13 +247,13 @@ struct SearchViewModelTests {
             try record("moe.test.plain", in: db)
             return try record("moe.test.hidden", visibility: .hidden, in: db)
         }
-        let vm = SearchViewModel()
+        let vm = model()
         vm.configure(sources: [source("moe.test.plain"), source("moe.test.hidden")], database: client)
         await search(vm, expecting: ["moe.test.plain"])
 
         hidden.hideFromSearch = .shown
         try await client.writer.write { [hidden] db in try hidden.update(db) }
-        await settle {
+        await until {
             vm.sections.map(\.id) == ["moe.test.plain", "moe.test.hidden"]
                 && vm.sections.allSatisfy { $0.phase == .loaded }
         }
