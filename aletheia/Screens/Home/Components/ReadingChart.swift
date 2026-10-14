@@ -431,24 +431,6 @@ struct ReadingChart: View {
                         highlighted == nil || data.selectedBucket?.id == bucket.id
                             ? 1 : Layout.unselectedOpacity
                     )
-                    .annotation(position: .top, overflowResolution: .init(x: .fit, y: .disabled)) {
-                        if data.selectedBucket?.id == bucket.id {
-                            VStack(spacing: 0) {
-                                Amount(bucket.value(metric))
-                                    .font(.caption)
-                                    .fontWeight(.semibold)
-
-                                Text(bucketLabel(bucket))
-                                    .font(.caption2)
-                                    .foregroundStyle(.muted)
-                            }
-                            .padding(.horizontal, dimensions.spacing.space8)
-                            .padding(.vertical, dimensions.spacing.space4)
-                            .background(
-                                .regularMaterial, in: .rect(cornerRadius: dimensions.radius.radius8)
-                            )
-                        }
-                    }
                 }
             }
 
@@ -472,6 +454,35 @@ struct ReadingChart: View {
                     ) {
                         RuleValue(lifetimeAverage, colour: Palette.warning)
                     }
+            }
+
+            if let bucket = data.selectedBucket, bucket.value(metric) > 0 {
+                BarMark(
+                    x: .value("When", bucket.start, unit: unit),
+                    y: .value(metric.label, bucket.value(metric)),
+                    width: .fixed(barWidth),
+                    stacking: .unstacked
+                )
+                .foregroundStyle(.clear)
+                .accessibilityHidden(true)
+                .annotation(position: .top, overflowResolution: .init(x: .fit, y: .disabled)) {
+                    VStack(spacing: 0) {
+                        Amount(bucket.value(metric))
+                            .font(.caption)
+                            .fontWeight(.semibold)
+
+                        Text(bucketLabel(bucket))
+                            .font(.caption2)
+                            .foregroundStyle(.muted)
+                    }
+                    .padding(.horizontal, dimensions.spacing.space8)
+                    .padding(.vertical, dimensions.spacing.space4)
+                    .background(.surface, in: .rect(cornerRadius: dimensions.radius.radius8))
+                    .overlay {
+                        RoundedRectangle(cornerRadius: dimensions.radius.radius8)
+                            .strokeBorder(.border, lineWidth: 1)
+                    }
+                }
             }
         }
         .chartXScale(domain: data.domain)
