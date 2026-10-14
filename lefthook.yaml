@@ -1,5 +1,7 @@
 pre-commit:
   jobs:
+    - name: main via pull request
+      run: scripts/hooks/protect-main.sh commit
 
 commit-msg:
   jobs:
@@ -8,6 +10,9 @@ commit-msg:
 
 pre-push:
   jobs:
+    - name: main via pull request
+      run: scripts/hooks/protect-main.sh push
+      use_stdin: true
     - name: release tag
       run: scripts/hooks/pre-push.sh
       use_stdin: true
