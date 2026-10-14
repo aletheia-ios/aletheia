@@ -1,5 +1,5 @@
 //
-//  BubbleFinderTests.swift
+//  PanelDetectorTests.swift
 //  aletheiaTests
 //
 //  Created by Angelo Carasig on 8/10/2026.
@@ -14,11 +14,12 @@ private let package = URL(
     fileURLWithPath: "/Volumes/Main/Repositories/ml-models/export/panel-detector.mlpackage")
 
 @Suite(
-    "BubbleFinder",
+    "PanelDetector",
+    .disabled(if: ProcessInfo.processInfo.environment["CI"] != nil, "runs locally, not in CI"),
     .enabled(
         if: FileManager.default.fileExists(atPath: package.path(percentEncoded: false)),
         "needs ml-models' panel-detector export on disk"))
-struct BubbleFinderTests {
+struct PanelDetectorTests {
 
     @Test
     func acceptsPackage() async throws {
@@ -28,7 +29,7 @@ struct BubbleFinderTests {
         configuration.computeUnits = .cpuOnly
         let model = try MLModel(contentsOf: compiled, configuration: configuration)
 
-        let constraint = try BubbleFinder.validated(model)
+        let constraint = try PanelDetector.validated(model)
 
         #expect(constraint.pixelsWide == 640)
         #expect(constraint.pixelsHigh == 640)

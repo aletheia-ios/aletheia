@@ -131,7 +131,7 @@ extension Compositor {
             Task {
                 defer { operation = nil }
                 do {
-                    try await BubbleFinder.shared.remove()
+                    try await PanelDetector.shared.remove()
                     installed = nil
                 } catch {
                     installed = ModelDownloader.installed(PanelDetector.model)?.version
@@ -145,7 +145,7 @@ extension Compositor {
         private func prepare() async {
             let started = Date.now
             do {
-                try await BubbleFinder.shared.prepare()
+                try await PanelDetector.shared.prepare()
                 isReady = true
                 errorMessage = nil
                 log.log(

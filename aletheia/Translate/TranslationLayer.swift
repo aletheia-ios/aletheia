@@ -234,7 +234,7 @@ struct TranslationLayer: View {
     }
 
     private func found(in panel: UIImage) async throws -> [[CGPoint]] {
-        try await BubbleFinder.shared.find(in: panel)
+        try await PanelDetector.shared.find(in: panel)
     }
 
     private func wand(in size: CGSize) {
