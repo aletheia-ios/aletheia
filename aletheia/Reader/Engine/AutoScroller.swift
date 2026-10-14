@@ -46,15 +46,13 @@ final class AutoScroller {
         speed = Self.clamp(value)
     }
 
-    // MARK: Private
-
-    @objc private func step(_ link: UIUpdateLink, _ info: UIUpdateInfo) {
+    func advance(to time: TimeInterval) {
         guard let scrollView, isRunning else { return }
 
-        defer { lastTime = info.modelTime }
+        defer { lastTime = time }
         guard lastTime > 0 else { return }
 
-        let delta = info.modelTime - lastTime
+        let delta = time - lastTime
         guard delta > 0 else { return }
 
         var offset = scrollView.contentOffset
@@ -68,6 +66,10 @@ final class AutoScroller {
         }
 
         scrollView.setContentOffset(clamped, animated: false)
+    }
+
+    @objc private func step(_ link: UIUpdateLink, _ info: UIUpdateInfo) {
+        advance(to: info.modelTime)
     }
 
     private func clamp(_ offset: CGPoint, in scrollView: UIScrollView) -> CGPoint {

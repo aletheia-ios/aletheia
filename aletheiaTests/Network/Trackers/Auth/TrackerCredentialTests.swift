@@ -26,22 +26,24 @@ struct TrackerCredentialTests {
         return "header.\(encoded).signature"
     }
 
+    private let now = Date(timeIntervalSince1970: 1_767_571_200)
+
     @Test
     func noExpiry() {
-        #expect(credential(expires: nil).isValid())
+        #expect(credential(expires: nil).isValid(now: now))
     }
 
     @Test
     func futureExpiry() {
-        #expect(credential(expires: .now.addingTimeInterval(3600)).isValid())
+        #expect(credential(expires: now.addingTimeInterval(3600)).isValid(now: now))
     }
 
     @Test
     func skewedExpiry() {
-        let subject = credential(expires: .now.addingTimeInterval(120))
+        let subject = credential(expires: now.addingTimeInterval(120))
 
-        #expect(subject.isValid() == false)
-        #expect(subject.isValid(skew: 0))
+        #expect(subject.isValid(now: now) == false)
+        #expect(subject.isValid(skew: 0, now: now))
     }
 
     @Test

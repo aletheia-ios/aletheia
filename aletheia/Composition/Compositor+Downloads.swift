@@ -88,7 +88,7 @@ extension Compositor {
         private(set) var failures = 0
         private(set) var total = 0
 
-        @ObservationIgnored private var run: Task<Void, Never>?
+        @ObservationIgnored private(set) var run: Task<Void, Never>?
         @ObservationIgnored private var pending: [Work] = []
         @ObservationIgnored private var inFlight: [String: Int] = [:]
         @ObservationIgnored private var slots: [Int64: String] = [:]
@@ -141,22 +141,25 @@ extension Compositor {
 
         // MARK: Enqueue
 
-        func enqueue(chapter id: ChapterRecord.ID) {
+        @discardableResult
+        func enqueue(chapter id: ChapterRecord.ID) -> Task<Void, Never>? {
             enqueue(chapters: [id])
         }
 
-        func enqueue(chapters ids: [ChapterRecord.ID]) {
+        @discardableResult
+        func enqueue(chapters ids: [ChapterRecord.ID]) -> Task<Void, Never>? {
             let wanted = ids.filter { index[$0] == nil || index[$0]?.isFailed == true }
-            guard !wanted.isEmpty else { return }
+            guard !wanted.isEmpty else { return nil }
 
-            Task { [weak self] in
+            return Task { [weak self] in
                 guard let self else { return }
                 let work = await self.resolve(wanted)
                 self.admit(work)
             }
         }
 
-        func enqueue(unreadFor series: SeriesRecord.ID) {
+        @discardableResult
+        func enqueue(unreadFor series: SeriesRecord.ID) -> Task<Void, Never> {
             Task { [weak self] in
                 guard let self else { return }
                 let ids = await self.unread(for: series)
@@ -165,7 +168,8 @@ extension Compositor {
             }
         }
 
-        func enqueue(allFor series: SeriesRecord.ID) {
+        @discardableResult
+        func enqueue(allFor series: SeriesRecord.ID) -> Task<Void, Never> {
             Task { [weak self] in
                 guard let self else { return }
                 let ids = await self.all(for: series)
@@ -222,30 +226,29 @@ extension Compositor {
             Task { [worker] in await worker.cancelAll() }
         }
 
-        func delete(chapter id: ChapterRecord.ID) {
-            Task { [weak self] in
-                guard let self else { return }
-                await self.worker.forget([id])
-                self.sweep()
-            }
+        @discardableResult
+        func delete(chapter id: ChapterRecord.ID) -> Task<Void, Never>? {
+            delete(chapters: [id])
         }
 
-        func delete(chapters ids: [ChapterRecord.ID]) {
-            guard !ids.isEmpty else { return }
-            Task { [weak self] in
+        @discardableResult
+        func delete(chapters ids: [ChapterRecord.ID]) -> Task<Void, Never>? {
+            guard !ids.isEmpty else { return nil }
+            return Task { [weak self] in
                 guard let self else { return }
                 await self.worker.forget(ids)
-                self.sweep()
+                await self.sweep().value
             }
         }
 
-        func delete(for series: SeriesRecord.ID) {
+        @discardableResult
+        func delete(for series: SeriesRecord.ID) -> Task<Void, Never> {
             Task { [weak self] in
                 guard let self else { return }
                 let ids = await self.downloaded(for: series)
                 guard !ids.isEmpty else { return }
                 await self.worker.forget(ids)
-                self.sweep()
+                await self.sweep().value
             }
         }
 
@@ -262,9 +265,10 @@ extension Compositor {
             enqueue(chapters: ids)
         }
 
-        func sweep() {
+        @discardableResult
+        func sweep() -> Task<Void, Never> {
             let queued = order.map(\.id)
-            Task { [worker] in await worker.sweep(alsoKeeping: queued) }
+            return Task { [worker] in await worker.sweep(alsoKeeping: queued) }
         }
 
         func register() {

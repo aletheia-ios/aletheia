@@ -9,20 +9,29 @@ import Testing
 import Foundation
 @testable import aletheia
 
-@Suite("HostGate")
+@Suite("HostGate", .timeLimit(.minutes(1)))
 struct HostGateTests {
 
     actor Peak {
         private var current = 0
         private(set) var highest = 0
+        private var watchers: [(target: Int, continuation: CheckedContinuation<Void, Never>)] = []
 
         func enter() {
             current += 1
             highest = max(highest, current)
+            let ready = watchers.filter { $0.target <= highest }
+            watchers.removeAll { $0.target <= highest }
+            for watcher in ready { watcher.continuation.resume() }
         }
 
         func leave() {
             current -= 1
+        }
+
+        func reached(_ target: Int) async {
+            guard highest < target else { return }
+            await withCheckedContinuation { watchers.append((target, $0)) }
         }
     }
 
@@ -42,37 +51,63 @@ struct HostGateTests {
         }
     }
 
+    private func parked(_ count: Int, on host: String, in gate: HostGate) async {
+        while await gate.queued(host) < count { await Task.yield() }
+    }
+
+    private func hold(
+        _ requests: Int, on host: String, in gate: HostGate, running: Int, peak: Peak
+    ) async {
+        let latch = Latch()
+        await withTaskGroup(of: Void.self) { group in
+            for _ in 0..<requests {
+                group.addTask {
+                    try? await gate.execute(host: host) {
+                        await peak.enter()
+                        await latch.wait()
+                        await peak.leave()
+                    }
+                }
+            }
+            await peak.reached(running)
+            await parked(requests - running, on: host, in: gate)
+            await latch.open()
+        }
+    }
+
     @Test
     func respectsLimit() async throws {
         let gate = HostGate(limit: 3)
         let peak = Peak()
 
-        await withTaskGroup(of: Void.self) { group in
-            for _ in 0..<20 {
-                group.addTask {
-                    try? await gate.execute(host: "example.com") {
-                        await peak.enter()
-                        try? await Task.sleep(for: .milliseconds(20))
-                        await peak.leave()
-                    }
-                }
-            }
-        }
+        await hold(20, on: "example.com", in: gate, running: 3, peak: peak)
 
-        #expect(await peak.highest <= 3)
+        #expect(await peak.highest == 3)
     }
 
     @Test
     func handsOffWithoutAGap() async throws {
         let gate = HostGate(limit: 1)
         let peak = Peak()
+        let latch = Latch()
 
         await withTaskGroup(of: Void.self) { group in
             for _ in 0..<10 {
                 group.addTask {
                     try? await gate.execute(host: "example.com") {
                         await peak.enter()
-                        try? await Task.sleep(for: .milliseconds(10))
+                        await latch.wait()
+                        await peak.leave()
+                    }
+                }
+            }
+            await peak.reached(1)
+            await parked(9, on: "example.com", in: gate)
+            await latch.open()
+            for _ in 0..<10 {
+                group.addTask {
+                    try? await gate.execute(host: "example.com") {
+                        await peak.enter()
                         await peak.leave()
                     }
                 }
@@ -86,17 +121,20 @@ struct HostGateTests {
     func separatesHosts() async throws {
         let gate = HostGate(limit: 1)
         let peak = Peak()
+        let latch = Latch()
 
         await withTaskGroup(of: Void.self) { group in
             for host in ["a.example", "b.example", "c.example"] {
                 group.addTask {
                     try? await gate.execute(host: host) {
                         await peak.enter()
-                        try? await Task.sleep(for: .milliseconds(30))
+                        await latch.wait()
                         await peak.leave()
                     }
                 }
             }
+            await peak.reached(3)
+            await latch.open()
         }
 
         #expect(await peak.highest == 3)
@@ -107,24 +145,30 @@ struct HostGateTests {
         let gate = HostGate(limit: 3, overrides: ["slow.example": 1])
         let slow = Peak()
         let fast = Peak()
+        let latch = Latch()
 
         await withTaskGroup(of: Void.self) { group in
             for _ in 0..<6 {
                 group.addTask {
                     try? await gate.execute(host: "slow.example") {
                         await slow.enter()
-                        try? await Task.sleep(for: .milliseconds(20))
+                        await latch.wait()
                         await slow.leave()
                     }
                 }
                 group.addTask {
                     try? await gate.execute(host: "fast.example") {
                         await fast.enter()
-                        try? await Task.sleep(for: .milliseconds(20))
+                        await latch.wait()
                         await fast.leave()
                     }
                 }
             }
+            await slow.reached(1)
+            await fast.reached(3)
+            await parked(5, on: "slow.example", in: gate)
+            await parked(3, on: "fast.example", in: gate)
+            await latch.open()
         }
 
         #expect(await slow.highest == 1)
@@ -161,7 +205,7 @@ struct HostGateTests {
         let waiter = Task {
             try await gate.execute(host: "example.com") { }
         }
-        try await Task.sleep(for: .milliseconds(50))
+        await parked(1, on: "example.com", in: gate)
 
         waiter.cancel()
 
@@ -170,18 +214,9 @@ struct HostGateTests {
         await latch.open()
         await occupant.value
         let peak = Peak()
-        await withTaskGroup(of: Void.self) { group in
-            for _ in 0..<5 {
-                group.addTask {
-                    try? await gate.execute(host: "example.com") {
-                        await peak.enter()
-                        try? await Task.sleep(for: .milliseconds(10))
-                        await peak.leave()
-                    }
-                }
-            }
-        }
+        await hold(5, on: "example.com", in: gate, running: 1, peak: peak)
 
+        #expect(await gate.queued("example.com") == 0)
         #expect(await peak.highest == 1)
     }
 }

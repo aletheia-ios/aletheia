@@ -14,33 +14,37 @@ import UIKit
 @Suite("AutoScroller")
 struct AutoScrollerTests {
 
-    private enum Limit {
-        static let frames: Duration = .seconds(2)
+    private func strip(at offset: CGFloat) -> UIScrollView {
+        let scrollView = UIScrollView(frame: CGRect(x: 0, y: 0, width: 100, height: 100))
+        scrollView.contentSize = CGSize(width: 100, height: 300)
+        scrollView.contentOffset = CGPoint(x: 0, y: offset)
+        return scrollView
     }
 
     @Test
-    func endsAtContentEnd() async throws {
-        let scene = try #require(
-            UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
-        let window = UIWindow(windowScene: scene)
-        window.isHidden = false
-        let scrollView = UIScrollView(frame: CGRect(x: 0, y: 0, width: 100, height: 100))
-        scrollView.contentSize = CGSize(width: 100, height: 300)
-        scrollView.contentOffset = CGPoint(x: 0, y: 200)
-        window.addSubview(scrollView)
-        defer { window.isHidden = true }
-
+    func advances() {
+        let scrollView = strip(at: 0)
         let scroller = AutoScroller(scrollView: scrollView, speed: 300)
+        scroller.start()
+        defer { scroller.stop() }
 
-        let ended = await withCheckedContinuation { continuation in
-            let resume = Once { continuation.resume(returning: $0) }
-            scroller.onReachedEnd = { resume(true) }
-            scroller.start()
-            Task {
-                try? await Task.sleep(for: Limit.frames)
-                resume(false)
-            }
-        }
+        scroller.advance(to: 10)
+        scroller.advance(to: 10.5)
+
+        #expect(scrollView.contentOffset.y == 150)
+        #expect(scroller.isRunning)
+    }
+
+    @Test
+    func endsAtContentEnd() {
+        let scrollView = strip(at: 200)
+        let scroller = AutoScroller(scrollView: scrollView, speed: 300)
+        var ended = false
+        scroller.onReachedEnd = { ended = true }
+        scroller.start()
+
+        scroller.advance(to: 10)
+        scroller.advance(to: 10.5)
 
         #expect(ended)
         #expect(!scroller.isRunning)
@@ -52,19 +56,5 @@ struct AutoScrollerTests {
         let speed = AutoScroller.clamp(requested)
 
         #expect(speed == expected)
-    }
-}
-
-@MainActor
-private final class Once {
-    private var body: ((Bool) -> Void)?
-
-    init(_ body: @escaping (Bool) -> Void) {
-        self.body = body
-    }
-
-    func callAsFunction(_ value: Bool) {
-        body?(value)
-        body = nil
     }
 }

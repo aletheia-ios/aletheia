@@ -12,57 +12,56 @@ import Testing
 @Suite("AuthInterlude", .serialized)
 struct AuthInterludeTests {
 
+    private let start = ContinuousClock.now
+
     @Test
-    func countsACapture() async throws {
-        let before = AuthInterlude.elapsed
+    func countsACapture() {
+        let before = AuthInterlude.elapsed(at: start)
 
-        AuthInterlude.began()
-        try await Task.sleep(for: .milliseconds(50))
-        AuthInterlude.ended()
+        AuthInterlude.began(at: start)
+        AuthInterlude.ended(at: start + .seconds(5))
 
-        #expect(AuthInterlude.elapsed - before >= .milliseconds(40))
+        #expect(AuthInterlude.elapsed(at: start + .seconds(5)) - before == .seconds(5))
     }
 
     @Test
-    func countsWhileRunning() async throws {
-        let before = AuthInterlude.elapsed
+    func countsWhileRunning() {
+        let before = AuthInterlude.elapsed(at: start)
 
-        AuthInterlude.began()
-        try await Task.sleep(for: .milliseconds(50))
-        let during = AuthInterlude.elapsed
-        AuthInterlude.ended()
+        AuthInterlude.began(at: start)
+        let during = AuthInterlude.elapsed(at: start + .seconds(5))
+        AuthInterlude.ended(at: start + .seconds(5))
 
-        #expect(during - before >= .milliseconds(40))
+        #expect(during - before == .seconds(5))
     }
 
     @Test
-    func ignoresIdleTime() async throws {
-        let before = AuthInterlude.elapsed
+    func ignoresIdleTime() {
+        let before = AuthInterlude.elapsed(at: start)
 
-        try await Task.sleep(for: .milliseconds(50))
+        let after = AuthInterlude.elapsed(at: start + .seconds(5))
 
-        #expect(AuthInterlude.elapsed == before)
+        #expect(after == before)
     }
 
     @Test
     func toleratesUnbalancedEnd() {
-        let before = AuthInterlude.elapsed
+        let before = AuthInterlude.elapsed(at: start)
 
-        AuthInterlude.ended()
+        AuthInterlude.ended(at: start + .seconds(5))
 
-        #expect(AuthInterlude.elapsed == before)
+        #expect(AuthInterlude.elapsed(at: start + .seconds(5)) == before)
     }
 
     @Test
-    func toleratesDoubleBegin() async throws {
-        let before = AuthInterlude.elapsed
-        AuthInterlude.began()
-        try await Task.sleep(for: .milliseconds(50))
+    func toleratesDoubleBegin() {
+        let before = AuthInterlude.elapsed(at: start)
+        AuthInterlude.began(at: start)
 
-        AuthInterlude.began()
-        let during = AuthInterlude.elapsed - before
-        AuthInterlude.ended()
+        AuthInterlude.began(at: start + .seconds(5))
+        let during = AuthInterlude.elapsed(at: start + .seconds(5)) - before
+        AuthInterlude.ended(at: start + .seconds(5))
 
-        #expect(during >= .milliseconds(40))
+        #expect(during == .seconds(5))
     }
 }

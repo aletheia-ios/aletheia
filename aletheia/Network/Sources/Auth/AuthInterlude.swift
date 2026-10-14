@@ -16,25 +16,29 @@ enum AuthInterlude {
 
     private static let state = Mutex(State())
 
-    static func began() {
+    static func began(at now: ContinuousClock.Instant = .now) {
         state.withLock { state in
             guard state.since == nil else { return }
-            state.since = ContinuousClock.now
+            state.since = now
         }
     }
 
-    static func ended() {
+    static func ended(at now: ContinuousClock.Instant = .now) {
         state.withLock { state in
             guard let since = state.since else { return }
-            state.total += ContinuousClock.now - since
+            state.total += now - since
             state.since = nil
         }
     }
 
     static var elapsed: Duration {
+        elapsed(at: .now)
+    }
+
+    static func elapsed(at now: ContinuousClock.Instant) -> Duration {
         state.withLock { state in
             guard let since = state.since else { return state.total }
-            return state.total + (ContinuousClock.now - since)
+            return state.total + (now - since)
         }
     }
 }

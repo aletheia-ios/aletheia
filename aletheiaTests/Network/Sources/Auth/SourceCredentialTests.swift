@@ -12,6 +12,8 @@ import Testing
 @Suite("SourceCredential")
 struct SourceCredentialTests {
 
+    private let now = Date(timeIntervalSince1970: 1_767_571_200)
+
     private func credential(
         cookies: [String: String] = [:],
         headers: [String: String]? = nil,
@@ -25,37 +27,37 @@ struct SourceCredentialTests {
 
     @Test
     func freshIsValid() {
-        #expect(credential().isValid())
+        #expect(credential().isValid(now: now))
     }
 
     @Test
     func oldCaptureStaysValid() {
-        let captured = Date.now.addingTimeInterval(-86_400)
-        let subject = credential(expiresAt: .now.addingTimeInterval(86_400), capturedDate: captured)
+        let captured = now.addingTimeInterval(-86_400)
+        let subject = credential(expiresAt: now.addingTimeInterval(86_400), capturedDate: captured)
 
-        #expect(subject.isValid())
+        #expect(subject.isValid(now: now))
     }
 
     @Test
     func expiringWithinSkew() {
-        let subject = credential(expiresAt: .now.addingTimeInterval(30))
+        let subject = credential(expiresAt: now.addingTimeInterval(30))
 
-        #expect(!subject.isValid(skew: 60))
+        #expect(!subject.isValid(skew: 60, now: now))
     }
 
     @Test
     func expiringBeyondSkew() {
-        let subject = credential(expiresAt: .now.addingTimeInterval(300))
+        let subject = credential(expiresAt: now.addingTimeInterval(300))
 
-        #expect(subject.isValid(skew: 60))
+        #expect(subject.isValid(skew: 60, now: now))
     }
 
     @Test
     func legacyCredential() {
         let valid = credential(capturedDate: nil)
-        let expired = credential(expiresAt: .now.addingTimeInterval(-1), capturedDate: nil)
+        let expired = credential(expiresAt: now.addingTimeInterval(-1), capturedDate: nil)
 
-        let results = (valid: valid.isValid(), expired: expired.isValid())
+        let results = (valid: valid.isValid(now: now), expired: expired.isValid(now: now))
 
         #expect(results.valid)
         #expect(!results.expired)

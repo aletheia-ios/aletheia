@@ -28,9 +28,9 @@ struct SourceCredential: Sendable, Codable {
         self.capturedDate = capturedDate
     }
 
-    func isValid(skew: TimeInterval = 60) -> Bool {
+    func isValid(skew: TimeInterval = 60, now: Date = .now) -> Bool {
         guard let expiresAt else { return true }
-        return Date() < expiresAt.addingTimeInterval(-skew)
+        return now < expiresAt.addingTimeInterval(-skew)
     }
 
     func apply(to request: inout URLRequest) {

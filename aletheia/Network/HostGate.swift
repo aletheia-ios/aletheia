@@ -30,6 +30,10 @@ actor HostGate {
         overrides[host] ?? limit
     }
 
+    func queued(_ host: String) -> Int {
+        waiting[host]?.count ?? 0
+    }
+
     private struct Waiter {
         let id: UUID
         let continuation: CheckedContinuation<Void, Never>

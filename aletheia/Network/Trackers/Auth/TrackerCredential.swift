@@ -19,9 +19,9 @@ struct TrackerCredential: Sendable, Codable, Equatable {
 
     var issuedDate: Date = .now
 
-    func isValid(skew: TimeInterval = 300) -> Bool {
+    func isValid(skew: TimeInterval = 300, now: Date = .now) -> Bool {
         guard let expiresDate else { return true }
-        return Date() < expiresDate.addingTimeInterval(-skew)
+        return now < expiresDate.addingTimeInterval(-skew)
     }
 
     var isRefreshable: Bool {

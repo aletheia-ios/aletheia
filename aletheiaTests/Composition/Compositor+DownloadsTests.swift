@@ -13,7 +13,7 @@ import Testing
 @testable import aletheia
 
 @MainActor
-@Suite("Compositor.Downloads")
+@Suite("Compositor.Downloads", .timeLimit(.minutes(1)))
 final class CompositorDownloadsTests {
     private let suiteName = "moe.aletheia.tests.\(UUID())"
     private let defaults: UserDefaults
@@ -37,6 +37,7 @@ final class CompositorDownloadsTests {
     private final class HeldNetwork: NetworkConfiguration {
         let base = StubNetwork()
         let held = Mutex<Set<URL>>([])
+        private let parked = Mutex<[UUID: CheckedContinuation<Void, any Error>]>([:])
 
         func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
             try await base.send(request)
@@ -47,10 +48,24 @@ final class CompositorDownloadsTests {
         }
 
         func get(url: URL, headers: [String: String]?) async throws -> Data {
-            while held.withLock({ $0.contains(url) }) {
-                try await Task.sleep(for: .milliseconds(5))
-            }
+            if held.withLock({ $0.contains(url) }) { try await park() }
             return try await base.send(URLRequest(url: url)).0
+        }
+
+        private func park() async throws {
+            let id = UUID()
+            try await withTaskCancellationHandler {
+                try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, any Error>) in
+                    let cancelled = parked.withLock { waiting -> Bool in
+                        guard !Task.isCancelled else { return true }
+                        waiting[id] = continuation
+                        return false
+                    }
+                    if cancelled { continuation.resume(throwing: CancellationError()) }
+                }
+            } onCancel: {
+                parked.withLock { $0.removeValue(forKey: id) }?.resume(throwing: CancellationError())
+            }
         }
 
         func post<Request: Encodable, Response: Decodable>(
@@ -128,20 +143,19 @@ final class CompositorDownloadsTests {
         }
     }
 
-    private func until(_ condition: () throws -> Bool) async throws {
-        for _ in 0..<500 {
-            if try condition() { return }
-            try await Task.sleep(for: .milliseconds(10))
-        }
-        Issue.record("condition never held")
+    private func drain(_ downloads: Compositor.Downloads, after enqueued: Task<Void, Never>? = nil) async {
+        await enqueued?.value
+        while let run = downloads.run { await run.value }
     }
 
     private func settled(
         _ downloads: Compositor.Downloads,
         _ ids: [ChapterRecord.ID],
-        in client: DatabaseClient
+        in client: DatabaseClient,
+        after enqueued: Task<Void, Never>?
     ) async throws {
-        try await until { try !downloads.isRunning && paths(ids, in: client).allSatisfy { $0 != nil } }
+        await drain(downloads, after: enqueued)
+        #expect(try paths(ids, in: client).allSatisfy { $0 != nil })
     }
 
     @Test
@@ -151,8 +165,7 @@ final class CompositorDownloadsTests {
         let downloads = queue(client)
         let id = seeded.chapters[0]
 
-        downloads.enqueue(chapter: id)
-        try await settled(downloads, [id], in: client)
+        try await settled(downloads, [id], in: client, after: downloads.enqueue(chapter: id))
 
         let path = try #require(try paths([id], in: client)[0])
         #expect(path.hasPrefix(root.path(percentEncoded: false)))
@@ -173,8 +186,9 @@ final class CompositorDownloadsTests {
         }
         let downloads = queue(client)
 
-        downloads.enqueue(chapters: seeded.chapters + [dead])
-        try await settled(downloads, [seeded.chapters[0]], in: client)
+        try await settled(
+            downloads, [seeded.chapters[0]], in: client,
+            after: downloads.enqueue(chapters: seeded.chapters + [dead]))
 
         #expect(try paths([seeded.chapters[1], dead], in: client) == ["kept", nil])
         #expect(network.base.requests.count == 2)
@@ -188,8 +202,8 @@ final class CompositorDownloadsTests {
         let downloads = queue(client)
         let ids = seeded.chapters
 
-        downloads.enqueue(unreadFor: seeded.series.id!)
-        try await settled(downloads, [ids[1], ids[2]], in: client)
+        try await settled(
+            downloads, [ids[1], ids[2]], in: client, after: downloads.enqueue(unreadFor: seeded.series.id!))
 
         #expect(try paths([ids[0], ids[3]], in: client) == [nil, "kept"])
         #expect(network.base.requests.count == 4)
@@ -202,8 +216,8 @@ final class CompositorDownloadsTests {
         let downloads = queue(client)
         let ids = seeded.chapters
 
-        downloads.enqueue(allFor: seeded.series.id!)
-        try await settled(downloads, [ids[0], ids[1]], in: client)
+        try await settled(
+            downloads, [ids[0], ids[1]], in: client, after: downloads.enqueue(allFor: seeded.series.id!))
 
         #expect(try paths([ids[2]], in: client) == ["kept"])
         #expect(network.base.requests.count == 4)
@@ -217,16 +231,15 @@ final class CompositorDownloadsTests {
         let id = seeded.chapters[0]
         network.held.withLock { $0 = [Self.pages[1]] }
         downloads.enqueue(chapter: id)
-        try await until { downloads.index[id]?.pagesDone == 1 }
+        await until { downloads.index[id]?.pagesDone == 1 }
 
         downloads.cancel(chapter: id)
 
         #expect(downloads.order.isEmpty)
         #expect(downloads.index[id] == nil)
 
-        try await until { !downloads.isRunning }
-        downloads.sweep()
-        try await until { files().isEmpty }
+        await drain(downloads)
+        await downloads.sweep().value
 
         #expect(try paths([id], in: client) == [nil])
         #expect(files().isEmpty)
@@ -240,16 +253,15 @@ final class CompositorDownloadsTests {
         let id = seeded.chapters[0]
         network.base.serve(Self.pages[1], .init(body: Data("<html>".utf8)))
 
-        downloads.enqueue(chapter: id)
-        try await until { downloads.index[id]?.isFailed == true && !downloads.isRunning }
+        await drain(downloads, after: downloads.enqueue(chapter: id))
 
+        #expect(downloads.index[id]?.isFailed == true)
         #expect(downloads.failures == 1)
         #expect(downloads.order.map(\.id) == [id])
         #expect(try paths([id], in: client) == [nil])
 
         network.base.serve(Self.pages[1], .init(body: Self.png))
-        downloads.enqueue(chapter: id)
-        try await settled(downloads, [id], in: client)
+        try await settled(downloads, [id], in: client, after: downloads.enqueue(chapter: id))
 
         #expect(downloads.order.isEmpty)
         #expect(downloads.failures == 0)
@@ -262,11 +274,9 @@ final class CompositorDownloadsTests {
         let seeded = try seed(in: client, [(1, 0, nil)])
         let downloads = queue(client)
         let id = seeded.chapters[0]
-        downloads.enqueue(chapter: id)
-        try await settled(downloads, [id], in: client)
+        try await settled(downloads, [id], in: client, after: downloads.enqueue(chapter: id))
 
-        downloads.delete(chapter: id)
-        try await until { try paths([id], in: client) == [nil] && files().isEmpty }
+        await downloads.delete(chapter: id)?.value
 
         #expect(try paths([id], in: client) == [nil])
         #expect(files().isEmpty)
@@ -278,11 +288,9 @@ final class CompositorDownloadsTests {
         let seeded = try seed(in: client, [(1, 0, nil), (2, 0, nil), (3, 0, nil)])
         let downloads = queue(client)
         let ids = seeded.chapters
-        downloads.enqueue(chapters: ids)
-        try await settled(downloads, ids, in: client)
+        try await settled(downloads, ids, in: client, after: downloads.enqueue(chapters: ids))
 
-        downloads.delete(chapters: [ids[0], ids[1]])
-        try await until { files().count == 2 }
+        await downloads.delete(chapters: [ids[0], ids[1]])?.value
 
         let stored = try paths(ids, in: client)
         #expect(stored[0] == nil)
@@ -296,11 +304,9 @@ final class CompositorDownloadsTests {
         let client = try DatabaseClient(inMemory: ())
         let seeded = try seed(in: client, [(1, 0, nil), (2, 0, nil)])
         let downloads = queue(client)
-        downloads.enqueue(chapters: seeded.chapters)
-        try await settled(downloads, seeded.chapters, in: client)
+        try await settled(downloads, seeded.chapters, in: client, after: downloads.enqueue(chapters: seeded.chapters))
 
-        downloads.delete(for: seeded.series.id!)
-        try await until { files().isEmpty }
+        await downloads.delete(for: seeded.series.id!).value
 
         #expect(try paths(seeded.chapters, in: client) == [nil, nil])
         #expect(files().isEmpty)
@@ -312,8 +318,7 @@ final class CompositorDownloadsTests {
         let seeded = try seed(in: client, [(1, 0, nil), (2, 0, nil)])
         let downloads = queue(client)
         let id = seeded.chapters[0]
-        downloads.enqueue(chapter: id)
-        try await settled(downloads, [id], in: client)
+        try await settled(downloads, [id], in: client, after: downloads.enqueue(chapter: id))
 
         let best = try await client.writer.write { db in
             var source = seeded.source
