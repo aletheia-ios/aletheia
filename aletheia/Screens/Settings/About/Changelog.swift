@@ -33,6 +33,58 @@ enum Changelog {
 
     static let releases: [Release] = [
         Release(
+            version: DatabaseVersion(1, 6, 1),
+            date: day(2026, 10, 15),
+            notes: [
+                .init(
+                    kind: .changed, symbol: "line.3.horizontal.decrease.circle", title: "Library filters",
+                    text:
+                        "Filters sit under Reading, Content, Sources and People tabs, with a search to find any of them. Tap once to include, twice to exclude."
+                ),
+                .init(
+                    kind: .added, symbol: "rectangle.stack.badge.plus", title: "Filters to Smart Collection",
+                    text: "Save the filters you've set in Library as a Smart Collection that keeps itself up to date."
+                ),
+                .init(
+                    kind: .added, symbol: "list.bullet.rectangle", title: "Section shortcuts",
+                    text:
+                        "Long-press a section header in Library to open a random series, collapse the others, mark it all as read or edit the collection."
+                ),
+                .init(
+                    kind: .added, symbol: "arrow.clockwise", title: "Follow a library check",
+                    text:
+                        "While your library is checked for new chapters, New Chapters shows each series as it's checked and what turned up. You can stop it there too."
+                ),
+                .init(
+                    kind: .changed, symbol: "sunglasses", title: "Simpler incognito",
+                    text:
+                        "Incognito is one switch, with an option to keep progress and trackers. A bar above the tabs shows it's on, and the reader's sunglasses button turns it off."
+                ),
+                .init(
+                    kind: .changed, symbol: "link", title: "Easier tracker linking",
+                    text:
+                        "When a tracker's search finds a single entry, it's offered as the match even if its title is written differently."
+                ),
+                .init(
+                    kind: .fixed, symbol: "progress.indicator", title: "Spinners",
+                    text:
+                        "Loading spinners turn instead of flickering in place, and a tracker's arrow on a series page no longer keeps spinning after it syncs."
+                ),
+                .init(
+                    kind: .fixed, symbol: "chart.bar", title: "Reading chart labels",
+                    text: "The label on a selected bar could be see-through or float well above it."
+                ),
+                .init(
+                    kind: .fixed, symbol: "number", title: "Chapters Read total",
+                    text: "Editing a tracker's Chapters Read could split the total onto two lines."
+                ),
+                .init(
+                    kind: .fixed, symbol: "square.on.square", title: "Duplicate marker",
+                    text: "The dot that flags a possible duplicate on a series page could hide behind its buttons."
+                ),
+            ]
+        ),
+        Release(
             version: DatabaseVersion(1, 6, 0),
             date: day(2026, 10, 12),
             notes: [
