@@ -13,6 +13,7 @@ struct TranslationMarkerList: View {
 
     @Environment(\.dimensions) private var dimensions
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private enum Layout {
         static let indexWidth: CGFloat = 44
@@ -94,6 +95,7 @@ extension TranslationMarkerList {
             Label("Translating", systemImage: "progress.indicator")
                 .font(.subheadline)
                 .foregroundStyle(.muted)
+                .symbolEffect(.rotate, options: .repeat(.continuous), isActive: !reduceMotion)
 
         case .blank:
             Label("No text found", systemImage: "text.badge.xmark")

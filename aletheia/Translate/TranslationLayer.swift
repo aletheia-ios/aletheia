@@ -167,8 +167,8 @@ struct TranslationLayer: View {
     private func Phase(_ phase: Droplet.Phase) -> some View {
         switch phase {
         case .reading, .translating:
-            ProgressView()
-                .controlSize(.small)
+            Spinner()
+                .font(.footnote)
 
         case .done(let text):
             Text(text)

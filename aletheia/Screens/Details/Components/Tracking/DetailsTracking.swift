@@ -423,7 +423,7 @@ struct DetailsTracking: View {
         Image(systemName: busy ? "progress.indicator" : symbol)
             .font(.footnote)
             .foregroundStyle(.secondary)
-            .symbolEffect(.rotate, isActive: busy)
+            .symbolEffect(.rotate, options: .repeat(.continuous), isActive: busy && !reduceMotion)
             .frame(width: Layout.tile, height: Layout.tile)
             .glassEffect(.regular.interactive(), in: .circle)
             .contentShape(.circle)

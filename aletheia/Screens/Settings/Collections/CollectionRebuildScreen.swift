@@ -25,7 +25,7 @@ struct CollectionRebuildScreen: View {
     var body: some View {
         List {
             if vm.isLoadingPreview {
-                ProgressView()
+                Spinner()
                     .frame(maxWidth: .infinity)
                     .listRowSeparator(.hidden)
                     .listRowBackground(Color.clear)

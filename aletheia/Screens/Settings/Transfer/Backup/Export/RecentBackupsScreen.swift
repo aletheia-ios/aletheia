@@ -43,7 +43,7 @@ struct RecentBackupsScreen: View {
     var body: some View {
         Group {
             if !loaded {
-                ProgressView()
+                Spinner()
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else if entries.isEmpty {
                 Unavailable

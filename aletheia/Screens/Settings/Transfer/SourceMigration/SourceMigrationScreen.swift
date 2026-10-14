@@ -112,7 +112,7 @@ struct SourceMigrationScreen: View {
         if let composer {
             ToStep(composer)
         } else {
-            ProgressView()
+            Spinner()
                 .task { composer = makeComposer() }
         }
     }
@@ -380,7 +380,7 @@ struct SourceMigrationScreen: View {
             Spacer(minLength: 0)
 
             if loading {
-                ProgressView()
+                Spinner()
             } else {
                 Image(systemName: glyph)
                     .font(.subheadline)

@@ -146,7 +146,7 @@ struct TrackerRestoreRowView: View {
     private var SaveButton: some View {
         HStack(spacing: dimensions.spacing.space8) {
             if row.saving {
-                ProgressView()
+                Spinner()
             } else {
                 Image(systemName: "checkmark")
                     .font(.caption.weight(.semibold))

@@ -56,7 +56,7 @@ struct FailuresScreen: View {
                     Unavailable(failure).transition(.opacity)
                 }
             default:
-                ProgressView().transition(.opacity)
+                Spinner().transition(.opacity)
             }
         }
         .animation(.settle, value: phase)
@@ -191,8 +191,8 @@ extension FailuresScreen {
         let retrying = section.entries.contains { vm.retrying.contains($0.id) }
 
         if retrying {
-            ProgressView()
-                .controlSize(.small)
+            Spinner()
+                .font(.footnote)
         } else {
             Text("Retry All")
                 .font(.caption)
@@ -365,8 +365,8 @@ extension FailuresScreen {
     @ViewBuilder
     fileprivate func Retry(_ entry: FailuresViewModel.Entry, vm: FailuresViewModel) -> some View {
         if vm.retrying.contains(entry.id) {
-            ProgressView()
-                .controlSize(.small)
+            Spinner()
+                .font(.footnote)
         } else {
             Text("Try Again")
                 .font(.caption)

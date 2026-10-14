@@ -21,7 +21,7 @@ struct ObsoleteSourceMigrationScreen: View {
     var body: some View {
         Group {
             if isLoading {
-                ProgressView()
+                Spinner()
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 ContentUnavailableView {

@@ -291,7 +291,7 @@ struct LogScreen: View {
                     .disabled(busy || (!loaded && vm.loadFailure == nil))
             } label: {
                 if busy {
-                    ProgressView()
+                    Spinner()
                 } else {
                     Label("Log Actions", systemImage: "ellipsis")
                 }

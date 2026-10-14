@@ -73,8 +73,7 @@ struct DetailsActions: View {
     private var Primary: some View {
         Group {
             if isSaving {
-                ProgressView()
-                    .tint(label(inLibrary))
+                Spinner(tint: label(inLibrary))
             } else {
                 Label(
                     inLibrary ? "In Library" : "Add to Library",

@@ -79,7 +79,7 @@ struct OriginMigrationScreen<Entry: MigrationEntry>: View {
                     }
                 } label: {
                     if searchingAll {
-                        ProgressView()
+                        Spinner()
                     } else {
                         Text("Search Page")
                     }

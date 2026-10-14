@@ -348,7 +348,7 @@ struct TrackerRestoreSetupScreen: View {
             Spacer(minLength: 0)
 
             if loading {
-                ProgressView()
+                Spinner()
             } else {
                 Image(systemName: glyph)
                     .font(.subheadline)

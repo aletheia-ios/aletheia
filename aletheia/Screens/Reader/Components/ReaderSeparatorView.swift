@@ -282,7 +282,7 @@ extension ReaderSeparatorView {
 
         case .loading(let number):
             VStack(spacing: dimensions.spacing.space8) {
-                ProgressView()
+                Spinner()
 
                 Text(number.map { "Loading Chapter \($0.formatted())" } ?? "Loading chapter")
                     .font(.caption)

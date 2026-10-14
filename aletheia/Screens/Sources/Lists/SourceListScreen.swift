@@ -63,7 +63,7 @@ struct SourceListScreen: View {
                 if let vm, let failure = vm.loadFailure {
                     Unavailable(failure, vm: vm)
                 } else if let vm, vm.isLoading, vm.entries.isEmpty {
-                    ProgressView()
+                    Spinner()
                         .padding(.top, dimensions.spacing.space32)
                 } else if let vm, filtered(vm).isEmpty {
                     Empty

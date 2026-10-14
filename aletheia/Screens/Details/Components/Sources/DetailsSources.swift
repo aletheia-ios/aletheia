@@ -141,8 +141,8 @@ struct DetailsSources: View {
     @ViewBuilder
     private func Retry(_ origin: Origin) -> some View {
         if retrying.contains(origin.id) {
-            ProgressView()
-                .controlSize(.small)
+            Spinner()
+                .font(.footnote)
         } else {
             Text("Try Again")
                 .font(.caption2)

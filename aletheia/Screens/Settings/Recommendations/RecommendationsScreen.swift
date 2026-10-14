@@ -10,6 +10,7 @@ import SwiftUI
 struct RecommendationsScreen: View {
     @Environment(\.compositor) private var compositor
     @Environment(\.dimensions) private var dimensions
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @State private var removing: RecommendationModelOption?
     @State private var confirmingCellular: RecommendationModelOption?
@@ -159,9 +160,10 @@ struct RecommendationsScreen: View {
         selected: Bool
     ) -> some View {
         if let operation = state.operation {
-            ProgressView(operation.label)
+            Label(operation.label, systemImage: "progress.indicator")
                 .font(.caption)
-                .controlSize(.small)
+                .foregroundStyle(.muted)
+                .symbolEffect(.rotate, options: .repeat(.continuous), isActive: !reduceMotion)
         } else if state.installed == nil {
             Pill("Download") { requestDownload(option) }
         } else {

@@ -326,7 +326,7 @@ struct PanelBookmarkDetailScreen: View {
             HStack {
                 Spacer()
                 if context == nil {
-                    ProgressView()
+                    Spinner(tint: .onBrand)
                 } else if context?.chapterId != nil {
                     Label("Open in Reader", systemImage: "book")
                 } else {
@@ -431,7 +431,7 @@ private struct PanelPreview: View {
 
             KFImage(url)
                 .resizable()
-                .placeholder { ProgressView().tint(.white) }
+                .placeholder { Spinner(tint: .white) }
                 .scaledToFit()
                 .scaleEffect(scale)
                 .offset(offset)

@@ -63,7 +63,7 @@ struct InstallSourceSheet: View {
                         }
                     }
                 } else {
-                    ProgressView()
+                    Spinner()
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
             }
@@ -293,7 +293,7 @@ extension InstallSourceSheet {
         } label: {
             Group {
                 if isBusy {
-                    ProgressView().controlSize(.small).tint(.onBrand)
+                    Spinner(tint: .onBrand).font(.footnote)
                 } else {
                     Text(actionLabel(staged))
                         .contentTransition(.opacity)

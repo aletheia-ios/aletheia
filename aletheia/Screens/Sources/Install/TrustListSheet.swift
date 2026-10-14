@@ -190,7 +190,7 @@ struct TrustListSheet: View {
         } label: {
             Group {
                 if isBusy {
-                    ProgressView().controlSize(.small).tint(.onBrand)
+                    Spinner(tint: .onBrand).font(.footnote)
                 } else {
                     Text(shownFailure == nil ? "Add Source List" : "Try Again")
                         .contentTransition(.opacity)

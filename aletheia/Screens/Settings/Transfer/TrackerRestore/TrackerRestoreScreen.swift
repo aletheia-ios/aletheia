@@ -79,7 +79,7 @@ struct TrackerRestoreScreen: View {
                     }
                 } label: {
                     if searchingAll {
-                        ProgressView()
+                        Spinner()
                     } else {
                         Text("Search Page")
                     }

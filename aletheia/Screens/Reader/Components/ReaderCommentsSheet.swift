@@ -321,7 +321,7 @@ extension ReaderCommentsSheet {
                 }
 
                 if next != nil {
-                    ProgressView()
+                    Spinner()
                         .frame(maxWidth: .infinity)
                         .onAppear { Task { await load(reset: false) } }
                 }
@@ -511,7 +511,7 @@ extension ReaderCommentsSheet {
     fileprivate func MoreReplies(_ count: Int, for commentId: String) -> some View {
         Group {
             if expanding.contains(commentId) {
-                ProgressView()
+                Spinner()
             } else if expanded[commentId] != nil {
                 LinkOut(Text("^[\(count) more reply](inflect: true)"))
             } else {

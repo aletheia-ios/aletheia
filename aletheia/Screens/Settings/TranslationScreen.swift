@@ -41,7 +41,7 @@ struct TranslationScreen: View {
     var body: some View {
         Group {
             if loading {
-                ProgressView()
+                Spinner()
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 Content
@@ -273,7 +273,7 @@ struct TranslationScreen: View {
             ProgressView(value: progress)
                 .frame(width: Layout.progressWidth)
         } else if detector.isBusy {
-            ProgressView()
+            Spinner()
         } else {
             VStack(alignment: .trailing, spacing: dimensions.spacing.space8) {
                 HStack(spacing: dimensions.spacing.space12) {

@@ -44,7 +44,7 @@ struct DisconnectedSourceMigrationScreen: View {
             if let composer {
                 ToStep(composer)
             } else {
-                ProgressView()
+                Spinner()
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
@@ -256,7 +256,7 @@ struct DisconnectedSourceMigrationScreen: View {
             Spacer(minLength: 0)
 
             if loading {
-                ProgressView()
+                Spinner()
             } else {
                 Image(systemName: glyph)
                     .font(.subheadline)

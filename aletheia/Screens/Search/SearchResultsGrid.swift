@@ -144,7 +144,7 @@ struct SearchResultsGrid: View {
             }
 
             if vm.hasMore {
-                ProgressView()
+                Spinner()
                     .opacity(vm.isLoadingMore ? 1 : 0)
                     .frame(maxWidth: .infinity)
                     .frame(height: dimensions.size.control)

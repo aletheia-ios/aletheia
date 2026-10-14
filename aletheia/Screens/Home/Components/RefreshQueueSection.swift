@@ -194,9 +194,8 @@ extension RefreshQueueSection {
                             ZStack {
                                 Color.black.opacity(Layout.scrim)
 
-                                ProgressView()
-                                    .controlSize(.small)
-                                    .tint(.white)
+                                Spinner(tint: .white)
+                                    .font(.footnote)
                             }
                             .clipShape(.rect(cornerRadius: dimensions.radius.radius4, style: .continuous))
                         }

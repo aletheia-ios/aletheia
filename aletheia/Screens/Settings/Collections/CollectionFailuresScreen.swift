@@ -22,7 +22,7 @@ struct CollectionFailuresScreen: View {
     var body: some View {
         List {
             if loading {
-                ProgressView()
+                Spinner()
                     .frame(maxWidth: .infinity)
                     .listRowSeparator(.hidden)
                     .listRowBackground(Color.clear)

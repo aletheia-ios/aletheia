@@ -450,7 +450,7 @@ private struct CoverPreview: View {
         KFImage(entry.artwork)
             .requestModifier(entry.modifier(in: compositor.registry))
             .resizable()
-            .placeholder { ProgressView().tint(.white) }
+            .placeholder { Spinner(tint: .white) }
             .scaledToFit()
             .scaleEffect(showing == entry.id ? scale : 1)
             .offset(showing == entry.id ? offset : .zero)
