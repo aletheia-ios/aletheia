@@ -347,11 +347,10 @@ private struct ListItem: Decodable {
         var display: URL? { (cover?.x250 ?? cover?.raw).flatMap(URL.init(string:)) }
 
         var preferredTitle: String {
-            let titles = titles ?? []
-            return titles.first { $0.language == "en" }?.title
-                ?? titles.first { $0.is_primary == true }?.title
-                ?? titles.first?.title
-                ?? "Untitled"
+            TitleLanguage.preferred(
+                (titles ?? []).map {
+                    .init(value: $0.title, language: $0.language, isPrimary: $0.is_primary == true)
+                }) ?? "Untitled"
         }
     }
 
@@ -435,6 +434,8 @@ private struct Series: Decodable {
 
     struct Title: Decodable {
         let title: String?
+        let language: String?
+        let is_primary: Bool?
     }
 
     struct Published: Decodable {
@@ -513,6 +514,15 @@ private struct Series: Decodable {
         content_rating == "erotica" || content_rating == "pornographic"
     }
 
+    var preferred: String {
+        let tagged = (titles ?? []).compactMap { entry in
+            entry.title.map {
+                TitleLanguage.Candidate(value: $0, language: entry.language, isPrimary: entry.is_primary == true)
+            }
+        }
+        return TitleLanguage.preferred([.init(value: title, language: nil)] + tagged) ?? title
+    }
+
     var pool: [String] {
         var seen = Set<String>()
         let all =
@@ -531,7 +541,7 @@ private struct Series: Decodable {
     var candidate: TrackerCandidate {
         TrackerCandidate(
             id: id,
-            title: title,
+            title: preferred,
             cover: cover?.display,
             year: year,
             totalChapters: chapters,
@@ -546,7 +556,7 @@ private struct Series: Decodable {
     func entry(listed: Listing?) -> TrackerEntry {
         TrackerEntry(
             remoteId: id,
-            title: title,
+            title: preferred,
             totalChapters: chapters,
             cover: cover?.display,
             year: year,

@@ -39,7 +39,7 @@ struct MyAnimeListServiceTests {
         let entry = try await subject.entry(remoteId: 7, token: "t")
 
         #expect(entry.remoteId == 7)
-        #expect(entry.title == "Umibe no Onnanoko")
+        #expect(entry.title == "A Girl on the Shore")
         #expect(entry.totalChapters == nil)
         #expect(entry.year == 2019)
         #expect(entry.publication == .Completed)
@@ -55,6 +55,20 @@ struct MyAnimeListServiceTests {
         #expect(entry.status == .paused)
         #expect(entry.progress == 12)
         #expect(entry.score == 70)
+    }
+
+    @Test
+    func blankEnglish() async throws {
+        network.serve(
+            "GET", "/v2/manga/197108",
+            json: """
+                {"id":197108,"title":"The Regressor and the Blind Saint",
+                 "alternative_titles":{"synonyms":[],"en":"","ja":"회귀자와 맹인 성녀"}}
+                """)
+
+        let entry = try await subject.entry(remoteId: 197108, token: "t")
+
+        #expect(entry.title == "The Regressor and the Blind Saint")
     }
 
     @Test
@@ -300,7 +314,7 @@ struct MyAnimeListServiceTests {
         #expect(entry.status == .completed)
         #expect(entry.progress == 40)
         #expect(entry.score == 80)
-        #expect(entry.title == "Umibe no Onnanoko")
+        #expect(entry.title == "A Girl on the Shore")
     }
 
     @Test

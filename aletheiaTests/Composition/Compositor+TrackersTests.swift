@@ -538,6 +538,29 @@ struct TrackerSyncerTests {
     }
 
     @Test
+    func refreshMetadataRetitles() async throws {
+        let client = try DatabaseClient(inMemory: ())
+        let row = try await client.writer.write { db in try link(.mangaBaka, in: db) }
+        let network = RouteNetwork()
+        network.serve("GET", "/v1/series/7", json: Baka.series())
+        network.serve("GET", "/v1/my/library/7", Baka.listing())
+        let keychain = try Baka.keychain()
+        defer { keychain.deleteAll() }
+        let subject = baka(client, network, keychain)
+
+        let first = await subject.refreshMetadata(row)
+        let renamed = try await saved(client)
+        let second = await subject.refreshMetadata(renamed)
+
+        #expect(row.remoteTitle == "T")
+        #expect(first == .updated)
+        #expect(renamed.remoteTitle == "Remote 7")
+        #expect(renamed.pendingProgress == nil)
+        #expect([.updated, .unchanged].contains(second))
+        #expect(try await saved(client).remoteTitle == "Remote 7")
+    }
+
+    @Test
     func refreshMetadataFails() async throws {
         let client = try DatabaseClient(inMemory: ())
         let row = try await client.writer.write { db in try link(.mangaBaka, in: db) }
@@ -551,6 +574,7 @@ struct TrackerSyncerTests {
 
         #expect(![.updated, .unchanged, .cancelled].contains(outcome))
         #expect(try await client.reader.read { try MetadataRecord.fetchCount($0) } == 0)
+        #expect(try await saved(client).remoteTitle == "T")
     }
 }
 

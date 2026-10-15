@@ -163,6 +163,36 @@ struct AniListServiceTests {
     }
 
     @Test
+    func englishSynonym() async throws {
+        let subject = service(
+            status: 200,
+            body: """
+                {"data":{"Media":{"id":217902,
+                 "title":{"romaji":"Hoegwijawa Maengin Seongnyeo","english":null,"native":"회귀자와 맹인 성녀"},
+                 "synonyms":["The Regressor and the Blind Saintess","The Regressionist and the Blind Saintess"],
+                 "status":"RELEASING"}}}
+                """)
+
+        let entry = try await subject.entry(remoteId: 217902, token: "t")
+
+        #expect(entry.title == "The Regressor and the Blind Saintess")
+    }
+
+    @Test
+    func romajiFallback() async throws {
+        let subject = service(
+            status: 200,
+            body: """
+                {"data":{"Media":{"id":1,"title":{"romaji":"Kimetsu no Yaiba","english":null,"native":"鬼滅の刃"},
+                 "synonyms":["Kimetsu"],"status":"FINISHED"}}}
+                """)
+
+        let entry = try await subject.entry(remoteId: 1, token: "t")
+
+        #expect(entry.title == "Kimetsu no Yaiba")
+    }
+
+    @Test
     func adultEntry() async throws {
         let subject = service(
             status: 200,

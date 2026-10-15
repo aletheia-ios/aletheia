@@ -55,6 +55,7 @@ struct AniListService: TrackerService, BulkListingTracker {
                 media(search: $q, type: MANGA, isAdult: $adult, format_not_in: [NOVEL], sort: SEARCH_MATCH) {
                   id
                   title { romaji english native }
+                  synonyms
                   coverImage { extraLarge }
                   chapters
                   status
@@ -79,7 +80,7 @@ struct AniListService: TrackerService, BulkListingTracker {
         return response.Page.media.map { media in
             TrackerCandidate(
                 id: media.id,
-                title: media.title.preferred,
+                title: media.title.preferred(among: media.synonyms),
                 cover: media.coverImage?.extraLarge.flatMap(URL.init(string:)),
                 year: media.startDate?.year,
                 totalChapters: media.chapters,
@@ -145,6 +146,7 @@ struct AniListService: TrackerService, BulkListingTracker {
                     media {
                       id
                       title { romaji english native }
+                      synonyms
                       coverImage { extraLarge }
                       chapters
                       isAdult
@@ -170,7 +172,7 @@ struct AniListService: TrackerService, BulkListingTracker {
                 entries.append(
                     TrackerListEntry(
                         remoteId: media.id,
-                        title: media.title.preferred,
+                        title: media.title.preferred(among: media.synonyms),
                         cover: media.coverImage?.extraLarge.flatMap(URL.init(string:)),
                         totalChapters: media.chapters,
                         progress: entry.progress ?? 0,
@@ -226,7 +228,7 @@ struct AniListService: TrackerService, BulkListingTracker {
                 status
                 progress
                 scoreRaw: score(format: POINT_100)
-                media { id title { romaji english native } chapters }
+                media { id title { romaji english native } synonyms chapters }
               }
             }
             """
@@ -485,7 +487,7 @@ private struct Media: Decodable {
     var entry: TrackerEntry {
         TrackerEntry(
             remoteId: id,
-            title: title.preferred,
+            title: title.preferred(among: synonyms),
             totalChapters: chapters,
             cover: coverImage?.extraLarge.flatMap(URL.init(string:)),
             year: startDate?.year,
@@ -527,13 +529,14 @@ private struct ListEntry: Decodable {
     struct SavedMedia: Decodable {
         let id: Int64
         let title: Title
+        let synonyms: [String]?
         let chapters: Int?
     }
 
     var entry: TrackerEntry {
         TrackerEntry(
             remoteId: media?.id ?? 0,
-            title: media?.title.preferred ?? "",
+            title: media.map { $0.title.preferred(among: $0.synonyms) } ?? "",
             totalChapters: media?.chapters,
             entryId: id,
             status: status.flatMap(Status.init(anilist:)),
@@ -548,8 +551,9 @@ private struct Title: Decodable {
     let english: String?
     let native: String?
 
-    var preferred: String {
-        english ?? romaji ?? native ?? "Untitled"
+    func preferred(among synonyms: [String]?) -> String {
+        if let english, !english.isEmpty { return english }
+        return TitleLanguage.firstEnglish(synonyms ?? [], over: romaji) ?? romaji ?? native ?? "Untitled"
     }
 
     var pool: [String] {

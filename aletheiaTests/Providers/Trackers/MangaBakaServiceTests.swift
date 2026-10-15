@@ -69,6 +69,27 @@ struct MangaBakaServiceTests {
     }
 
     @Test
+    func englishTitle() async throws {
+        network.serve(
+            "GET", "/v1/series/606406",
+            json: #"""
+                {"status":200,"data":{"id":606406,"state":"active","title":"Hoegwijawa Maengin Seongnyeo",
+                 "native_title":"회귀자와 맹인 성녀","romanized_title":"Hoegwijawa Maengin Seongnyeo",
+                 "titles":[{"language":"ko","title":"회귀자와 맹인 성녀","is_primary":true},
+                           {"language":"ko-Latn","title":"Hoegwijawa Maengin Seongnyeo","is_primary":true},
+                           {"language":"en","title":"Regressor and Blind Saint","is_primary":false},
+                           {"language":"en","title":"The Regressor and the Blind Saint","is_primary":true},
+                           {"language":"th","title":"ผู้ย้อนคืนกับนักบุญหญิงตาบอด","is_primary":true}],
+                 "status":"releasing","type":"manhwa"}}
+                """#)
+        network.serve("GET", "/v1/my/library/606406", json: listing())
+
+        let entry = try await subject.entry(remoteId: 606406, token: "k")
+
+        #expect(entry.title == "The Regressor and the Blind Saint")
+    }
+
+    @Test
     func entryRequests() async throws {
         network.serve("GET", "/v1/series/5", json: series())
         network.serve("GET", "/v1/my/library/5", json: listing())

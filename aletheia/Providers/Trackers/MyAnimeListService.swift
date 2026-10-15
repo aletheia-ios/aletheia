@@ -57,7 +57,7 @@ struct MyAnimeListService: TrackerService, BulkListingTracker {
             let manga = node.node
             return TrackerCandidate(
                 id: manga.id,
-                title: manga.title,
+                title: manga.preferred,
                 cover: manga.main_picture?.large.flatMap(URL.init(string:)),
                 year: manga.year,
                 totalChapters: manga.chapters,
@@ -88,7 +88,7 @@ struct MyAnimeListService: TrackerService, BulkListingTracker {
             "/users/@me/mangalist",
             token: token,
             query: [
-                "fields": "id,title,main_picture,num_chapters",
+                "fields": "id,title,alternative_titles,main_picture,num_chapters",
                 "nsfw": "true",
                 "limit": "1000",
             ]
@@ -103,7 +103,7 @@ struct MyAnimeListService: TrackerService, BulkListingTracker {
                 contentsOf: page.data.map { item in
                     TrackerListEntry(
                         remoteId: item.node.id,
-                        title: item.node.title,
+                        title: item.node.preferred,
                         cover: item.node.main_picture?.large.flatMap(URL.init(string:)),
                         totalChapters: item.node.chapters,
                         progress: item.list_status?.num_chapters_read ?? 0,
@@ -409,6 +409,13 @@ private struct Manga: Decodable {
         return .Unknown
     }
 
+    var preferred: String {
+        TitleLanguage.preferred([
+            .init(value: alternative_titles?.en ?? "", language: "en"),
+            .init(value: title, language: nil),
+        ]) ?? title
+    }
+
     var pool: [String] {
         var seen = Set<String>()
         let all =
@@ -420,7 +427,7 @@ private struct Manga: Decodable {
     var entry: TrackerEntry {
         TrackerEntry(
             remoteId: id,
-            title: title,
+            title: preferred,
             totalChapters: chapters,
             cover: main_picture?.large.flatMap(URL.init(string:)),
             year: year,

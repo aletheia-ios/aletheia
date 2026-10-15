@@ -601,8 +601,16 @@ actor TrackerSyncer {
         do {
             let entry = try await remote(link.tracker, remoteId: link.remoteId)
             let changed = try await database.writer.write { db in
-                try Self.absorb(
+                let absorbed = try Self.absorb(
                     entry, tracker: link.tracker, series: link.seriesId, link: link.id, in: db)
+
+                guard let id = link.id, !entry.title.isEmpty else { return absorbed }
+                let retitled =
+                    try SeriesTrackerRecord
+                    .filter(key: id.rawValue)
+                    .filter(SeriesTrackerRecord.Columns.remoteTitle != entry.title)
+                    .updateAll(db, SeriesTrackerRecord.Columns.remoteTitle.set(to: entry.title))
+                return absorbed || retitled > 0
             }
             return changed ? .updated : .unchanged
         } catch is CancellationError {
