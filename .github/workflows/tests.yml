@@ -3,6 +3,9 @@ name: Tests
 on:
   pull_request:
     branches: [main]
+    paths-ignore:
+      - '**/*.md'
+      - 'aletheia/Aletheia.docc/**'
   workflow_dispatch:
 
 concurrency:
@@ -10,7 +13,47 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  scope:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      skip: ${{ steps.check.outputs.skip }}
+    steps:
+      - uses: actions/checkout@v4
+        if: github.event.action == 'synchronize'
+        with:
+          fetch-depth: 0
+
+      - name: Docs-only push onto a passing commit
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if [ "${{ github.event.action }}" != "synchronize" ] \
+            || ! changed=$(git diff --name-only "$BEFORE" "$AFTER" 2>/dev/null) \
+            || [ -z "$changed" ]; then
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          code=$(printf '%s\n' "$changed" | grep -vE '\.md$|^aletheia/Aletheia\.docc/' || true)
+          passed=$(gh api "repos/${{ github.repository }}/actions/runs?head_sha=$BEFORE&status=success" \
+            --jq '[.workflow_runs[] | select(.name == "${{ github.workflow }}")] | length')
+
+          if [ -z "$code" ] && [ "${passed:-0}" -gt 0 ]; then
+            echo "only docs changed since $BEFORE, which passed - skipping tests"
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+
   test:
+    needs: scope
+    if: needs.scope.outputs.skip != 'true'
     runs-on: macos-26
     timeout-minutes: 120
     steps:
