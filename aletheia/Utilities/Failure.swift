@@ -11,6 +11,7 @@ struct Failure: Equatable, Sendable {
     let title: String
     let message: String
     let isRetryable: Bool
+    var isOffline = false
 
     var sentence: String {
         message.isEmpty ? title : message
@@ -36,6 +37,7 @@ extension Failure {
             title = describable.errorDescription ?? fallback
             message = describable.failureReason ?? describable.recoverySuggestion ?? ""
             isRetryable = describable.isRetryable
+            if case .offline? = error as? NetworkError { isOffline = true }
         } else if let localized = error as? LocalizedError {
             title = localized.errorDescription ?? fallback
             message = localized.failureReason ?? localized.recoverySuggestion ?? ""

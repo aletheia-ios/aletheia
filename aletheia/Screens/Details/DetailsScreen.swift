@@ -15,6 +15,7 @@ struct DetailsScreen: View {
     @Environment(\.dimensions) private var dimensions
     @Environment(\.compositor) private var compositor
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.openURL) private var openURL
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @State private var composer: DetailsComposer?
@@ -50,6 +51,11 @@ struct DetailsScreen: View {
     @State private var deletingRead: Int?
     @State private var scroll = DetailsScroll()
 
+    private enum Layout {
+        static let sourceIcon: CGFloat = 72
+        static let badgeOffset: CGFloat = 8
+    }
+
     private var phase: LoadPhase {
         if composer?.ready == true {
             .content
@@ -79,7 +85,7 @@ struct DetailsScreen: View {
                 }
             case .failed:
                 if let composer, let failure = composer.failure {
-                    Unavailable(failure)
+                    Unavailable(failure, on: composer.opener)
                         .transition(.opacity)
                 }
             default:
@@ -714,21 +720,73 @@ struct DetailsScreen: View {
     }
 
     @ViewBuilder
-    private func Unavailable(_ failure: Failure) -> some View {
+    private func Unavailable(_ failure: Failure, on source: Source?) -> some View {
         ContentUnavailableView {
-            Label(
-                failure.title,
-                systemImage: failure.isRetryable
-                    ? "exclamationmark.triangle" : "questionmark.circle"
-            )
+            if let source {
+                Label {
+                    Text(failure.title)
+                } icon: {
+                    SourceIcon(
+                        source.descriptor.icon, size: Layout.sourceIcon,
+                        cornerRadius: dimensions.radius.radius16
+                    )
+                    .overlay(alignment: .bottomTrailing) {
+                        Image(systemName: "exclamationmark.circle.fill")
+                            .font(.title2)
+                            .symbolRenderingMode(.palette)
+                            .foregroundStyle(.black, .warning)
+                            .background(.canvas, in: .circle)
+                            .offset(x: Layout.badgeOffset, y: Layout.badgeOffset)
+                    }
+                }
+            } else {
+                Label(
+                    failure.title,
+                    systemImage: failure.isRetryable
+                        ? "exclamationmark.triangle" : "questionmark.circle"
+                )
+            }
         } description: {
-            Text(failure.message)
-        } actions: {
-            if failure.isRetryable {
-                Button("Try Again") {
-                    Task { await composer?.retry() }
+            VStack(spacing: dimensions.spacing.space8) {
+                Text(failure.message)
+
+                if let source, let stub = composer?.stub {
+                    Text("\(stub.title) · \(source.descriptor.name)")
+                        .font(.footnote)
+                        .foregroundStyle(.muted)
                 }
             }
+        } actions: {
+            VStack(spacing: dimensions.spacing.space12) {
+                if failure.isRetryable {
+                    Button {
+                        Task { await composer?.retry() }
+                    } label: {
+                        Label("Try Again", systemImage: "arrow.clockwise")
+                            .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.glassProminent)
+                    .tint(.brand)
+                }
+
+                if let source, !failure.isOffline {
+                    Button {
+                        openURL(source.descriptor.baseURL)
+                    } label: {
+                        Label {
+                            Text("Open Series in Browser")
+                        } icon: {
+                            SourceIcon(
+                                source.descriptor.icon, size: dimensions.size.icon20,
+                                cornerRadius: dimensions.radius.radius4)
+                        }
+                        .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.glass)
+                }
+            }
+            .controlSize(.large)
+            .padding(.horizontal, dimensions.spacing.space32)
         }
     }
 

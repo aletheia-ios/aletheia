@@ -65,7 +65,7 @@ enum ScriptCodec {
         case "cancelled": CancellationError()
         case "noPages": SourceError.noPages
         case "notFound": SourceError.notFound
-        case "parse": URLError(.cannotParseResponse)
+        case "parse": SourceError.unreadable
         case "outdated": ScriptError.outdated(message)
         case "offline": NetworkError.offline
         case "timedOut": NetworkError.timeout

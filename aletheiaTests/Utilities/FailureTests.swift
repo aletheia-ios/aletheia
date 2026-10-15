@@ -83,4 +83,36 @@ struct FailureTests {
         #expect(failure.title == "Unexpected Response")
         #expect(!failure.isRetryable)
     }
+
+    @Test
+    func offline() {
+        let offline = Failure(NetworkError.offline)
+        let timeout = Failure(NetworkError.timeout)
+
+        #expect(offline.isOffline)
+        #expect(!timeout.isOffline)
+    }
+
+    @Test
+    func forbidden() throws {
+        let url = try #require(URL(string: "https://example.com"))
+        func response(_ status: Int) throws -> NetworkError {
+            let http = try #require(HTTPURLResponse(url: url, statusCode: status, httpVersion: nil, headerFields: nil))
+            return .badResponse(status: status, response: http)
+        }
+
+        let forbidden = Failure(try response(403))
+        let unavailable = Failure(try response(503))
+
+        #expect(forbidden.title == "Access Denied")
+        #expect(unavailable.title == "Server Returned an Error")
+    }
+
+    @Test
+    func unreadable() {
+        let failure = Failure(ScriptCodec.error(code: "parse", message: "bad url", status: nil, url: nil))
+
+        #expect(failure.title == "Couldn't Read the Page")
+        #expect(failure.isRetryable)
+    }
 }

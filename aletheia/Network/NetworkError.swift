@@ -24,6 +24,8 @@ enum NetworkError: DescribableError {
             return "No Internet Connection"
         case .timeout:
             return "Request Timed Out"
+        case .badResponse(let status, _) where status == 403:
+            return "Access Denied"
         case .badResponse:
             return "Server Returned an Error"
         case .encoding:
@@ -43,6 +45,8 @@ enum NetworkError: DescribableError {
             return "Check your connection and try again."
         case .timeout:
             return "The server took too long to respond. Try again in a moment."
+        case .badResponse(let status, _) where status == 403:
+            return "The site refused the request. It may be blocking the app for now."
         case .badResponse:
             return "The server responded unexpectedly."
         case .encoding:
