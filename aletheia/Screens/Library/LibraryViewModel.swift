@@ -20,7 +20,12 @@ final class LibraryViewModel {
     private let privacy: Compositor.Privacy
     private let defaults: UserDefaults
 
-    private(set) var entries: [Entry] = [] { didSet { invalidate() } }
+    private(set) var entries: [Entry] = [] {
+        didSet {
+            invalidate()
+            prune()
+        }
+    }
     private(set) var collections: [Collection] = []
 
     private(set) var tags: [Option<TagRecord.ID>] = []
@@ -60,6 +65,8 @@ final class LibraryViewModel {
     private(set) var isSaving = false
     private(set) var failure: Failure?
     var actionFailure: Failure?
+
+    var selection: Set<SeriesRecord.ID>?
 
     var searchText = ""
 
@@ -235,6 +242,47 @@ final class LibraryViewModel {
         }
         tally.downloaded = downloaded.count
         return tally
+    }
+
+    var selectable: Set<SeriesRecord.ID> {
+        Set(sections.filter { !$0.isLocked }.flatMap { $0.entries.map(\.id) })
+    }
+
+    var isAllSelected: Bool {
+        let selectable = selectable
+        return !selectable.isEmpty && selectable.isSubset(of: selection ?? [])
+    }
+
+    func toggleSelecting() {
+        selection = selection == nil ? [] : nil
+    }
+
+    func select(_ id: SeriesRecord.ID, _ selected: Bool) {
+        if selected {
+            selection?.insert(id)
+        } else {
+            selection?.remove(id)
+        }
+    }
+
+    func toggleSelectAll() {
+        selection = isAllSelected ? [] : selectable
+    }
+
+    private func prune() {
+        guard let selection else { return }
+        let kept = selection.intersection(entries.map(\.id))
+        if kept != selection { self.selection = kept }
+    }
+
+    func targets(for series: Set<SeriesRecord.ID>) -> [Target] {
+        collections
+            .filter { !$0.requiresFaceId || privacy.isUnlocked($0.id) }
+            .map { collection in
+                Target(
+                    id: collection.id, name: collection.name, isSmart: collection.isSmart,
+                    holding: series.intersection(membership[collection.id] ?? []).count)
+            }
     }
 
     // MARK: Loading
@@ -494,6 +542,7 @@ final class LibraryViewModel {
                     count: membership[id]?.intersection(library).count ?? 0,
                     total: membership[id]?.intersection(inLibrary).count ?? 0,
                     requiresFaceId: record.requiresFaceId,
+                    isSmart: record.rule != nil && record.ruleEnabled,
                     sort: record.sort,
                     ascending: record.sortAscending
                 )
@@ -658,7 +707,11 @@ final class LibraryViewModel {
     }
 
     func markAllRead(_ section: Section) async {
-        let ids = section.entries.filter { $0.unreadCount > 0 }.map(\.id.rawValue)
+        await markRead(Set(section.entries.map(\.id)))
+    }
+
+    func markRead(_ series: Set<SeriesRecord.ID>) async {
+        let ids = entries.filter { series.contains($0.id) && $0.unreadCount > 0 }.map(\.id.rawValue)
         guard !ids.isEmpty else { return }
 
         do {
@@ -683,6 +736,106 @@ final class LibraryViewModel {
             actionFailure = Failure(error, fallback: "Couldn't Mark as Read")
             AppLog.shared.log(
                 "marking \(ids.count) series read failed - \(error)", level: .error, category: .library)
+        }
+    }
+
+    func markUnread(_ series: Set<SeriesRecord.ID>) async {
+        let ids = series.map(\.rawValue)
+        guard !ids.isEmpty else { return }
+
+        do {
+            try await database.writer.write { db in
+                let started =
+                    try BestChapterView
+                    .filter(ids.contains(Column("seriesId")))
+                    .filter(Column("rank") == 1)
+                    .filter(Column("isVisible") == true)
+                    .filter(Column("progress") > 0)
+                    .fetchAll(db)
+
+                for (id, chapters) in Dictionary(grouping: started, by: \.seriesId) {
+                    let seriesId = SeriesRecord.ID(rawValue: id)
+                    try ChapterRecord.apply(
+                        progress: 0, toNumbers: chapters.map(\.number), in: seriesId,
+                        monotonic: false, db: db)
+                    try SeriesTrackerRecord.enqueue(for: seriesId, in: db)
+                }
+            }
+            await load()
+        } catch {
+            actionFailure = Failure(error, fallback: "Couldn't Mark as Unread")
+            AppLog.shared.log(
+                "marking \(ids.count) series unread failed - \(error)", level: .error, category: .library)
+        }
+    }
+
+    func removeFromLibrary(_ series: Set<SeriesRecord.ID>) async {
+        guard !series.isEmpty else { return }
+
+        do {
+            try await database.writer.write { db in
+                for id in series {
+                    try DetailsComposer.Library.set(inLibrary: false, for: id, in: db)
+                }
+            }
+            await load()
+        } catch {
+            actionFailure = Failure(error, fallback: "Couldn't Remove from Library")
+            AppLog.shared.log(
+                "removing \(series.count) series from the library failed - \(error)", level: .error,
+                category: .library)
+        }
+    }
+
+    func add(_ series: Set<SeriesRecord.ID>, to collection: CollectionRecord.ID) async {
+        let ordered = entries.map(\.id).filter { series.contains($0) }
+        guard !ordered.isEmpty else { return }
+
+        do {
+            try await database.writer.write { db in
+                let members = SeriesCollectionRecord.filter(
+                    SeriesCollectionRecord.Columns.collectionId == collection)
+                let existing = Set(
+                    try members.select(SeriesCollectionRecord.Columns.seriesId, as: SeriesRecord.ID.self)
+                        .fetchAll(db))
+                let highest =
+                    try members.select(max(SeriesCollectionRecord.Columns.order), as: Int.self)
+                    .fetchOne(db) ?? nil
+                var next = (highest ?? -1) + 1
+
+                for id in ordered where !existing.contains(id) {
+                    var link = SeriesCollectionRecord(
+                        id: nil, seriesId: id, collectionId: collection, order: next)
+                    try link.insert(db)
+                    next += 1
+                }
+            }
+            await loadCollections()
+        } catch {
+            actionFailure = Failure(error, fallback: "Couldn't Add to Collection")
+            AppLog.shared.log(
+                "adding \(ordered.count) series to collection \(collection) failed - \(error)",
+                level: .error, category: .library)
+        }
+    }
+
+    func remove(_ series: Set<SeriesRecord.ID>, from collection: CollectionRecord.ID) async {
+        guard !series.isEmpty else { return }
+
+        do {
+            try await database.writer.write { db in
+                _ =
+                    try SeriesCollectionRecord
+                    .filter(SeriesCollectionRecord.Columns.collectionId == collection)
+                    .filter(series.map(\.rawValue).contains(SeriesCollectionRecord.Columns.seriesId))
+                    .deleteAll(db)
+            }
+            await loadCollections()
+        } catch {
+            actionFailure = Failure(error, fallback: "Couldn't Remove from Collection")
+            AppLog.shared.log(
+                "removing \(series.count) series from collection \(collection) failed - \(error)",
+                level: .error, category: .library)
         }
     }
 
@@ -724,6 +877,13 @@ extension LibraryViewModel {
         var reference: String? = nil
     }
 
+    struct Target: Identifiable, Hashable {
+        let id: CollectionRecord.ID
+        let name: String
+        let isSmart: Bool
+        let holding: Int
+    }
+
     struct Tally {
         var statuses: [Status: Int] = [:]
         var publications: [Publication: Int] = [:]
@@ -739,6 +899,7 @@ extension LibraryViewModel {
         let count: Int
         let total: Int
         let requiresFaceId: Bool
+        let isSmart: Bool
         let sort: LibrarySort
         let ascending: Bool
     }

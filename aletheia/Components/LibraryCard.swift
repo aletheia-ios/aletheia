@@ -13,6 +13,7 @@ struct LibraryCard: View {
     var cover: URL?
     var unreadCount: Int = 0
     var activity: Activity?
+    var selected: Bool?
     var obscured: Bool = false
     var zoom: ZoomSource?
 
@@ -36,8 +37,7 @@ struct LibraryCard: View {
         static let subtitleWidthFactor: CGFloat = 0.6
         static let placeholderOpacity: Double = 0.1
         static let badgeCap = 99
-        static let scrimOpacity: Double = 0.45
-        static let queuedScrimOpacity: Double = 0.3
+        static let scrimOpacity: Double = 0.65
     }
 
     var body: some View {
@@ -46,6 +46,7 @@ struct LibraryCard: View {
                 .zoomSource(zoom)
             Title
         }
+        .accessibilityAddTraits(selected == true ? .isSelected : [])
     }
 
     @ViewBuilder
@@ -81,43 +82,71 @@ struct LibraryCard: View {
                 }
             }
             .obscured(obscured)
-            .overlay { Checking }
+            .overlay { Status }
             .clipShape(.rect(cornerRadius: dimensions.radius.radius8))
             .overlay(alignment: .topTrailing) { Unread }
             .animation(.settle, value: activity)
+            .animation(.settle, value: selected)
     }
 
-    @ViewBuilder
-    private var Checking: some View {
-        switch activity {
-        case .checking:
-            Color.black.opacity(Layout.scrimOpacity)
-                .overlay {
-                    Image(systemName: "arrow.triangle.2.circlepath")
-                        .font(.title)
-                        .foregroundStyle(.brand)
-                        .symbolEffect(
-                            .rotate, options: .repeat(.continuous), isActive: !reduceMotion)
-                }
-                .transition(.opacity)
+    struct CoverState: Equatable {
+        var activity: Activity?
+        var check: Check?
+    }
 
-        case .queued:
-            Color.black.opacity(Layout.queuedScrimOpacity)
-                .overlay {
-                    Image(systemName: "clock")
-                        .font(.title)
-                        .foregroundStyle(.white.opacity(0.8))
-                }
-                .transition(.opacity)
+    enum Check {
+        case centre
+        case corner
+    }
 
-        case nil:
-            EmptyView()
+    static func coverState(activity: Activity?, selected: Bool?) -> CoverState {
+        guard selected == true else { return CoverState(activity: activity) }
+        return CoverState(activity: activity, check: activity == nil ? .centre : .corner)
+    }
+
+    private var Status: some View {
+        let state = Self.coverState(activity: activity, selected: selected)
+
+        return ZStack {
+            Color.black.opacity(state == CoverState() ? 0 : Layout.scrimOpacity)
+
+            switch state.activity {
+            case .checking:
+                Image(systemName: "hourglass")
+                    .font(.title)
+                    .foregroundStyle(.brand)
+                    .symbolEffect(.rotate, options: .repeating, isActive: !reduceMotion)
+                    .transition(.scale.combined(with: .opacity))
+            case .queued:
+                Image(systemName: "clock")
+                    .font(.title)
+                    .foregroundStyle(.white.opacity(0.8))
+                    .transition(.scale.combined(with: .opacity))
+            case nil:
+                EmptyView()
+            }
+
+            if let check = state.check {
+                let size = check == .corner ? dimensions.size.icon20 : dimensions.size.icon32
+                Image(systemName: "checkmark.circle.fill")
+                    .resizable()
+                    .symbolRenderingMode(.palette)
+                    .foregroundStyle(.white, .success)
+                    .frame(width: size, height: size)
+                    .padding(check == .corner ? dimensions.spacing.space8 : 0)
+                    .frame(
+                        maxWidth: .infinity, maxHeight: .infinity,
+                        alignment: check == .corner ? .topTrailing : .center
+                    )
+                    .animation(reduceMotion ? .settle : .bouncy, value: check)
+                    .transition(.scale.combined(with: .opacity))
+            }
         }
     }
 
     @ViewBuilder
     private var Unread: some View {
-        if unreadCount > 0 {
+        if unreadCount > 0, selected == nil {
             Text(unreadCount > Layout.badgeCap ? "\(Layout.badgeCap)+" : "\(unreadCount)")
                 .font(.caption2)
                 .fontWeight(.bold)

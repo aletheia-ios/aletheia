@@ -18,8 +18,12 @@ struct LibraryCollection: UIViewControllerRepresentable {
     let proxy: Proxy
     let handoff: Handoff?
     var bottomInset: CGFloat = 0
+    var selection: Set<SeriesRecord.ID>?
     var activity: (SeriesRecord.ID) -> LibraryCard.Activity?
+    var selected: (SeriesRecord.ID) -> Bool?
     var onOpen: (LibraryRoute) -> Void
+    var onSelect: (SeriesRecord.ID, Bool) -> Void
+    var onAction: (LibrarySeriesAction, SeriesRecord.ID) -> Void
     var onFold: (LibraryViewModel.Section) -> Void
     var onSort: (LibraryViewModel.Section) -> Void
     var onRefreshSection: (LibraryViewModel.Section) -> Void
@@ -51,7 +55,10 @@ struct LibraryCollection: UIViewControllerRepresentable {
         controller.hooks = Hooks(
             zoom: zoom,
             activity: activity,
+            selected: selected,
             onOpen: onOpen,
+            onSelect: onSelect,
+            onAction: onAction,
             onFold: onFold,
             onSort: onSort,
             onRefreshSection: onRefreshSection,
@@ -67,6 +74,7 @@ struct LibraryCollection: UIViewControllerRepresentable {
         controller.handoff = handoff
         controller.bottomInset = bottomInset
         controller.apply(sections: sections, columns: columns, blurred: blurred, folded: folded)
+        controller.select(selection)
     }
 
     struct Handoff {
@@ -77,7 +85,10 @@ struct LibraryCollection: UIViewControllerRepresentable {
     struct Hooks {
         let zoom: Namespace.ID
         let activity: (SeriesRecord.ID) -> LibraryCard.Activity?
+        let selected: (SeriesRecord.ID) -> Bool?
         let onOpen: (LibraryRoute) -> Void
+        let onSelect: (SeriesRecord.ID, Bool) -> Void
+        let onAction: (LibrarySeriesAction, SeriesRecord.ID) -> Void
         let onFold: (LibraryViewModel.Section) -> Void
         let onSort: (LibraryViewModel.Section) -> Void
         let onRefreshSection: (LibraryViewModel.Section) -> Void
@@ -161,6 +172,7 @@ final class LibraryCollectionController: UIViewController, UICollectionViewDeleg
         view.topEdgeEffect.style = .soft
         view.bottomEdgeEffect.style = .soft
         view.delegate = self
+        view.allowsMultipleSelectionDuringEditing = true
         view.alwaysBounceVertical = true
         view.keyboardDismissMode = .onDrag
         return view
@@ -177,7 +189,8 @@ final class LibraryCollectionController: UIViewController, UICollectionViewDeleg
                     entry: entry,
                     obscured: self.blurred.contains(entry.id),
                     zoom: ZoomSource(id: route.zoomID, namespace: hooks.zoom),
-                    activity: hooks.activity
+                    activity: hooks.activity,
+                    selected: hooks.selected
                 )
             }
             .margins(.all, 0)
@@ -470,10 +483,75 @@ final class LibraryCollectionController: UIViewController, UICollectionViewDeleg
         reportActiveSection()
     }
 
+    func select(_ selection: Set<SeriesRecord.ID>?) {
+        if collectionView.isEditing != (selection != nil) {
+            collectionView.isEditing = selection != nil
+        }
+        let wanted = selection ?? []
+        let current = Set(collectionView.indexPathsForSelectedItems ?? [])
+        for item in dataSource.snapshot().itemIdentifiers {
+            guard case .entry(let route) = item, let path = dataSource.indexPath(for: item) else {
+                continue
+            }
+            let picked = wanted.contains(route.series)
+            guard picked != current.contains(path) else { continue }
+            if picked {
+                collectionView.selectItem(at: path, animated: false, scrollPosition: [])
+            } else {
+                collectionView.deselectItem(at: path, animated: false)
+            }
+        }
+    }
+
     func collectionView(_ collectionView: UICollectionView, didSelectItemAt indexPath: IndexPath) {
-        collectionView.deselectItem(at: indexPath, animated: false)
-        guard case .entry(let route) = dataSource.itemIdentifier(for: indexPath) else { return }
-        hooks?.onOpen(route)
+        guard case .entry(let route) = dataSource.itemIdentifier(for: indexPath) else {
+            collectionView.deselectItem(at: indexPath, animated: false)
+            return
+        }
+        if collectionView.isEditing {
+            hooks?.onSelect(route.series, true)
+        } else {
+            collectionView.deselectItem(at: indexPath, animated: false)
+            hooks?.onOpen(route)
+        }
+    }
+
+    func collectionView(_ collectionView: UICollectionView, didDeselectItemAt indexPath: IndexPath) {
+        guard collectionView.isEditing, case .entry(let route) = dataSource.itemIdentifier(for: indexPath)
+        else { return }
+        hooks?.onSelect(route.series, false)
+    }
+
+    func collectionView(
+        _ collectionView: UICollectionView, shouldBeginMultipleSelectionInteractionAt indexPath: IndexPath
+    ) -> Bool {
+        collectionView.isEditing
+    }
+
+    func collectionView(
+        _ collectionView: UICollectionView, contextMenuConfigurationForItemsAt indexPaths: [IndexPath],
+        point: CGPoint
+    ) -> UIContextMenuConfiguration? {
+        guard !collectionView.isEditing, indexPaths.count == 1, let path = indexPaths.first,
+            case .entry(let route) = dataSource.itemIdentifier(for: path)
+        else { return nil }
+
+        return UIContextMenuConfiguration(actionProvider: { [weak self] _ in
+            func item(_ action: LibrarySeriesAction) -> UIAction {
+                UIAction(
+                    title: action.title, image: UIImage(systemName: action.systemImage),
+                    attributes: action.isDestructive ? .destructive : []
+                ) { _ in self?.hooks?.onAction(action, route.series) }
+            }
+            return UIMenu(children: [
+                UIMenu(options: .displayInline, children: [item(.markRead), item(.markUnread)]),
+                UIMenu(options: .displayInline, children: [item(.refresh), item(.refreshDetails)]),
+                UIMenu(
+                    options: .displayInline,
+                    children: [item(.addToCollection), item(.removeFromCollection)]),
+                UIMenu(options: .displayInline, children: [item(.removeFromLibrary)]),
+            ])
+        })
     }
 
     private var layout: UICollectionViewCompositionalLayout {
@@ -548,6 +626,7 @@ private struct LibraryCardCell: View {
     let obscured: Bool
     let zoom: ZoomSource
     let activity: (SeriesRecord.ID) -> LibraryCard.Activity?
+    let selected: (SeriesRecord.ID) -> Bool?
 
     var body: some View {
         LibraryCard(
@@ -555,6 +634,7 @@ private struct LibraryCardCell: View {
             cover: entry.cover,
             unreadCount: entry.unreadCount,
             activity: activity(entry.id),
+            selected: selected(entry.id),
             obscured: obscured,
             zoom: zoom
         )

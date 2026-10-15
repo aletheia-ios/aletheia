@@ -51,7 +51,7 @@ extension Compositor {
             self.log = log
         }
 
-        func start(automatic: Bool = false) {
+        func start(series: Set<SeriesRecord.ID>? = nil, automatic: Bool = false) {
             guard run == nil else { return }
             self.automatic = automatic
             total = 0
@@ -61,9 +61,9 @@ extension Compositor {
             failureLog = AppLog.Failures()
 
             run = Task { [weak self] in
-                await self?.walk()
+                await self?.walk(series: series)
                 if let self, !Task.isCancelled { await self.report() }
-                self?.finish()
+                self?.finish(stamping: series == nil)
             }
         }
 
@@ -73,7 +73,7 @@ extension Compositor {
             run?.cancel()
         }
 
-        private func finish() {
+        private func finish(stamping: Bool) {
             failureLog.finish(category: .metadata, log: log)
             if !Task.isCancelled {
                 log.log(
@@ -81,7 +81,7 @@ extension Compositor {
                     category: .metadata
                 )
             }
-            stamp()
+            if stamping { stamp() }
             run = nil
             total = 0
         }
@@ -92,12 +92,13 @@ extension Compositor {
                 updated: updated, series: completed, failures: failures)
         }
 
-        private func walk() async {
+        private func walk(series scope: Set<SeriesRecord.ID>?) async {
             let work: [Series]
             do {
-                work = try await database.reader.read { [registry] db in
+                let all = try await database.reader.read { [registry] db in
                     try Self.work(registry: registry, in: db)
                 }
+                work = scope.map { scope in all.filter { scope.contains(SeriesRecord.ID(rawValue: $0.id)) } } ?? all
             } catch {
                 log.log(
                     "metadata refresh could not build its work list - \(error)",

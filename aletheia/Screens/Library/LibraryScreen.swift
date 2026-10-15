@@ -34,6 +34,20 @@ struct LibraryScreen: View {
     @State private var settings: CollectionSettingsViewModel?
     @State private var globalSearch: GlobalSearch?
     @State private var barHeight: CGFloat = 0
+    @State private var picking: Picking?
+    @State private var confirming: Pending?
+    @State private var finished = 0
+
+    private struct Picking: Identifiable {
+        let mode: LibraryCollectionPicker.Mode
+        let series: Set<SeriesRecord.ID>
+        var id: LibraryCollectionPicker.Mode { mode }
+    }
+
+    private struct Pending {
+        let action: LibrarySeriesAction
+        let series: Set<SeriesRecord.ID>
+    }
 
     private enum Layout {
         static let placeholderCards = 12
@@ -68,8 +82,12 @@ struct LibraryScreen: View {
                                 ? nil
                                 : .init(text: vm.searchText) { globalSearch = GlobalSearch($0) },
                             bottomInset: barHeight,
+                            selection: vm.selection,
                             activity: activity(for:),
+                            selected: { id in vm.selection.map { $0.contains(id) } },
                             onOpen: { route = $0 },
+                            onSelect: { vm.select($0, $1) },
+                            onAction: { perform($0, on: [$1]) },
                             onFold: { folded.formSymmetricDifference([$0.id]) },
                             onSort: { sortingSection = $0 },
                             onRefreshSection: { confirmingSectionRefresh = $0 },
@@ -162,30 +180,38 @@ struct LibraryScreen: View {
             }
             .safeAreaBar(edge: .bottom) {
                 ZStack(alignment: .bottom) {
-                    if let vm {
-                        LibraryCategoryHopper(
-                            sections: vm.sections,
-                            activeID: grid.activeSection,
-                            onJump: { id in grid.jump(to: id) },
-                            onTop: { grid.top() },
-                            onCreate: { showingCollectionForm = true },
-                            onReorder: { ids in
-                                Task { await vm.reorderCollections(ids) }
-                            },
-                            onDelete: { section in
-                                guard let id = section.collectionId else { return }
-                                Task { await vm.deleteCollection(id) }
-                            }
-                        )
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    }
+                    if let vm, let selection = vm.selection {
+                        LibrarySelectionBar(enabled: !selection.isEmpty) { perform($0, on: selection) }
+                        .transition(.blurReplace)
+                    } else {
+                        if let vm {
+                            LibraryCategoryHopper(
+                                sections: vm.sections,
+                                activeID: grid.activeSection,
+                                onJump: { id in grid.jump(to: id) },
+                                onTop: { grid.top() },
+                                onCreate: { showingCollectionForm = true },
+                                onReorder: { ids in
+                                    Task { await vm.reorderCollections(ids) }
+                                },
+                                onDelete: { section in
+                                    guard let id = section.collectionId else { return }
+                                    Task { await vm.deleteCollection(id) }
+                                }
+                            )
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .transition(.blurReplace)
+                        }
 
-                    LibraryActions(
-                        onFilter: { showingFilters = true },
-                        filtered: vm?.filter.isActive ?? false
-                    )
-                    .frame(maxWidth: .infinity, alignment: .trailing)
+                        LibraryActions(
+                            onFilter: { showingFilters = true },
+                            filtered: vm?.filter.isActive ?? false
+                        )
+                        .frame(maxWidth: .infinity, alignment: .trailing)
+                        .transition(.blurReplace)
+                    }
                 }
+                .animation(.settle, value: vm?.selection == nil)
                 .padding(.horizontal, dimensions.screenMargin)
                 .padding(.bottom, dimensions.spacing.space16)
                 .onGeometryChange(for: CGFloat.self) { $0.size.height } action: {
@@ -194,6 +220,65 @@ struct LibraryScreen: View {
             }
             .navigationTitle("Library")
             .navigationSubtitle(subtitle)
+            .toolbar {
+                if let vm, phase == .content {
+                    ToolbarItem(placement: .topBarLeading) {
+                        if vm.selection == nil {
+                            Button("Edit") { withAnimation(.settle) { vm.toggleSelecting() } }
+                        } else {
+                            Button("Done", role: .confirm) { withAnimation(.settle) { vm.toggleSelecting() } }
+                        }
+                    }
+                    if vm.selection != nil {
+                        ToolbarItem(placement: .topBarTrailing) {
+                            Button(vm.isAllSelected ? "Deselect All" : "Select All") {
+                                vm.toggleSelectAll()
+                            }
+                        }
+                    }
+                }
+            }
+            .sheet(item: $picking) { picking in
+                if let vm {
+                    LibraryCollectionPicker(
+                        mode: picking.mode, selected: picking.series.count,
+                        targets: vm.targets(for: picking.series)
+                    ) { target in
+                        Task {
+                            switch picking.mode {
+                            case .add: await vm.add(picking.series, to: target.id)
+                            case .remove: await vm.remove(picking.series, from: target.id)
+                            }
+                            if vm.actionFailure == nil { finished += 1 }
+                        }
+                    }
+                }
+            }
+            .alert(
+                confirmTitle,
+                isPresented: Binding(get: { confirming != nil }, set: { if !$0 { confirming = nil } }),
+                presenting: confirming
+            ) { pending in
+                Button(
+                    confirmLabel(pending.action),
+                    role: pending.action.isDestructive ? .destructive : nil
+                ) {
+                    guard let vm else { return }
+                    Task {
+                        switch pending.action {
+                        case .markRead: await vm.markRead(pending.series)
+                        case .markUnread: await vm.markUnread(pending.series)
+                        case .removeFromLibrary: await vm.removeFromLibrary(pending.series)
+                        default: return
+                        }
+                        if vm.actionFailure == nil { finished += 1 }
+                    }
+                }
+                Button("Cancel", role: .cancel) {}
+            } message: { pending in
+                confirmMessage(pending.action)
+            }
+            .sensoryFeedback(.success, trigger: finished)
             .navigationDestination(for: SeriesEntry.self) { DetailsScreen(entry: $0) }
             .navigationDestination(item: $route) { route in
                 DetailsScreen(entry: .library(route.series))
@@ -288,7 +373,49 @@ struct LibraryScreen: View {
 
     private var subtitle: Text {
         guard let vm, !vm.isLoading, !vm.entries.isEmpty else { return Text("") }
+        if let selection = vm.selection { return Text("\(selection.count) Selected") }
         return Text("^[\(vm.filtered.count) series](inflect: true)")
+    }
+
+    private func subject(_ series: Set<SeriesRecord.ID>) -> String {
+        if series.count == 1, let id = series.first, let entry = vm?.entries.first(where: { $0.id == id }) {
+            return entry.title
+        }
+        return "\(series.count) Series"
+    }
+
+    private var confirmTitle: String {
+        guard let confirming else { return "" }
+        let subject = subject(confirming.series)
+        return switch confirming.action {
+        case .markRead: "Mark \(subject) as Read?"
+        case .markUnread: "Mark \(subject) as Unread?"
+        case .removeFromLibrary: "Remove \(subject) from Library?"
+        default: ""
+        }
+    }
+
+    private func confirmLabel(_ action: LibrarySeriesAction) -> LocalizedStringKey {
+        action == .removeFromLibrary ? "Remove" : LocalizedStringKey(action.title)
+    }
+
+    private func confirmMessage(_ action: LibrarySeriesAction) -> Text {
+        switch action {
+        case .markRead: Text("Every chapter will be marked read.")
+        case .markUnread: Text("Every chapter will be marked unread.")
+        default: Text("Removed series also leave their collections. Reading progress is kept.")
+        }
+    }
+
+    private func perform(_ action: LibrarySeriesAction, on series: Set<SeriesRecord.ID>) {
+        guard !series.isEmpty else { return }
+        switch action {
+        case .addToCollection: picking = Picking(mode: .add, series: series)
+        case .removeFromCollection: picking = Picking(mode: .remove, series: series)
+        case .markRead, .markUnread, .removeFromLibrary: confirming = Pending(action: action, series: series)
+        case .refresh: compositor.refresh.start(series: series, named: subject(series))
+        case .refreshDetails: compositor.metadata.start(series: series)
+        }
     }
 
     private func edit(_ id: CollectionRecord.ID) async {

@@ -736,4 +736,168 @@ final class LibraryViewModelTests {
         #expect(Set(members) == [library.solo, library.tower])
         #expect(vm.collections.map(\.name) == ["Action"])
     }
+
+    private func members(of collection: CollectionRecord.ID, _ client: DatabaseClient) throws -> [SeriesCollectionRecord] {
+        try client.reader.read { db in
+            try SeriesCollectionRecord
+                .filter(SeriesCollectionRecord.Columns.collectionId == collection)
+                .order(SeriesCollectionRecord.Columns.order.asc)
+                .fetchAll(db)
+        }
+    }
+
+    @Test
+    func selectAll() async throws {
+        let client = try DatabaseClient(inMemory: ())
+        let library = try await seed(client)
+        try await client.writer.write { db in
+            var hidden = try Seed.collection("Hidden", in: db)
+            hidden.requiresFaceId = true
+            try hidden.update(db)
+            try Seed.member(try #require(try SeriesRecord.fetchOne(db, key: library.omniscient.rawValue)), of: hidden, in: db)
+            let open = try Seed.collection("Open", in: db)
+            try Seed.member(try #require(try SeriesRecord.fetchOne(db, key: library.solo.rawValue)), of: open, in: db)
+        }
+        let vm = model(client)
+        await vm.load()
+
+        vm.toggleSelecting()
+        vm.toggleSelectAll()
+        let all = vm.selection
+        let targets = vm.targets(for: [library.solo, library.tower])
+        vm.toggleSelectAll()
+
+        #expect(all == [library.solo, library.tower])
+        #expect(targets.map(\.name) == ["Open"])
+        #expect(targets.map(\.holding) == [1])
+        #expect(vm.selection == [])
+    }
+
+    @Test
+    func refreshWhileSelecting() async throws {
+        let (vm, library, client) = try await loaded()
+        vm.toggleSelecting()
+        vm.select(library.solo, true)
+        vm.select(library.tower, true)
+        let before = try #require(vm.entries.first { $0.id == library.solo }?.unreadCount)
+
+        try await client.writer.write { db in
+            let origin = try #require(
+                try OriginRecord.filter(OriginRecord.Columns.seriesId == library.solo.rawValue).fetchOne(db))
+            try Seed.chapter(2, origin: origin, in: db)
+        }
+        await vm.load()
+
+        #expect(vm.selection == [library.solo, library.tower])
+        #expect(vm.entries.first { $0.id == library.solo }?.unreadCount == before + 1)
+    }
+
+    @Test
+    func smartTargets() async throws {
+        let client = try DatabaseClient(inMemory: ())
+        let library = try await seed(client)
+        let rule = Rule.condition(RuleCondition(field: .tag, comparator: .is, value: .reference("Action")))
+        try await client.writer.write { db in
+            try Seed.collection("Plain", in: db)
+            try Seed.collection("Smart", rule: rule, in: db)
+            try Seed.collection("Paused", rule: rule, ruleEnabled: false, in: db)
+        }
+        let vm = model(client)
+        await vm.load()
+
+        let targets = vm.targets(for: [library.solo])
+
+        #expect(targets.map(\.name) == ["Paused", "Plain", "Smart"])
+        #expect(targets.map(\.isSmart) == [false, false, true])
+    }
+
+    @Test
+    func addToCollection() async throws {
+        let client = try DatabaseClient(inMemory: ())
+        let library = try await seed(client)
+        let favourites = try await client.writer.write { db in
+            let favourites = try Seed.collection("Favourites", in: db)
+            try Seed.member(try #require(try SeriesRecord.fetchOne(db, key: library.tower.rawValue)), of: favourites, in: db)
+            return try #require(favourites.id)
+        }
+        let vm = model(client)
+        await vm.load()
+
+        await vm.add([library.solo, library.omniscient, library.tower], to: favourites)
+
+        let rows = try members(of: favourites, client)
+        #expect(rows.map(\.seriesId) == [library.tower, library.solo, library.omniscient])
+        #expect(rows.map(\.order) == [0, 1, 2])
+        #expect(vm.collections.first?.count == 3)
+        #expect(vm.actionFailure == nil)
+    }
+
+    @Test
+    func removeFromCollection() async throws {
+        let client = try DatabaseClient(inMemory: ())
+        let library = try await seed(client)
+        let (first, second) = try await client.writer.write { db in
+            let first = try Seed.collection("First", in: db)
+            let second = try Seed.collection("Second", in: db)
+            let solo = try #require(try SeriesRecord.fetchOne(db, key: library.solo.rawValue))
+            let tower = try #require(try SeriesRecord.fetchOne(db, key: library.tower.rawValue))
+            try Seed.member(solo, of: first, in: db)
+            try Seed.member(tower, of: first, in: db)
+            try Seed.member(solo, of: second, in: db)
+            return (try #require(first.id), try #require(second.id))
+        }
+        let vm = model(client)
+        await vm.load()
+
+        await vm.remove([library.solo, library.omniscient], from: first)
+
+        #expect(try members(of: first, client).map(\.seriesId) == [library.tower])
+        #expect(try members(of: second, client).map(\.seriesId) == [library.solo])
+        #expect(vm.actionFailure == nil)
+    }
+
+    @Test
+    func markUnread() async throws {
+        let client = try DatabaseClient(inMemory: ())
+        let library = try await seed(client)
+        try await client.writer.write { db in
+            let origin = try #require(
+                try OriginRecord.filter(OriginRecord.Columns.seriesId == library.solo.rawValue).fetchOne(db))
+            try Seed.chapter(2, origin: origin, progress: 1, in: db)
+        }
+        let vm = model(client)
+        await vm.load()
+
+        await vm.markUnread([library.solo])
+
+        let progress = try await client.reader.read { db in
+            try ChapterRecord.fetchAll(db).map(\.progress)
+        }
+        #expect(progress.allSatisfy { $0 == 0 })
+        #expect(vm.entries.first { $0.id == library.solo }?.unreadCount == 2)
+        #expect(vm.actionFailure == nil)
+    }
+
+    @Test
+    func removeFromLibrary() async throws {
+        let client = try DatabaseClient(inMemory: ())
+        let library = try await seed(client)
+        let favourites = try await client.writer.write { db in
+            let favourites = try Seed.collection("Favourites", in: db)
+            try Seed.member(try #require(try SeriesRecord.fetchOne(db, key: library.solo.rawValue)), of: favourites, in: db)
+            return try #require(favourites.id)
+        }
+        let vm = model(client)
+        await vm.load()
+        vm.toggleSelecting()
+        vm.select(library.solo, true)
+        vm.select(library.tower, true)
+
+        await vm.removeFromLibrary([library.solo])
+
+        #expect(Set(vm.entries.map(\.id)) == [library.omniscient, library.tower])
+        #expect(try members(of: favourites, client).isEmpty)
+        #expect(vm.selection == [library.tower])
+        #expect(vm.actionFailure == nil)
+    }
 }
