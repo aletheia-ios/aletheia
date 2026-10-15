@@ -235,11 +235,14 @@ extension DownloadStorageSection {
                         if let selected {
                             ForEach(selected.members) { member in
                                 LegendRow(
-                                    title: member.title, bytes: member.bytes, color: selected.color)
+                                    title: member.title, bytes: member.bytes, color: selected.color
+                                ) { selectedContributor = nil }
                             }
                         } else {
                             ForEach(contributors) { item in
-                                LegendRow(title: item.title, bytes: item.bytes, color: item.color)
+                                LegendRow(title: item.title, bytes: item.bytes, color: item.color) {
+                                    selectedContributor = item.id
+                                }
                             }
                         }
                     }
@@ -260,6 +263,7 @@ extension DownloadStorageSection {
             }
         }
         .animation(.settle, value: selectedContributor)
+        .sensoryFeedback(.selection, trigger: selectedContributor)
     }
 
     fileprivate func Donut(_ contributors: [Contributor]) -> some View {
@@ -324,7 +328,9 @@ extension DownloadStorageSection {
         }
     }
 
-    fileprivate func LegendRow(title: String, bytes: Int64, color: Color) -> some View {
+    fileprivate func LegendRow(
+        title: String, bytes: Int64, color: Color, onTap: @escaping () -> Void
+    ) -> some View {
         HStack(spacing: dimensions.spacing.space8) {
             Circle()
                 .fill(color)
@@ -341,6 +347,9 @@ extension DownloadStorageSection {
                     .foregroundStyle(.secondary)
             }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .contentShape(.rect)
+        .tappable(action: onTap)
     }
 
     fileprivate func Row(_ item: SeriesStorage, total: Int64) -> some View {
@@ -360,17 +369,24 @@ extension DownloadStorageSection {
             }
         }
         .buttonStyle(.plain)
-        .overlay(alignment: .bottomLeading) {
-            Image(systemName: "trash")
-                .font(.footnote)
-                .fontWeight(.semibold)
-                .foregroundStyle(.white)
-                .frame(width: dimensions.size.icon32, height: dimensions.size.icon32)
-                .glassEffect(.regular.tint(Palette.danger), in: .circle)
-                .padding(dimensions.spacing.space8)
-                .contentShape(.rect)
-                .tappable { deletingSeries = item }
-                .accessibilityLabel("Delete downloaded chapters")
+        .overlayPreferenceValue(BinSlot.self) { slot in
+            GeometryReader { proxy in
+                if let slot {
+                    let rect = proxy[slot]
+                    Image(systemName: "trash")
+                        .font(.caption2)
+                        .fontWeight(.semibold)
+                        .foregroundStyle(.dangerText)
+                        .frame(width: rect.width, height: rect.height)
+                        .background(.dangerSubtle, in: .circle)
+                        .overlay { Circle().strokeBorder(.dangerBorder) }
+                        .frame(width: dimensions.size.icon32, height: dimensions.size.icon32)
+                        .contentShape(.rect)
+                        .tappable { deletingSeries = item }
+                        .accessibilityLabel("Delete downloaded chapters")
+                        .position(x: rect.midX, y: rect.midY)
+                }
+            }
         }
     }
 
@@ -393,6 +409,10 @@ extension DownloadStorageSection {
                     .font(.caption)
                     .fontWeight(.medium)
                     .foregroundStyle(.secondary)
+
+                Color.clear
+                    .frame(width: dimensions.size.icon24, height: dimensions.size.icon24)
+                    .anchorPreference(key: BinSlot.self, value: .bounds) { $0 }
             }
 
             if !item.downloaded.isEmpty {
@@ -445,6 +465,14 @@ extension DownloadStorageSection {
         .shimmer()
         .allowsHitTesting(false)
         .accessibilityHidden(true)
+    }
+}
+
+private struct BinSlot: PreferenceKey {
+    static let defaultValue: Anchor<CGRect>? = nil
+
+    static func reduce(value: inout Anchor<CGRect>?, nextValue: () -> Anchor<CGRect>?) {
+        value = value ?? nextValue()
     }
 }
 

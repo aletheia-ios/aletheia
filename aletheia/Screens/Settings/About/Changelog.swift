@@ -33,6 +33,46 @@ enum Changelog {
 
     static let releases: [Release] = [
         Release(
+            version: DatabaseVersion(1, 6, 2),
+            date: day(2026, 10, 15),
+            notes: [
+                .init(
+                    kind: .added, symbol: "checkmark.circle", title: "Select several series",
+                    text:
+                        "Tap Edit in Library to pick series, then add them to a collection, mark them read or unread, refresh them or remove them in one go."
+                ),
+                .init(
+                    kind: .added, symbol: "hand.tap", title: "Series shortcuts",
+                    text: "Long-press a series in Library for the same actions on just that one."
+                ),
+                .init(
+                    kind: .changed, symbol: "character.book.closed", title: "English tracker titles",
+                    text:
+                        "AniList, MangaBaka and MyAnimeList show a series' English title when they have one, not just its romanized name. Refresh Details updates series you've already linked."
+                ),
+                .init(
+                    kind: .changed, symbol: "exclamationmark.triangle", title: "When a series won't open",
+                    text:
+                        "You see which source failed and why, with Try Again and Open Series in Browser."
+                ),
+                .init(
+                    kind: .changed, symbol: "hourglass", title: "Refresh on covers",
+                    text:
+                        "A series being checked shows a turning hourglass, and a selected one keeps its checkmark in the corner while it refreshes."
+                ),
+                .init(
+                    kind: .changed, symbol: "sparkles", title: "Insights card",
+                    text:
+                        "The Insights card on a series shows a different fact about your reading each visit. It unlocks once you've read enough of the series."
+                ),
+                .init(
+                    kind: .changed, symbol: "hand.tap", title: "Small touches",
+                    text:
+                        "Tap anywhere on a series' tags to show them all, or a name beside the storage chart to pick it. More taps now come with a light haptic."
+                ),
+            ]
+        ),
+        Release(
             version: DatabaseVersion(1, 6, 1),
             date: day(2026, 10, 15),
             notes: [

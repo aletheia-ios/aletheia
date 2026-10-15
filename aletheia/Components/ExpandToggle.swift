@@ -29,5 +29,6 @@ struct ExpandToggle: View {
         .tappable {
             withAnimation(Layout.expand) { isExpanded.toggle() }
         }
+        .sensoryFeedback(.impact(weight: .light), trigger: isExpanded)
     }
 }

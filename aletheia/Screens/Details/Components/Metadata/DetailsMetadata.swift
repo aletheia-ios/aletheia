@@ -18,16 +18,18 @@ struct DetailsMetadata: View {
     let panelChapter: Double?
     let sessionCount: Int
     let readSeconds: Int
-    let startedDate: Date?
-    let finishedDate: Date?
-    let addedDate: Date?
+    let seriesId: SeriesRecord.ID?
     let onOpenPanels: () -> Void
     let onOpenHistory: () -> Void
     let onOpenInsights: () -> Void
 
     @Environment(\.dimensions) private var dimensions
+    @Environment(\.database) private var database
+    @Environment(\.compositor) private var compositor
 
     @State private var position = ScrollPosition(idType: Pane.self)
+    @State private var insights: InsightsViewModel.Snapshot?
+    @State private var fact: InsightsViewModel.Fact?
 
     private enum Layout {
         static let cellPadding: CGFloat = 10
@@ -37,6 +39,12 @@ struct DetailsMetadata: View {
         static let activePill: CGFloat = 20
         static let pillHeight: CGFloat = 4
         static let idlePill: Double = 0.45
+    }
+
+    private struct InsightsKey: Hashable {
+        let series: SeriesRecord.ID?
+        let read: Int
+        let sessions: Int
     }
 
     private enum Pane: CaseIterable {
@@ -126,14 +134,7 @@ struct DetailsMetadata: View {
                             : Text("Not read yet"),
                         onOpen: onOpenHistory
                     )
-                    TimelineView(.everyMinute) { context in
-                        Cell(
-                            label: "Insights",
-                            value: InsightsValue(asOf: context.date),
-                            subtitle: InsightsSubtitle(asOf: context.date),
-                            onOpen: onOpenInsights
-                        )
-                    }
+                    InsightsCell
                 }
                 .id(Pane.history)
             }
@@ -151,22 +152,71 @@ struct DetailsMetadata: View {
         .containerRelativeFrame(.horizontal)
     }
 
-    private func InsightsValue(asOf now: Date) -> String {
-        guard let startedDate else { return "-" }
-        return ReadingFormat.span(from: startedDate, to: finishedDate ?? now)
+    @ViewBuilder
+    private var InsightsCell: some View {
+        Group {
+            if let insights, insights.isUnlocked {
+                Cell(
+                    label: "Insights",
+                    value: fact.map(value) ?? "-",
+                    subtitle: fact.map(subtitle) ?? Text("Your reading story"),
+                    onOpen: onOpenInsights
+                )
+            } else {
+                Cell(
+                    label: "Insights",
+                    value: "Not yet",
+                    subtitle: Text("Keep reading")
+                )
+                .overlay(alignment: .topTrailing) {
+                    Image(systemName: "lock.fill")
+                        .font(.caption2)
+                        .foregroundStyle(.muted)
+                        .padding(Layout.cellPadding)
+                }
+            }
+        }
+        .task(id: InsightsKey(series: seriesId, read: readCount, sessions: sessionCount)) {
+            await loadInsights()
+        }
     }
 
-    private func InsightsSubtitle(asOf now: Date) -> Text {
-        if let finishedDate {
-            return Text("Finished \(finishedDate.formatted(.dateTime.month(.abbreviated).year()))")
+    private func loadInsights() async {
+        guard let seriesId,
+            let snapshot = await InsightsViewModel.snapshot(
+                for: seriesId, database: database, assets: compositor.assets)
+        else { return }
+
+        insights = snapshot
+        let facts = snapshot.facts
+        if let fact, let same = facts.first(where: { $0.kind == fact.kind }) {
+            self.fact = same
+        } else {
+            fact = facts.randomElement()
         }
-        if let startedDate {
-            return Text("Since \(startedDate.formatted(.dateTime.month(.abbreviated).year()))")
+    }
+
+    private func value(_ fact: InsightsViewModel.Fact) -> String {
+        switch fact {
+        case .rank(let rank): "#\(rank)"
+        case .busiest(let chapters): "\(chapters) chapters"
+        case .habit(_, let share): "\(Int((share * Layout.percent).rounded()))%"
+        case .gap(let gap): ReadingFormat.span(from: gap.start, to: gap.end)
+        case .position(let position): "#\(position)"
         }
-        if let addedDate {
-            return Text("Added \(ReadingFormat.span(from: addedDate, to: now)) ago")
+    }
+
+    private func subtitle(_ fact: InsightsViewModel.Fact) -> Text {
+        switch fact {
+        case .rank: Text("most-read series")
+        case .busiest: Text("read in one day")
+        case .habit(.morning, _): Text("read in the morning")
+        case .habit(.afternoon, _): Text("read in the afternoon")
+        case .habit(.evening, _): Text("read in the evening")
+        case .habit(.night, _): Text("read at night")
+        case .gap: Text("longest break")
+        case .position: Text("added to your library")
         }
-        return Text("Not started")
     }
 
     @ViewBuilder

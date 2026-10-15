@@ -193,7 +193,11 @@ struct SettingsScreen: View {
         .navigationTitle("Settings")
         .toolbarTitleDisplayMode(.large)
         .animation(.smooth, value: visible)
-        .navigationDestination(item: $route) { door in Screen(door) }
+        .scrollIndicators(.hidden)
+        .navigationDestination(item: $route) { door in
+            Screen(door)
+                .scrollIndicators(door == .backup || door == .logs ? .automatic : .hidden)
+        }
         .task { compositor.trackers.hydrate() }
     }
 

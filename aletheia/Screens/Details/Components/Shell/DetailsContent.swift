@@ -26,7 +26,7 @@ struct DetailsContent: View {
             TrackingSection(
                 tracking: composer.tracking, library: composer.library, actions: actions)
             SourcesSection(sources: composer.sources, refresh: composer.refresh, actions: actions)
-            MetadataSection(series: composer.series, actions: actions)
+            MetadataSection(series: composer.series, seriesId: composer.seriesId, actions: actions)
             ChaptersSection(composer: composer, actions: actions)
             DetailsRecommendations(
                 phase: composer.recommendations.phase,
@@ -257,6 +257,7 @@ private struct SourcesSection: View {
 
 private struct MetadataSection: View {
     let series: DetailsComposer.Series
+    let seriesId: SeriesRecord.ID?
     let actions: DetailsContent.Actions
 
     var body: some View {
@@ -271,9 +272,7 @@ private struct MetadataSection: View {
             panelChapter: series.panelChapter,
             sessionCount: series.sessionCount,
             readSeconds: series.readSeconds,
-            startedDate: series.firstReadDate,
-            finishedDate: series.finishedDate,
-            addedDate: series.addedDate,
+            seriesId: seriesId,
             onOpenPanels: actions.openPanels,
             onOpenHistory: actions.openHistory,
             onOpenInsights: actions.openInsights

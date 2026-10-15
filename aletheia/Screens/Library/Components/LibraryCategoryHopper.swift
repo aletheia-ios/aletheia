@@ -21,6 +21,7 @@ struct LibraryCategoryHopper: View {
     @State private var showingPicker = false
     @State private var editing = false
     @State private var deleting: LibraryViewModel.Section?
+    @State private var hops = 0
 
     private var collections: [LibraryViewModel.Section] {
         sections.filter { $0.collectionId != nil }
@@ -58,14 +59,22 @@ struct LibraryCategoryHopper: View {
     var body: some View {
         HStack(spacing: dimensions.spacing.space4) {
             Chevron("chevron.up", label: "Previous Collection", enabled: true) {
-                if let previousID { onJump(previousID) } else { onTop() }
+                if let previousID {
+                    onJump(previousID)
+                    hops += 1
+                } else {
+                    onTop()
+                }
             }
             CategoryButton
             Chevron("chevron.down", label: "Next Collection", enabled: nextID != nil) {
-                if let nextID { onJump(nextID) }
+                guard let nextID else { return }
+                onJump(nextID)
+                hops += 1
             }
         }
         .glassEffect(.regular.interactive(), in: .capsule)
+        .sensoryFeedback(.impact(weight: .light), trigger: hops)
         .sheet(isPresented: $showingPicker) {
             Picker
         }

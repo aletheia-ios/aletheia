@@ -62,6 +62,40 @@ final class InsightsViewModel {
         var habit: Habit?
         var busiest: Busiest?
         var gap: Gap?
+        var chapters = 0
+        var readingDays = 0
+
+        var isUnlocked: Bool {
+            chapters >= Gate.unlockChapters && readingDays >= Gate.unlockDays
+        }
+
+        var facts: [Fact] {
+            var facts: [Fact] = []
+            if let rank { facts.append(.rank(rank)) }
+            if let busiest { facts.append(.busiest(busiest.chapters)) }
+            if let habit { facts.append(.habit(habit.window, share: habit.share)) }
+            if let gap { facts.append(.gap(gap)) }
+            if let position { facts.append(.position(position)) }
+            return facts
+        }
+    }
+
+    enum Fact: Equatable, Sendable {
+        case rank(Int)
+        case busiest(Int)
+        case habit(Habit.Window, share: Double)
+        case gap(Gap)
+        case position(Int)
+
+        var kind: Int {
+            switch self {
+            case .rank: 0
+            case .busiest: 1
+            case .habit: 2
+            case .gap: 3
+            case .position: 4
+            }
+        }
     }
 
     enum Gate {
@@ -71,6 +105,8 @@ final class InsightsViewModel {
         static let busiestDays = 2
         static let gapDays = 14
         static let reach = 3
+        static let unlockChapters = 10
+        static let unlockDays = 2
     }
 
     private let database: DatabaseClient
@@ -96,6 +132,19 @@ final class InsightsViewModel {
         } catch {
             failure = Failure(error, fallback: "Couldn't Load Insights")
             AppLog.shared.log("insights load failed - \(error)", level: .error, category: .details)
+        }
+    }
+
+    static func snapshot(
+        for id: SeriesRecord.ID, database: DatabaseClient, assets: Compositor.Assets
+    ) async -> Snapshot? {
+        do {
+            return try await database.reader.read { db in
+                try snapshot(for: id, in: db, assets: assets)
+            }
+        } catch {
+            AppLog.shared.log("insights tile load failed - \(error)", category: .details)
+            return nil
         }
     }
 
@@ -241,6 +290,8 @@ final class InsightsViewModel {
 
         let keys = Set(sessions.map(\.localDayKey)).union(days.map { $0["day"] as Int })
         snapshot.gap = gap(days: keys)
+        snapshot.chapters = days.reduce(0) { $0 + ($1["count"] as Int) }
+        snapshot.readingDays = keys.count
 
         return snapshot
     }

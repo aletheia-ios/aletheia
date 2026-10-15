@@ -55,6 +55,7 @@ struct HomeScreen: View {
         static let skeletonFacts = "Chapter 10 of 40"
         static let backupTick: TimeInterval = 60
         static let emptyFillOpacity = 0.05
+        static let heroOverlap = Dimensions.Spacing.space20
     }
 
     private var hasHero: Bool {
@@ -189,6 +190,7 @@ extension HomeScreen {
                             path.append(SeriesEntry.library(entry.id))
                         }
                     )
+                    .padding(.bottom, -Layout.heroOverlap)
                 }
 
                 Group {
@@ -585,6 +587,7 @@ extension HomeScreen {
         ScrollView {
             VStack(alignment: .leading, spacing: dimensions.spacing.space16) {
                 HeroSkeleton
+                    .padding(.bottom, -Layout.heroOverlap)
 
                 VStack(alignment: .leading, spacing: dimensions.spacing.space12) {
                     SectionHeader("New Chapters")

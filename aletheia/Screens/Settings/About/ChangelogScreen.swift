@@ -31,6 +31,8 @@ struct ChangelogScreen: View {
             .padding(.horizontal, dimensions.screenMargin)
             .padding(.vertical, dimensions.spacing.space16)
         }
+        .sensoryFeedback(.impact(weight: .light), trigger: opened)
+        .sensoryFeedback(.impact(weight: .light), trigger: openedFixes)
         .navigationTitle("Changelog")
         .task { applied = try? database.appliedSchema() }
     }

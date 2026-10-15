@@ -99,6 +99,7 @@ struct PanelBookmarksScreen: View {
             }
         }
         .animation(.settle, value: phase)
+        .scrollIndicators(.hidden)
         .navigationTitle("Saved Panels")
         .navigationSubtitle(subtitle)
         .navigationBarTitleDisplayMode(.inline)

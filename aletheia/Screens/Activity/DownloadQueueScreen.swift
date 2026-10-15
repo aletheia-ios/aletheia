@@ -53,6 +53,7 @@ struct DownloadQueueScreen: View {
             .padding(.horizontal, dimensions.spacing.space16)
             .padding(.vertical, dimensions.spacing.space16)
         }
+        .scrollIndicators(.hidden)
         .navigationTitle("Downloads")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
