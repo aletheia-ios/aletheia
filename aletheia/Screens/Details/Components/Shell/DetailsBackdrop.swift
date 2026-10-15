@@ -89,6 +89,7 @@ struct DetailsBackdrop: View {
                 KFImage(cover)
                     .requestModifier(AnyModifier.cover(source, referer: referer))
                     .setProcessor(processor ?? DefaultImageProcessor.default)
+                    .backgroundDecode()
                     .resizable()
                     .placeholder { Placeholder }
                     .fade(duration: Layout.fadeDuration)

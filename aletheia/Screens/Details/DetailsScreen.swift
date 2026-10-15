@@ -14,8 +14,6 @@ struct DetailsScreen: View {
     @Environment(\.database) private var database
     @Environment(\.dimensions) private var dimensions
     @Environment(\.compositor) private var compositor
-    @Environment(\.dismiss) private var dismiss
-    @Environment(\.openURL) private var openURL
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @State private var composer: DetailsComposer?
@@ -198,27 +196,7 @@ struct DetailsScreen: View {
                 onSearch: { text in searchingAll = GlobalSearch(text) }
             )
         }
-        .sheet(isPresented: $showingDisambiguation) {
-            if let composer {
-                DetailsDisambiguation(
-                    candidates: composer.identity.candidates,
-                    onAttach: { id in
-                        showingDisambiguation = false
-                        Task { await composer.attach(to: id) }
-                    },
-                    onKeepSeparate: {
-                        showingDisambiguation = false
-                        Task { await composer.separate() }
-                    },
-                    onCancel: {
-                        showingDisambiguation = false
-                        composer.cancel()
-                        dismiss()
-                    }
-                )
-                .interactiveDismissDisabled()
-            }
-        }
+        .modifier(DisambiguationSheet(isPresented: $showingDisambiguation, composer: composer))
         .onChange(of: composer?.identity.isAmbiguous ?? false) { _, needs in
             showingDisambiguation = needs
         }
@@ -770,9 +748,7 @@ struct DetailsScreen: View {
                 }
 
                 if let source, !failure.isOffline {
-                    Button {
-                        openURL(source.descriptor.baseURL)
-                    } label: {
+                    Link(destination: source.descriptor.baseURL) {
                         Label {
                             Text("Open Series in Browser")
                         } icon: {
@@ -862,5 +838,36 @@ struct DetailsScreen: View {
             return
         }
         deletingRead = count
+    }
+}
+
+private struct DisambiguationSheet: ViewModifier {
+    @Binding var isPresented: Bool
+    let composer: DetailsComposer?
+
+    @Environment(\.dismiss) private var dismiss
+
+    func body(content: Content) -> some View {
+        content.sheet(isPresented: $isPresented) {
+            if let composer {
+                DetailsDisambiguation(
+                    candidates: composer.identity.candidates,
+                    onAttach: { id in
+                        isPresented = false
+                        Task { await composer.attach(to: id) }
+                    },
+                    onKeepSeparate: {
+                        isPresented = false
+                        Task { await composer.separate() }
+                    },
+                    onCancel: {
+                        isPresented = false
+                        composer.cancel()
+                        dismiss()
+                    }
+                )
+                .interactiveDismissDisabled()
+            }
+        }
     }
 }
