@@ -25,10 +25,10 @@ struct SourceMigrationScreen: View {
     var onFinish: () -> Void
 
     @State private var selectedFromSourceSlug: String?
-    @State private var mode: OriginMigrationMode = .migrate
+    @State private var mode: OriginMigrationMode? = .migrate
     @State private var composer: MigrationComposer<SourceMigrationEntry>?
     @State private var showingQueue = false
-    @State private var counts: [String: Int] = [:]
+    @State private var facts: [String: MigrationSourceFacts] = [:]
 
     @Environment(\.compositor) private var compositor
     @Environment(\.dimensions) private var dimensions
@@ -36,7 +36,6 @@ struct SourceMigrationScreen: View {
     @Environment(\.sourceMigrationStepPressed) private var pressed
 
     private enum Layout {
-        static let iconSize: CGFloat = 32
         static let tint: Double = 0.3
         static let emptyOpacity: Double = 0.5
         static let overlineTracking: CGFloat = 1.2
@@ -48,7 +47,7 @@ struct SourceMigrationScreen: View {
 
     var body: some View {
         FromStep
-            .task { counts = await SourceSeriesCounts.load(from: compositor.database) }
+            .task { facts = await MigrationSourceFacts.load(from: compositor.database) }
             .onChange(of: selectedFromSourceSlug) { composer = nil }
     }
 
@@ -97,23 +96,25 @@ struct SourceMigrationScreen: View {
                 subtitle: Text(fromSourceName ?? ""),
                 onClose: onFinish
             ) {
-                NavigationLink {
-                    ToStepLoader
-                } label: {
-                    Step(overline: "Next", title: "Sources", glyph: "arrow.right", tone: .brand)
+                if let mode {
+                    NavigationLink {
+                        ToStepLoader(mode)
+                    } label: {
+                        Step(overline: "Next", title: "Sources", glyph: "arrow.right", tone: .brand)
+                    }
+                    .buttonStyle(SourceMigrationStepButtonStyle())
                 }
-                .buttonStyle(SourceMigrationStepButtonStyle())
             }
         )
     }
 
     @ViewBuilder
-    private var ToStepLoader: some View {
+    private func ToStepLoader(_ mode: OriginMigrationMode) -> some View {
         if let composer {
-            ToStep(composer)
+            ToStep(composer, mode: mode)
         } else {
             Spinner()
-                .task { composer = makeComposer() }
+                .task { composer = makeComposer(mode) }
         }
     }
 
@@ -128,7 +129,7 @@ struct SourceMigrationScreen: View {
         composer.availableSources.filter { $0.descriptor.slug != selectedFromSourceSlug }
     }
 
-    private func makeComposer() -> MigrationComposer<SourceMigrationEntry>? {
+    private func makeComposer(_ mode: OriginMigrationMode) -> MigrationComposer<SourceMigrationEntry>? {
         guard let selectedFromSourceSlug else { return nil }
         return MigrationComposer(
             source: SeriesOnSourceMigrationSource(
@@ -174,54 +175,31 @@ struct SourceMigrationScreen: View {
     }
 
     private func FromRow(_ source: Source) -> some View {
+        let known = facts[source.descriptor.slug]
+        let empty = (known?.series ?? 0) == 0
         let chosen = selectedFromSourceSlug == source.descriptor.slug
-        let count = counts[source.descriptor.slug] ?? 0
 
-        return HStack(spacing: dimensions.spacing.space12) {
-            SourceIcon(
-                source.descriptor.icon, size: Layout.iconSize,
-                cornerRadius: dimensions.radius.radius8)
-
-            VStack(alignment: .leading, spacing: dimensions.spacing.space2) {
-                Text(source.descriptor.name)
-                    .font(.subheadline)
-
-                if count == 0 {
-                    Text("No series")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                } else {
-                    Text("^[\(count) series](inflect: true)")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
-            }
-
-            Spacer(minLength: 0)
-
-            if chosen {
-                Image(systemName: "checkmark.circle.fill")
-                    .font(.title3)
-                    .foregroundStyle(Palette.brand)
-                    .transition(.scale.combined(with: .opacity))
+        return MigrationSourceRow(
+            source: source,
+            facts: known,
+            selected: chosen,
+            stats: true
+        )
+        .opacity(empty ? Layout.emptyOpacity : 1)
+        .contentShape(.rect)
+        .tappable {
+            withAnimation(.settle) {
+                selectedFromSourceSlug = chosen ? nil : source.descriptor.slug
             }
         }
-        .padding(dimensions.spacing.space12)
-        .background(
-            chosen ? Palette.brand.opacity(Layout.tint) : .clear,
-            in: .rect(cornerRadius: dimensions.radius.radius16)
-        )
-        .background(Palette.surface, in: .rect(cornerRadius: dimensions.radius.radius16))
-        .opacity(count == 0 ? Layout.emptyOpacity : 1)
-        .contentShape(.rect)
-        .tappable { selectedFromSourceSlug = source.descriptor.slug }
-        .disabled(count == 0)
-        .accessibilityAddTraits(chosen ? .isSelected : [])
+        .disabled(empty)
     }
 
     // MARK: Step 3 - To
 
-    private func ToStep(_ composer: MigrationComposer<SourceMigrationEntry>) -> some View {
+    private func ToStep(
+        _ composer: MigrationComposer<SourceMigrationEntry>, mode: OriginMigrationMode
+    ) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: dimensions.spacing.space12) {
                 ForEach(targets(composer), id: \.descriptor.slug) { source in
@@ -249,11 +227,13 @@ struct SourceMigrationScreen: View {
                     "^[\(composer.selectedSourceSlugs.count) source](inflect: true) selected"),
                 onClose: onFinish
             ) {
-                StartButton(composer)
+                StartButton(composer, mode: mode)
             }
         )
         .navigationDestination(isPresented: $showingQueue) {
-            OriginMigrationScreen(composer: composer, mode: mode, onFinish: onFinish)
+            MigrationScreen(
+                composer: composer, mode: mode, from: "From \(fromSourceName ?? "")",
+                onFinish: onFinish)
         }
     }
 
@@ -286,7 +266,9 @@ struct SourceMigrationScreen: View {
         )
         .background(Palette.surface, in: .rect(cornerRadius: dimensions.radius.radius16))
         .contentShape(.rect)
-        .tappable { mode = option }
+        .tappable {
+            withAnimation(.settle) { mode = chosen ? nil : option }
+        }
         .accessibilityAddTraits(chosen ? .isSelected : [])
     }
 
@@ -295,44 +277,17 @@ struct SourceMigrationScreen: View {
     {
         let selected = composer.selectedSourceSlugs.contains(source.descriptor.slug)
 
-        return HStack(spacing: dimensions.spacing.space12) {
-            SourceIcon(
-                source.descriptor.icon, size: Layout.iconSize,
-                cornerRadius: dimensions.radius.radius8)
-
-            VStack(alignment: .leading, spacing: dimensions.spacing.space2) {
-                Text(source.descriptor.name)
-                    .font(.subheadline)
-
-                Text(source.descriptor.baseURL.absoluteString)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-                    .truncationMode(.middle)
-            }
-
-            Spacer(minLength: 0)
-
-            if selected {
-                Image(systemName: "checkmark.circle.fill")
-                    .font(.title3)
-                    .foregroundStyle(Palette.brand)
-                    .transition(.scale.combined(with: .opacity))
-            }
-        }
-        .padding(dimensions.spacing.space12)
-        .background(
-            selected ? Palette.brand.opacity(Layout.tint) : .clear,
-            in: .rect(cornerRadius: dimensions.radius.radius16)
+        return MigrationSourceRow(
+            source: source, facts: facts[source.descriptor.slug], selected: selected
         )
-        .background(Palette.surface, in: .rect(cornerRadius: dimensions.radius.radius16))
         .contentShape(.rect)
         .tappable { composer.toggleSource(source.descriptor.slug) }
-        .accessibilityAddTraits(selected ? .isSelected : [])
         .sensoryFeedback(.selection, trigger: selected)
     }
 
-    private func StartButton(_ composer: MigrationComposer<SourceMigrationEntry>) -> some View {
+    private func StartButton(
+        _ composer: MigrationComposer<SourceMigrationEntry>, mode: OriginMigrationMode
+    ) -> some View {
         let canStart = !composer.selectedSourceSlugs.isEmpty && !composer.loading
 
         return Button {

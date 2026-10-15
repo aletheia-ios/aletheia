@@ -41,6 +41,7 @@ struct DetailsTrackerCandidate: View {
     @State private var unlinking = false
     @State private var confirming: TrackerReconcile?
     @State private var committed = false
+    @State private var savedDate: Date?
     @State private var baseline: Draft?
 
     private struct Draft: Equatable {
@@ -66,6 +67,8 @@ struct DetailsTrackerCandidate: View {
     private enum Layout {
         static let fadeStart: CGFloat = 0.20
         static let fadeEnd: CGFloat = 0.75
+        static let restingBlur: Double = 0.1
+        static let savingOpacity: Double = 0.5
         static let progressCeiling = 9999
         static let coverWidth: CGFloat = 120
         static let coverAspect: CGFloat = 11 / 16
@@ -103,6 +106,7 @@ struct DetailsTrackerCandidate: View {
                 cover: subject.cover,
                 referer: nil,
                 scroll: scroll,
+                restingBlur: Layout.restingBlur,
                 fadeStart: Layout.fadeStart,
                 fadeEnd: Layout.fadeEnd
             )
@@ -122,6 +126,8 @@ struct DetailsTrackerCandidate: View {
                 .padding(.horizontal, dimensions.screenMargin)
                 .padding(.bottom, dimensions.spacing.space16)
             }
+            .scrollEdgeEffectStyle(.soft, for: [.top, .bottom])
+            .scrollIndicators(.hidden)
             .onScrollGeometryChange(for: CGFloat.self) { geometry in
                 let scrolled = geometry.contentOffset.y + geometry.contentInsets.top
                 let ramped = min(max(scrolled, 0), DetailsBackdrop.blurDistance)
@@ -132,6 +138,11 @@ struct DetailsTrackerCandidate: View {
         }
         .navigationTitle(tracker.name)
         .navigationBarTitleDisplayMode(.inline)
+        .background {
+            TimelineView(.everyMinute) { _ in
+                Color.clear.navigationSubtitle(subtitle)
+            }
+        }
         .containerBackground(.clear, for: .navigation)
         .toolbar {
             if let onClose {
@@ -190,15 +201,20 @@ struct DetailsTrackerCandidate: View {
                 .clipShape(.rect(cornerRadius: dimensions.radius.radius12, style: .continuous))
 
             VStack(alignment: .leading, spacing: dimensions.spacing.space8) {
-                Text(subject.title)
-                    .font(.headline)
-                    .fontWeight(.semibold)
-                    .multilineTextAlignment(.leading)
+                VStack(alignment: .leading, spacing: dimensions.spacing.space4) {
+                    Text(subject.title)
+                        .font(.title3)
+                        .fontWeight(.bold)
+                        .lineLimit(3)
+                        .multilineTextAlignment(.leading)
 
-                if let authors = subject.authors, !authors.isEmpty {
-                    Text(authors)
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                    if let authors = subject.authors, !authors.isEmpty {
+                        Text(authors)
+                            .font(.subheadline)
+                            .fontWeight(.medium)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(2)
+                    }
                 }
 
                 FlowLayout(spacing: dimensions.spacing.space4) {
@@ -518,14 +534,9 @@ struct DetailsTrackerCandidate: View {
                     .primary.opacity(Layout.fillOpacity),
                     in: .rect(cornerRadius: dimensions.radius.radius12, style: .continuous)
                 )
-
-                Save
-
-                if linked {
-                    FailureReason
-                }
+                .disabled(saving == .saving)
+                .opacity(saving == .saving ? Layout.savingOpacity : 1)
             }
-            .animation(.settle, value: changed)
             .animation(.settle, value: saving)
         }
     }
@@ -709,21 +720,22 @@ struct DetailsTrackerCandidate: View {
 
     @ViewBuilder
     private var Save: some View {
-        if linked, changed || saving != .idle {
+        if linked, !committed, changed || saving != .idle {
             SaveLabel
                 .lineLimit(1)
                 .fontWeight(.medium)
+                .contentTransition(.symbolEffect(.replace))
                 .frame(maxWidth: .infinity)
                 .frame(height: dimensions.size.controlL)
                 .foregroundStyle(saveTint)
                 .glassEffect(
-                    .regular.interactive(),
+                    .regular.tint(Palette.brand).interactive(),
                     in: .rect(cornerRadius: dimensions.radius.radius16, style: .continuous)
                 )
                 .contentShape(.rect)
                 .tappable { commit() }
                 .disabled(saving == .saving)
-                .transition(.move(edge: .top).combined(with: .opacity))
+                .transition(.move(edge: .bottom).combined(with: .opacity))
         }
     }
 
@@ -769,6 +781,7 @@ struct DetailsTrackerCandidate: View {
             do {
                 try await onCommit(subject, update)
                 baseline = current
+                savedDate = .now
                 saving = .saved
                 try? await Task.sleep(for: .seconds(2))
                 if saving == .saved { saving = .idle }
@@ -802,16 +815,35 @@ struct DetailsTrackerCandidate: View {
                 }
 
                 if linked {
-                    Fact("Last Synced", synced)
+                    TimelineView(.everyMinute) { _ in
+                        Fact("Last Synced", synced)
+                    }
                 }
-
             }
         }
     }
 
+    private var lastSynced: Date? {
+        [syncedDate?.known, savedDate].compactMap(\.self).max()
+    }
+
     private var synced: String {
-        guard let syncedDate else { return "Never" }
-        return syncedDate.relative(.init(presentation: .named)) ?? "Never"
+        guard let lastSynced else { return "Never" }
+        return lastSynced.relative(.init(presentation: .named)) ?? "Never"
+    }
+
+    private var subtitle: Text {
+        if saving == .saving {
+            Text(linked ? "Saving changes" : "Linking")
+        } else if linked, changed {
+            Text("Unsaved changes")
+        } else if linked, let lastSynced {
+            Text("Synced \(lastSynced, format: .relative(presentation: .named))")
+        } else if linked || committed {
+            Text("Never synced")
+        } else {
+            Text("Not linked yet")
+        }
     }
 
     private func Fact(_ name: String, _ value: String) -> some View {
@@ -835,14 +867,15 @@ struct DetailsTrackerCandidate: View {
         VStack(spacing: dimensions.spacing.space8) {
             HStack(spacing: dimensions.spacing.space8) {
                 Primary
+                Save
             }
 
-            if !linked || committed {
-                FailureReason
-            }
+            FailureReason
         }
         .padding(.horizontal, dimensions.screenMargin)
         .padding(.bottom, dimensions.spacing.space8)
+        .animation(.settle, value: changed)
+        .animation(.settle, value: saving)
     }
 
     @ViewBuilder

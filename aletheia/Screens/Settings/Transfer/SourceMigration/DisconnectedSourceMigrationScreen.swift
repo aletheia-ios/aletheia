@@ -27,6 +27,7 @@ struct DisconnectedSourceMigrationScreen: View {
     @State private var mode: OriginMigrationMode = .migrate
     @State private var composer: MigrationComposer<SourceMigrationEntry>?
     @State private var showingQueue = false
+    @State private var facts: [String: MigrationSourceFacts] = [:]
 
     @Environment(\.compositor) private var compositor
     @Environment(\.dimensions) private var dimensions
@@ -34,7 +35,6 @@ struct DisconnectedSourceMigrationScreen: View {
     @Environment(\.disconnectedMigrationStepPressed) private var pressed
 
     private enum Layout {
-        static let iconSize: CGFloat = 32
         static let tint: Double = 0.3
         static let overlineTracking: CGFloat = 1.2
     }
@@ -52,6 +52,7 @@ struct DisconnectedSourceMigrationScreen: View {
             guard composer == nil else { return }
             composer = makeComposer()
         }
+        .task { facts = await MigrationSourceFacts.load(from: compositor.database) }
         .onChange(of: mode) {
             composer = makeComposer()
         }
@@ -121,7 +122,9 @@ struct DisconnectedSourceMigrationScreen: View {
             }
         )
         .navigationDestination(isPresented: $showingQueue) {
-            OriginMigrationScreen(composer: composer, mode: mode, onFinish: onFinish)
+            MigrationScreen(
+                composer: composer, mode: mode, from: "From disconnected sources",
+                onFinish: onFinish)
         }
     }
 
@@ -171,40 +174,11 @@ struct DisconnectedSourceMigrationScreen: View {
     {
         let selected = composer.selectedSourceSlugs.contains(source.descriptor.slug)
 
-        return HStack(spacing: dimensions.spacing.space12) {
-            SourceIcon(
-                source.descriptor.icon, size: Layout.iconSize,
-                cornerRadius: dimensions.radius.radius8)
-
-            VStack(alignment: .leading, spacing: dimensions.spacing.space2) {
-                Text(source.descriptor.name)
-                    .font(.subheadline)
-
-                Text(source.descriptor.baseURL.absoluteString)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-                    .truncationMode(.middle)
-            }
-
-            Spacer(minLength: 0)
-
-            if selected {
-                Image(systemName: "checkmark.circle.fill")
-                    .font(.title3)
-                    .foregroundStyle(Palette.brand)
-                    .transition(.scale.combined(with: .opacity))
-            }
-        }
-        .padding(dimensions.spacing.space12)
-        .background(
-            selected ? Palette.brand.opacity(Layout.tint) : .clear,
-            in: .rect(cornerRadius: dimensions.radius.radius16)
+        return MigrationSourceRow(
+            source: source, facts: facts[source.descriptor.slug], selected: selected
         )
-        .background(Palette.surface, in: .rect(cornerRadius: dimensions.radius.radius16))
         .contentShape(.rect)
         .tappable { composer.toggleSource(source.descriptor.slug) }
-        .accessibilityAddTraits(selected ? .isSelected : [])
         .sensoryFeedback(.selection, trigger: selected)
     }
 

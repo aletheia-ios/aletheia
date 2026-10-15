@@ -18,70 +18,95 @@ private enum MigrationRowLayout {
     static let savedCoverWidth: CGFloat = 64
     static let savedCoverAspect: CGFloat = 11 / 16
     static let entryCoverWidth: CGFloat = 40
+    static let skippedOpacity = 0.4
 }
 
-struct MigrationRowView<Entry: MigrationEntry>: View {
+struct MigrationRowView<Entry: MigrationEntry, Saved: View>: View {
     let row: MigrationRow<Entry>
     let sourcesBySlug: [String: Source]
-    var savedLabel: String = "Moved"
+    let linkedLabel: String
+    let saved: Saved
     let onSelect: (MigrationCandidate) -> Void
     let onSave: () -> Void
     let onSkip: () -> Void
+    let onUnskip: () -> Void
     let onSearch: (String?) -> Void
 
     @Environment(\.dimensions) private var dimensions
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var showingPicker = false
+    @State private var searches = 0
+
+    private var skipped: Bool {
+        if case .skipped = row.outcome { true } else { false }
+    }
+
+    private var pickable: Bool {
+        if case .found = row.match, row.outcome != .saved, !skipped { true } else { false }
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: dimensions.spacing.space8) {
             Header
 
             VStack(alignment: .leading, spacing: dimensions.spacing.space8) {
-                switch row.match {
-                case .idle:
-                    SearchPrompt
+                if row.precheckMatched {
+                    LinkedPrompt
                         .transition(.opacity)
-
-                case .searching:
-                    SearchingPrompt
-                        .transition(.opacity)
-
-                case .found(let candidates, let selected):
-                    if row.outcome == .saved {
-                        SavedSummary(selected)
+                } else {
+                    switch row.match {
+                    case .idle:
+                        SearchPrompt
                             .transition(.opacity)
-                    } else {
-                        Results(candidates, selected: selected)
+
+                    case .searching:
+                        SearchingPrompt
+                            .transition(.opacity)
+
+                    case .found(let candidates, let selected):
+                        if row.outcome == .saved {
+                            SavedSummary(selected)
+                                .transition(.opacity)
+                        } else {
+                            Results(candidates, selected: selected)
+                                .transition(.opacity)
+                        }
+
+                    case .notFound:
+                        NoMatchPrompt
+                            .transition(.opacity)
+
+                    case .failed(let reason):
+                        FailurePrompt(reason)
                             .transition(.opacity)
                     }
-
-                case .notFound:
-                    NoMatchPrompt
-                        .transition(.opacity)
-
-                case .failed(let reason):
-                    FailurePrompt(reason)
-                        .transition(.opacity)
                 }
             }
+            .disabled(skipped)
+            .opacity(skipped ? MigrationRowLayout.skippedOpacity : 1)
 
-            if let reason = row.outcome?.reason {
+            if let reason = row.outcome?.reason, !skipped {
                 Text(reason)
                     .font(.caption2)
                     .foregroundStyle(.warningText)
                     .lineLimit(2)
             }
 
-            if row.saving || row.canSave || row.canSkip {
-                HStack {
+            if row.saving || row.canSave || row.canSkip || skipped {
+                HStack(spacing: dimensions.spacing.space8) {
                     Spacer()
-                    if row.saving {
+                    if skipped {
+                        UnskipButton
+                    } else if row.saving {
                         SaveButton
-                    } else if row.canSkip {
-                        SkipButton
                     } else {
-                        SaveButton
+                        if row.canSkip {
+                            SkipButton
+                        }
+                        if row.canSave {
+                            SaveButton
+                                .transition(.move(edge: .trailing).combined(with: .opacity))
+                        }
                     }
                 }
             }
@@ -94,6 +119,8 @@ struct MigrationRowView<Entry: MigrationEntry>: View {
             Palette.surface,
             in: .rect(cornerRadius: dimensions.radius.radius12, style: .continuous)
         )
+        .sensoryFeedback(.impact(weight: .light), trigger: showingPicker) { _, opened in opened }
+        .sensoryFeedback(.impact(weight: .light), trigger: searches)
         .sheet(isPresented: $showingPicker) {
             MigrationCandidatePicker(
                 title: row.entry.title,
@@ -153,9 +180,30 @@ struct MigrationRowView<Entry: MigrationEntry>: View {
         .tappable(action: onSkip)
     }
 
+    private var UnskipButton: some View {
+        HStack(spacing: dimensions.spacing.space8) {
+            Image(systemName: "xmark")
+                .font(.caption.weight(.semibold))
+            Text("Cancel")
+                .font(.caption)
+                .fontWeight(.semibold)
+        }
+        .foregroundStyle(Palette.dangerText)
+        .padding(.horizontal, dimensions.spacing.space16)
+        .padding(.vertical, dimensions.spacing.space8)
+        .background(Palette.Tone.danger.subtle, in: .capsule)
+        .contentShape(.capsule)
+        .tappable(action: onUnskip)
+        .accessibilityLabel("Cancel skip")
+    }
+
     @ViewBuilder
     private var StatusIcon: some View {
-        if row.saving {
+        if row.precheckMatched {
+            Image(systemName: "link.circle.fill")
+                .foregroundStyle(.secondary)
+                .transition(reduceMotion ? .opacity : AnyTransition(.symbolEffect(.drawOn)))
+        } else if row.saving {
             Image(systemName: "progress.indicator")
                 .foregroundStyle(.secondary)
                 .symbolEffect(.rotate, options: .repeat(.continuous), isActive: !reduceMotion)
@@ -170,10 +218,6 @@ struct MigrationRowView<Entry: MigrationEntry>: View {
                 Image(systemName: "exclamationmark.triangle.fill")
                     .foregroundStyle(.warningText)
                     .transition(reduceMotion ? .opacity : AnyTransition(.symbolEffect(.drawOn)))
-            case (_, .skipped):
-                Image(systemName: "arrow.uturn.forward.circle.fill")
-                    .foregroundStyle(.secondary)
-                    .transition(reduceMotion ? .opacity : AnyTransition(.symbolEffect(.drawOn)))
             case (.searching, nil):
                 Image(systemName: "progress.indicator")
                     .foregroundStyle(.secondary)
@@ -185,22 +229,23 @@ struct MigrationRowView<Entry: MigrationEntry>: View {
         }
     }
 
+    private var LinkedPrompt: some View {
+        HStack(spacing: dimensions.spacing.space8) {
+            Image(systemName: "link.circle.fill")
+                .foregroundStyle(.secondary)
+            Text(linkedLabel)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        }
+        .frame(maxWidth: .infinity)
+        .frame(height: MigrationRowLayout.promptHeight)
+    }
+
     private func SavedSummary(_ selected: MigrationCandidate?) -> some View {
         HStack(spacing: dimensions.spacing.space12) {
             SavedCover(selected?.stub.cover)
 
-            VStack(alignment: .leading, spacing: dimensions.spacing.space4) {
-                Text(savedLabel)
-                    .font(.caption)
-                    .fontWeight(.semibold)
-                    .foregroundStyle(.success)
-
-                if let name = selected.flatMap({ sourcesBySlug[$0.sourceSlug]?.descriptor.name }) {
-                    Text(name)
-                        .font(.caption2)
-                        .foregroundStyle(.secondary)
-                }
-            }
+            saved
 
             Spacer(minLength: 0)
         }
@@ -238,7 +283,10 @@ struct MigrationRowView<Entry: MigrationEntry>: View {
         .frame(maxWidth: .infinity)
         .frame(height: MigrationRowLayout.promptHeight)
         .contentShape(.rect)
-        .tappable { onSearch(nil) }
+        .tappable {
+            searches += 1
+            onSearch(nil)
+        }
     }
 
     private var SearchingPrompt: some View {
@@ -281,7 +329,10 @@ struct MigrationRowView<Entry: MigrationEntry>: View {
     }
 
     private var DeadEndActions: some View {
-        Button("Try Again") { onSearch(nil) }
+        Button("Try Again") {
+            searches += 1
+            onSearch(nil)
+        }
     }
 
     private var Header: some View {
@@ -306,14 +357,15 @@ struct MigrationRowView<Entry: MigrationEntry>: View {
 
             StatusIcon
 
-            if case .found = row.match, row.outcome != .saved {
+            if pickable {
                 Image(systemName: "chevron.right")
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(.secondary)
-                    .contentShape(.rect)
-                    .tappable { showingPicker = true }
             }
         }
+        .contentShape(.rect)
+        .tappable { showingPicker = true }
+        .disabled(!pickable)
     }
 
     private func Results(_ candidates: [MigrationCandidate], selected: MigrationCandidate?)
@@ -326,8 +378,28 @@ struct MigrationRowView<Entry: MigrationEntry>: View {
             onSelect: onSelect
         )
     }
+}
 
+struct MigrationSavedLabel: View {
+    let label: String
+    let source: String?
 
+    @Environment(\.dimensions) private var dimensions
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: dimensions.spacing.space4) {
+            Text(label)
+                .font(.caption)
+                .fontWeight(.semibold)
+                .foregroundStyle(.success)
+
+            if let source {
+                Text(source)
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+            }
+        }
+    }
 }
 
 #if DEBUG
@@ -366,9 +438,12 @@ struct MigrationRowView<Entry: MigrationEntry>: View {
             MigrationRowView(
                 row: row,
                 sourcesBySlug: [:],
+                linkedLabel: "Already Linked",
+                saved: MigrationSavedLabel(label: "Moved", source: nil),
                 onSelect: { _ in },
                 onSave: {},
                 onSkip: {},
+                onUnskip: {},
                 onSearch: { _ in }
             )
         }

@@ -28,6 +28,7 @@ struct DetailsBackdrop: View {
     var source: Source? = nil
     let scroll: DetailsScroll
     var blurDistance: CGFloat = DetailsBackdrop.blurDistance
+    var restingBlur: Double = 0
 
     var fadeStart: CGFloat = Layout.fadeStart
     var fadeEnd: CGFloat = Layout.fadeEnd
@@ -68,7 +69,7 @@ struct DetailsBackdrop: View {
                 Artwork(geometry.size)
 
                 Artwork(geometry.size, processor: Self.softened)
-                    .opacity(progress)
+                    .opacity(max(progress, restingBlur))
 
                 Fade
 

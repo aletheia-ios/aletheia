@@ -27,6 +27,7 @@ final class MigrationComposer<Entry: MigrationEntry> {
     var selectedSourceSlugs: Set<String>
 
     private(set) var loading = false
+    private(set) var loaded = false
     private(set) var rows: [MigrationRow<Entry>] = []
     private(set) var loadFailure: String?
 
@@ -71,7 +72,7 @@ final class MigrationComposer<Entry: MigrationEntry> {
         self.selectedSourceSlugs = []
     }
 
-    private var selectedSources: [Source] {
+    var selectedSources: [Source] {
         availableSources.filter { selectedSourceSlugs.contains($0.descriptor.slug) }
     }
 
@@ -150,6 +151,7 @@ final class MigrationComposer<Entry: MigrationEntry> {
                     entry: $0, precheckMatched: matched.contains($0.id), match: initialMatch($0))
             }
             loadFailure = nil
+            loaded = true
         } catch {
             loadFailure = Failure(error, fallback: "Couldn't load your series").sentence
             log.log("migration fetch failed - \(error)", level: .error, category: .transfer)
@@ -179,7 +181,8 @@ final class MigrationComposer<Entry: MigrationEntry> {
 
     func select(_ candidate: MigrationCandidate, for id: Entry.ID) {
         guard let index = rows.firstIndex(where: { $0.id == id }) else { return }
-        rows[index].match = .found(rows[index].match.candidates, selected: candidate)
+        let picked = rows[index].match.selected == candidate ? nil : candidate
+        rows[index].match = .found(rows[index].match.candidates, selected: picked)
         rows[index].outcome = nil
     }
 
@@ -198,6 +201,14 @@ final class MigrationComposer<Entry: MigrationEntry> {
         }
     }
 
+    func unskip(_ id: Entry.ID) {
+        guard let index = rows.firstIndex(where: { $0.id == id }),
+            case .skipped = rows[index].outcome
+        else { return }
+
+        withAnimation(.settle) { rows[index].outcome = nil }
+    }
+
     func skip(_ id: Entry.ID) {
         guard let index = rows.firstIndex(where: { $0.id == id }) else { return }
 
@@ -210,7 +221,8 @@ final class MigrationComposer<Entry: MigrationEntry> {
                 switch rows[index].match {
                 case .notFound: rows[index].outcome = .skipped("No match found.")
                 case .failed(let reason): rows[index].outcome = .skipped(reason)
-                case .idle, .searching, .found: break
+                case .found: rows[index].outcome = .skipped("Skipped by you.")
+                case .idle, .searching: break
                 }
             }
         }

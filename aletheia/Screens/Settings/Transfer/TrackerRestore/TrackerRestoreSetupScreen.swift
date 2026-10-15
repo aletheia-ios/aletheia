@@ -29,14 +29,13 @@ struct TrackerRestoreSetupScreen: View {
     @State private var composer: MigrationComposer<TrackerImportEntry>?
     @State private var showingQueue = false
     @State private var connecting = false
+    @State private var facts: [String: MigrationSourceFacts] = [:]
 
     @Environment(\.compositor) private var compositor
     @Environment(\.dimensions) private var dimensions
     @Environment(\.stepPressed) private var pressed
 
     private enum Layout {
-        static let iconSize: CGFloat = 32
-        static let tint: Double = 0.3
         static let overlineTracking: CGFloat = 1.2
     }
 
@@ -44,6 +43,7 @@ struct TrackerRestoreSetupScreen: View {
 
     var body: some View {
         TrackerStep
+            .task { facts = await MigrationSourceFacts.load(from: compositor.database) }
             .task {
                 guard selectedTracker == nil else { return }
                 selectedTracker = restorableTrackers.first
@@ -78,8 +78,12 @@ struct TrackerRestoreSetupScreen: View {
         Tracker.allCases.filter { compositor.trackers.accounts[$0] != nil }
     }
 
-    private var restorableTrackers: [Tracker] {
+    private var listableTrackers: [Tracker] {
         signedInTrackers.filter { Self.bulkListable.contains($0) }
+    }
+
+    private var restorableTrackers: [Tracker] {
+        listableTrackers.filter { !compositor.trackers.needingSignIn.contains($0) }
     }
 
     private static func alreadyLinkedRemoteIds(
@@ -106,7 +110,7 @@ struct TrackerRestoreSetupScreen: View {
                     subtitle: Text("Choose which tracker to pull your library from"),
                     onClose: onFinish
                 ) {
-                    if !restorableTrackers.isEmpty, let composer {
+                    if let composer {
                         NavigationLink {
                             SourcesStep(composer)
                         } label: {
@@ -126,12 +130,12 @@ struct TrackerRestoreSetupScreen: View {
 
     @ViewBuilder
     private var TrackerStepContent: some View {
-        if restorableTrackers.isEmpty {
+        if listableTrackers.isEmpty {
             NoAccounts
         } else {
             ScrollView {
                 VStack(alignment: .leading, spacing: dimensions.spacing.space12) {
-                    ForEach(signedInTrackers) { tracker in
+                    ForEach(listableTrackers) { tracker in
                         TrackerRow(tracker)
                     }
                     .sensoryFeedback(.selection, trigger: selectedTracker)
@@ -139,6 +143,11 @@ struct TrackerRestoreSetupScreen: View {
                 .padding(.horizontal, dimensions.screenMargin)
                 .padding(.top, dimensions.spacing.space8)
                 .padding(.bottom, dimensions.spacing.space48)
+                .animation(.settle, value: selectedTracker)
+            }
+            .task {
+                compositor.trackers.refreshCounts()
+                await compositor.trackers.refreshProfiles()
             }
         }
     }
@@ -167,53 +176,20 @@ struct TrackerRestoreSetupScreen: View {
     }
 
     private func TrackerRow(_ tracker: Tracker) -> some View {
-        let restorable = Self.bulkListable.contains(tracker)
-        let chosen = restorable && selectedTracker == tracker
+        let restorable = restorableTrackers.contains(tracker)
 
-        return HStack(spacing: dimensions.spacing.space12) {
-            Image(tracker.icon)
-                .resizable()
-                .scaledToFit()
-                .frame(width: Layout.iconSize, height: Layout.iconSize)
-                .clipShape(.rect(cornerRadius: dimensions.radius.radius8))
-
-            VStack(alignment: .leading, spacing: dimensions.spacing.space2) {
-                Text(tracker.name)
-                    .font(.subheadline)
-
-                if let username = compositor.trackers.accounts[tracker]?.username {
-                    Text(username)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                }
-            }
-
-            Spacer(minLength: 0)
-
-            if chosen {
-                Image(systemName: "checkmark.circle.fill")
-                    .font(.title3)
-                    .foregroundStyle(Palette.brand)
-                    .transition(.scale.combined(with: .opacity))
-            } else if !restorable {
-                Text("Coming soon")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
-        }
-        .padding(dimensions.spacing.space12)
-        .background(
-            chosen ? Palette.brand.opacity(Layout.tint) : .clear,
-            in: .rect(cornerRadius: dimensions.radius.radius16)
+        return TrackingCard(
+            tracker: tracker,
+            account: compositor.trackers.accounts[tracker],
+            summary: compositor.trackers.summaries[tracker],
+            needsSignIn: !restorable,
+            selected: restorable && selectedTracker == tracker
         )
-        .background(Palette.surface, in: .rect(cornerRadius: dimensions.radius.radius16))
         .contentShape(.rect)
         .tappable {
             guard restorable else { return }
             selectedTracker = tracker
         }
-        .accessibilityAddTraits(chosen ? .isSelected : [])
     }
 
     private func SourcesStep(_ composer: MigrationComposer<TrackerImportEntry>) -> some View {
@@ -226,12 +202,6 @@ struct TrackerRestoreSetupScreen: View {
                 Text("Every entry gets searched on these sources.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
-
-                if let failure = composer.loadFailure {
-                    Text(failure)
-                        .font(.caption)
-                        .foregroundStyle(.dangerText)
-                }
             }
             .padding(.horizontal, dimensions.screenMargin)
             .padding(.top, dimensions.spacing.space8)
@@ -249,8 +219,17 @@ struct TrackerRestoreSetupScreen: View {
         )
         .navigationDestination(isPresented: $showingQueue) {
             if let selectedTracker {
-                TrackerRestoreScreen(
-                    composer: composer, tracker: selectedTracker, onFinish: onFinish)
+                MigrationScreen(
+                    composer: composer,
+                    title: "Restoring",
+                    from: "From \(selectedTracker.name)",
+                    action: "Restore",
+                    unsaved: "added to your library",
+                    loading: "Fetching your list from \(selectedTracker.name).",
+                    onFinish: onFinish
+                ) { row in
+                    TrackerRestoreSavedSummary(entry: row.entry, tracker: selectedTracker)
+                }
             }
         }
     }
@@ -260,76 +239,32 @@ struct TrackerRestoreSetupScreen: View {
     {
         let selected = composer.selectedSourceSlugs.contains(source.descriptor.slug)
 
-        return HStack(spacing: dimensions.spacing.space12) {
-            SourceIcon(
-                source.descriptor.icon, size: Layout.iconSize,
-                cornerRadius: dimensions.radius.radius8)
-
-            VStack(alignment: .leading, spacing: dimensions.spacing.space2) {
-                Text(source.descriptor.name)
-                    .font(.subheadline)
-
-                Text(source.descriptor.baseURL.absoluteString)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-                    .truncationMode(.middle)
-
-                Text(String(source.descriptor.fingerprint.prefix(12)))
-                    .font(.caption2.monospaced())
-                    .foregroundStyle(.muted)
-                    .lineLimit(1)
-            }
-
-            Spacer(minLength: 0)
-
-            if selected {
-                Image(systemName: "checkmark.circle.fill")
-                    .font(.title3)
-                    .foregroundStyle(Palette.brand)
-                    .transition(.scale.combined(with: .opacity))
-            }
-        }
-        .padding(dimensions.spacing.space12)
-        .background(
-            selected ? Palette.brand.opacity(Layout.tint) : .clear,
-            in: .rect(cornerRadius: dimensions.radius.radius16)
+        return MigrationSourceRow(
+            source: source, facts: facts[source.descriptor.slug], selected: selected
         )
-        .background(Palette.surface, in: .rect(cornerRadius: dimensions.radius.radius16))
         .contentShape(.rect)
         .tappable { composer.toggleSource(source.descriptor.slug) }
-        .accessibilityAddTraits(selected ? .isSelected : [])
         .sensoryFeedback(.selection, trigger: selected)
     }
 
     private func StartButton(_ composer: MigrationComposer<TrackerImportEntry>) -> some View {
-        let canStart = !composer.selectedSourceSlugs.isEmpty && !composer.loading
+        let canStart = !composer.selectedSourceSlugs.isEmpty
 
         return Button {
-            Task {
-                await composer.start()
-                if !composer.rows.isEmpty { showingQueue = true }
-            }
+            showingQueue = true
         } label: {
-            Step(
-                overline: composer.loading ? "Loading" : "Start",
-                title: composer.loading ? "Your List" : "Restoring",
-                glyph: "arrow.right",
-                tone: .brand,
-                loading: composer.loading
-            )
+            Step(overline: "Start", title: "Restoring", glyph: "arrow.right", tone: .brand)
         }
         .buttonStyle(StepButtonStyle())
         .disabled(!canStart)
-        .opacity(canStart || composer.loading ? 1 : 0.5)
+        .opacity(canStart ? 1 : 0.5)
     }
 
     private func Step(
         overline: String,
         title: String,
         glyph: String,
-        tone: Palette.Tone,
-        loading: Bool = false
+        tone: Palette.Tone
     ) -> some View {
         HStack(spacing: dimensions.spacing.space12) {
             VStack(alignment: .leading, spacing: dimensions.spacing.space4) {
@@ -347,16 +282,11 @@ struct TrackerRestoreSetupScreen: View {
 
             Spacer(minLength: 0)
 
-            if loading {
-                Spinner()
-            } else {
-                Image(systemName: glyph)
-                    .font(.subheadline)
-                    .fontWeight(.semibold)
-                    .contentTransition(.symbolEffect(.replace))
-                    .scaleEffect(x: pressed ? 1.15 : 1, y: 1, anchor: .leading)
-                    .animation(.spring(response: 0.25, dampingFraction: 0.6), value: pressed)
-            }
+            Image(systemName: glyph)
+                .font(.subheadline)
+                .fontWeight(.semibold)
+                .scaleEffect(x: pressed ? 1.15 : 1, y: 1, anchor: .leading)
+                .animation(.spring(response: 0.25, dampingFraction: 0.6), value: pressed)
         }
         .foregroundStyle(tone.text)
         .padding(.horizontal, dimensions.spacing.space16)
@@ -367,7 +297,6 @@ struct TrackerRestoreSetupScreen: View {
             in: .rect(cornerRadius: dimensions.radius.radius12, style: .continuous)
         )
         .contentShape(.rect)
-        .animation(.settle, value: loading)
     }
 
     private struct Chrome<Footer: View>: ViewModifier {

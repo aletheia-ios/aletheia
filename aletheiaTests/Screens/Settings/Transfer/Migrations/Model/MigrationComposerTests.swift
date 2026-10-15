@@ -100,6 +100,7 @@ struct MigrationComposerTests {
         #expect(composer.count(for: .remaining) == 1)
         #expect(composer.count(for: .precheckMatched) == 1)
         #expect(composer.loadFailure == nil)
+        #expect(composer.loaded)
     }
 
     @Test
@@ -128,6 +129,7 @@ struct MigrationComposerTests {
 
         #expect(composer.rows.isEmpty)
         #expect(composer.loadFailure != nil)
+        #expect(!composer.loaded)
     }
 
     @Test
@@ -167,6 +169,21 @@ struct MigrationComposerTests {
 
         #expect(composer.rows[0].match == .found(candidates, selected: candidates[1]))
         #expect(composer.rows[0].canSave)
+    }
+
+    @Test
+    func deselect() async throws {
+        let candidates = [Self.candidate("One"), Self.candidate("One Again")]
+        let composer = try composer(
+            entries: [Self.entry(1, "One")],
+            initialMatch: { _ in .found(candidates, selected: candidates[0]) })
+        await composer.start()
+
+        composer.select(candidates[0], for: OriginRecord.ID(rawValue: 1))
+
+        #expect(composer.rows[0].match == .found(candidates, selected: nil))
+        #expect(!composer.rows[0].canSave)
+        #expect(composer.rows[0].canSkip)
     }
 
     @Test
@@ -235,7 +252,49 @@ struct MigrationComposerTests {
 
         composer.skip(OriginRecord.ID(rawValue: 1))
 
+        #expect(composer.rows[0].outcome == .skipped("Skipped by you."))
+        #expect(composer.count(for: .remaining) == 0)
+        #expect(composer.skippedCount == 1)
+    }
+
+    @Test
+    func skipIdle() async throws {
+        let composer = try composer(entries: [Self.entry(1, "One")])
+        await composer.start()
+
+        composer.skip(OriginRecord.ID(rawValue: 1))
+
         #expect(composer.rows[0].outcome == nil)
+    }
+
+    @Test
+    func unskip() async throws {
+        let pick = Self.candidate("One")
+        let composer = try composer(
+            entries: [Self.entry(1, "One")], initialMatch: { _ in .found([pick], selected: pick) })
+        await composer.start()
+        composer.skip(OriginRecord.ID(rawValue: 1))
+
+        composer.unskip(OriginRecord.ID(rawValue: 1))
+
+        #expect(composer.rows[0].outcome == nil)
+        #expect(composer.rows[0].match.selected == pick)
+        #expect(composer.count(for: .remaining) == 1)
+        #expect(composer.skippedCount == 0)
+    }
+
+    @Test
+    func unskipFailedSave() async throws {
+        let pick = Self.candidate("One")
+        let composer = try composer(
+            entries: [Self.entry(1, "One")], committer: StubCommitter(outcome: .failed("Offline")),
+            initialMatch: { _ in .found([pick], selected: pick) })
+        await composer.start()
+        await composer.save(OriginRecord.ID(rawValue: 1))
+
+        composer.unskip(OriginRecord.ID(rawValue: 1))
+
+        #expect(composer.rows[0].outcome == .failed("Offline"))
     }
 
     @Test

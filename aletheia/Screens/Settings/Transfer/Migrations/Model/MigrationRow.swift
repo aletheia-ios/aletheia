@@ -30,8 +30,8 @@ struct MigrationRow<Entry: MigrationEntry>: Identifiable, Sendable {
         }
 
         switch match {
-        case .notFound, .failed: return true
-        case .idle, .searching, .found: return false
+        case .found, .notFound, .failed: return true
+        case .idle, .searching: return false
         }
     }
 
