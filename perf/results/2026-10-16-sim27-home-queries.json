@@ -1,0 +1,218 @@
+{
+ "date": "2026-10-16T15:51:50",
+ "label": "sim27 home queries",
+ "commit": "3da5195",
+ "load": 3.58,
+ "metrics": [
+  {
+   "test": "LaunchPerf/testColdLaunch()",
+   "metric": "Clean Up",
+   "unit": "ms",
+   "values": [
+    5.6,
+    19.0,
+    18.0,
+    4.6,
+    7.8
+   ],
+   "median": 7.8,
+   "runtime": "iOS 27.0"
+  },
+  {
+   "test": "LaunchPerf/testColdLaunch()",
+   "metric": "Start Services",
+   "unit": "ms",
+   "values": [
+    29.3,
+    25.8,
+    22.0,
+    33.1,
+    21.4
+   ],
+   "median": 25.8,
+   "runtime": "iOS 27.0"
+  },
+  {
+   "test": "LaunchPerf/testColdLaunch()",
+   "metric": "Seed Sources",
+   "unit": "ms",
+   "values": [
+    180.4,
+    182.4,
+    183.0,
+    190.6,
+    175.8
+   ],
+   "median": 182.4,
+   "runtime": "iOS 27.0"
+  },
+  {
+   "test": "LaunchPerf/testColdLaunch()",
+   "metric": "ApplicationFirstFramePresentationResponsive",
+   "unit": "ms",
+   "values": [
+    3146.7,
+    3151.3,
+    3136.5,
+    3180.3,
+    3069.1
+   ],
+   "median": 3146.7,
+   "runtime": "iOS 27.0"
+  },
+  {
+   "test": "LaunchPerf/testColdLaunch()",
+   "metric": "Apply Smart Collections",
+   "unit": "ms",
+   "values": [
+    21.4,
+    12.5,
+    12.7,
+    10.4,
+    11.2
+   ],
+   "median": 12.5,
+   "runtime": "iOS 27.0"
+  },
+  {
+   "test": "LaunchPerf/testColdLaunch()",
+   "metric": "Home Ready",
+   "unit": "ms",
+   "values": [
+    731.0,
+    708.1,
+    685.1,
+    737.4,
+    696.6
+   ],
+   "median": 708.1,
+   "runtime": "iOS 27.0"
+  },
+  {
+   "test": "LaunchPerf/testColdLaunch()",
+   "metric": "Open Database",
+   "unit": "ms",
+   "values": [
+    153.8,
+    211.7,
+    202.5,
+    216.9,
+    143.9
+   ],
+   "median": 202.5,
+   "runtime": "iOS 27.0"
+  },
+  {
+   "test": "ScreenPerf/testDetailsOpen()",
+   "metric": "Details Open",
+   "unit": "ms",
+   "values": [
+    424.6,
+    462.6,
+    446.8,
+    437.7,
+    474.3
+   ],
+   "median": 446.8,
+   "runtime": "iOS 27.0"
+  },
+  {
+   "test": "ScreenPerf/testLibraryReady()",
+   "metric": "Library Ready",
+   "unit": "ms",
+   "values": [
+    344.1,
+    360.5,
+    364.3,
+    371.5,
+    343.6
+   ],
+   "median": 360.5,
+   "runtime": "iOS 27.0"
+  },
+  {
+   "test": "ScreenPerf/testReaderFirstPage()",
+   "metric": "Reader First Page",
+   "unit": "ms",
+   "values": [
+    490.7,
+    541.1,
+    517.8,
+    550.6,
+    498.3
+   ],
+   "median": 517.8,
+   "runtime": "iOS 27.0"
+  },
+  {
+   "test": "ScreenPerf/testTrackerSheetOpen()",
+   "metric": "Tracker Sheet Open",
+   "unit": "ms",
+   "values": [
+    500.6,
+    489.0,
+    477.9,
+    481.4,
+    533.1
+   ],
+   "median": 489.0,
+   "runtime": "iOS 27.0"
+  },
+  {
+   "test": "ScrollPerf/testLibraryScroll()",
+   "metric": "Scroll_DraggingAndDeceleration",
+   "unit": "ms",
+   "values": [
+    2551.2,
+    2584.5,
+    2551.1,
+    2550.2,
+    2599.6
+   ],
+   "median": 2551.2,
+   "runtime": "iOS 27.0"
+  },
+  {
+   "test": "ScrollPerf/testLibraryScroll()",
+   "metric": "Library Scroll",
+   "unit": "ms",
+   "values": [
+    2551.1,
+    2584.4,
+    2551.0,
+    2550.0,
+    2599.4
+   ],
+   "median": 2551.1,
+   "runtime": "iOS 27.0"
+  },
+  {
+   "test": "ScrollPerf/testReaderScroll()",
+   "metric": "Scroll_DraggingAndDeceleration",
+   "unit": "ms",
+   "values": [
+    499.7,
+    533.3,
+    532.9,
+    516.2,
+    516.3
+   ],
+   "median": 516.3,
+   "runtime": "iOS 27.0"
+  },
+  {
+   "test": "ScrollPerf/testReaderScroll()",
+   "metric": "Reader Scroll",
+   "unit": "ms",
+   "values": [
+    499.6,
+    533.4,
+    532.9,
+    516.2,
+    516.3
+   ],
+   "median": 516.3,
+   "runtime": "iOS 27.0"
+  }
+ ]
+}

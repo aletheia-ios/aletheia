@@ -218,10 +218,18 @@ final class HomeViewModel {
             .filter(EntryView.Columns.inLibrary == true)
             .filter(!excluded.contains(EntryView.Columns.seriesId))
 
-        let added =
-            try library
-            .order(EntryView.Columns.addedDate.desc)
+        let newest =
+            SeriesRecord
+            .select(SeriesRecord.Columns.id)
+            .filter(SeriesRecord.Columns.inLibrary == true)
+            .filter(!excluded.contains(SeriesRecord.Columns.id))
+            .order(SeriesRecord.Columns.addedDate.desc)
             .limit(Rule.addedLimit)
+
+        let added =
+            try EntryView
+            .filter(newest.contains(EntryView.Columns.seriesId))
+            .order(EntryView.Columns.addedDate.desc)
             .fetchAll(db)
 
         let continueRows = try continuing(
