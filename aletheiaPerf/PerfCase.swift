@@ -12,6 +12,7 @@ class PerfCase: XCTestCase {
 
     private enum Timing {
         static let wait: TimeInterval = 30
+        static let settle: TimeInterval = 3
     }
 
     private enum Signpost {
@@ -47,10 +48,21 @@ class PerfCase: XCTestCase {
         expect(app.libraryCard)
     }
 
-    func openFirstSeries() {
+    func openReadableSeries() {
         openLibrary()
-        tap(app.libraryCard)
-        expect(app.detailsReady)
+        let cards = app.libraryGrid.cells.matching(identifier: "library.card")
+        for index in 0..<Library.candidates {
+            tap(cards.element(boundBy: index))
+            expect(app.detailsReady)
+            if app.continueReading.waitForExistence(timeout: Timing.settle) { return }
+            app.navigationBars.buttons.element(boundBy: 0).tap()
+            expect(app.libraryCard)
+        }
+        XCTFail("none of the first \(Library.candidates) series has a chapter to continue")
+    }
+
+    private enum Library {
+        static let candidates = 6
     }
 
     func expect(_ element: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {

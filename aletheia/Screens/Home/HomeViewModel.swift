@@ -218,19 +218,7 @@ final class HomeViewModel {
             .filter(EntryView.Columns.inLibrary == true)
             .filter(!excluded.contains(EntryView.Columns.seriesId))
 
-        let newest =
-            SeriesRecord
-            .select(SeriesRecord.Columns.id)
-            .filter(SeriesRecord.Columns.inLibrary == true)
-            .filter(!excluded.contains(SeriesRecord.Columns.id))
-            .order(SeriesRecord.Columns.addedDate.desc)
-            .limit(Rule.addedLimit)
-
-        let added =
-            try EntryView
-            .filter(newest.contains(EntryView.Columns.seriesId))
-            .order(EntryView.Columns.addedDate.desc)
-            .fetchAll(db)
+        let added = try recentlyAdded(excluding: excluded, limit: Rule.addedLimit).fetchAll(db)
 
         let continueRows = try continuing(
             from: library, cutoff: cutoff, hidden: hidden, canRead: canRead, in: db)
@@ -243,6 +231,22 @@ final class HomeViewModel {
             failingSources: try failing(in: db),
             failingTrackers: try failingLinks(in: db)
         )
+    }
+
+    nonisolated static func recentlyAdded(excluding excluded: Set<Int64>, limit: Int)
+        -> QueryInterfaceRequest<EntryView>
+    {
+        let newest =
+            SeriesRecord
+            .select(SeriesRecord.Columns.id)
+            .filter(SeriesRecord.Columns.inLibrary == true)
+            .filter(!excluded.contains(SeriesRecord.Columns.id))
+            .order(SeriesRecord.Columns.addedDate.desc)
+            .limit(limit)
+
+        return EntryView
+            .filter(newest.contains(EntryView.Columns.seriesId))
+            .order(EntryView.Columns.addedDate.desc)
     }
 
     nonisolated static func markNewRead(_ seriesIds: [SeriesRecord.ID], in db: Database) throws {

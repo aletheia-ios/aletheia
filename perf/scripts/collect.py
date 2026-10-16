@@ -14,6 +14,11 @@ SIGNPOSTS = ROOT / "aletheia" / "Utilities" / "Signposts.swift"
 
 UNTIMED = ["Search", "Sources", "Settings", "Other sheets", "Database queries"]
 
+BUDGETS = {"Home Ready": 750}
+
+REGRESSION = 0.15
+NOISE_FLOOR = 20
+
 
 def run(*args):
     return subprocess.run(args, check=True, capture_output=True, text=True).stdout
@@ -60,7 +65,8 @@ def coverage():
         for row in result["metrics"]:
             measured.setdefault(row["metric"], set()).add(row["runtime"])
 
-    runtimes_seen = sorted({r for seen in measured.values() for r in seen}, reverse=True)
+    runtimes_seen = sorted(
+        {r for seen in measured.values() for r in seen if r.startswith("iOS ")}, reverse=True)
     tick = lambda ok: "yes" if ok else "no"
     header = ["Flow", "Timer", "Automated test"] + [f"Baseline ({r})" for r in runtimes_seen]
     lines = [
@@ -84,11 +90,16 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--label", required=True)
     parser.add_argument("--load", type=float, help="1-minute load average when the run started")
+    parser.add_argument("--device", help="name for a run on a physical device, which simctl cannot see")
     parser.add_argument("bundles", nargs="+")
     args = parser.parse_args()
 
     devices = runtimes()
     rows = [row for bundle in args.bundles for row in metrics(bundle, devices)]
+    if args.device:
+        for row in rows:
+            if row["runtime"] == "unknown":
+                row["runtime"] = args.device
     now = datetime.datetime.now()
     result = {
         "date": now.isoformat(timespec="seconds"),
@@ -103,6 +114,44 @@ def main():
     out.write_text(json.dumps(result, indent=1) + "\n")
     coverage()
     print(out)
+
+    failures = check(result, out)
+    for failure in failures:
+        print(f"FAIL {failure}")
+    if failures:
+        raise SystemExit(1)
+
+
+def previous(metric, runtime, exclude):
+    best = None
+    for path in RESULTS.glob("*.json"):
+        if path == exclude:
+            continue
+        result = json.loads(path.read_text())
+        for row in result["metrics"]:
+            if row["metric"] == metric and row["runtime"] == runtime:
+                if best is None or result["date"] > best[0]:
+                    best = (result["date"], row["median"], path.name)
+    return best
+
+
+def check(result, out):
+    failures = []
+    for row in result["metrics"]:
+        name, median = row["metric"], row["median"]
+        budget = BUDGETS.get(name)
+        if budget is not None and median > budget:
+            failures.append(f"{name} {median} ms on {row['runtime']} over budget ({budget} ms)")
+
+        before = previous(name, row["runtime"], out)
+        if before is None:
+            continue
+        _, last, source = before
+        if median > last * (1 + REGRESSION) and median - last > NOISE_FLOOR:
+            failures.append(
+                f"{name} on {row['runtime']} {last} -> {median:.1f} ms "
+                f"(+{REGRESSION:.0%} vs {source})")
+    return failures
 
 
 if __name__ == "__main__":

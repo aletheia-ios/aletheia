@@ -32,7 +32,7 @@ final class ScrollPerf: PerfCase {
             options: windowed()
         ) {
             launchHome()
-            openFirstSeries()
+            openReadableSeries()
             tap(app.continueReading)
             expect(app.loadedPage)
             startMeasuring()

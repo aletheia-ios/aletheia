@@ -1,0 +1,206 @@
+{
+ "date": "2026-10-16T17:35:12",
+ "label": "iphone 15 pro max non-writing",
+ "commit": "e9a771c",
+ "load": 3.2,
+ "metrics": [
+  {
+   "test": "LaunchPerf/testColdLaunch()",
+   "metric": "Open Database",
+   "unit": "ms",
+   "values": [
+    154.4,
+    155.4,
+    151.7
+   ],
+   "median": 154.4,
+   "runtime": "iPhone 15 Pro Max (iOS 26.7)"
+  },
+  {
+   "test": "LaunchPerf/testColdLaunch()",
+   "metric": "Home Ready",
+   "unit": "ms",
+   "values": [
+    395.8,
+    405.0,
+    408.9
+   ],
+   "median": 405.0,
+   "runtime": "iPhone 15 Pro Max (iOS 26.7)"
+  },
+  {
+   "test": "LaunchPerf/testColdLaunch()",
+   "metric": "Clean Up",
+   "unit": "ms",
+   "values": [
+    1.4,
+    1.1,
+    1.1
+   ],
+   "median": 1.1,
+   "runtime": "iPhone 15 Pro Max (iOS 26.7)"
+  },
+  {
+   "test": "LaunchPerf/testColdLaunch()",
+   "metric": "Apply Smart Collections",
+   "unit": "ms",
+   "values": [
+    2.6,
+    2.0,
+    1.3
+   ],
+   "median": 2.0,
+   "runtime": "iPhone 15 Pro Max (iOS 26.7)"
+  },
+  {
+   "test": "LaunchPerf/testColdLaunch()",
+   "metric": "Seed Sources",
+   "unit": "ms",
+   "values": [
+    225.5,
+    231.1,
+    229.5
+   ],
+   "median": 229.5,
+   "runtime": "iPhone 15 Pro Max (iOS 26.7)"
+  },
+  {
+   "test": "LaunchPerf/testColdLaunch()",
+   "metric": "Start Services",
+   "unit": "ms",
+   "values": [
+    15.8,
+    9.2,
+    15.2
+   ],
+   "median": 15.2,
+   "runtime": "iPhone 15 Pro Max (iOS 26.7)"
+  },
+  {
+   "test": "ScreenPerf/testDetailsOpen()",
+   "metric": "Details Open",
+   "unit": "ms",
+   "values": [
+    144.3,
+    164.1,
+    141.9,
+    139.8,
+    143.4
+   ],
+   "median": 143.4,
+   "runtime": "iPhone 15 Pro Max (iOS 26.7)"
+  },
+  {
+   "test": "ScreenPerf/testLibraryReady()",
+   "metric": "Library Ready",
+   "unit": "ms",
+   "values": [
+    242.9,
+    243.5,
+    243.6,
+    245.5,
+    240.7
+   ],
+   "median": 243.5,
+   "runtime": "iPhone 15 Pro Max (iOS 26.7)"
+  },
+  {
+   "test": "ScrollPerf/testLibraryScroll()",
+   "metric": "Scroll_DraggingAndDeceleration",
+   "unit": "ms",
+   "values": [
+    2508.1,
+    2546.3,
+    2558.5,
+    2508.1,
+    2512.9
+   ],
+   "median": 2512.9,
+   "runtime": "iPhone 15 Pro Max (iOS 26.7)"
+  },
+  {
+   "test": "ScrollPerf/testLibraryScroll()",
+   "metric": "Number of Hitches (Scroll_DraggingAndDeceleration)",
+   "unit": "hitches",
+   "values": [
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "median": 0,
+   "runtime": "iPhone 15 Pro Max (iOS 26.7)"
+  },
+  {
+   "test": "ScrollPerf/testLibraryScroll()",
+   "metric": "Hitch Time Ratio (Scroll_DraggingAndDeceleration)",
+   "unit": "ms per s",
+   "values": [
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "median": 0,
+   "runtime": "iPhone 15 Pro Max (iOS 26.7)"
+  },
+  {
+   "test": "ScrollPerf/testLibraryScroll()",
+   "metric": "Library Scroll",
+   "unit": "ms",
+   "values": [
+    2507.9,
+    2546.3,
+    2558.3,
+    2507.9,
+    2512.8
+   ],
+   "median": 2512.8,
+   "runtime": "iPhone 15 Pro Max (iOS 26.7)"
+  },
+  {
+   "test": "ScrollPerf/testLibraryScroll()",
+   "metric": "Frame Count (Scroll_DraggingAndDeceleration)",
+   "unit": "frames",
+   "values": [
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "median": 0,
+   "runtime": "iPhone 15 Pro Max (iOS 26.7)"
+  },
+  {
+   "test": "ScrollPerf/testLibraryScroll()",
+   "metric": "Frame Rate (Scroll_DraggingAndDeceleration)",
+   "unit": "fps",
+   "values": [
+    67.0,
+    67.5,
+    70.4,
+    67.0,
+    68.4
+   ],
+   "median": 67.5,
+   "runtime": "iPhone 15 Pro Max (iOS 26.7)"
+  },
+  {
+   "test": "ScrollPerf/testLibraryScroll()",
+   "metric": "Hitches Total Duration (Scroll_DraggingAndDeceleration)",
+   "unit": "ms",
+   "values": [
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "median": 0,
+   "runtime": "iPhone 15 Pro Max (iOS 26.7)"
+  }
+ ]
+}

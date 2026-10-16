@@ -35,7 +35,7 @@ final class ScreenPerf: PerfCase {
     func testReaderFirstPage() {
         measure(metrics: [interval("Reader First Page")], options: windowed()) {
             launchHome()
-            openFirstSeries()
+            openReadableSeries()
             startMeasuring()
             tap(app.continueReading)
             expect(app.loadedPage)
