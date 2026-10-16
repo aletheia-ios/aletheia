@@ -73,6 +73,7 @@ extension Compositor {
             replace(loader())
         }
 
+        @concurrent
         func reconcile(root: URL = Constants.Paths.sources) async {
             let packages = SourcePackage.installed(root: root)
             let records = packages.compactMap { package -> SourceRecord? in
