@@ -491,9 +491,11 @@ struct DetailsScreen: View {
                 }
             }
         }
+        .endsInterval(.detailsOpen, when: phase != .pending)
         .task {
             guard composer == nil else { return }
 
+            Signposts.begin(.detailsOpen)
             let composer = DetailsComposer(
                 entry: entry,
                 registry: compositor.registry,
@@ -660,7 +662,10 @@ struct DetailsScreen: View {
             openSplit: { splitting = $0 },
             confirmRemove: { removing = $0 },
             link: { linking = $0 },
-            manage: { managing = $0 },
+            manage: { link in
+                Signposts.begin(.trackerSheetOpen)
+                managing = link
+            },
             connect: { showingTracking = true },
             catchUp: { progress in Task { await composer.catchUp(to: progress) } },
             mark: { read, numbers in requestMark(composer, read: read, numbers: numbers) },

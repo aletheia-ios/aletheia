@@ -130,6 +130,7 @@ struct LibraryScreen: View {
                 }
             }
             .animation(.settle, value: phase)
+            .endsInterval(.libraryReady, when: phase != .pending)
             .sensoryFeedback(.selection, trigger: folded)
             .sensoryFeedback(.impact(weight: .light), trigger: sortingSection?.id) { _, new in new != nil }
             .sensoryFeedback(.impact(weight: .light), trigger: confirmingSectionRefresh?.id) { _, new in

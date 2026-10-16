@@ -7,6 +7,7 @@
 
 import BackgroundTasks
 import Foundation
+import Synchronization
 
 extension Compositor {
     private actor Builder {
@@ -18,7 +19,9 @@ extension Compositor {
 
             let task = Task {
                 let database = try await Self.open()
-                return Compositor(database: database)
+                let compositor = Compositor(database: database)
+                Compositor.built.withLock { $0 = compositor }
+                return compositor
             }
 
             building = task
@@ -39,6 +42,12 @@ extension Compositor {
 
     static func shared() async throws -> Compositor {
         try await Builder.shared.compositor()
+    }
+
+    private static let built = Mutex<Compositor?>(nil)
+
+    static var current: Compositor {
+        built.withLock { $0 } ?? Compositor(database: .client)
     }
 }
 

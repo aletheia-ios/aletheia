@@ -9,5 +9,5 @@ import SwiftUI
 
 extension EnvironmentValues {
     @Entry var database: DatabaseClient = .client
-    @Entry var compositor = Compositor(database: .client)
+    @Entry var compositor: Compositor = .current
 }

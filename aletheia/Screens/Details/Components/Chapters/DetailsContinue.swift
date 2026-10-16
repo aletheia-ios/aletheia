@@ -62,6 +62,7 @@ extension DetailsContinue {
         )
         .contentShape(.capsule)
         .tappable { onOpen(chapter) }
+        .accessibilityIdentifier("details.continue")
     }
 
     fileprivate func Subtitle(_ chapter: DetailsChapters.Chapter) -> Text {

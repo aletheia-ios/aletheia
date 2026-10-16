@@ -1,0 +1,77 @@
+//
+//  Signposts.swift
+//  aletheia
+//
+//  Created by Angelo Carasig on 16/10/2026.
+//
+
+import SwiftUI
+import Synchronization
+import os
+
+enum Signposts {
+    enum Interval: CaseIterable, Sendable {
+        case openDatabase, seedSources, cleanUp, applySmartCollections, startServices
+        case homeReady, libraryReady, detailsOpen, trackerSheetOpen, readerFirstPage
+        case libraryScroll, readerScroll
+
+        var name: StaticString {
+            switch self {
+            case .openDatabase: "Open Database"
+            case .seedSources: "Seed Sources"
+            case .cleanUp: "Clean Up"
+            case .applySmartCollections: "Apply Smart Collections"
+            case .startServices: "Start Services"
+            case .homeReady: "Home Ready"
+            case .libraryReady: "Library Ready"
+            case .detailsOpen: "Details Open"
+            case .trackerSheetOpen: "Tracker Sheet Open"
+            case .readerFirstPage: "Reader First Page"
+            case .libraryScroll: "Library Scroll"
+            case .readerScroll: "Reader Scroll"
+            }
+        }
+    }
+
+    private static let signposter = OSSignposter(
+        subsystem: Constants.App.identifier, category: .pointsOfInterest)
+
+    private static let open = Mutex<[Interval: OSSignpostIntervalState]>([:])
+
+    static func begin(_ interval: Interval) {
+        let state = signposter.beginInterval(interval.name, id: signposter.makeSignpostID())
+        open.withLock { $0[interval] = state }
+    }
+
+    static func end(_ interval: Interval) {
+        guard let state = open.withLock({ $0.removeValue(forKey: interval) }) else { return }
+        signposter.endInterval(interval.name, state)
+    }
+
+    static func hitch(milliseconds: Int) {
+        signposter.emitEvent("Hitch", "\(milliseconds)")
+    }
+
+    static func statement(_ sql: String, seconds: Double) {
+        signposter.emitEvent("SQL", "\(seconds * 1000, format: .fixed(precision: 3)) \(sql, privacy: .public)")
+    }
+}
+
+extension View {
+    func endsInterval(_ interval: Signposts.Interval, when ready: Bool) -> some View {
+        modifier(IntervalEnd(interval: interval, ready: ready))
+    }
+}
+
+private struct IntervalEnd: ViewModifier {
+    let interval: Signposts.Interval
+    let ready: Bool
+
+    func body(content: Content) -> some View {
+        content
+            .onAppear { if ready { Signposts.end(interval) } }
+            .onChange(of: ready) { _, ready in
+                if ready { Signposts.end(interval) }
+            }
+    }
+}

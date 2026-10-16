@@ -138,6 +138,7 @@ struct ReaderScreen: View {
         .animation(.settle, value: phase)
         .task {
             guard vm == nil else { return }
+            Signposts.begin(.readerFirstPage)
             let model = ReaderViewModel(
                 seriesId: seriesId,
                 chapterId: chapterId,

@@ -21,6 +21,8 @@ final class DatabaseClient: Sendable {
 
     private static let path: URL = Constants.Paths.database
 
+    static let traceFlag = "AletheiaSQLTrace"
+
     static let allRecords: [any DatabaseRecord.Type] = [
         SeriesRecord.self,
         SourceRecord.self,
@@ -64,6 +66,14 @@ final class DatabaseClient: Sendable {
             try db.execute(sql: "PRAGMA synchronous = NORMAL")
             try db.execute(sql: "PRAGMA wal_autocheckpoint = 2000")
             try db.execute(sql: "PRAGMA cache_size = -4000")
+
+            if UserDefaults.standard.bool(forKey: Self.traceFlag) {
+                db.trace(options: .profile) { event in
+                    if case .profile(let statement, let duration) = event {
+                        Signposts.statement(statement.sql, seconds: duration)
+                    }
+                }
+            }
         }
 
         #if DEBUG

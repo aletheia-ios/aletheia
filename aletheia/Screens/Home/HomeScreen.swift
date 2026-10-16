@@ -21,6 +21,9 @@ struct HomeScreen: View {
     @State private var deletingPanel: PanelBookmarkRecord?
     @State private var scrolled = false
     @State private var panels: PanelBookmarksViewModel?
+    @State private var openedFromLaunch = false
+
+    static let openSeriesFlag = "AletheiaOpenSeries"
 
     init(vm: HomeViewModel? = nil) {
         _vm = State(initialValue: vm)
@@ -85,6 +88,7 @@ struct HomeScreen: View {
                 case .content:
                     if let vm {
                         Content(vm)
+                            .accessibilityIdentifier("home.content")
                             .transition(.opacity)
                     }
                 case .empty:
@@ -101,6 +105,7 @@ struct HomeScreen: View {
                 }
             }
             .animation(.settle, value: phase)
+            .endsInterval(.homeReady, when: phase != .pending)
             .wallpaper()
             .navigationTitle("Home")
             .navigationSubtitle(Constants.App.versionLabel ?? "")
@@ -140,6 +145,13 @@ struct HomeScreen: View {
                 vm = model
                 model.observe()
                 await model.checkSourceUpdates(lists: compositor.lists)
+            }
+            .task {
+                guard !openedFromLaunch else { return }
+                openedFromLaunch = true
+                let id = Int64(UserDefaults.standard.integer(forKey: Self.openSeriesFlag))
+                guard id > 0 else { return }
+                path.append(SeriesEntry.library(SeriesRecord.ID(rawValue: id)))
             }
             .task {
                 guard panels == nil else { return }

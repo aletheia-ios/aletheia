@@ -56,18 +56,26 @@ final class Bootstrap {
 
         do {
             phase = .opening
-
+            Signposts.begin(.openDatabase)
             let compositor = try await Compositor.shared()
+            Signposts.end(.openDatabase)
 
             phase = .seeding
+            Signposts.begin(.seedSources)
             await compositor.registry.reconcile()
+            Signposts.end(.seedSources)
 
             phase = .cleaning
+            Signposts.begin(.cleanUp)
             await compositor.db.clean()
+            Signposts.end(.cleanUp)
 
             phase = .applying
+            Signposts.begin(.applySmartCollections)
             compositor.rules.replace(await compositor.db.applySmartCollections())
+            Signposts.end(.applySmartCollections)
 
+            Signposts.begin(.startServices)
             compositor.assets.sweep()
             compositor.downloads.sweep()
             await Task.detached(priority: .userInitiated) { ModelPlans.sweep() }.value
@@ -87,7 +95,9 @@ final class Bootstrap {
             compositor.trackers.restore()
 
             await Notifier.prepare()
+            Signposts.end(.startServices)
 
+            Signposts.begin(.homeReady)
             self.compositor = compositor
             phase = .ready
 

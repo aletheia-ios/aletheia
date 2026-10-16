@@ -168,6 +168,7 @@ final class LibraryCollectionController: UIViewController, UICollectionViewDeleg
     private lazy var collectionView: UICollectionView = {
         let view = UICollectionView(frame: .zero, collectionViewLayout: makeLayout())
         view.backgroundColor = .clear
+        view.accessibilityIdentifier = "library.grid"
         view.contentInsetAdjustmentBehavior = .always
         view.topEdgeEffect.style = .soft
         view.bottomEdgeEffect.style = .soft
@@ -184,6 +185,7 @@ final class LibraryCollectionController: UIViewController, UICollectionViewDeleg
             guard let self, let hooks, case .entry(let route) = item,
                 let entry = entries[route]
             else { return }
+            cell.accessibilityIdentifier = "library.card"
             cell.contentConfiguration = UIHostingConfiguration {
                 LibraryCardCell(
                     entry: entry,
@@ -463,6 +465,15 @@ final class LibraryCollectionController: UIViewController, UICollectionViewDeleg
 
     func scrollViewWillBeginDragging(_ scrollView: UIScrollView) {
         endGlide()
+        Signposts.begin(.libraryScroll)
+    }
+
+    func scrollViewDidEndDragging(_ scrollView: UIScrollView, willDecelerate decelerate: Bool) {
+        if !decelerate { Signposts.end(.libraryScroll) }
+    }
+
+    func scrollViewDidEndDecelerating(_ scrollView: UIScrollView) {
+        Signposts.end(.libraryScroll)
     }
 
     private func reportActiveSection() {

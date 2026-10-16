@@ -40,6 +40,7 @@ struct AletheiaApp: App {
         AppLog.shared.start()
         CrashReports.shared.start()
         KingfisherManager.shared.defaultOptions = [.cacheSerializer(DownloadedBytesSerializer())]
+        FrameMonitor.shared.start()
     }
 
     private var selection: Binding<AppTab> {
@@ -47,6 +48,7 @@ struct AletheiaApp: App {
             router.tab
         } set: { newValue in
             if newValue == router.tab { retaps[newValue, default: 0] += 1 }
+            if newValue == .library, router.tab != .library { Signposts.begin(.libraryReady) }
             router.tab = newValue
         }
     }

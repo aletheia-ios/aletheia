@@ -1042,15 +1042,18 @@ extension ReaderController: UICollectionViewDelegate {
         }
 
         onScrollingChanged?(true)
+        Signposts.begin(.readerScroll)
     }
 
     func scrollViewDidEndDragging(_ scrollView: UIScrollView, willDecelerate decelerate: Bool) {
         guard !decelerate else { return }
         onScrollingChanged?(false)
+        Signposts.end(.readerScroll)
     }
 
     func scrollViewDidEndDecelerating(_ scrollView: UIScrollView) {
         onScrollingChanged?(false)
+        Signposts.end(.readerScroll)
     }
 
     func scrollViewDidEndScrollingAnimation(_ scrollView: UIScrollView) {

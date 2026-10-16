@@ -175,6 +175,7 @@ struct DetailsTracking: View {
                 .contentShape(.rect)
                 .tappable { onOpen(link) }
                 .accessibilityElement(children: .combine)
+                .accessibilityIdentifier("tracking.\(tracker.rawValue)")
                 .accessibilityHint("Opens tracking options")
         } else {
             Content(tracker, link: nil)

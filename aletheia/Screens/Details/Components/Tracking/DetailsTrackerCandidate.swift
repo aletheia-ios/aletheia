@@ -1001,6 +1001,7 @@ struct DetailsTrackerCandidate: View {
             seed(from: nil)
             phase = .failed
         }
+        Signposts.end(.trackerSheetOpen)
     }
 
     private func seed(from remote: TrackerEntry?) {

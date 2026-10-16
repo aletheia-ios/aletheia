@@ -120,6 +120,7 @@ final class PageCell: UICollectionViewCell {
         imageView.isAccessibilityElement = true
         imageView.accessibilityTraits = .image
         imageView.accessibilityLabel = String(localized: "Page \(page.index + 1)")
+        imageView.accessibilityIdentifier = "reader.page"
 
         attachTranslation(for: page)
 
@@ -159,6 +160,8 @@ final class PageCell: UICollectionViewCell {
                     self.configure(with: page, width: width, refresh: true)
                     return
                 }
+                Signposts.end(.readerFirstPage)
+                self.imageView.accessibilityIdentifier = "reader.page.loaded"
                 self.outcome = .loaded
                 self.setFailure(nil)
                 self.onSized?(page, value.image.size)
