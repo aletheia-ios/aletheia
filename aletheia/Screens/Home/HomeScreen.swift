@@ -22,8 +22,14 @@ struct HomeScreen: View {
     @State private var scrolled = false
     @State private var panels: PanelBookmarksViewModel?
     @State private var openedFromLaunch = false
+    @State private var backupUnreachable = false
 
     static let openSeriesFlag = "AletheiaOpenSeries"
+
+    @concurrent
+    nonisolated private static func backupFolderUnreachable() async -> Bool {
+        BackupLocation.isUnreachableNow
+    }
 
     init(vm: HomeViewModel? = nil) {
         _vm = State(initialValue: vm)
@@ -163,6 +169,7 @@ struct HomeScreen: View {
             .onAppear {
                 vm?.observe()
                 Task { await vm?.checkSourceUpdates(lists: compositor.lists) }
+                Task { backupUnreachable = await Self.backupFolderUnreachable() }
             }
             .onDisappear { vm?.pause() }
         }
@@ -226,7 +233,7 @@ extension HomeScreen {
                         SourceUpdatesBanner(outdated)
                     }
 
-                    if compositor.backups.failure != nil || BackupLocation.isUnreachableNow
+                    if compositor.backups.failure != nil || backupUnreachable
                         || compositor.backups.isOverdue || compositor.backups.nextDate != nil
                     {
                         BackupBanner
@@ -383,10 +390,10 @@ extension HomeScreen {
 
     @ViewBuilder
     fileprivate var BackupBannerContent: some View {
-        if compositor.backups.failure != nil || BackupLocation.isUnreachableNow {
+        if compositor.backups.failure != nil || backupUnreachable {
             Banner(
                 "Backups aren't running",
-                message: BackupLocation.isUnreachableNow
+                message: backupUnreachable
                     ? "Choose your backup folder again to restart them"
                     : "See what went wrong in backup settings",
                 systemImage: "externaldrive.badge.exclamationmark",
