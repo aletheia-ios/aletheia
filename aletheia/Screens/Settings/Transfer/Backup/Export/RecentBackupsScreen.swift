@@ -74,9 +74,9 @@ struct RecentBackupsScreen: View {
         } message: { _ in
             Text("This deletes the file from your backup folder. It can't be undone.")
         }
-        .task { load() }
+        .task { await load() }
         .onChange(of: restoring) { _, file in
-            if file == nil { load() }
+            if file == nil { Task { await load() } }
         }
     }
 
@@ -187,10 +187,16 @@ struct RecentBackupsScreen: View {
         }
     }
 
-    private func load() {
-        health = BackupLocation.health
+    private func load() async {
+        (health, entries) = await Self.scan()
+        loaded = true
+    }
 
-        entries =
+    @concurrent
+    nonisolated private static func scan() async -> (BackupLocation.Health, [Entry]) {
+        let health = BackupLocation.health
+
+        let entries: [Entry] =
             (try? BackupLocation.withFolder { folder in
                 let urls =
                     (try? FileManager.default.contentsOfDirectory(
@@ -218,7 +224,7 @@ struct RecentBackupsScreen: View {
                     .sorted { $0.date > $1.date }
             }) ?? []
 
-        loaded = true
+        return (health, entries)
     }
 
     private func delete(_ entry: Entry) {
@@ -226,6 +232,6 @@ struct RecentBackupsScreen: View {
             try FileManager.default.removeItem(at: entry.url)
         }
         deleting = nil
-        load()
+        Task { await load() }
     }
 }

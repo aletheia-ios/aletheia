@@ -115,7 +115,11 @@ final class LibraryViewModel {
         if let data = defaults.data(forKey: Preferences.Key.libraryFilter),
             let stored = try? JSONDecoder().decode(LibraryFilter.self, from: data)
         {
-            filter = stored
+            if stored == LibraryFilter() {
+                defaults.removeObject(forKey: Preferences.Key.libraryFilter)
+            } else {
+                filter = stored
+            }
         }
     }
 
@@ -124,6 +128,10 @@ final class LibraryViewModel {
     var filter = LibraryFilter() {
         didSet {
             invalidate()
+            guard filter != LibraryFilter() else {
+                defaults.removeObject(forKey: Preferences.Key.libraryFilter)
+                return
+            }
             guard let data = try? JSONEncoder().encode(filter) else { return }
             defaults.set(data, forKey: Preferences.Key.libraryFilter)
         }
@@ -295,35 +303,36 @@ final class LibraryViewModel {
         }
 
         do {
-            let rows = try await database.reader.read { db in
+            entries = try await database.reader.read { [assets] db in
                 try EntryView
                     .filter(EntryView.Columns.inLibrary == true)
                     .order(EntryView.Columns.addedDate.desc)
                     .fetchAll(db)
-            }
-
-            entries = rows.map {
-                Entry(
-                    id: SeriesRecord.ID(rawValue: $0.seriesId),
-                    title: $0.title,
-                    cover: assets.local(for: $0.path) ?? $0.cover,
-                    unreadCount: $0.unreadCount,
-                    status: $0.status,
-                    publication: $0.publication,
-                    classification: $0.classification,
-                    addedDate: $0.addedDate,
-                    updatedDate: $0.updatedDate,
-                    lastReadDate: $0.lastReadDate
-                )
+                    .map {
+                        Entry(
+                            id: SeriesRecord.ID(rawValue: $0.seriesId),
+                            title: $0.title,
+                            cover: assets.local(for: $0.path) ?? $0.cover,
+                            unreadCount: $0.unreadCount,
+                            status: $0.status,
+                            publication: $0.publication,
+                            classification: $0.classification,
+                            addedDate: $0.addedDate,
+                            updatedDate: $0.updatedDate,
+                            lastReadDate: $0.lastReadDate
+                        )
+                    }
             }
             failure = nil
-            await loadVocabularies()
         } catch {
             failure = Failure(error, fallback: "Couldn't Load Library")
             AppLog.shared.log("library load failed - \(error)", level: .error, category: .library)
         }
 
         await loadCollections()
+
+        if !filter.isActive { isLoading = false }
+        if failure == nil { await loadVocabularies() }
     }
 
     private func loadVocabularies() async {

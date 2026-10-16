@@ -198,6 +198,7 @@ struct SettingsScreen: View {
             Screen(door)
                 .scrollIndicators(door == .backup || door == .logs ? .automatic : .hidden)
         }
+        .endsInterval(.settingsOpen, when: true)
         .task { compositor.trackers.hydrate() }
     }
 

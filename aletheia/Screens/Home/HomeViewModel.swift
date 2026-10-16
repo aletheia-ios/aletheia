@@ -97,8 +97,9 @@ final class HomeViewModel {
             do {
                 for try await stored in observation.values(in: database.reader) {
                     guard let self, !Task.isCancelled else { break }
-                    self.snapshot = Snapshot(stored, assets: self.assets)
-                    self.failure = nil
+                    let next = Snapshot(stored, assets: self.assets)
+                    if next != self.snapshot { self.snapshot = next }
+                    if self.failure != nil { self.failure = nil }
                 }
             } catch {
                 guard let self else { return }
@@ -191,6 +192,7 @@ final class HomeViewModel {
     fileprivate struct ContinueRow: Equatable, Sendable {
         let entry: EntryRow
         let target: ContinueTarget
+        let totalChapters: Int
         var rich: RichDetail?
         var trackers: Set<Tracker> = []
     }
@@ -198,11 +200,24 @@ final class HomeViewModel {
     fileprivate struct RichDetail: Equatable, Sendable, Decodable, FetchableRecord {
         let seriesId: Int64
         let authorList: String?
-        let totalChapters: Int
-        var lastReadNumber: Double?
-        var readChapters: Int?
+        let lastReadNumber: Double?
 
         var authors: String? { authorList?.isEmpty == true ? nil : authorList }
+    }
+
+    nonisolated private static func authors(of ids: [Int64], in db: Database) throws
+        -> [Int64: String]
+    {
+        try RichfulEntryView
+            .select(RichfulEntryView.Columns.seriesId, RichfulEntryView.Columns.authors)
+            .filter(ids.contains(RichfulEntryView.Columns.seriesId))
+            .asRequest(of: Row.self)
+            .fetchAll(db)
+            .reduce(into: [Int64: String]()) { out, row in
+                guard let list: String = row[RichfulEntryView.Columns.authors], !list.isEmpty
+                else { return }
+                out[row[RichfulEntryView.Columns.seriesId]] = list
+            }
     }
 
     nonisolated private static func stored(
@@ -313,29 +328,16 @@ final class HomeViewModel {
             .fetchAll(db)
             .reduce(into: [Int64: EntryView]()) { $0[$1.seriesId] = $1 }
 
-        let targets = try ContinueTarget.resolve(for: ids, canRead: canRead, in: db)
-
-        let rich =
-            try RichfulEntryView
-            .select(
-                RichfulEntryView.Columns.seriesId,
-                RichfulEntryView.Columns.authors.forKey("authorList"),
-                RichfulEntryView.Columns.totalChapterCount.forKey("totalChapters"),
-                RichfulEntryView.Columns.readChapterCount.forKey("readChapters")
-            )
-            .filter(ids.contains(RichfulEntryView.Columns.seriesId))
-            .asRequest(of: RichDetail.self)
-            .fetchAll(db)
-            .reduce(into: [Int64: RichDetail]()) { $0[$1.seriesId] = $1 }
-
+        let (targets, tallies) = try ContinueTarget.tallied(for: ids, canRead: canRead, in: db)
+        let authors = try Self.authors(of: ids, in: db)
         let sources = try reporting(ids, in: db)
 
         return grouped.prefix(limit).compactMap { id, count, latest in
             guard let entry = entries[id], let target = targets[id] else { return nil }
             return UpdateRow(
                 entry: EntryRow(entry), count: count, latest: latest, target: target,
-                authors: rich[id]?.authors, totalChapters: rich[id]?.totalChapters ?? 0,
-                readChapters: rich[id]?.readChapters ?? 0, sources: sources[id] ?? [])
+                authors: authors[id], totalChapters: tallies[id]?.total ?? 0,
+                readChapters: tallies[id]?.read ?? 0, sources: sources[id] ?? [])
         }
     }
 
@@ -429,11 +431,15 @@ final class HomeViewModel {
                 guard let since = hidden[entry.seriesId] else { return true }
                 return entry.lastReadDate > since
             }
-            let targets = try ContinueTarget.resolve(
+            let (targets, tallies) = try ContinueTarget.tallied(
                 for: visible.map(\.seriesId), canRead: canRead, in: db)
 
             rows += visible.compactMap { entry in
-                targets[entry.seriesId].map { ContinueRow(entry: EntryRow(entry), target: $0) }
+                targets[entry.seriesId].map {
+                    ContinueRow(
+                        entry: EntryRow(entry), target: $0,
+                        totalChapters: tallies[entry.seriesId]?.total ?? 0)
+                }
             }
 
             guard page.count == Rule.continueBatch else { break }
@@ -448,7 +454,6 @@ final class HomeViewModel {
             .select(
                 RichfulEntryView.Columns.seriesId,
                 RichfulEntryView.Columns.authors.forKey("authorList"),
-                RichfulEntryView.Columns.totalChapterCount.forKey("totalChapters"),
                 RichfulEntryView.Columns.lastReadChapterNumber.forKey("lastReadNumber")
             )
             .filter(ids.contains(RichfulEntryView.Columns.seriesId))
@@ -531,7 +536,7 @@ extension HomeViewModel {
                     adult: $0.entry.adult,
                     authors: $0.rich?.authors,
                     publication: $0.entry.publication,
-                    totalChapters: $0.rich?.totalChapters ?? 0,
+                    totalChapters: $0.totalChapters,
                     lastReadNumber: $0.rich?.lastReadNumber,
                     trackers: $0.trackers
                 )

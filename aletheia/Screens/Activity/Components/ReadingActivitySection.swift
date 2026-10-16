@@ -107,6 +107,7 @@ struct ReadingActivitySection: View {
             }
         }
         .animation(.settle, value: phase)
+        .endsInterval(.activityReady, when: phase != .pending)
         .navigationDestination(item: $route) { entry in
             DetailsScreen(entry: entry)
                 .navigationTransition(.zoom(sourceID: zoomSource ?? "", in: zoom))

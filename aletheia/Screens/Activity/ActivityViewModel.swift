@@ -35,8 +35,16 @@ final class ActivityViewModel {
                 .removeDuplicates()
 
             do {
-                for try await stored in observation.values(in: database.reader) {
+                for try await var stored in observation.values(in: database.reader) {
                     guard let self, !Task.isCancelled else { break }
+                    if let previous = self.snapshot,
+                        previous.downloadedChapters == stored.downloadedChapters
+                    {
+                        stored.downloadedBytes = previous.downloadedBytes
+                    } else if stored.downloadedChapters > 0 {
+                        stored.downloadedBytes = await Self.measureDownloads()
+                    }
+                    guard !Task.isCancelled else { break }
                     self.snapshot = stored
                     self.failure = nil
                 }
@@ -79,8 +87,6 @@ final class ActivityViewModel {
                     """
             ) ?? 0
 
-        let downloadedBytes = downloadedChapters > 0 ? Self.downloadsSize() : 0
-
         let failingSources =
             try Int.fetchOne(
                 db,
@@ -103,11 +109,16 @@ final class ActivityViewModel {
         return Snapshot(
             lastChecked: lastChecked,
             downloadedChapters: downloadedChapters,
-            downloadedBytes: downloadedBytes,
+            downloadedBytes: 0,
             failingSources: failingSources,
             bookmarkedPanels: bookmarkedPanels,
             concealed: try VisibilityGate.concealed(in: db, resolved: resolved)
         )
+    }
+
+    @concurrent
+    private static func measureDownloads() async -> Int64 {
+        downloadsSize()
     }
 
     nonisolated private static func downloadsSize() -> Int64 {
@@ -141,7 +152,7 @@ extension ActivityViewModel {
     struct Snapshot: Equatable, Sendable {
         let lastChecked: Date?
         let downloadedChapters: Int
-        let downloadedBytes: Int64
+        var downloadedBytes: Int64
         let failingSources: Int
         let bookmarkedPanels: Int
         let concealed: VisibilityGate.Concealed

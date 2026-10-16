@@ -24,12 +24,12 @@ struct SourceLoader: Sendable {
         self.log = log
     }
 
-    func load() -> [Source] {
+    func load(_ packages: [SourcePackage]? = nil) -> [Source] {
         let failures = AppLog.Failures()
         defer { failures.finish(category: .sources, log: log) }
         let stored = stored(failures: failures)
 
-        return SourcePackage.installed(log: log, failureLog: failures).compactMap { package in
+        return (packages ?? SourcePackage.installed(log: log, failureLog: failures)).compactMap { package in
             do {
                 return try RemoteSource(
                     package: package,

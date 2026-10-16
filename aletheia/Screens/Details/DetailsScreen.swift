@@ -673,8 +673,14 @@ struct DetailsScreen: View {
             inspect: { inspecting = $0 },
             openRecommendations: { showingRecommendations = true },
             openPanels: { showingPanels = true },
-            openHistory: { showingHistory = true },
-            openInsights: { showingInsights = true },
+            openHistory: {
+                Signposts.begin(.readHistoryOpen)
+                showingHistory = true
+            },
+            openInsights: {
+                Signposts.begin(.insightsOpen)
+                showingInsights = true
+            },
             confirmReset: { showingResetConfirmation = true },
             confirmDownloadUnread: { requestDownloadUnread(composer) },
             confirmDownloadAll: { requestDownloadAll(composer) },

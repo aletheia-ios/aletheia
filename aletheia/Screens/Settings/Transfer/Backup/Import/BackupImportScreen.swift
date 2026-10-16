@@ -496,15 +496,20 @@ struct BackupImportScreen: View {
         defer { if accessing { url.stopAccessingSecurityScopedResource() } }
 
         do {
-            let data = try Data(contentsOf: url)
-            let backup = try LibraryBackupCodec.decode(data)
-            phase = .ready(backup, summary: LibraryBackupSummary(decoding: backup))
+            let (backup, summary) = try await Self.read(url)
+            phase = .ready(backup, summary: summary)
         } catch let error as LibraryBackupEnvelope.EnvelopeError {
             phase = .failed(envelopeMessage(error))
         } catch {
             AppLog.shared.log("backup import read failed - \(error)", category: .backup)
             phase = .failed(Failure(error, fallback: "Something went wrong while reading that file.").sentence)
         }
+    }
+
+    @concurrent
+    nonisolated private static func read(_ url: URL) async throws -> (LibraryBackup, LibraryBackupSummary) {
+        let backup = try LibraryBackupCodec.decode(try Data(contentsOf: url))
+        return (backup, LibraryBackupSummary(decoding: backup))
     }
 
     private func envelopeMessage(_ error: LibraryBackupEnvelope.EnvelopeError) -> String {

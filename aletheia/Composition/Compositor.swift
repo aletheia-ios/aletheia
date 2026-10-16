@@ -48,7 +48,8 @@ struct Compositor: Sendable {
         self.requester = requester
 
         let loader = SourceLoader(database: database, requester: requester, network: network)
-        let registry = Registry(loading: { loader.load() }, database: database)
+        let registry = Registry(
+            loading: { loader.load($0) }, packages: SourcePackage.installed(), database: database)
 
         let installer = SourceInstaller(
             database: database, registry: registry, network: network)

@@ -100,6 +100,10 @@ extension XCUIApplication {
     var continueReading: XCUIElement { element("details.continue") }
     var loadedPage: XCUIElement { element("reader.page.loaded") }
 
+    func metadataCell(_ label: String) -> XCUIElement {
+        buttons.matching(NSPredicate(format: "label BEGINSWITH %@", label)).firstMatch
+    }
+
     func trackerRow(_ tracker: String) -> XCUIElement {
         element("tracking.\(tracker)")
     }

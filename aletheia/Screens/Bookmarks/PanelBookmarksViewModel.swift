@@ -94,7 +94,8 @@ final class PanelBookmarksViewModel {
             do {
                 for try await wall in observation.values(in: database.reader) {
                     let rows = wall.rows
-                    let aspects = await Self.aspects(of: rows, assets: assets)
+                    let aspects = await Self.aspects(
+                        of: rows, known: self?.aspects ?? [:], assets: assets)
                     guard let self, !Task.isCancelled else { break }
                     self.aspects = aspects
                     self.blurred = wall.blurred
@@ -142,11 +143,16 @@ final class PanelBookmarksViewModel {
     @concurrent
     private static func aspects(
         of bookmarks: [PanelBookmarkRecord],
+        known: [PanelBookmarkRecord.ID: CGFloat],
         assets: Compositor.Assets
     ) async -> [PanelBookmarkRecord.ID: CGFloat] {
         var aspects: [PanelBookmarkRecord.ID: CGFloat] = [:]
 
         for bookmark in bookmarks {
+            if let id = bookmark.id, let aspect = known[id] {
+                aspects[id] = aspect
+                continue
+            }
             guard let id = bookmark.id,
                 let url = assets.local(for: bookmark.path),
                 let source = CGImageSourceCreateWithURL(url as CFURL, nil),

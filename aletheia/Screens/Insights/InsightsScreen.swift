@@ -22,7 +22,6 @@ struct InsightsScreen: View {
     @State private var resumed = Date.now
     @State private var pressed: Date?
     @State private var width: CGFloat = 0
-    @State private var scroll: CGFloat = 0
     @GestureState private var holding = false
 
     private typealias Page = InsightsPage
@@ -142,6 +141,7 @@ struct InsightsScreen: View {
             restartClock()
             await palette
         }
+        .endsInterval(.insightsOpen, when: vm?.snapshot != nil || vm?.failure != nil)
         .accessibilityAction(named: "Next") { advance(count: pages.count) }
         .accessibilityAction(named: "Previous") { retreat() }
     }
@@ -165,7 +165,7 @@ struct InsightsScreen: View {
     }
 
     private func Summary(_ pages: [Page]) -> some View {
-        ScrollView {
+        SummaryScroll(colors: tones.map(\.background)) {
             VStack(spacing: 18) {
                 Ticket(pages.compactMap(\.line))
 
@@ -180,15 +180,6 @@ struct InsightsScreen: View {
             }
             .padding(.horizontal, Layout.ticketMargin)
             .padding(.vertical, 16)
-        }
-        .scrollIndicators(.hidden)
-        .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y + $0.contentInsets.top } action: { _, offset in
-            scroll = offset
-        }
-        .foregroundStyle(.white)
-        .background {
-            InsightsHalftone(colors: tones.map(\.background), offset: scroll)
-                .ignoresSafeArea()
         }
     }
 
@@ -518,5 +509,25 @@ struct InsightsScreen: View {
 
         add(.summary, Text("Insights"), .text(""), Text(""))
         return pages
+    }
+}
+
+private struct SummaryScroll<Content: View>: View {
+    let colors: [Color]
+    @ViewBuilder let content: Content
+
+    @State private var scroll: CGFloat = 0
+
+    var body: some View {
+        ScrollView { content }
+            .scrollIndicators(.hidden)
+            .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y + $0.contentInsets.top } action: { _, offset in
+                scroll = offset
+            }
+            .foregroundStyle(.white)
+            .background {
+                InsightsHalftone(colors: colors, offset: scroll)
+                    .ignoresSafeArea()
+            }
     }
 }

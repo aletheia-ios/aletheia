@@ -153,6 +153,7 @@ struct InsightsPageView: View {
             }
         }
         .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("insights.page")
         .onAppear { shown = true }
     }
 

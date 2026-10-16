@@ -14,6 +14,8 @@ enum Signposts {
         case openDatabase, seedSources, cleanUp, applySmartCollections, startServices
         case homeReady, libraryReady, detailsOpen, trackerSheetOpen, readerFirstPage
         case libraryScroll, readerScroll
+        case searchReady, sourcesReady, activityReady, settingsOpen, panelBookmarksOpen
+        case readHistoryOpen, insightsOpen
 
         var name: StaticString {
             switch self {
@@ -29,6 +31,13 @@ enum Signposts {
             case .readerFirstPage: "Reader First Page"
             case .libraryScroll: "Library Scroll"
             case .readerScroll: "Reader Scroll"
+            case .searchReady: "Search Ready"
+            case .sourcesReady: "Sources Ready"
+            case .activityReady: "Activity Ready"
+            case .settingsOpen: "Settings Open"
+            case .panelBookmarksOpen: "Saved Panels Open"
+            case .readHistoryOpen: "Read History Open"
+            case .insightsOpen: "Insights Open"
             }
         }
     }
@@ -54,6 +63,18 @@ enum Signposts {
 
     static func statement(_ sql: String, seconds: Double) {
         signposter.emitEvent("SQL", "\(seconds * 1000, format: .fixed(precision: 3)) \(sql, privacy: .public)")
+    }
+}
+
+extension AppTab {
+    var readyInterval: Signposts.Interval? {
+        switch self {
+        case .home: nil
+        case .library: .libraryReady
+        case .search: .searchReady
+        case .sources: .sourcesReady
+        case .activity: .activityReady
+        }
     }
 }
 

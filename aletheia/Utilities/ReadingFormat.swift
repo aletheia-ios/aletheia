@@ -38,10 +38,15 @@ enum ReadingFormat {
         return (start..<max(start, end)).formatted(.components(style: .wide, fields: [field]))
     }
 
-    static func ordinal(_ value: Int) -> String {
+    private static let ordinals: NumberFormatter = {
         let formatter = NumberFormatter()
+        formatter.locale = .autoupdatingCurrent
         formatter.numberStyle = .ordinal
-        return formatter.string(from: NSNumber(value: value)) ?? "\(value)"
+        return formatter
+    }()
+
+    static func ordinal(_ value: Int) -> String {
+        ordinals.string(from: NSNumber(value: value)) ?? "\(value)"
     }
 
     static func chapter(_ number: Double) -> String {

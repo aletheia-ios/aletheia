@@ -1,0 +1,22 @@
+{
+ "date": "2026-10-17T05:35:53",
+ "label": "sim27-library-without-vocab",
+ "commit": "d9d3174",
+ "load": 29.69,
+ "metrics": [
+  {
+   "test": "ScreenPerf/testLibraryReady()",
+   "metric": "Library Ready",
+   "unit": "ms",
+   "values": [
+    241.6,
+    260.5,
+    259.8,
+    254.4,
+    259.6
+   ],
+   "median": 259.6,
+   "runtime": "iOS 27.0"
+  }
+ ]
+}

@@ -44,7 +44,7 @@ struct SourcesScreen: View {
                         )
                     }
 
-                    if let vm, vm.sources.isEmpty {
+                    if let vm, vm.loaded, vm.sources.isEmpty {
                         Empty
                     } else if let vm {
                         let pinned = filtered(vm.pinned)
@@ -185,6 +185,7 @@ struct SourcesScreen: View {
             .animation(
                 .spring(response: 0.35, dampingFraction: 0.8),
                 value: [compositor.connection.usesVPN, compositor.connection.usesCellular])
+            .endsInterval(.sourcesReady, when: vm?.loaded == true)
             .task {
                 let vm =
                     vm
@@ -264,6 +265,7 @@ struct SourcesScreen: View {
                 ) {
                     route = Route(slug: record.slug)
                 }
+                .accessibilityIdentifier("sources.row")
             }
         }
     }

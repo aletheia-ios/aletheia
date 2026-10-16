@@ -1,0 +1,36 @@
+{
+ "date": "2026-10-17T05:18:03",
+ "label": "sim27-history-insights",
+ "commit": "d9d3174",
+ "load": 2.64,
+ "metrics": [
+  {
+   "test": "ScreenPerf/testInsightsOpen()",
+   "metric": "Insights Open",
+   "unit": "ms",
+   "values": [
+    83.4,
+    81.5,
+    98.8,
+    89.2,
+    80.9
+   ],
+   "median": 83.4,
+   "runtime": "iOS 27.0"
+  },
+  {
+   "test": "ScreenPerf/testReadHistoryOpen()",
+   "metric": "Read History Open",
+   "unit": "ms",
+   "values": [
+    190.0,
+    205.7,
+    212.2,
+    195.3,
+    207.6
+   ],
+   "median": 205.7,
+   "runtime": "iOS 27.0"
+  }
+ ]
+}

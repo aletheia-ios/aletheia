@@ -118,6 +118,7 @@ struct PanelBookmarksScreen: View {
                 .accessibilityValue(sort.label(scoped: seriesId != nil))
             }
         }
+        .endsInterval(.panelBookmarksOpen, when: phase != .pending)
         .navigationDestination(item: $route) { id in
             if let vm, let bookmark = vm.bookmarks.first(where: { $0.id == id }) {
                 PanelBookmarkDetailScreen(bookmark: bookmark, vm: vm)
@@ -247,6 +248,7 @@ struct PanelBookmarksScreen: View {
         .accessibilityLabel(
             vm.isBlurred(bookmark) ? Text("Blurred panel") : Text(cardLabel(bookmark)))
         .accessibilityHint("Opens saved panel")
+        .accessibilityIdentifier("panels.tile")
     }
 
     private func Art(_ bookmark: PanelBookmarkRecord, vm: PanelBookmarksViewModel) -> some View {
@@ -258,6 +260,7 @@ struct PanelBookmarksScreen: View {
                 if let cover = vm.cover(for: bookmark) {
                     KFImage(cover)
                         .loadDiskFileSynchronously(false)
+                        .backgroundDecode()
                         .resizable()
                         .placeholder { shape.fill(.primary.opacity(Layout.fillOpacity)) }
                         .fade(duration: 0.25)

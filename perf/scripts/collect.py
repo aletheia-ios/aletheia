@@ -12,7 +12,7 @@ RESULTS = ROOT / "perf" / "results"
 COVERAGE = ROOT / "perf" / "coverage.md"
 SIGNPOSTS = ROOT / "aletheia" / "Utilities" / "Signposts.swift"
 
-UNTIMED = ["Search", "Sources", "Settings", "Other sheets", "Database queries"]
+UNTIMED = ["Search Results", "Other sheets", "Database queries"]
 
 BUDGETS = {"Home Ready": 750}
 
@@ -60,15 +60,23 @@ def intervals():
 
 def coverage():
     measured = {}
+    latest = {}
     for path in sorted(RESULTS.glob("*.json")):
         result = json.loads(path.read_text())
         for row in result["metrics"]:
             measured.setdefault(row["metric"], set()).add(row["runtime"])
+            key = (row["metric"], row["runtime"])
+            if key not in latest or result["date"] >= latest[key][0]:
+                latest[key] = (result["date"], row["median"])
 
     runtimes_seen = sorted(
         {r for seen in measured.values() for r in seen if r.startswith("iOS ")}, reverse=True)
     tick = lambda ok: "yes" if ok else "no"
-    header = ["Flow", "Timer", "Automated test"] + [f"Baseline ({r})" for r in runtimes_seen]
+    newest = runtimes_seen[:1]
+    header = (
+        ["Flow", "Timer", "Automated test"]
+        + [f"Baseline ({r})" for r in runtimes_seen]
+        + [f"Latest median ({r})" for r in newest])
     lines = [
         "# Performance coverage",
         "",
@@ -81,7 +89,10 @@ def coverage():
     for name in intervals() + UNTIMED:
         timed = name not in UNTIMED
         seen = measured.get(name, set())
-        cells = [name, tick(timed), tick(bool(seen))] + [tick(r in seen) for r in runtimes_seen]
+        cells = (
+            [name, tick(timed), tick(bool(seen))]
+            + [tick(r in seen) for r in runtimes_seen]
+            + [f"{latest[(name, r)][1]:g} ms" if (name, r) in latest else "-" for r in newest])
         lines.append("| " + " | ".join(cells) + " |")
     COVERAGE.write_text("\n".join(lines) + "\n")
 

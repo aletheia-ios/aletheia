@@ -48,7 +48,7 @@ struct AletheiaApp: App {
             router.tab
         } set: { newValue in
             if newValue == router.tab { retaps[newValue, default: 0] += 1 }
-            if newValue == .library, router.tab != .library { Signposts.begin(.libraryReady) }
+            if newValue != router.tab, let interval = newValue.readyInterval { Signposts.begin(interval) }
             router.tab = newValue
         }
     }

@@ -60,6 +60,7 @@ struct ReadHistoryScreen: View {
             }
         }
         .animation(.settle, value: phase)
+        .endsInterval(.readHistoryOpen, when: phase != .pending)
         .navigationTitle("Read History")
         .navigationSubtitle(seriesTitle)
         .navigationBarTitleDisplayMode(.inline)

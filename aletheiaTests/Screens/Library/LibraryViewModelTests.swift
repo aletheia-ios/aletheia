@@ -513,6 +513,30 @@ final class LibraryViewModelTests {
     }
 
     @Test
+    func persistenceClearedFilter() throws {
+        let client = try DatabaseClient(inMemory: ())
+        let vm = model(client)
+        vm.filter.statuses.included = [.reading]
+        #expect(defaults.data(forKey: Preferences.Key.libraryFilter) != nil)
+
+        vm.filter = LibraryFilter()
+
+        #expect(defaults.data(forKey: Preferences.Key.libraryFilter) == nil)
+    }
+
+    @Test
+    func persistenceStoredEmptyFilter() throws {
+        let client = try DatabaseClient(inMemory: ())
+        let stored = try JSONEncoder().encode(LibraryFilter())
+        defaults.set(stored, forKey: Preferences.Key.libraryFilter)
+
+        let vm = model(client)
+
+        #expect(!vm.filter.isActive)
+        #expect(defaults.data(forKey: Preferences.Key.libraryFilter) == nil)
+    }
+
+    @Test
     func createCollection() async throws {
         let client = try DatabaseClient(inMemory: ())
         try await client.writer.write { db in

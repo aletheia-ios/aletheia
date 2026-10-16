@@ -73,7 +73,20 @@ enum ContinueTarget: Hashable, Sendable {
         canRead: (String?) -> Bool = { _ in true },
         in db: Database
     ) throws -> [Int64: ContinueTarget] {
-        guard !seriesIds.isEmpty else { return [:] }
+        try tallied(for: seriesIds, canRead: canRead, in: db).targets
+    }
+
+    struct Tally: Equatable, Sendable {
+        var total = 0
+        var read = 0
+    }
+
+    static func tallied(
+        for seriesIds: [Int64],
+        canRead: (String?) -> Bool = { _ in true },
+        in db: Database
+    ) throws -> (targets: [Int64: ContinueTarget], tallies: [Int64: Tally]) {
+        guard !seriesIds.isEmpty else { return ([:], [:]) }
 
         let marks = seriesIds.map { _ in "?" }.joined(separator: ", ")
         let sql = """
@@ -94,7 +107,8 @@ enum ContinueTarget: Hashable, Sendable {
             """
         let rows = try Row.fetchAll(db, sql: sql, arguments: StatementArguments(seriesIds))
 
-        return Dictionary(grouping: rows, by: \.seriesId).compactMapValues { chapters in
+        let grouped = Dictionary(grouping: rows, by: \.seriesId)
+        let targets = grouped.compactMapValues { chapters in
             pick(
                 chapters.map {
                     Candidate(
@@ -102,5 +116,9 @@ enum ContinueTarget: Hashable, Sendable {
                         lastReadDate: $0.lastReadDate, canRead: canRead($0.sourceSlug))
                 })
         }
+        let tallies = grouped.mapValues { chapters in
+            Tally(total: chapters.count, read: chapters.count { $0.progress >= 1 })
+        }
+        return (targets, tallies)
     }
 }

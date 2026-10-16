@@ -119,7 +119,10 @@ struct HomeScreen: View {
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Image(systemName: "person.crop.circle")
-                        .tappable { path.append(Route.settings) }
+                        .tappable {
+                            Signposts.begin(.settingsOpen)
+                            path.append(Route.settings)
+                        }
                         .accessibilityLabel("Settings")
                 }
             }
@@ -498,6 +501,7 @@ extension HomeScreen {
                     if let cover {
                         KFImage(cover)
                             .loadDiskFileSynchronously(false)
+                            .backgroundDecode()
                             .resizable()
                             .placeholder { Panel.shimmer() }
                             .fade(duration: 0.25)

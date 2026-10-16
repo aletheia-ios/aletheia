@@ -143,6 +143,7 @@ struct DetailsMetadata: View {
         .scrollIndicators(.hidden)
         .scrollTargetBehavior(.viewAligned(limitBehavior: .always))
         .scrollPosition($position)
+        .accessibilityIdentifier("details.stats")
     }
 
     private func Page(@ViewBuilder content: () -> some View) -> some View {

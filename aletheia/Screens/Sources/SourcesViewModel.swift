@@ -19,6 +19,7 @@ final class SourcesViewModel {
     private var task: Task<Void, Never>?
 
     private(set) var sources: [SourceRecord] = []
+    private(set) var loaded = false
 
     private(set) var listCount = 0
 
@@ -121,6 +122,7 @@ final class SourcesViewModel {
                     self.sources = snapshot.sources
                     self.successors = snapshot.successors
                     self.listCount = snapshot.lists
+                    self.loaded = true
                 }
             }
         }

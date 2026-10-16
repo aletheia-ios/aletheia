@@ -1,0 +1,190 @@
+{
+ "date": "2026-10-17T03:15:37",
+ "label": "sim27-coverage-fixes1",
+ "commit": "d9d3174",
+ "load": 2.69,
+ "metrics": [
+  {
+   "test": "LaunchPerf/testColdLaunch()",
+   "metric": "Clean Up",
+   "unit": "ms",
+   "values": [
+    1.0,
+    0.9,
+    0.9,
+    0.9,
+    1.2
+   ],
+   "median": 0.9,
+   "runtime": "iOS 27.0"
+  },
+  {
+   "test": "LaunchPerf/testColdLaunch()",
+   "metric": "Start Services",
+   "unit": "ms",
+   "values": [
+    20.1,
+    34.3,
+    22.3,
+    18.6,
+    30.9
+   ],
+   "median": 22.3,
+   "runtime": "iOS 27.0"
+  },
+  {
+   "test": "LaunchPerf/testColdLaunch()",
+   "metric": "Seed Sources",
+   "unit": "ms",
+   "values": [
+    168.2,
+    168.2,
+    178.3,
+    174.1,
+    180.3
+   ],
+   "median": 174.1,
+   "runtime": "iOS 27.0"
+  },
+  {
+   "test": "LaunchPerf/testColdLaunch()",
+   "metric": "ApplicationFirstFramePresentationResponsive",
+   "unit": "ms",
+   "values": [
+    2550.4,
+    2484.8,
+    2488.9,
+    2607.6,
+    2566.7
+   ],
+   "median": 2550.4,
+   "runtime": "iOS 27.0"
+  },
+  {
+   "test": "LaunchPerf/testColdLaunch()",
+   "metric": "Apply Smart Collections",
+   "unit": "ms",
+   "values": [
+    7.1,
+    7.2,
+    7.0,
+    7.1,
+    8.3
+   ],
+   "median": 7.1,
+   "runtime": "iOS 27.0"
+  },
+  {
+   "test": "LaunchPerf/testColdLaunch()",
+   "metric": "Home Ready",
+   "unit": "ms",
+   "values": [
+    641.4,
+    580.1,
+    592.5,
+    603.5,
+    629.3
+   ],
+   "median": 603.5,
+   "runtime": "iOS 27.0"
+  },
+  {
+   "test": "LaunchPerf/testColdLaunch()",
+   "metric": "Open Database",
+   "unit": "ms",
+   "values": [
+    163.7,
+    178.2,
+    213.9,
+    202.5,
+    183.0
+   ],
+   "median": 183.0,
+   "runtime": "iOS 27.0"
+  },
+  {
+   "test": "ScreenPerf/testReadHistoryOpen()",
+   "metric": "Read History Open",
+   "unit": "ms",
+   "values": [
+    220.9,
+    445.6,
+    223.5,
+    187.3,
+    197.0
+   ],
+   "median": 220.9,
+   "runtime": "iOS 27.0"
+  },
+  {
+   "test": "TabPerf/testActivityReady()",
+   "metric": "Activity Ready",
+   "unit": "ms",
+   "values": [
+    278.0,
+    281.7,
+    260.6,
+    270.0,
+    263.0
+   ],
+   "median": 270.0,
+   "runtime": "iOS 27.0"
+  },
+  {
+   "test": "TabPerf/testSavedPanelsOpen()",
+   "metric": "Saved Panels Open",
+   "unit": "ms",
+   "values": [
+    157.0,
+    174.1,
+    160.4,
+    161.4,
+    153.3
+   ],
+   "median": 160.4,
+   "runtime": "iOS 27.0"
+  },
+  {
+   "test": "TabPerf/testSearchReady()",
+   "metric": "Search Ready",
+   "unit": "ms",
+   "values": [
+    81.1,
+    87.7,
+    85.6,
+    81.6,
+    96.6
+   ],
+   "median": 85.6,
+   "runtime": "iOS 27.0"
+  },
+  {
+   "test": "TabPerf/testSettingsOpen()",
+   "metric": "Settings Open",
+   "unit": "ms",
+   "values": [
+    78.8,
+    80.8,
+    80.1,
+    78.4,
+    95.0
+   ],
+   "median": 80.1,
+   "runtime": "iOS 27.0"
+  },
+  {
+   "test": "TabPerf/testSourcesReady()",
+   "metric": "Sources Ready",
+   "unit": "ms",
+   "values": [
+    241.5,
+    200.4,
+    201.9,
+    219.9,
+    200.3
+   ],
+   "median": 201.9,
+   "runtime": "iOS 27.0"
+  }
+ ]
+}

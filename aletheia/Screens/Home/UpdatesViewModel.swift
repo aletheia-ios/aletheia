@@ -89,26 +89,22 @@ final class UpdatesViewModel {
 
     func loadQueue() async {
         do {
-            let (concealed, covers) = try await database.reader.read { db in
+            let (concealed, covers) = try await database.reader.read { [assets] db in
                 let concealed = try VisibilityGate.concealed(in: db)
                 let covers = try Row.fetchAll(
                     db,
                     EntryView
                         .select(EntryView.Columns.seriesId, EntryView.Columns.cover, EntryView.Columns.path)
                         .filter(EntryView.Columns.inLibrary == true)
-                ).map { row -> (id: Int64, cover: URL?, path: String?) in
-                    (row[EntryView.Columns.seriesId.name], row[EntryView.Columns.cover.name],
-                     row[EntryView.Columns.path.name])
+                ).compactMap { row -> (Int64, URL)? in
+                    let path: String? = row[EntryView.Columns.path.name]
+                    let cover: URL? = row[EntryView.Columns.cover.name]
+                    return (assets.local(for: path) ?? cover).map { (row[EntryView.Columns.seriesId.name], $0) }
                 }
-                return (concealed, covers)
+                return (concealed, Dictionary(covers, uniquingKeysWith: { first, _ in first }))
             }
             queueConcealed = concealed
-            queueCovers = Dictionary(
-                covers.compactMap { row in
-                    (assets.local(for: row.path) ?? row.cover).map { (row.id, $0) }
-                },
-                uniquingKeysWith: { first, _ in first }
-            )
+            queueCovers = covers
         } catch {
             AppLog.shared.log("refresh queue artwork failed - \(error)", level: .error, category: .app)
         }

@@ -172,6 +172,7 @@ struct SearchScreen: View {
                 .task {
                     vm.configure(
                         sources: compositor.registry.sources, database: compositor.database)
+                    Signposts.end(.searchReady)
                     guard !seed.isEmpty, vm.query.isEmpty, vm.submitted.isEmpty else { return }
                     vm.query = seed
                 }

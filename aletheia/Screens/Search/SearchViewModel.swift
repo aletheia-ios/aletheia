@@ -175,7 +175,7 @@ final class SearchViewModel {
 
     func resume() {
         for section in sections where section.phase == .loaded {
-            correlators[section.id]?.observe(section.stubs)
+            correlators[section.id]?.observe(section.stubs, immediate: false)
         }
     }
 

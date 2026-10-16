@@ -53,6 +53,30 @@ struct ContinueTargetTests {
     }
 
     @Test
+    func talliesMatchRichful() throws {
+        let client = try DatabaseClient(inMemory: ())
+        try client.writer.write { db in
+            let source = try Seed.source(in: db)
+            let series = try Seed.series(in: db)
+            let first = try Seed.origin("first", series: series, source: source, priority: 0, in: db)
+            let second = try Seed.origin("second", series: series, source: source, priority: 1, in: db)
+            try Seed.chapter(1, origin: first, progress: 1, in: db)
+            try Seed.chapter(2, origin: first, progress: 1, in: db)
+            try Seed.chapter(3, origin: first, in: db)
+            try Seed.chapter(3, origin: second, in: db)
+            try Seed.chapter(4, origin: second, in: db)
+            let id = series.id!.rawValue
+
+            let tally = try ContinueTarget.tallied(for: [id], in: db).tallies[id]
+
+            let rich = try RichfulEntryView.filter(RichfulEntryView.Columns.seriesId == id).fetchOne(db)
+            #expect(tally == ContinueTarget.Tally(total: 4, read: 2))
+            #expect(tally?.total == rich?.totalChapterCount)
+            #expect(tally?.read == rich?.readChapterCount)
+        }
+    }
+
+    @Test
     func noneWhenAllRead() throws {
         let client = try DatabaseClient(inMemory: ())
         try client.writer.write { db in

@@ -11,7 +11,6 @@ final class ScreenPerf: PerfCase {
     private enum Scroll {
         static let attempts = 8
     }
-
     func testLibraryReady() {
         measure(metrics: [interval("Library Ready")], options: windowed()) {
             launchHome()
@@ -41,6 +40,60 @@ final class ScreenPerf: PerfCase {
             expect(app.loadedPage)
             stopMeasuring()
         }
+    }
+
+    func testReadHistoryOpen() throws {
+        try openSeriesFromEnvironment()
+
+        measure(metrics: [interval("Read History Open")], options: windowed()) {
+            app.launch()
+            expect(app.detailsReady)
+            showHistoryPage()
+
+            startMeasuring()
+            tap(app.metadataCell("Read History"))
+            expect(app.staticTexts["Sessions"])
+            stopMeasuring()
+        }
+    }
+
+    func testInsightsOpen() throws {
+        try openSeriesFromEnvironment()
+
+        measure(metrics: [interval("Insights Open")], options: windowed()) {
+            app.launch()
+            expect(app.detailsReady)
+            showHistoryPage()
+
+            startMeasuring()
+            tap(app.metadataCell("Insights"))
+            expect(app.element("insights.page"))
+            stopMeasuring()
+        }
+    }
+
+    private func openSeriesFromEnvironment() throws {
+        let environment = ProcessInfo.processInfo.environment
+        guard let series = environment["PERF_TRACKER_SERIES"], !series.isEmpty else {
+            throw XCTSkip("set PERF_TRACKER_SERIES to a series with reading history")
+        }
+        app.launchArguments += ["-AletheiaOpenSeries", series]
+    }
+
+    private func showHistoryPage() {
+        let stats = app.scrollViews["details.stats"]
+        expect(stats)
+        for _ in 0..<Scroll.attempts where !stats.isHittable {
+            if stats.frame.midY > app.frame.midY {
+                app.swipeUp(velocity: .slow)
+            } else {
+                app.swipeDown(velocity: .slow)
+            }
+        }
+        stats.swipeLeft()
+        let history = app.metadataCell("Read History")
+        expect(history)
+        for _ in 0..<Scroll.attempts where !history.isHittable { stats.swipeLeft() }
     }
 
     func testTrackerSheetOpen() throws {

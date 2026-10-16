@@ -26,6 +26,11 @@ struct AutoBackupScreen: View {
         static let keepOptions = [3, 5, 10, 20]
     }
 
+    @concurrent
+    nonisolated private static func currentHealth() async -> BackupLocation.Health {
+        BackupLocation.health
+    }
+
     var body: some View {
         Form {
             Section {
@@ -146,7 +151,7 @@ struct AutoBackupScreen: View {
         } message: {
             Text(failure?.message ?? "")
         }
-        .task { health = BackupLocation.health }
+        .task { health = await Self.currentHealth() }
         .onChange(of: interval) { _, _ in compositor.backups.schedule() }
         .onChange(of: health) { _, _ in compositor.backups.schedule() }
     }

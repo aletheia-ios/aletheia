@@ -18,10 +18,15 @@ struct LiveRelativeText: View {
         }
     }
 
-    fileprivate static func format(_ date: Date, relativeTo now: Date) -> String {
+    private static let formatter: RelativeDateTimeFormatter = {
         let formatter = RelativeDateTimeFormatter()
+        formatter.locale = .autoupdatingCurrent
         formatter.unitsStyle = .full
-        return formatter.localizedString(for: date, relativeTo: now)
+        return formatter
+    }()
+
+    fileprivate static func format(_ date: Date, relativeTo now: Date) -> String {
+        formatter.localizedString(for: date, relativeTo: now)
     }
 }
 

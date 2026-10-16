@@ -66,13 +66,15 @@ struct LibraryScreen: View {
     }
 
     var body: some View {
+        let sections = vm?.sections ?? []
+
         NavigationStack {
             ZStack {
                 switch phase {
                 case .content:
                     if let vm {
                         LibraryCollection(
-                            sections: vm.sections,
+                            sections: sections,
                             columns: gridColumns,
                             blurred: vm.blurredSeriesIds,
                             folded: folded,
@@ -93,7 +95,7 @@ struct LibraryScreen: View {
                             onRefreshSection: { confirmingSectionRefresh = $0 },
                             onRandom: { randomSeries = $0.entries.randomElement()?.id },
                             onCollapseOthers: { section in
-                                folded = Set(vm.sections.map(\.id)).subtracting([section.id])
+                                folded = Set(sections.map(\.id)).subtracting([section.id])
                             },
                             onMarkAllRead: { markingRead = $0 },
                             onEditSection: { section in
@@ -187,7 +189,7 @@ struct LibraryScreen: View {
                     } else {
                         if let vm {
                             LibraryCategoryHopper(
-                                sections: vm.sections,
+                                sections: sections,
                                 activeID: grid.activeSection,
                                 onJump: { id in grid.jump(to: id) },
                                 onTop: { grid.top() },
@@ -452,7 +454,7 @@ extension LibraryScreen {
             .failed
         } else if vm == nil || vm?.isLoading == true {
             .pending
-        } else if vm?.sections.isEmpty == true {
+        } else if vm?.filtered.isEmpty == true {
             .empty
         } else {
             .content

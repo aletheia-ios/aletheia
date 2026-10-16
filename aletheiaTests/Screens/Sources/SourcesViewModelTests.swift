@@ -87,6 +87,19 @@ struct SourcesViewModelTests {
     }
 
     @Test
+    func loadedAfterFirstSnapshot() async throws {
+        let client = try DatabaseClient(inMemory: ())
+        let vm = model(client)
+        #expect(!vm.loaded)
+
+        vm.start()
+        defer { vm.stop() }
+        await until { vm.loaded }
+
+        #expect(vm.sources.isEmpty)
+    }
+
+    @Test
     func adultSinks() async throws {
         let client = try DatabaseClient(inMemory: ())
         _ = try await insert("moe.test.a", name: "Alpha", adult: true, in: client)

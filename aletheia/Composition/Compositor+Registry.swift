@@ -44,16 +44,22 @@ extension Compositor {
 
         private let state: Mutex<Snapshot>
         private let database: DatabaseClient
-        private let loader: @Sendable () -> [Source]
+        private let loader: @Sendable ([SourcePackage]?) -> [Source]
+        private let launched: Mutex<[SourcePackage]?>
 
         convenience init(sources: [Source], database: DatabaseClient) {
-            self.init(loading: { sources }, database: database)
+            self.init(loading: { _ in sources }, database: database)
         }
 
-        init(loading loader: @escaping @Sendable () -> [Source], database: DatabaseClient) {
-            self.state = Mutex(Snapshot(loader()))
+        init(
+            loading loader: @escaping @Sendable ([SourcePackage]?) -> [Source],
+            packages: [SourcePackage]? = nil,
+            database: DatabaseClient
+        ) {
+            self.state = Mutex(Snapshot(loader(packages)))
             self.database = database
             self.loader = loader
+            self.launched = Mutex(packages)
         }
 
         var sources: [Source] {
@@ -70,12 +76,15 @@ extension Compositor {
         }
 
         func reload() {
-            replace(loader())
+            replace(loader(nil))
         }
 
         @concurrent
         func reconcile(root: URL = Constants.Paths.sources) async {
-            let packages = SourcePackage.installed(root: root)
+            let standard = root == Constants.Paths.sources
+            let packages =
+                (standard ? launched.withLock { $0.take() } : nil)
+                ?? SourcePackage.installed(root: root)
             let records = packages.compactMap { package -> SourceRecord? in
                 guard
                     let descriptor = try? SourceDescriptor(
@@ -99,7 +108,7 @@ extension Compositor {
                     "source reconcile failed - \(error)", level: .error, category: .sources)
             }
 
-            reload()
+            replace(loader(standard ? packages : nil))
         }
     }
 }

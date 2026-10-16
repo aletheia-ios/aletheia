@@ -59,6 +59,37 @@ struct HomeViewModelTests {
     }
 
     @Test
+    func updatingDetailsMatchRichful() throws {
+        let client = try DatabaseClient(inMemory: ())
+        let series = try client.writer.write { db in
+            let (series, origin) = try Self.series("Alpha", source: try Seed.source(in: db), in: db)
+            try Self.chapter(1, of: origin, days: -1, progress: 1, in: db)
+            try Self.chapter(2, of: origin, days: 1, in: db)
+            try Self.chapter(3, of: origin, days: 2, in: db)
+            let author = try AuthorRecord.findOrCreate(AuthorRecord(id: nil, name: "Writer"), in: db)
+            var credit = SeriesAuthorRecord(seriesId: series.id!, authorId: author.id!)
+            try credit.insert(db)
+            return series
+        }
+
+        let (rows, rich) = try client.reader.read { db in
+            (
+                try HomeViewModel.updating(excluded: [], limit: 5, canRead: { _ in true }, in: db),
+                try RichfulEntryView
+                    .filter(RichfulEntryView.Columns.seriesId == series.id!.rawValue)
+                    .fetchOne(db)
+            )
+        }
+
+        let row = try #require(rows.first)
+        #expect(row.totalChapters == 3)
+        #expect(row.readChapters == 1)
+        #expect(row.totalChapters == rich?.totalChapterCount)
+        #expect(row.readChapters == rich?.readChapterCount)
+        #expect(row.authors == "Writer")
+    }
+
+    @Test
     func updatingOrderAndLimit() throws {
         let client = try DatabaseClient(inMemory: ())
         let (a, b) = try client.writer.write { db in

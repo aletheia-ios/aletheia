@@ -21,6 +21,7 @@ struct ActivityScreen: View {
     @Environment(\.dimensions) private var dimensions
 
     @State private var vm: ActivityViewModel?
+    @State private var stats: StatsViewModel?
     @State private var path = NavigationPath()
 
     private enum Layout {
@@ -86,8 +87,11 @@ struct ActivityScreen: View {
             .task {
                 guard vm == nil else { return }
                 let model = ActivityViewModel(database: compositor.database)
+                let stats = StatsViewModel(database: compositor.database)
                 vm = model
+                self.stats = stats
                 model.observe()
+                stats.observe()
             }
         }
     }
@@ -105,7 +109,7 @@ extension ActivityScreen {
                     Now(snapshot)
                 }
 
-                ReadingActivitySection()
+                ReadingActivitySection(vm: stats)
             }
             .padding(.horizontal, dimensions.screenMargin)
             .padding(.vertical, dimensions.spacing.space16)
@@ -148,7 +152,10 @@ extension ActivityScreen {
             onOpenDownloads: { path.append(ActivityRoute.downloads) },
             onOpenFailures: { path.append(ActivityRoute.failures) },
             onOpenTracking: { path.append(ActivityRoute.tracking) },
-            onOpenBookmarks: { path.append(ActivityRoute.bookmarks) }
+            onOpenBookmarks: {
+                Signposts.begin(.panelBookmarksOpen)
+                path.append(ActivityRoute.bookmarks)
+            }
         )
         .animation(.settle, value: refresh.isRunning)
         .animation(.settle, value: queued > 0)

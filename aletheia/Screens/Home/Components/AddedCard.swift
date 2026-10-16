@@ -43,6 +43,7 @@ struct AddedCard: View {
                 if let cover {
                     KFImage(cover)
                         .loadDiskFileSynchronously(false)
+                        .backgroundDecode()
                         .resizable()
                         .placeholder { Placeholder.shimmer() }
                         .fade(duration: 0.25)
