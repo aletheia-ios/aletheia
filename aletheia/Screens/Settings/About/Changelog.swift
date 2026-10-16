@@ -33,6 +33,41 @@ enum Changelog {
 
     static let releases: [Release] = [
         Release(
+            version: DatabaseVersion(1, 6, 3),
+            date: day(2026, 10, 16),
+            notes: [
+                .init(
+                    kind: .changed, symbol: "bolt", title: "Faster start",
+                    text:
+                        "Home appears sooner after launch and answers your first tap earlier. Library opens faster the first time too."
+                ),
+                .init(
+                    kind: .changed, symbol: "arrow.triangle.2.circlepath", title: "Restore from a tracker",
+                    text:
+                        "Pick a tracker by its account and reading stats, then go straight to your series while they load. Skip one, or bring a skipped one back, as you go."
+                ),
+                .init(
+                    kind: .added, symbol: "chart.pie", title: "Moving progress",
+                    text:
+                        "While moving or restoring series, the chart button shows how many are saved, already linked, skipped and still to go."
+                ),
+                .init(
+                    kind: .changed, symbol: "puzzlepiece.extension", title: "Choosing a source to move from",
+                    text:
+                        "Each source shows its version, an 18+ tag where it applies, how many of your series use it and how many chapters you've read there."
+                ),
+                .init(
+                    kind: .changed, symbol: "person.crop.circle.badge.checkmark", title: "Your tracker entry",
+                    text:
+                        "Save sits at the bottom of a tracker entry, and the entry shows how long ago it last synced, kept up to date."
+                ),
+                .init(
+                    kind: .fixed, symbol: "gauge.with.dots.needle.67percent", title: "Slow tracker details",
+                    text: "Opening a series' tracker entry could take a moment to appear."
+                ),
+            ]
+        ),
+        Release(
             version: DatabaseVersion(1, 6, 2),
             date: day(2026, 10, 15),
             notes: [

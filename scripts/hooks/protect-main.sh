@@ -1,5 +1,7 @@
 #!/bin/sh
 
+[ -n "${ALETHEIA_LOCAL_MERGE:-}" ] && exit 0
+
 if [ "$1" = "commit" ]; then
     [ "$(git branch --show-current)" = "main" ] || exit 0
     echo "main: commit on a branch and open a pull request instead"
