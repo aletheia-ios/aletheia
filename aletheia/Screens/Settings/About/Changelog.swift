@@ -34,12 +34,12 @@ enum Changelog {
     static let releases: [Release] = [
         Release(
             version: DatabaseVersion(1, 6, 4),
-            date: day(2026, 10, 17),
+            date: day(2026, 10, 18),
             notes: [
                 .init(
-                    kind: .changed, symbol: "bolt", title: "Faster library",
+                    kind: .changed, symbol: "bolt", title: "Faster launch and library",
                     text:
-                        "Library and Home open faster, and unread counts stay quick however large your library grows."
+                        "The app starts sooner, Library and Home open faster, and unread counts stay quick however large your library grows."
                 ),
                 .init(
                     kind: .changed, symbol: "hare", title: "Quicker screens",
@@ -49,6 +49,11 @@ enum Changelog {
                 .init(
                     kind: .fixed, symbol: "puzzlepiece.extension", title: "Sources while loading",
                     text: "Sources could briefly say you had no source lists before it finished loading."
+                ),
+                .init(
+                    kind: .fixed, symbol: "photo", title: "Covers that won't load",
+                    text:
+                        "A cover that couldn't load kept shimmering in Failures, while moving series and when adding a series you already have. It shows a placeholder instead."
                 ),
             ]
         ),
