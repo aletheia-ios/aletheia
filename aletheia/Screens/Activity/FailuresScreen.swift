@@ -5,7 +5,6 @@
 //  Created by Angelo Carasig on 9/8/2026.
 //
 
-import Kingfisher
 import SwiftUI
 import Tagged
 
@@ -25,7 +24,9 @@ struct FailuresScreen: View {
         static let coverAspect: CGFloat = 11 / 16
         static let coverWidth: CGFloat = 96
         static let headerCoverHeight: CGFloat = 24
-        static let placeholderOpacity = 0.1
+        static let coverTarget = CGSize(width: coverWidth, height: coverWidth / coverAspect)
+        static let headerCoverTarget = CGSize(
+            width: headerCoverHeight * coverAspect, height: headerCoverHeight)
     }
 
     private var phase: LoadPhase {
@@ -309,17 +310,7 @@ extension FailuresScreen {
             .frame(width: Layout.coverWidth)
             .frame(maxHeight: .infinity)
             .overlay {
-                if let cover = local ?? entry.cover {
-                    KFImage(cover)
-                        .resizable()
-                        .placeholder {
-                            Rectangle().fill(.primary.opacity(Layout.placeholderOpacity)).shimmer()
-                        }
-                        .fade(duration: 0.25)
-                        .scaledToFill()
-                } else {
-                    Rectangle().fill(.primary.opacity(Layout.placeholderOpacity))
-                }
+                CoverImage(url: local ?? entry.cover, downsampleSize: Layout.coverTarget)
             }
             .clipped()
     }
@@ -331,17 +322,7 @@ extension FailuresScreen {
             .aspectRatio(Layout.coverAspect, contentMode: .fit)
             .frame(height: Layout.headerCoverHeight)
             .overlay {
-                if let cover = local ?? entry.cover {
-                    KFImage(cover)
-                        .resizable()
-                        .placeholder {
-                            Rectangle().fill(.primary.opacity(Layout.placeholderOpacity)).shimmer()
-                        }
-                        .fade(duration: 0.25)
-                        .scaledToFill()
-                } else {
-                    Rectangle().fill(.primary.opacity(Layout.placeholderOpacity))
-                }
+                CoverImage(url: local ?? entry.cover, downsampleSize: Layout.headerCoverTarget)
             }
             .clipShape(.rect(cornerRadius: dimensions.radius.radius4))
     }
@@ -493,17 +474,7 @@ extension FailuresScreen {
             .frame(width: Layout.coverWidth)
             .frame(maxHeight: .infinity)
             .overlay {
-                if let cover = local ?? entry.cover {
-                    KFImage(cover)
-                        .resizable()
-                        .placeholder {
-                            Rectangle().fill(.primary.opacity(Layout.placeholderOpacity)).shimmer()
-                        }
-                        .fade(duration: 0.25)
-                        .scaledToFill()
-                } else {
-                    Rectangle().fill(.primary.opacity(Layout.placeholderOpacity))
-                }
+                CoverImage(url: local ?? entry.cover, downsampleSize: Layout.coverTarget)
             }
             .clipped()
     }

@@ -5,7 +5,6 @@
 //  Created by Angelo Carasig on 6/8/2026.
 //
 
-import Kingfisher
 import SwiftUI
 
 struct DetailsDisambiguation: View {
@@ -20,7 +19,7 @@ struct DetailsDisambiguation: View {
     private enum Layout {
         static let coverWidth: CGFloat = 124
         static let coverAspect: CGFloat = 11 / 16
-        static let fillOpacity: Double = 0.1
+        static let coverTarget = CGSize(width: coverWidth, height: coverWidth / coverAspect)
         static let border: CGFloat = 2
         static let titleLines = 2
         static let authorLines = 2
@@ -195,13 +194,9 @@ extension DetailsDisambiguation {
             .aspectRatio(Layout.coverAspect, contentMode: .fit)
             .frame(width: Layout.coverWidth)
             .overlay {
-                KFImage(candidate.cover)
-                    .requestModifier(AnyModifier.referer(candidate.referer))
-                    .resizable()
-                    .placeholder {
-                        Rectangle().fill(.primary.opacity(Layout.fillOpacity)).shimmer()
-                    }
-                    .scaledToFill()
+                CoverImage(
+                    url: candidate.cover, referer: candidate.referer,
+                    downsampleSize: Layout.coverTarget)
             }
             .clipShape(.rect(cornerRadius: dimensions.radius.radius8))
     }

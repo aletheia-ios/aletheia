@@ -338,183 +338,189 @@ final class LibraryViewModel {
     private func loadVocabularies() async {
         let library = Set(entries.map(\.id))
         guard !library.isEmpty else {
-            tags = []
-            authors = []
-            sources = []
-            trackers = []
-            scanlators = []
-            languages = []
-            tagMembership = [:]
-            authorMembership = [:]
-            sourceMembership = [:]
-            trackerMembership = [:]
-            scanlatorMembership = [:]
-            languageMembership = [:]
-            downloaded = []
+            apply(Vocabularies())
             return
         }
 
         do {
-            func pairs(_ column: String) -> String {
-                """
-                SELECT DISTINCT o.\(OriginRecord.Columns.seriesId.name), c.\(column)
-                FROM \(OriginRecord.databaseTableName) o
-                JOIN \(ChapterRecord.databaseTableName) c
-                  ON c.\(ChapterRecord.Columns.originId.name) = o.id
-                WHERE c.\(column) IS NOT NULL
-                """
+            let loaded = try await database.reader.read { [registry] db in
+                try Self.vocabularies(for: library, registry: registry, in: db)
             }
-
-            let scanlatorSQL = pairs(ChapterRecord.Columns.scanlatorId.name)
-            let languageSQL = pairs(ChapterRecord.Columns.language.name)
-
-            let (scanlatorRows, scanlatorPairs, languagePairs) = try await database.reader.read { db in
-                (
-                    try ScanlatorRecord.fetchAll(db),
-                    try Row.fetchAll(db, sql: scanlatorSQL).map { ($0[0] as Int64, $0[1] as Int64) },
-                    try Row.fetchAll(db, sql: languageSQL).map { ($0[0] as Int64, $0[1] as String) }
-                )
-            }
-
-            scanlatorMembership = scanlatorPairs.reduce(into: [:]) { result, row in
-                let series = SeriesRecord.ID(rawValue: row.0)
-                guard library.contains(series) else { return }
-                result[series, default: []].insert(ScanlatorRecord.ID(rawValue: row.1))
-            }
-            let scanlatorCounts = scanlatorMembership.values.reduce(into: [ScanlatorRecord.ID: Int]()) {
-                for id in $1 { $0[id, default: 0] += 1 }
-            }
-            scanlators = scanlatorRows.compactMap { scanlator in
-                guard let id = scanlator.id, let count = scanlatorCounts[id] else { return nil }
-                return Option(id: id, name: scanlator.name, count: count, reference: scanlator.name)
-            }
-            .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
-
-            languageMembership = languagePairs.reduce(into: [:]) { result, row in
-                let series = SeriesRecord.ID(rawValue: row.0)
-                guard library.contains(series), let code = LanguageCode(rawValue: row.1) else { return }
-                result[series, default: []].insert(code)
-            }
-            let languageCounts = languageMembership.values.reduce(into: [LanguageCode: Int]()) {
-                for code in $1 { $0[code, default: 0] += 1 }
-            }
-            languages = LanguageCode.defaultPriority.compactMap { code in
-                languageCounts[code].map {
-                    Option(id: code, name: code.displayName, count: $0, reference: code.rawValue)
-                }
-            }
-
-            let (tagRows, tagLinks, authorRows, authorLinks, sourceRows, origins, links, downloadedOrigins) =
-                try await database.reader.read {
-                    db in
-                    (
-                        try TagRecord.fetchAll(db),
-                        try SeriesTagRecord.fetchAll(db),
-                        try AuthorRecord.fetchAll(db),
-                        try SeriesAuthorRecord.fetchAll(db),
-                        try SourceRecord.fetchAll(db),
-                        try OriginRecord.fetchAll(db),
-                        try SeriesTrackerRecord.fetchAll(db),
-                        try Set(
-                            ChapterRecord
-                                .filter(ChapterRecord.Columns.path != nil)
-                                .select(ChapterRecord.Columns.originId, as: OriginRecord.ID.self)
-                                .distinct()
-                                .fetchAll(db))
-                    )
-                }
-
-            let owned = tagLinks.filter { library.contains($0.seriesId) }
-            tagMembership = Dictionary(grouping: owned, by: \.seriesId)
-                .mapValues { Set($0.map(\.tagId)) }
-
-            let tagCounts = tagMembership.values.reduce(into: [TagRecord.ID: Int]()) {
-                for id in $1 { $0[id, default: 0] += 1 }
-            }
-            tags =
-                tagRows
-                .compactMap { tag in
-                    guard let id = tag.id, let count = tagCounts[id] else { return nil }
-                    return Option(id: id, name: tag.displayName, count: count, reference: tag.displayName)
-                }
-                .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
-
-            let ownedAuthors = authorLinks.filter { library.contains($0.seriesId) }
-            authorMembership = Dictionary(grouping: ownedAuthors, by: \.seriesId)
-                .mapValues { Set($0.map(\.authorId)) }
-
-            let authorCounts = authorMembership.values.reduce(into: [AuthorRecord.ID: Int]()) {
-                for id in $1 { $0[id, default: 0] += 1 }
-            }
-            authors =
-                authorRows
-                .compactMap { author in
-                    guard let id = author.id, let count = authorCounts[id] else { return nil }
-                    return Option(id: id, name: author.name, count: count, reference: author.name)
-                }
-                .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
-
-            let ownedOrigins = origins.filter { library.contains($0.seriesId) }
-
-            downloaded = Set(
-                ownedOrigins.compactMap { origin in
-                    origin.id.flatMap { downloadedOrigins.contains($0) ? origin.seriesId : nil }
-                })
-
-            sourceMembership = Dictionary(grouping: ownedOrigins, by: \.seriesId)
-                .mapValues { group in
-                    Set(group.map { $0.sourceId ?? LibraryFilter.detachedSource })
-                }
-
-            let sourceCounts = sourceMembership.values.reduce(into: [SourceRecord.ID: Int]()) { counts, ids in
-                for id in ids { counts[id, default: 0] += 1 }
-            }
-            var options =
-                sourceRows
-                .compactMap { source -> Option<SourceRecord.ID>? in
-                    guard let id = source.id, let count = sourceCounts[id] else { return nil }
-                    return Option(
-                        id: id,
-                        name: source.name,
-                        artwork: registry.source(slug: source.slug)?.descriptor.icon.map {
-                            .file($0)
-                        },
-                        count: count,
-                        version: source.version.isEmpty ? nil : source.version,
-                        hash: source.hash.isEmpty ? nil : String(source.hash.prefix(7)),
-                        reference: source.slug
-                    )
-                }
-                .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
-
-            options.append(
-                Option(
-                    id: LibraryFilter.detachedSource,
-                    name: "Disconnected",
-                    count: sourceCounts[LibraryFilter.detachedSource] ?? 0
-                ))
-
-            sources = options
-
-            let ownedLinks = links.filter { library.contains($0.seriesId) }
-            trackerMembership = Dictionary(grouping: ownedLinks, by: \.seriesId)
-                .mapValues { Set($0.map(\.tracker)) }
-
-            let linked = Array(trackerMembership.values)
-            trackers =
-                trackerMembership.isEmpty
-                ? []
-                : TrackerFilter.ordered.map { tracker in
-                    let count =
-                        tracker == .untracked
-                        ? library.count - trackerMembership.count
-                        : linked.filter { tracker.matches($0) }.count
-                    return Option(id: tracker, name: tracker.label, artwork: tracker.artwork, count: count)
-                }
+            apply(loaded)
         } catch {
             AppLog.shared.log(
                 "library vocabularies failed - \(error)", level: .error, category: .library)
         }
+    }
+
+    private func apply(_ loaded: Vocabularies) {
+        tags = loaded.tags
+        authors = loaded.authors
+        sources = loaded.sources
+        trackers = loaded.trackers
+        scanlators = loaded.scanlators
+        languages = loaded.languages
+        tagMembership = loaded.tagMembership
+        authorMembership = loaded.authorMembership
+        sourceMembership = loaded.sourceMembership
+        trackerMembership = loaded.trackerMembership
+        scanlatorMembership = loaded.scanlatorMembership
+        languageMembership = loaded.languageMembership
+        downloaded = loaded.downloaded
+    }
+
+    nonisolated private static func vocabularies(
+        for library: Set<SeriesRecord.ID>, registry: Compositor.Registry, in db: Database
+    ) throws -> Vocabularies {
+        var loaded = Vocabularies()
+
+        func pairs(_ column: String) -> String {
+            """
+            SELECT DISTINCT o.\(OriginRecord.Columns.seriesId.name), c.\(column)
+            FROM \(OriginRecord.databaseTableName) o
+            JOIN \(ChapterRecord.databaseTableName) c
+              ON c.\(ChapterRecord.Columns.originId.name) = o.id
+            WHERE c.\(column) IS NOT NULL
+            """
+        }
+
+        let scanlatorRows = try ScanlatorRecord.fetchAll(db)
+        let scanlatorPairs = try Row.fetchAll(db, sql: pairs(ChapterRecord.Columns.scanlatorId.name))
+            .map { ($0[0] as Int64, $0[1] as Int64) }
+        let languagePairs = try Row.fetchAll(db, sql: pairs(ChapterRecord.Columns.language.name))
+            .map { ($0[0] as Int64, $0[1] as String) }
+
+        loaded.scanlatorMembership = scanlatorPairs.reduce(into: [:]) { result, row in
+            let series = SeriesRecord.ID(rawValue: row.0)
+            guard library.contains(series) else { return }
+            result[series, default: []].insert(ScanlatorRecord.ID(rawValue: row.1))
+        }
+        let scanlatorCounts = loaded.scanlatorMembership.values.reduce(into: [ScanlatorRecord.ID: Int]()) {
+            for id in $1 { $0[id, default: 0] += 1 }
+        }
+        loaded.scanlators = scanlatorRows.compactMap { scanlator in
+            guard let id = scanlator.id, let count = scanlatorCounts[id] else { return nil }
+            return Option(id: id, name: scanlator.name, count: count, reference: scanlator.name)
+        }
+        .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+
+        loaded.languageMembership = languagePairs.reduce(into: [:]) { result, row in
+            let series = SeriesRecord.ID(rawValue: row.0)
+            guard library.contains(series), let code = LanguageCode(rawValue: row.1) else { return }
+            result[series, default: []].insert(code)
+        }
+        let languageCounts = loaded.languageMembership.values.reduce(into: [LanguageCode: Int]()) {
+            for code in $1 { $0[code, default: 0] += 1 }
+        }
+        loaded.languages = LanguageCode.defaultPriority.compactMap { code in
+            languageCounts[code].map {
+                Option(id: code, name: code.displayName, count: $0, reference: code.rawValue)
+            }
+        }
+
+        let tagRows = try TagRecord.fetchAll(db)
+        let tagLinks = try SeriesTagRecord.fetchAll(db)
+        let authorRows = try AuthorRecord.fetchAll(db)
+        let authorLinks = try SeriesAuthorRecord.fetchAll(db)
+        let sourceRows = try SourceRecord.fetchAll(db)
+        let origins = try OriginRecord.fetchAll(db)
+        let links = try SeriesTrackerRecord.fetchAll(db)
+        let downloadedOrigins = try Set(
+            ChapterRecord
+                .filter(ChapterRecord.Columns.path != nil)
+                .select(ChapterRecord.Columns.originId, as: OriginRecord.ID.self)
+                .distinct()
+                .fetchAll(db))
+
+        let owned = tagLinks.filter { library.contains($0.seriesId) }
+        loaded.tagMembership = Dictionary(grouping: owned, by: \.seriesId)
+            .mapValues { Set($0.map(\.tagId)) }
+
+        let tagCounts = loaded.tagMembership.values.reduce(into: [TagRecord.ID: Int]()) {
+            for id in $1 { $0[id, default: 0] += 1 }
+        }
+        loaded.tags =
+            tagRows
+            .compactMap { tag in
+                guard let id = tag.id, let count = tagCounts[id] else { return nil }
+                return Option(id: id, name: tag.displayName, count: count, reference: tag.displayName)
+            }
+            .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+
+        let ownedAuthors = authorLinks.filter { library.contains($0.seriesId) }
+        loaded.authorMembership = Dictionary(grouping: ownedAuthors, by: \.seriesId)
+            .mapValues { Set($0.map(\.authorId)) }
+
+        let authorCounts = loaded.authorMembership.values.reduce(into: [AuthorRecord.ID: Int]()) {
+            for id in $1 { $0[id, default: 0] += 1 }
+        }
+        loaded.authors =
+            authorRows
+            .compactMap { author in
+                guard let id = author.id, let count = authorCounts[id] else { return nil }
+                return Option(id: id, name: author.name, count: count, reference: author.name)
+            }
+            .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+
+        let ownedOrigins = origins.filter { library.contains($0.seriesId) }
+
+        loaded.downloaded = Set(
+            ownedOrigins.compactMap { origin in
+                origin.id.flatMap { downloadedOrigins.contains($0) ? origin.seriesId : nil }
+            })
+
+        loaded.sourceMembership = Dictionary(grouping: ownedOrigins, by: \.seriesId)
+            .mapValues { group in
+                Set(group.map { $0.sourceId ?? LibraryFilter.detachedSource })
+            }
+
+        let sourceCounts = loaded.sourceMembership.values.reduce(into: [SourceRecord.ID: Int]()) { counts, ids in
+            for id in ids { counts[id, default: 0] += 1 }
+        }
+        var options =
+            sourceRows
+            .compactMap { source -> Option<SourceRecord.ID>? in
+                guard let id = source.id, let count = sourceCounts[id] else { return nil }
+                return Option(
+                    id: id,
+                    name: source.name,
+                    artwork: registry.source(slug: source.slug)?.descriptor.icon.map {
+                        .file($0)
+                    },
+                    count: count,
+                    version: source.version.isEmpty ? nil : source.version,
+                    hash: source.hash.isEmpty ? nil : String(source.hash.prefix(7)),
+                    reference: source.slug
+                )
+            }
+            .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+
+        options.append(
+            Option(
+                id: LibraryFilter.detachedSource,
+                name: "Disconnected",
+                count: sourceCounts[LibraryFilter.detachedSource] ?? 0
+            ))
+
+        loaded.sources = options
+
+        let ownedLinks = links.filter { library.contains($0.seriesId) }
+        loaded.trackerMembership = Dictionary(grouping: ownedLinks, by: \.seriesId)
+            .mapValues { Set($0.map(\.tracker)) }
+
+        let linked = Array(loaded.trackerMembership.values)
+        loaded.trackers =
+            loaded.trackerMembership.isEmpty
+            ? []
+            : TrackerFilter.ordered.map { tracker in
+                let count =
+                    tracker == .untracked
+                    ? library.count - loaded.trackerMembership.count
+                    : linked.filter { tracker.matches($0) }.count
+                return Option(id: tracker, name: tracker.label, artwork: tracker.artwork, count: count)
+            }
+
+        return loaded
     }
 
     func loadCollections() async {
@@ -884,6 +890,22 @@ extension LibraryViewModel {
         var version: String? = nil
         var hash: String? = nil
         var reference: String? = nil
+    }
+
+    struct Vocabularies: Sendable {
+        var tags: [Option<TagRecord.ID>] = []
+        var authors: [Option<AuthorRecord.ID>] = []
+        var sources: [Option<SourceRecord.ID>] = []
+        var trackers: [Option<TrackerFilter>] = []
+        var scanlators: [Option<ScanlatorRecord.ID>] = []
+        var languages: [Option<LanguageCode>] = []
+        var tagMembership: [SeriesRecord.ID: Set<TagRecord.ID>] = [:]
+        var authorMembership: [SeriesRecord.ID: Set<AuthorRecord.ID>] = [:]
+        var sourceMembership: [SeriesRecord.ID: Set<SourceRecord.ID>] = [:]
+        var trackerMembership: [SeriesRecord.ID: Set<Tracker>] = [:]
+        var scanlatorMembership: [SeriesRecord.ID: Set<ScanlatorRecord.ID>] = [:]
+        var languageMembership: [SeriesRecord.ID: Set<LanguageCode>] = [:]
+        var downloaded: Set<SeriesRecord.ID> = []
     }
 
     struct Target: Identifiable, Hashable {

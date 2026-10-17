@@ -20,6 +20,7 @@ struct TrackingCard: View {
     var onDisconnect: () -> Void = {}
 
     @Environment(\.dimensions) private var dimensions
+    @Environment(\.displayScale) private var displayScale
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private enum Layout {
@@ -151,6 +152,9 @@ struct TrackingCard: View {
         ZStack {
             if let url {
                 KFImage(url)
+                    .setProcessor(CoverDownsampler(size: CGSize(width: avatarSize, height: avatarSize)))
+                    .scaleFactor(displayScale)
+                    .backgroundDecode()
                     .resizable()
                     .placeholder { Placeholder }
                     .fade(duration: Layout.avatarFade)

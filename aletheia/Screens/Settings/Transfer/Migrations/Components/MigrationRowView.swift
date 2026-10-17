@@ -5,7 +5,6 @@
 //  Created by Angelo Carasig on 18/8/2026.
 //
 
-import Kingfisher
 import SwiftUI
 import Tagged
 
@@ -17,6 +16,8 @@ private enum MigrationRowLayout {
     static let actionFill: Double = 0.1
     static let savedCoverWidth: CGFloat = 64
     static let savedCoverAspect: CGFloat = 11 / 16
+    static let savedCoverTarget = CGSize(
+        width: savedCoverWidth, height: savedCoverWidth / savedCoverAspect)
     static let entryCoverWidth: CGFloat = 40
     static let skippedOpacity = 0.4
 }
@@ -257,15 +258,7 @@ struct MigrationRowView<Entry: MigrationEntry, Saved: View>: View {
             .aspectRatio(MigrationRowLayout.savedCoverAspect, contentMode: .fit)
             .frame(width: MigrationRowLayout.savedCoverWidth)
             .overlay {
-                if let url {
-                    KFImage(url)
-                        .resizable()
-                        .placeholder { Rectangle().fill(.primary.opacity(0.1)) }
-                        .fade(duration: 0.25)
-                        .scaledToFill()
-                } else {
-                    Rectangle().fill(.primary.opacity(0.1))
-                }
+                CoverImage(url: url, downsampleSize: MigrationRowLayout.savedCoverTarget)
             }
             .clipShape(.rect(cornerRadius: dimensions.radius.radius12))
             .clipped()
