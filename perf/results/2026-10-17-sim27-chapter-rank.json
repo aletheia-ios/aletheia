@@ -1,0 +1,148 @@
+{
+ "date": "2026-10-17T10:45:18",
+ "label": "2026-10-17-sim27-chapter-rank",
+ "commit": "ae190a3",
+ "load": 2.71,
+ "metrics": [
+  {
+   "test": "LaunchPerf/testColdLaunch()",
+   "metric": "Clean Up",
+   "unit": "ms",
+   "values": [
+    1.7,
+    1.8,
+    1.7,
+    2.6,
+    1.7
+   ],
+   "median": 1.7,
+   "runtime": "iOS 27.0"
+  },
+  {
+   "test": "LaunchPerf/testColdLaunch()",
+   "metric": "Start Services",
+   "unit": "ms",
+   "values": [
+    21.1,
+    27.2,
+    23.5,
+    29.9,
+    27.6
+   ],
+   "median": 27.2,
+   "runtime": "iOS 27.0"
+  },
+  {
+   "test": "LaunchPerf/testColdLaunch()",
+   "metric": "Seed Sources",
+   "unit": "ms",
+   "values": [
+    41.4,
+    51.9,
+    40.2,
+    40.6,
+    43.8
+   ],
+   "median": 41.4,
+   "runtime": "iOS 27.0"
+  },
+  {
+   "test": "LaunchPerf/testColdLaunch()",
+   "metric": "ApplicationFirstFramePresentationResponsive",
+   "unit": "ms",
+   "values": [
+    3295.9,
+    3247.6,
+    2400.4,
+    3220.4,
+    3275.3
+   ],
+   "median": 3247.6,
+   "runtime": "iOS 27.0"
+  },
+  {
+   "test": "LaunchPerf/testColdLaunch()",
+   "metric": "Apply Smart Collections",
+   "unit": "ms",
+   "values": [
+    6.8,
+    8.1,
+    10.2,
+    8.5,
+    6.5
+   ],
+   "median": 8.1,
+   "runtime": "iOS 27.0"
+  },
+  {
+   "test": "LaunchPerf/testColdLaunch()",
+   "metric": "Home Ready",
+   "unit": "ms",
+   "values": [
+    573.5,
+    588.7,
+    562.3,
+    544.2,
+    610.5
+   ],
+   "median": 573.5,
+   "runtime": "iOS 27.0"
+  },
+  {
+   "test": "LaunchPerf/testColdLaunch()",
+   "metric": "Open Database",
+   "unit": "ms",
+   "values": [
+    155.6,
+    197.4,
+    156.7,
+    147.0,
+    159.7
+   ],
+   "median": 156.7,
+   "runtime": "iOS 27.0"
+  },
+  {
+   "test": "ScreenPerf/testDetailsOpen()",
+   "metric": "Details Open",
+   "unit": "ms",
+   "values": [
+    463.0,
+    476.9,
+    472.6,
+    490.1,
+    493.0
+   ],
+   "median": 476.9,
+   "runtime": "iOS 27.0"
+  },
+  {
+   "test": "ScreenPerf/testLibraryReady()",
+   "metric": "Library Ready",
+   "unit": "ms",
+   "values": [
+    245.4,
+    252.5,
+    245.4,
+    245.6,
+    240.3
+   ],
+   "median": 245.4,
+   "runtime": "iOS 27.0"
+  },
+  {
+   "test": "TabPerf/testActivityReady()",
+   "metric": "Activity Ready",
+   "unit": "ms",
+   "values": [
+    263.6,
+    245.6,
+    238.9,
+    232.1,
+    237.4
+   ],
+   "median": 238.9,
+   "runtime": "iOS 27.0"
+  }
+ ]
+}

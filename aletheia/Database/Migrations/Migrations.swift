@@ -20,6 +20,7 @@ enum Migrations {
         registerV1_5_1_dropRecommendations(with: &migrator)
         registerV1_6_0_seriesEvent(with: &migrator)
         registerV1_6_0_visibility(with: &migrator)
+        registerV1_6_4_chapterRank(with: &migrator)
     }
 
     // MARK: - v1.0.0: initial schema (all tables + views). CLOSED - do not edit
@@ -126,6 +127,20 @@ enum Migrations {
                     $0.notNull().defaults(to: unset)
                 }
             }
+        }
+    }
+
+    private static func registerV1_6_4_chapterRank(with migrator: inout DatabaseMigrator) {
+        let name = DatabaseVersion(1, 6, 4).createMigrationName(description: "chapter_rank")
+        migrator.registerMigration(name) { db in
+            try ChapterRankRecord.createTable(db: db)
+            try ChapterRankRecord.createIndexes(db: db)
+            try ChapterRankRecord.createTriggers(db: db)
+            try ChapterRankRecord.refill(db: db)
+
+            try BestChapterView.rebuild(db: db)
+            try EntryView.rebuild(db: db)
+            try RichfulEntryView.rebuild(db: db)
         }
     }
 

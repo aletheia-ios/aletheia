@@ -33,6 +33,26 @@ enum Changelog {
 
     static let releases: [Release] = [
         Release(
+            version: DatabaseVersion(1, 6, 4),
+            date: day(2026, 10, 17),
+            notes: [
+                .init(
+                    kind: .changed, symbol: "bolt", title: "Faster library",
+                    text:
+                        "Library and Home open faster, and unread counts stay quick however large your library grows."
+                ),
+                .init(
+                    kind: .changed, symbol: "hare", title: "Quicker screens",
+                    text:
+                        "Activity, Search, Settings and Saved Panels open faster, and the backup screens no longer pause while a backup is read."
+                ),
+                .init(
+                    kind: .fixed, symbol: "puzzlepiece.extension", title: "Sources while loading",
+                    text: "Sources could briefly say you had no source lists before it finished loading."
+                ),
+            ]
+        ),
+        Release(
             version: DatabaseVersion(1, 6, 3),
             date: day(2026, 10, 16),
             notes: [

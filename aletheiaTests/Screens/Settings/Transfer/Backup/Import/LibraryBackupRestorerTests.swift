@@ -376,6 +376,32 @@ final class LibraryBackupRestorerTests {
     }
 
     @Test
+    func rankingRestored() async throws {
+        let backup = try await Self.backup { db in
+            let first = try Seed.source("moe.test.first", in: db)
+            let second = try Seed.source("moe.test.second", in: db)
+            let series = try Seed.series(title: "Shared", in: db)
+            let a = try Seed.origin("a", series: series, source: first, priority: 0, in: db)
+            let b = try Seed.origin("b", series: series, source: second, priority: 1, in: db)
+            try Seed.chapter(1, origin: a, progress: 1, in: db)
+            try Seed.chapter(1, origin: b, language: .japanese, in: db)
+            try Seed.chapter(2, origin: b, in: db)
+            try Seed.chapter(2.5, origin: a, in: db)
+        }
+        let client = try DatabaseClient(inMemory: ())
+
+        _ = await restore(
+            backup, into: client,
+            installed: [FakeSource(slug: "moe.test.first"), FakeSource(slug: "moe.test.second")])
+
+        let (ranked, mismatches) = try await client.reader.read { db in
+            (try ChapterRankRecord.fetchCount(db), try BestChapterOracle.mismatches(in: db))
+        }
+        #expect(ranked == 4)
+        #expect(mismatches.isEmpty)
+    }
+
+    @Test
     func missingSources() async throws {
         let backup = try await Self.backup(Self.twoSources)
         let client = try DatabaseClient(inMemory: ())

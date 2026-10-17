@@ -30,82 +30,37 @@ extension BestChapterView {
     }
 
     static let dependsOn: [any DatabaseRecord.Type] = [
+        ChapterRankRecord.self,
         ChapterRecord.self,
-        OriginRecord.self,
-        OriginScanlatorPriorityRecord.self,
-        SeriesLanguagePriorityRecord.self,
         SeriesRecord.self,
-        SourceRecord.self,
     ]
 
     static var viewDefinition: SQLRequest<BestChapterView> {
-        SQLRequest(
+        let rank = ChapterRankRecord.Columns.self
+        return SQLRequest(
             sql: """
                 SELECT
-                    c.id as chapterId,
-                    c.number,
-                    c.progress,
-                    o.seriesId,
+                    r.\(rank.chapterId.name) as chapterId,
+                    r.\(rank.number.name) as number,
+                    c.\(ChapterRecord.Columns.progress.name) as progress,
+                    r.\(rank.seriesId.name) as seriesId,
                     m.numbering,
                     m.showAllChapters,
                     CASE
                         WHEN m.showAllChapters = 1 THEN 1
                         WHEN m.numbering = 'all' THEN 1
-                        WHEN m.numbering = 'whole' AND c.number = CAST(c.number AS INTEGER) THEN 1
-                        WHEN m.numbering = 'split' AND c.number != CAST(c.number AS INTEGER) THEN 1
+                        WHEN m.numbering = 'whole' AND r.number = CAST(r.number AS INTEGER) THEN 1
+                        WHEN m.numbering = 'split' AND r.number != CAST(r.number AS INTEGER) THEN 1
                         ELSE 0
                     END as isVisible,
-                    CASE WHEN NOT EXISTS (
-                        SELECT 1
-                        FROM \(ChapterRecord.databaseTableName) c2
-                        JOIN \(OriginRecord.databaseTableName) o2 ON c2.originId = o2.id
-                        LEFT JOIN \(OriginScanlatorPriorityRecord.databaseTableName) osp2
-                            ON osp2.originId = o2.id
-                            AND osp2.scanlatorId = c2.scanlatorId
-                        LEFT JOIN \(SeriesLanguagePriorityRecord.databaseTableName) slp2
-                            ON slp2.\(SeriesLanguagePriorityRecord.Columns.seriesId.name) = o2.seriesId
-                            AND slp2.\(SeriesLanguagePriorityRecord.Columns.language.name) = c2.\(ChapterRecord.Columns.language.name)
-                        LEFT JOIN \(SourceRecord.databaseTableName) src2 ON o2.sourceId = src2.id
-                        WHERE o2.seriesId = o.seriesId
-                          AND c2.number = c.number
-                          AND (
-                              (
-                                  src2.id IS NOT NULL
-                                  AND src2.\(SourceRecord.Columns.disabled.name) = 0
-                                  AND src2.\(SourceRecord.Columns.installed.name) = 1
-                              )
-                              OR c2.\(ChapterRecord.Columns.path.name) IS NOT NULL
-                          )
-                          AND (
-                              COALESCE(slp2.priority, 999), o2.priority,
-                              COALESCE(osp2.priority, 999), o2.id, c2.id
-                          ) < (
-                              COALESCE(slp.priority, 999), o.priority,
-                              COALESCE(osp.priority, 999), o.id, c.id
-                          )
-                    ) THEN 1 ELSE 2 END as rank,
-                    COALESCE(slp.priority, 999) as languagePriority,
-                    o.priority as originPriority,
-                    COALESCE(osp.priority, 999) as scanlatorPriority,
-                    o.id as originId
-                FROM \(ChapterRecord.databaseTableName) c
-                JOIN \(OriginRecord.databaseTableName) o ON c.originId = o.id
-                LEFT JOIN \(OriginScanlatorPriorityRecord.databaseTableName) osp
-                    ON osp.originId = o.id
-                    AND osp.scanlatorId = c.scanlatorId
-                LEFT JOIN \(SeriesLanguagePriorityRecord.databaseTableName) slp
-                    ON slp.\(SeriesLanguagePriorityRecord.Columns.seriesId.name) = o.seriesId
-                    AND slp.\(SeriesLanguagePriorityRecord.Columns.language.name) = c.\(ChapterRecord.Columns.language.name)
-                JOIN \(SeriesRecord.databaseTableName) m ON o.seriesId = m.id
-                LEFT JOIN \(SourceRecord.databaseTableName) src ON o.sourceId = src.id
-                WHERE (
-                    (
-                        src.id IS NOT NULL
-                        AND src.\(SourceRecord.Columns.disabled.name) = 0
-                        AND src.\(SourceRecord.Columns.installed.name) = 1
-                    )
-                    OR c.\(ChapterRecord.Columns.path.name) IS NOT NULL
-                )
+                    r.\(rank.rank.name) as rank,
+                    r.\(rank.languagePriority.name) as languagePriority,
+                    r.\(rank.originPriority.name) as originPriority,
+                    r.\(rank.scanlatorPriority.name) as scanlatorPriority,
+                    r.\(rank.originId.name) as originId
+                FROM \(ChapterRankRecord.databaseTableName) r
+                JOIN \(ChapterRecord.databaseTableName) c ON c.id = r.\(rank.chapterId.name)
+                JOIN \(SeriesRecord.databaseTableName) m ON m.id = r.\(rank.seriesId.name)
                 """)
     }
 

@@ -39,6 +39,7 @@ final class DatabaseClient: Sendable {
         SeriesAuthorRecord.self,
         SeriesCollectionRecord.self,
         ChapterRecord.self,
+        ChapterRankRecord.self,
         OriginScanlatorPriorityRecord.self,
         SeriesLanguagePriorityRecord.self,
         ReadingEventRecord.self,
@@ -97,7 +98,10 @@ final class DatabaseClient: Sendable {
         try migrator.migrate(pool)
 
         #if DEBUG
-            try pool.read { try SeriesFTS5View.verifyTriggers(db: $0) }
+            try pool.read { db in
+                try SeriesFTS5View.verifyTriggers(db: db)
+                try ChapterRankRecord.verifyTriggers(db: db)
+            }
             DatabaseClient.verifyVersioning(migrator)
         #endif
 
@@ -141,7 +145,10 @@ final class DatabaseClient: Sendable {
             Migrations.register(
                 with: &migrator, records: DatabaseClient.allRecords, views: DatabaseClient.allViews)
             try migrator.migrate(queue)
-            try queue.read { try SeriesFTS5View.verifyTriggers(db: $0) }
+            try queue.read { db in
+                try SeriesFTS5View.verifyTriggers(db: db)
+                try ChapterRankRecord.verifyTriggers(db: db)
+            }
 
             self.reader = queue
             self.writer = queue
