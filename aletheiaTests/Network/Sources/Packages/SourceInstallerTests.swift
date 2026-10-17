@@ -43,11 +43,11 @@ struct SourceInstallerTests {
         func archive(
             _ slug: String = "moe.test.source", version: String = "1.0.0",
             contractVersion: String = "1.0", replaces: [String] = [],
-            script: String = SourceArchive.script, omitting: String? = nil
+            script: String = SourceArchive.script, filters: String = "[]", omitting: String? = nil
         ) throws -> URL {
             try SourceArchive.build(
                 slug: slug, version: version, contractVersion: contractVersion,
-                replaces: replaces, script: script, omitting: omitting, in: root)
+                replaces: replaces, script: script, filters: filters, omitting: omitting, in: root)
         }
 
         @discardableResult
@@ -151,6 +151,23 @@ struct SourceInstallerTests {
             return
         }
         #expect(name == SourcePackage.File.script)
+        #expect(harness.staging().isEmpty)
+    }
+
+    @Test
+    func badFilters() async throws {
+        let harness = try Harness()
+        defer { harness.cleanup() }
+        let archive = try harness.archive(filters: #"[{"kind": "select"}]"#)
+
+        let error = await #expect(throws: PackageError.self) {
+            _ = try await harness.installer.stage(archive: archive)
+        }
+
+        guard case .badManifest? = error else {
+            Issue.record("expected badManifest: \(error)")
+            return
+        }
         #expect(harness.staging().isEmpty)
     }
 

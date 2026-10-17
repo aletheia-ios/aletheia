@@ -215,6 +215,7 @@ struct SearchScreen: View {
                 gvm = SearchGridViewModel(
                     source: source, query: query, database: compositor.database)
             }
+            await gvm?.loadFilters()
         }
     }
 

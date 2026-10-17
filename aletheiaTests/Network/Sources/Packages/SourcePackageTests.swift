@@ -66,7 +66,8 @@ struct SourcePackageTests {
         let package = try SourcePackage.load(from: directory)
 
         #expect(package.slug == "moe.test.alpha")
-        #expect(package.filters.isEmpty)
+        #expect(package.filters.loaded == nil)
+        #expect(package.filters.all.isEmpty)
         #expect(package.script == "globalThis.__source = {};")
         #expect(package.record.sha256 == "aaaaaaaaaaaa")
         #expect(package.icon == nil)

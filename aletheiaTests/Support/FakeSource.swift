@@ -26,14 +26,16 @@ struct FakeSource: SourceService {
         name: String? = nil,
         rating: ContentRating = .mixed,
         filters: [SourceFilter] = [],
+        filterFile: URL? = nil,
         sort: SourceFilter.Sort = .init(options: [], defaultSort: "latest")
     ) {
         descriptor = SourceDescriptor(
             slug: slug, name: name ?? slug, description: "", version: "1.0.0",
             contractVersion: ContractVersion(major: 1, minor: 0), icon: nil, languages: [.english],
             baseURL: Seed.url, referer: Seed.url, pingURL: nil, hosts: ["example.test"],
-            rateLimit: nil, contentRating: rating, supportedFilters: filters, supportedSort: sort,
-            presets: [], settings: [], quotableSlug: false)
+            rateLimit: nil, contentRating: rating,
+            filters: filterFile.map(SourceFilters.init(contentsOf:)) ?? SourceFilters(filters),
+            supportedSort: sort, presets: [], settings: [], quotableSlug: false)
     }
 
     func search(_ query: SearchQuery) async throws -> SearchPage<SeriesStub> {

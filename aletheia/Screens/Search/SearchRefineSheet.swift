@@ -47,7 +47,7 @@ struct SearchFilterPanel: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: dimensions.spacing.space24) {
-            ForEach(vm.supportedFilters, id: \.self) { filter in
+            ForEach(vm.supportedFilters, id: \.id) { filter in
                 FilterGroup(filter: filter, vm: vm)
             }
         }

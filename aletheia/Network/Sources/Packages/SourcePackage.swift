@@ -10,7 +10,7 @@ import Foundation
 struct SourcePackage: Sendable {
     let directory: URL
     let manifest: SourceManifest
-    let filters: [SourceFilter]
+    let filters: SourceFilters
     let auth: AuthManifest?
     let icon: URL?
     let script: String
@@ -59,13 +59,9 @@ struct SourcePackage: Sendable {
             throw PackageError.badManifest(String(describing: error))
         }
 
-        let filters: [SourceFilter]
-        do {
-            filters = try decoder.decode([SourceFilter].self, from: data(File.filters))
-        } catch let error as PackageError {
-            throw error
-        } catch {
-            throw PackageError.badManifest(String(describing: error))
+        let filters = directory.appendingPathComponent(File.filters)
+        guard FileManager.default.fileExists(atPath: filters.path(percentEncoded: false)) else {
+            throw PackageError.missingFile(File.filters)
         }
 
         let auth = try? decoder.decode(
@@ -84,7 +80,7 @@ struct SourcePackage: Sendable {
         return SourcePackage(
             directory: directory,
             manifest: manifest,
-            filters: filters,
+            filters: SourceFilters(contentsOf: filters),
             auth: auth,
             icon: FileManager.default.fileExists(atPath: icon.path(percentEncoded: false))
                 ? icon : nil,

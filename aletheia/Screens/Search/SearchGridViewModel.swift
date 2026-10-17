@@ -53,7 +53,8 @@ final class SearchGridViewModel {
 
     private(set) var gateOpen = false
 
-    var supportedFilters: [SourceFilter] { source.descriptor.supportedFilters }
+    private var filtersLoaded: [SourceFilter]?
+    var supportedFilters: [SourceFilter] { filtersLoaded ?? source.descriptor.filters.loaded ?? [] }
     var supportedSort: SourceFilter.Sort { source.descriptor.supportedSort }
     var sortOptions: [SourceFilter.Option] { supportedSort.options }
     var supportsRefine: Bool { !supportedFilters.isEmpty && route == nil }
@@ -238,6 +239,10 @@ final class SearchGridViewModel {
         self.filters = []
         self.sort = nil
         refreshGate()
+    }
+
+    func loadFilters() async {
+        filtersLoaded = await source.descriptor.filters.prepared()
     }
 
     private func refreshGate() {

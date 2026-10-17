@@ -26,6 +26,7 @@ enum SourceArchive {
         contractVersion: String = "1.0",
         replaces: [String] = [],
         script: String = script,
+        filters: String = "[]",
         omitting: String? = nil,
         in directory: URL
     ) throws -> URL {
@@ -41,7 +42,7 @@ enum SourceArchive {
         ]
         var files: [String: Data] = [
             SourcePackage.File.manifest: try JSONSerialization.data(withJSONObject: manifest),
-            SourcePackage.File.filters: Data("[]".utf8),
+            SourcePackage.File.filters: Data(filters.utf8),
             SourcePackage.File.icon: Data([0x89, 0x50, 0x4E, 0x47]),
             SourcePackage.File.script: Data(script.utf8),
         ]

@@ -21,13 +21,15 @@ struct SourceDescriptor: Sendable, Hashable {
     let hosts: [String]
     let rateLimit: RateLimit?
     let contentRating: ContentRating
-    let supportedFilters: [SourceFilter]
+    let filters: SourceFilters
     let supportedSort: SourceFilter.Sort
     let presets: [SourcePreset]
     let settings: [SourceSetting]
     let quotableSlug: Bool
 
     var adultOnly: Bool { contentRating == .adult }
+
+    var supportedFilters: [SourceFilter] { filters.all }
 }
 
 extension SourceDescriptor {
@@ -58,7 +60,7 @@ extension SourceDescriptor {
 extension SourceDescriptor {
     init(
         manifest: SourceManifest,
-        filters: [SourceFilter],
+        filters: SourceFilters,
         icon: URL?,
         settings values: SourceSettingValues
     ) throws {
@@ -90,7 +92,7 @@ extension SourceDescriptor {
         self.hosts = manifest.hosts.map(resolve)
         self.rateLimit = manifest.rateLimit
         self.contentRating = manifest.contentRating
-        self.supportedFilters = filters
+        self.filters = filters
         self.supportedSort = manifest.sort
         self.presets = manifest.presets
         self.settings = manifest.settings

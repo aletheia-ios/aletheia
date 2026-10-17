@@ -259,6 +259,22 @@ struct SearchGridViewModelTests {
     }
 
     @Test
+    func lazyFilters() async throws {
+        let file = FileManager.default.temporaryDirectory
+            .appendingPathComponent("filters-\(UUID().uuidString).json")
+        defer { try? FileManager.default.removeItem(at: file) }
+        try JSONEncoder().encode(filters).write(to: file)
+        let vm = try model(FakeSource(filterFile: file, sort: sort))
+        let before = vm.supportsRefine
+
+        await vm.loadFilters()
+
+        #expect(!before)
+        #expect(vm.supportsRefine)
+        #expect(vm.supportedFilters.map(\.id) == ["status", "genre", "author"])
+    }
+
+    @Test
     func idle() throws {
         let vm = try model(source(), query: "  ")
 

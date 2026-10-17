@@ -123,6 +123,7 @@ extension SourceInstaller {
         let package: SourcePackage
         do {
             package = try SourcePackage.load(from: staging)
+            _ = try package.filters.load()
         } catch {
             try? FileManager.default.removeItem(at: staging)
             throw error
