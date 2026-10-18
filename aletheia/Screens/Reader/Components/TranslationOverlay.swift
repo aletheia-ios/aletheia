@@ -80,7 +80,7 @@ struct TranslationOverlay: View {
         .frame(height: dimensions.size.control)
         .glassEffect(surface, in: .capsule)
         .contentShape(.capsule)
-        .tappable(action: onEngine)
+        .chromeTappable(action: onEngine)
     }
 
     @ViewBuilder
@@ -120,7 +120,8 @@ struct TranslationOverlay: View {
     }
 
     private var Wand: some View {
-        ChromeAction("wand.and.sparkles", label: "Wand", action: onWand)
+        ChromeAction(
+            "wand.and.sparkles", label: "Wand", feedback: .impact(weight: .medium), action: onWand)
             .symbolEffect(
                 .variableColor.iterative.reversing,
                 options: .repeating,
@@ -135,7 +136,8 @@ struct TranslationOverlay: View {
     }
 
     private var Erase: some View {
-        ChromeAction("trash", label: "Clear Translations", action: onErase)
+        ChromeAction(
+            "trash", label: "Clear Translations", feedback: .impact(weight: .heavy), action: onErase)
             .disabled(translation.isEmpty)
             .opacity(translation.isEmpty ? Layout.disabledOpacity : 1)
     }

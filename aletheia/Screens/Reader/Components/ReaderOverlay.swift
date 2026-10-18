@@ -36,6 +36,8 @@ struct ReaderOverlay: View {
     @Environment(\.dimensions) private var dimensions
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
+    @State private var picks = 0
+
     fileprivate enum Layout {
         static let speedStep: CGFloat = 5
         static let disabledOpacity: Double = 0.35
@@ -68,6 +70,7 @@ struct ReaderOverlay: View {
         .padding(dimensions.screenMargin)
         .environment(\.colorScheme, .dark)
         .animation(Layout.settle, value: engine.isAutoScrolling)
+        .sensoryFeedback(.selection, trigger: picks)
     }
 }
 
@@ -100,9 +103,9 @@ extension ReaderOverlay {
             Section(incognitoMode.status) {
                 Toggle(
                     "Keep Progress and Trackers",
-                    isOn: Binding(get: { incognitoMode }, set: onIncognitoMode).keepsProgress)
+                    isOn: Binding(get: { incognitoMode }, set: pick(onIncognitoMode)).keepsProgress)
 
-                Button("Turn Off Incognito") { onIncognitoMode(.off) }
+                Button("Turn Off Incognito") { pick(onIncognitoMode)(.off) }
             }
         } label: {
             Icon(incognitoMode.symbol)
@@ -124,7 +127,7 @@ extension ReaderOverlay {
                 cornerRadius: dimensions.size.control / 2
             )
             .contentShape(.circle)
-                .tappable(action: onSources)
+                .chromeTappable(action: onSources)
                 .accessibilityLabel("Switch Source")
                 .id(sourceIcon)
                 .transition(.opacity.combined(with: .scale))
@@ -133,7 +136,7 @@ extension ReaderOverlay {
                 .frame(width: dimensions.size.control, height: dimensions.size.control)
                 .glassEffect(surface, in: .circle)
                 .contentShape(.circle)
-                .tappable(action: onSources)
+                .chromeTappable(action: onSources)
                 .accessibilityLabel("Switch Source")
         }
     }
@@ -167,7 +170,7 @@ extension ReaderOverlay {
         .frame(height: dimensions.size.control)
         .glassEffect(surface, in: .capsule)
         .contentShape(.rect)
-        .tappable(action: onChapters)
+        .chromeTappable(action: onChapters)
         .animation(Layout.identity, value: engine.current?.id)
     }
 
@@ -206,7 +209,7 @@ extension ReaderOverlay {
                 .glassEffect(surface, in: .circle)
                 .frame(width: dimensions.touchTarget, height: dimensions.touchTarget)
                 .contentShape(.circle)
-                .tappable(action: action)
+                .chromeTappable(action: action)
                 .accessibilityLabel(label)
         }
     }
@@ -314,6 +317,7 @@ extension ReaderOverlay {
         Action(
             engine.isAutoScrolling ? "pause.fill" : "timer",
             label: engine.isAutoScrolling ? "Pause Auto Scroll" : "Auto Scroll",
+            feedback: .impact(weight: .medium),
             action: { engine.toggleAutoScroll() }
         )
         .disabled(engine.error != nil)
@@ -324,6 +328,7 @@ extension ReaderOverlay {
         Action(
             translation.mode.isActive ? "translate" : "character.bubble",
             label: "Translate",
+            feedback: .impact(weight: .medium),
             action: onTranslate
         )
     }
@@ -405,7 +410,14 @@ extension ReaderOverlay {
     }
 
     fileprivate var modeBinding: Binding<Orientation> {
-        Binding(get: { engine.configuration.mode.resolved }, set: onModeChange)
+        Binding(get: { engine.configuration.mode.resolved }, set: pick(onModeChange))
+    }
+
+    fileprivate func pick<Value>(_ change: @escaping (Value) -> Void) -> (Value) -> Void {
+        { value in
+            picks += 1
+            change(value)
+        }
     }
 
     fileprivate var speedBinding: Binding<CGFloat> {
@@ -442,15 +454,16 @@ extension ReaderOverlay {
             .frame(width: side, height: side)
             .glassEffect(surface, in: .circle)
             .contentShape(.circle)
-            .tappable(action: action)
+            .chromeTappable(action: action)
     }
 
     fileprivate func Action(
         _ name: String,
         label: LocalizedStringKey,
+        feedback: SensoryFeedback = .impact(weight: .light),
         action: @escaping () -> Void
     ) -> some View {
-        ChromeAction(name, label: label, action: action)
+        ChromeAction(name, label: label, feedback: feedback, action: action)
     }
 
     fileprivate func Step(
@@ -460,7 +473,7 @@ extension ReaderOverlay {
             .frame(width: dimensions.size.icon32, height: dimensions.size.icon32)
             .frame(width: dimensions.touchTarget, height: dimensions.touchTarget)
             .contentShape(.circle)
-            .tappable(action: action)
+            .chromeTappable(action: action)
             .accessibilityLabel(label)
             .disabled(!enabled)
             .opacity(enabled ? 1 : Layout.disabledOpacity)

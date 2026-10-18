@@ -13,6 +13,31 @@ extension Glass {
     }
 }
 
+extension View {
+    func chromeTappable(
+        _ feedback: SensoryFeedback = .impact(weight: .light),
+        action: @escaping () -> Void
+    ) -> some View {
+        modifier(ChromeTap(feedback: feedback, action: action))
+    }
+}
+
+private struct ChromeTap: ViewModifier {
+    let feedback: SensoryFeedback
+    let action: () -> Void
+
+    @State private var taps = 0
+
+    func body(content: Content) -> some View {
+        content
+            .tappable {
+                taps += 1
+                action()
+            }
+            .sensoryFeedback(feedback, trigger: taps)
+    }
+}
+
 struct ChromeIcon: View {
     let name: String
 
@@ -50,20 +75,27 @@ struct ChromeCircular: View {
             .frame(width: side, height: side)
             .glassEffect(.chrome(tint: tint), in: .circle)
             .contentShape(.circle)
-            .tappable(action: action)
+            .chromeTappable(action: action)
     }
 }
 
 struct ChromeAction: View {
     let name: String
     let label: LocalizedStringKey
+    let feedback: SensoryFeedback
     let action: () -> Void
 
     @Environment(\.dimensions) private var dimensions
 
-    init(_ name: String, label: LocalizedStringKey, action: @escaping () -> Void) {
+    init(
+        _ name: String,
+        label: LocalizedStringKey,
+        feedback: SensoryFeedback = .impact(weight: .light),
+        action: @escaping () -> Void
+    ) {
         self.name = name
         self.label = label
+        self.feedback = feedback
         self.action = action
     }
 
@@ -72,7 +104,7 @@ struct ChromeAction: View {
             .frame(width: dimensions.size.icon40, height: dimensions.size.icon40)
             .frame(width: dimensions.touchTarget, height: dimensions.touchTarget)
             .contentShape(.circle)
-            .tappable(action: action)
+            .chromeTappable(feedback, action: action)
             .accessibilityLabel(label)
     }
 }
