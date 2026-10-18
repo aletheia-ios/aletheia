@@ -11,7 +11,7 @@ import Testing
 @testable import aletheia
 
 private let package = URL(
-    fileURLWithPath: "/Volumes/Main/Repositories/ml-models/export/panel-detector.mlpackage")
+    fileURLWithPath: "/Users/admin/Repositories/ml-models/export/panel-detector.mlpackage")
 
 @Suite(
     "PanelDetector",

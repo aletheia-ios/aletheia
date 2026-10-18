@@ -91,10 +91,10 @@ struct V3InputsTests {
 
 enum V3Reference {
     static let package = URL(
-        fileURLWithPath: "/Volumes/Main/Repositories/ml-models/export/v3-5.mlpackage")
+        fileURLWithPath: "/Users/admin/Repositories/ml-models/export/v3-5.mlpackage")
     static let sentencepiece = package.appending(path: "Data/aletheia/sentencepiece.bpe.model")
     static let cases = URL(
-        fileURLWithPath: "/Volumes/Main/Repositories/ml-models/data/coreml/reference.json")
+        fileURLWithPath: "/Users/admin/Repositories/ml-models/data/coreml/reference.json")
 
     static var isAvailable: Bool {
         FileManager.default.fileExists(atPath: sentencepiece.path(percentEncoded: false))
