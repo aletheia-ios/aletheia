@@ -33,6 +33,36 @@ enum Changelog {
 
     static let releases: [Release] = [
         Release(
+            version: DatabaseVersion(1, 7, 0),
+            date: day(2026, 10, 19),
+            notes: [
+                .init(
+                    kind: .added, symbol: "sparkles", title: "Picked for You",
+                    text:
+                        "A new card in Search opens a look back at your last 7 days of reading, then series picked from what you read. Needs the v4 model in Settings > Recommendations."
+                ),
+                .init(
+                    kind: .added, symbol: "text.magnifyingglass", title: "Search by Story",
+                    text: "Describe what happens in a series and get titles that match the story."
+                ),
+                .init(
+                    kind: .added, symbol: "square.stack.3d.up", title: "Similar titles by theme",
+                    text:
+                        "With the v4 model, a series' page shows rails of similar titles grouped by what they share, and marks the ones already in your library."
+                ),
+                .init(
+                    kind: .changed, symbol: "magnifyingglass", title: "Redesigned Search",
+                    text:
+                        "The search field sits above the keyboard and moves to the top once you search. Results are grouped by source, and a source that found nothing or failed can be retried on its own."
+                ),
+                .init(
+                    kind: .changed, symbol: "rectangle.stack", title: "Search every source",
+                    text:
+                        "Searching every source for a title opens in a sheet, with exact title matches first and everything else by source below."
+                ),
+            ]
+        ),
+        Release(
             version: DatabaseVersion(1, 6, 4),
             date: day(2026, 10, 18),
             notes: [
