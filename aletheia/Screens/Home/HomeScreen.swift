@@ -23,6 +23,7 @@ struct HomeScreen: View {
     @State private var panels: PanelBookmarksViewModel?
     @State private var openedFromLaunch = false
     @State private var backupUnreachable = false
+    @State private var addedPosition = ScrollPosition(idType: SeriesRecord.ID.self)
 
     static let openSeriesFlag = "AletheiaOpenSeries"
 
@@ -54,6 +55,7 @@ struct HomeScreen: View {
 
     private enum Layout {
         static let addedColumns = 3
+        static let addedPages = 7
         static let panelColumns = 3
         static let panelLimit = 8
         static let panelAspect: CGFloat = 11 / 16
@@ -197,7 +199,7 @@ struct HomeScreen: View {
 extension HomeScreen {
     fileprivate func Content(_ vm: HomeViewModel) -> some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: dimensions.spacing.space16) {
+            VStack(alignment: .leading, spacing: dimensions.spacing.space20) {
                 let continueReading = vm.continueReading
                 if !continueReading.isEmpty {
                     HeroCarousel(
@@ -245,28 +247,30 @@ extension HomeScreen {
                     let added = vm.recentlyAdded
                     let settled = !added.isEmpty
 
-                    if continueReading.isEmpty, settled {
-                        ContinueEmpty
-                    }
+                    VStack(alignment: .leading, spacing: dimensions.spacing.space40) {
+                        if continueReading.isEmpty, settled {
+                            ContinueEmpty
+                        }
 
-                    let updates = vm.updates
-                    if !updates.isEmpty {
-                        UpdatesSection(updates)
-                    } else if settled {
-                        UpdatesEmpty
-                    }
+                        let updates = vm.updates
+                        if !updates.isEmpty {
+                            UpdatesSection(updates)
+                        } else if settled {
+                            UpdatesEmpty
+                        }
 
-                    if let panels, !panels.bookmarks.isEmpty {
-                        PanelsSection(panels)
-                    }
+                        if let panels, !panels.bookmarks.isEmpty {
+                            PanelsSection(panels)
+                        }
 
-                    if !added.isEmpty {
-                        AddedSection(entries: added)
+                        if !added.isEmpty {
+                            AddedSection(entries: added)
+                        }
                     }
                 }
             }
-            .padding(.bottom, dimensions.spacing.space16)
-            .padding(.top, hasHero ? 0 : dimensions.spacing.space16)
+            .padding(.bottom, dimensions.spacing.space40)
+            .padding(.top, hasHero ? 0 : dimensions.spacing.space20)
         }
         .scrollIndicators(.hidden)
         .ignoresSafeArea(.container, edges: hasHero ? .top : [])
@@ -294,7 +298,7 @@ extension HomeScreen {
     }
 
     fileprivate func Section(title: String, message: String) -> some View {
-        VStack(alignment: .leading, spacing: dimensions.spacing.space12) {
+        VStack(alignment: .leading, spacing: dimensions.spacing.space16) {
             SectionHeader(title)
 
             Text(message)
@@ -311,7 +315,7 @@ extension HomeScreen {
     }
 
     fileprivate func UpdatesSection(_ updates: [HomeViewModel.UpdateEntry]) -> some View {
-        VStack(alignment: .leading, spacing: dimensions.spacing.space12) {
+        VStack(alignment: .leading, spacing: dimensions.spacing.space16) {
             SectionHeader(title: "New Chapters") {
                 Button("See All") { path.append(Route.updates) }
                     .font(.subheadline)
@@ -321,8 +325,8 @@ extension HomeScreen {
                     .accessibilityHint("Opens all new chapters")
             }
 
-            GlassEffectContainer(spacing: dimensions.spacing.space12) {
-                VStack(spacing: dimensions.spacing.space12) {
+            GlassEffectContainer(spacing: dimensions.spacing.space16) {
+                VStack(spacing: dimensions.spacing.space16) {
                     ForEach(updates) { entry in
                         NavigationLink {
                             DetailsScreen(entry: .library(entry.id))
@@ -455,7 +459,7 @@ extension HomeScreen {
     fileprivate func PanelsSection(_ panels: PanelBookmarksViewModel) -> some View {
         let recent = Array(panels.bookmarks.prefix(Layout.panelLimit))
 
-        return VStack(alignment: .leading, spacing: dimensions.spacing.space12) {
+        return VStack(alignment: .leading, spacing: dimensions.spacing.space16) {
             SectionHeader(title: "Saved Panels") {
                 Button("See All") { path.append(Route.panels) }
                     .font(.subheadline)
@@ -540,9 +544,18 @@ extension HomeScreen {
     }
 
     fileprivate func AddedSection(entries: [HomeViewModel.AddedEntry]) -> some View {
-        VStack(alignment: .leading, spacing: dimensions.spacing.space12) {
-            SectionHeader("Recently Added")
-                .padding(.horizontal, dimensions.screenMargin)
+        VStack(alignment: .leading, spacing: dimensions.spacing.space16) {
+            SectionHeader(title: "Recently Added") {
+                let pages = entries.count - Layout.addedColumns + 1
+                if pages > 1 {
+                    let leading = addedPosition.viewID(type: SeriesRecord.ID.self)
+                    PageIndicator(
+                        count: pages,
+                        current: min(entries.firstIndex { $0.id == leading } ?? 0, pages - 1),
+                        visible: Layout.addedPages)
+                }
+            }
+            .padding(.horizontal, dimensions.screenMargin)
 
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(alignment: .top, spacing: dimensions.spacing.space12) {
@@ -574,6 +587,7 @@ extension HomeScreen {
             }
             .padding(.horizontal, dimensions.screenMargin)
             .scrollTargetBehavior(.viewAligned)
+            .scrollPosition($addedPosition)
         }
     }
 
@@ -604,14 +618,14 @@ extension HomeScreen {
 
     fileprivate var Skeleton: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: dimensions.spacing.space16) {
+            VStack(alignment: .leading, spacing: dimensions.spacing.space20) {
                 HeroSkeleton
                     .padding(.bottom, -Layout.heroOverlap)
 
-                VStack(alignment: .leading, spacing: dimensions.spacing.space12) {
+                VStack(alignment: .leading, spacing: dimensions.spacing.space16) {
                     SectionHeader("New Chapters")
 
-                    VStack(spacing: dimensions.spacing.space12) {
+                    VStack(spacing: dimensions.spacing.space16) {
                         ForEach(0..<Layout.skeletonUpdates, id: \.self) { _ in
                             UpdateCard(
                                 title: Layout.skeletonTitle, cover: nil, count: 1, latest: .now,

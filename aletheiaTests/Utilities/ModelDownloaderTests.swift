@@ -46,7 +46,8 @@ struct ModelDownloaderTests {
 
     private let option = RecommendationModelOption(
         packId: "test-\(UUID().uuidString)", name: "Test", subtitle: "",
-        manifest: URL(string: "https://models.test/manifest.json")!, package: "test.mlpackage")
+        manifest: URL(string: "https://models.test/manifest.json")!, package: "test.mlpackage",
+        contract: V3Pack.contract)
     private let base = URL(string: "https://models.test/2026.10/remote.mlpackage/")!
     private let contents: [String: Data] = [
         "Manifest.json": Data("{}".utf8),

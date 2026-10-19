@@ -5,6 +5,7 @@
 //  Created by Angelo Carasig on 19/9/2026.
 //
 
+import Foundation
 import Testing
 @testable import aletheia
 
@@ -52,5 +53,25 @@ struct SourceDescriptorTests {
         let declared = SourceDescriptor.declares("static.mfcdn.net", in: hosts)
 
         #expect(!declared)
+    }
+
+    @Test
+    func identityFromList() throws {
+        let descriptor = FakeSource().descriptor
+        let list = try #require(URL(string: "https://sources.aletheia.moe/index.json"))
+
+        let identity = descriptor.identity(list: list)
+
+        #expect(descriptor.shortFingerprint.count == 12)
+        #expect(identity == "\(descriptor.shortFingerprint) · sources.aletheia.moe")
+    }
+
+    @Test
+    func identityInstalledManually() {
+        let descriptor = FakeSource().descriptor
+
+        let identity = descriptor.identity(list: nil)
+
+        #expect(identity == "\(descriptor.shortFingerprint) · installed manually")
     }
 }

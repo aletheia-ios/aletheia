@@ -10,90 +10,71 @@ import SwiftUI
 struct DetailsRecommendations: View {
     let phase: RecommendationsPhase
     let results: [Recommendation]
-    let onOpen: (Recommendation) -> Void
+    var themed: [ThemedRail] = []
+    var owned: Set<Int32> = []
+    let onSearch: (String) -> Void
     let onChooseModel: () -> Void
     let onRetry: () -> Void
 
     @Environment(\.dimensions) private var dimensions
 
-    private enum Layout {
-        static let skeletonCount = 6
-        static let carouselVisible = 3
-    }
-
     var body: some View {
         VStack(alignment: .leading, spacing: dimensions.spacing.space12) {
-            SectionHeader("Similar Titles")
+            SectionHeader("Recommendations")
 
-            ZStack(alignment: .topLeading) {
-                switch phase {
-                case .pending:
-                    Rail {
-                        ForEach(0..<Layout.skeletonCount, id: \.self) { _ in
-                            Slot { SourceCard() }
-                        }
+            if phase == .content {
+                VStack(alignment: .leading, spacing: dimensions.spacing.space24) {
+                    DetailsRecommendationCarousel(
+                        title: Text("Similar Titles"), picks: results, owned: owned, onSearch: onSearch)
+
+                    ForEach(themed) { rail in
+                        Divider()
+                            .transition(.opacity)
+                        DetailsRecommendationCarousel(
+                            title: Text("Series with \"\(rail.name)\""), picks: rail.picks, owned: owned,
+                            onSearch: onSearch
+                        )
+                        .transition(.opacity)
                     }
-                    .scrollDisabled(true)
-                    .shimmer()
-                    .allowsHitTesting(false)
-                    .accessibilityHidden(true)
-                    .transition(.opacity)
-                case .content:
-                    Rail {
-                        ForEach(results) { result in
-                            Slot {
-                                SourceCard(stub: result.stub)
-                                    .tappable { onOpen(result) }
-                            }
-                        }
-                    }
-                    .transition(.opacity)
-                case .empty:
-                    UnavailableView("No Similar Titles", systemImage: "sparkle.magnifyingglass") {
-                        Text("Nothing else in the catalogue matched closely enough.")
-                    }
-                    .transition(.opacity)
-                case .noModel:
-                    UnavailableView("No Recommendation Model", systemImage: "sparkles") {
-                        Text("Download a model in Settings > Recommendations to see titles like this one.")
-                    } actions: {
-                        Button("Choose a Model", action: onChooseModel)
-                    }
-                    .transition(.opacity)
-                case .failed:
-                    UnavailableView("Couldn't Load Recommendations", systemImage: "exclamationmark.triangle") {
-                        Text("Something went wrong reading the recommendation model.")
-                    } actions: {
-                        Button("Try Again", action: onRetry)
-                    }
-                    .transition(.opacity)
                 }
-            }
-            .animation(.settle, value: phase)
-        }
-    }
-
-    private func Rail<Content: View>(@ViewBuilder content: () -> Content) -> some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            LazyHStack(alignment: .top, spacing: dimensions.spacing.space12) {
-                content()
+                .transition(.opacity)
+            } else {
+                Placeholder
+                    .transition(.opacity)
             }
         }
+        .animation(.settle, value: phase)
+        .animation(.settle, value: themed)
     }
 
-    private func Slot<Content: View>(@ViewBuilder content: () -> Content) -> some View {
-        content()
-            .containerRelativeFrame(
-                .horizontal,
-                count: Layout.carouselVisible,
-                spacing: dimensions.spacing.space12
-            )
-    }
-}
-
-extension Recommendation {
-    fileprivate var stub: SeriesStub {
-        SeriesStub(
-            slug: String(id), title: title, cover: cover, adult: classification == .Explicit)
+    @ViewBuilder
+    private var Placeholder: some View {
+        switch phase {
+        case .pending, .content:
+            UnavailableView(title: Text("Finding Recommendations")) {
+                Spinner()
+            } description: {
+                Text("Looking for titles like this one.")
+            } actions: {
+                EmptyView()
+            }
+            .shimmer()
+        case .empty:
+            UnavailableView("No Similar Titles", systemImage: "sparkle.magnifyingglass") {
+                Text("Nothing else in the catalogue matched closely enough.")
+            }
+        case .noModel:
+            UnavailableView("No Recommendation Model", systemImage: "sparkles") {
+                Text("Download a model in Settings > Recommendations to see titles like this one.")
+            } actions: {
+                Button("Choose a Model", action: onChooseModel)
+            }
+        case .failed:
+            UnavailableView("Couldn't Load Recommendations", systemImage: "exclamationmark.triangle") {
+                Text("Something went wrong reading the recommendation model.")
+            } actions: {
+                Button("Try Again", action: onRetry)
+            }
+        }
     }
 }

@@ -7,9 +7,33 @@
 
 import Foundation
 
+protocol RecommenderPack: Actor {
+    func prepare(verifying: Bool) async throws
+    func recommend(_ seed: V3Seed, ceiling: Int32, limit: Int) async throws -> [Recommendation]
+}
+
+struct SimilarTitles: Sendable, Equatable {
+    var main: [Recommendation]
+    var themed: [ThemedRail]
+}
+
+struct ThemedRail: Sendable, Hashable, Identifiable {
+    let name: String
+    let picks: [Recommendation]
+
+    var id: String { name }
+}
+
+struct StoryResult: Sendable, Hashable, Identifiable {
+    let recommendation: Recommendation
+    let inLibrary: Bool
+
+    var id: Int32 { recommendation.id }
+}
+
 actor RecommendationsService {
     private let options: [RecommendationModelOption]
-    private var packs: [String: V3Pack] = [:]
+    private var packs: [String: any RecommenderPack] = [:]
     private(set) var selectedPackId: String?
 
     init(options: [RecommendationModelOption]) {
@@ -37,7 +61,7 @@ actor RecommendationsService {
     }
 
     func install(_ option: RecommendationModelOption) async throws {
-        let pack = V3Pack(option: option)
+        let pack = option.pack()
         packs[option.packId] = pack
         do {
             try await pack.prepare(verifying: true)
@@ -59,18 +83,65 @@ actor RecommendationsService {
         try FileManager.default.removeItem(at: option.directory())
     }
 
-    func recommend(_ seed: V3Seed, ceiling: Int32, limit: Int) async throws -> [Recommendation] {
+    var readsLibrary: Bool {
+        isAvailable && selected?.contract == V4Pack.contract
+    }
+
+    func similar(_ seed: V3Seed, ceiling: Int32, limit: Int, library: [LibrarySeries]) async throws
+        -> SimilarTitles
+    {
         guard let selected else { throw ModelError.unavailable }
-        return try await pack(for: selected).recommend(seed, ceiling: ceiling, limit: limit)
+        let pack = pack(for: selected)
+        if let pack = pack as? V4Pack {
+            return try await pack.similar(seed, ceiling: ceiling, limit: limit, library: library)
+        }
+        return SimilarTitles(
+            main: try await pack.recommend(seed, ceiling: ceiling, limit: limit), themed: [])
+    }
+
+    var selectedBuild: String? {
+        guard let selected, let installed = ModelDownloader.installed(selected) else { return nil }
+        return "\(selected.packId) \(installed.version)"
+    }
+
+    func picked(_ library: [LibrarySeries], now: Date) async throws -> [Recommendation] {
+        try await v4().picked(library, now: now)
+    }
+
+    func cards(_ ids: [Int32]) async throws -> [Recommendation] {
+        try await v4().cards(ids)
+    }
+
+    func matched(_ library: [LibrarySeries]) async throws -> [Recommendation?] {
+        try await v4().matched(library)
+    }
+
+    func owned(_ library: [LibrarySeries]) async throws -> Set<Int32> {
+        try await v4().owned(library)
+    }
+
+    func prepareSearch(progress: @escaping @Sendable (Double) -> Void) async throws {
+        try await v4().prepareSearch(progress: progress)
+    }
+
+    func search(_ text: String, library: [LibrarySeries], limit: Int) async throws -> [StoryResult] {
+        try await v4().search(text, library: library, limit: limit)
+    }
+
+    private func v4() throws -> V4Pack {
+        guard let selected, readsLibrary, let pack = pack(for: selected) as? V4Pack else {
+            throw ModelError.unavailable
+        }
+        return pack
     }
 
     private var selected: RecommendationModelOption? {
         options.first { $0.packId == selectedPackId }
     }
 
-    private func pack(for option: RecommendationModelOption) -> V3Pack {
+    private func pack(for option: RecommendationModelOption) -> any RecommenderPack {
         if let pack = packs[option.packId] { return pack }
-        let pack = V3Pack(option: option)
+        let pack = option.pack()
         packs[option.packId] = pack
         return pack
     }

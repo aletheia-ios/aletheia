@@ -24,6 +24,7 @@ struct DetailsScreen: View {
     @State private var showingLanguageOrder = false
     @State private var showingTitles = false
     @State private var searchingAll: GlobalSearch?
+    @State private var pendingSearch: GlobalSearch?
     @State private var showingEdit = false
     @State private var showingMerge = false
     @State private var creatingCollection = false
@@ -40,7 +41,6 @@ struct DetailsScreen: View {
     @State private var marking: DetailsComposer.Chapters.Request?
     @State private var markCommitted: UUID?
     @State private var showingDisambiguation = false
-    @State private var inspecting: Recommendation?
     @State private var showingResetConfirmation = false
     @State private var downloadingUnread: Int?
     @State private var downloadingAll: Int?
@@ -99,8 +99,8 @@ struct DetailsScreen: View {
                 chapterId: target.chapterId
             )
         }
-        .navigationDestination(item: $searchingAll) { search in
-            SearchScreen(query: search.text, embedded: true)
+        .sheet(item: $searchingAll) { search in
+            SeriesSearchSheet(query: search.text)
         }
         .navigationDestination(item: $splitting) { origin in
             if let composer {
@@ -189,12 +189,6 @@ struct DetailsScreen: View {
             if let composer {
                 TrackerManage(link, composer, onFinish: { managing = nil })
             }
-        }
-        .sheet(item: $inspecting) { result in
-            DetailsRecommendationSheet(
-                result: result,
-                onSearch: { text in searchingAll = GlobalSearch(text) }
-            )
         }
         .modifier(DisambiguationSheet(isPresented: $showingDisambiguation, composer: composer))
         .onChange(of: composer?.identity.isAmbiguous ?? false) { _, needs in
@@ -423,7 +417,10 @@ struct DetailsScreen: View {
                 }
             }
         }
-        .sheet(isPresented: $showingTitles) {
+        .sheet(isPresented: $showingTitles, onDismiss: {
+            searchingAll = pendingSearch
+            pendingSearch = nil
+        }) {
             if let composer {
                 let series = composer.series
 
@@ -433,7 +430,7 @@ struct DetailsScreen: View {
                         isSaving: busy,
                         canRefresh: composer.refresh.canRefreshMetadata,
                         onSetPreferred: { id in Task { await series.prefer(title: id) } },
-                        onSearch: { text in searchingAll = GlobalSearch(text) },
+                        onSearch: { text in pendingSearch = GlobalSearch(text) },
                         onRecase: { id, value in
                             Task { await series.recase(title: id, to: value) }
                         },
@@ -652,6 +649,7 @@ struct DetailsScreen: View {
             openCovers: { showingCovers = true },
             openTitles: { showingTitles = true },
             searchAll: { searchingAll = GlobalSearch(composer.series.title) },
+            search: { searchingAll = GlobalSearch($0) },
             createCollection: { creatingCollection = true },
             openSetup: { showingSetup = $0 },
             openEdit: { showingEdit = true },
@@ -670,7 +668,6 @@ struct DetailsScreen: View {
             catchUp: { progress in Task { await composer.catchUp(to: progress) } },
             mark: { read, numbers in requestMark(composer, read: read, numbers: numbers) },
             read: { chapter in open(chapter, in: composer) },
-            inspect: { inspecting = $0 },
             openRecommendations: { showingRecommendations = true },
             openPanels: { showingPanels = true },
             openHistory: {

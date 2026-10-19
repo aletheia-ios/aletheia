@@ -31,7 +31,9 @@ struct DetailsContent: View {
             DetailsRecommendations(
                 phase: composer.recommendations.phase,
                 results: composer.recommendations.results,
-                onOpen: actions.inspect,
+                themed: composer.recommendations.themed,
+                owned: composer.recommendations.owned,
+                onSearch: actions.search,
                 onChooseModel: actions.openRecommendations,
                 onRetry: { composer.recommendations.retry() }
             )
@@ -46,6 +48,7 @@ extension DetailsContent {
         var openCovers: () -> Void
         var openTitles: () -> Void
         var searchAll: () -> Void
+        var search: (String) -> Void
         var createCollection: () -> Void
         var openSetup: (Bool) -> Void
         var openEdit: () -> Void
@@ -61,7 +64,6 @@ extension DetailsContent {
         var catchUp: (Int) -> Void
         var mark: (Bool, [Double]) -> Void
         var read: (DetailsComposer.Chapters.Row) -> Void
-        var inspect: (Recommendation) -> Void
         var openRecommendations: () -> Void
         var openPanels: () -> Void
         var openHistory: () -> Void

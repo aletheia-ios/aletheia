@@ -35,10 +35,6 @@ struct DetailsMetadata: View {
         static let cellPadding: CGFloat = 10
         static let fillOpacity: Double = 0.05
         static let percent: Double = 100
-        static let pill: CGFloat = 8
-        static let activePill: CGFloat = 20
-        static let pillHeight: CGFloat = 4
-        static let idlePill: Double = 0.45
     }
 
     private struct InsightsKey: Hashable {
@@ -83,17 +79,8 @@ struct DetailsMetadata: View {
 
     private var Indicator: some View {
         let current = position.viewID(type: Pane.self) ?? .progress
-
-        return HStack(spacing: dimensions.spacing.space4) {
-            ForEach(Pane.allCases, id: \.self) { pane in
-                let active = pane == current
-                Capsule()
-                    .fill(.primary.opacity(active ? 1 : Layout.idlePill))
-                    .frame(width: active ? Layout.activePill : Layout.pill, height: Layout.pillHeight)
-            }
-        }
-        .animation(.snappy, value: current)
-        .accessibilityHidden(true)
+        return PageIndicator(
+            count: Pane.allCases.count, current: Pane.allCases.firstIndex(of: current) ?? 0)
     }
 
     private var Stats: some View {

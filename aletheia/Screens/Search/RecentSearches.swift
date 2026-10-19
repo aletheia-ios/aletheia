@@ -7,34 +7,39 @@
 
 import Foundation
 
-enum RecentSearches {
+struct RecentSearches: Sendable {
+    let key: String
+
+    static let titles = RecentSearches(key: Preferences.Key.recentSearches)
+    static let stories = RecentSearches(key: Preferences.Key.recentStorySearches)
+
     private static let limit = 8
     private static let minimum = 2
 
-    static var entries: [String] {
-        UserDefaults.standard.stringArray(forKey: Preferences.Key.recentSearches) ?? []
+    var entries: [String] {
+        UserDefaults.standard.stringArray(forKey: key) ?? []
     }
 
-    static func record(_ query: String) {
+    func record(_ query: String) {
         let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard trimmed.count >= minimum else { return }
+        guard trimmed.count >= Self.minimum else { return }
 
         let lowered = trimmed.lowercased()
         var kept = entries.filter { !lowered.hasPrefix($0.lowercased()) }
         kept.insert(trimmed, at: 0)
 
-        write(Array(kept.prefix(limit)))
+        write(Array(kept.prefix(Self.limit)))
     }
 
-    static func remove(_ query: String) {
+    func remove(_ query: String) {
         write(entries.filter { $0 != query })
     }
 
-    static func clear() {
+    func clear() {
         write([])
     }
 
-    private static func write(_ entries: [String]) {
-        UserDefaults.standard.set(entries, forKey: Preferences.Key.recentSearches)
+    private func write(_ entries: [String]) {
+        UserDefaults.standard.set(entries, forKey: key)
     }
 }

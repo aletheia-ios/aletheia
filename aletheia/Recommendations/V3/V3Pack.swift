@@ -12,7 +12,7 @@ import ImageIO
 import os
 import SentencepieceTokenizer
 
-actor V3Pack {
+actor V3Pack: RecommenderPack {
     static let contract = "aletheia.recommender/3"
     static let required = ["display.sqlite", "sentencepiece.bpe.model"]
 
@@ -63,13 +63,16 @@ actor V3Pack {
     func prepare(verifying: Bool) async throws {
         let loaded = try await load()
         guard verifying, !verified else { return }
-        for (name, file) in loaded.files {
-            guard try ModelDownloader.sha256(of: loaded.side.appending(path: name)) == file.sha256
-            else {
+        try Self.verify(loaded.files, in: loaded.side)
+        verified = true
+    }
+
+    static func verify(_ files: [String: SideFile], in side: URL) throws {
+        for (name, file) in files {
+            guard try ModelDownloader.sha256(of: side.appending(path: name)) == file.sha256 else {
                 throw ModelError.sideFile(name: name, reason: "sha256 mismatch")
             }
         }
-        verified = true
     }
 
     func recommend(_ seed: V3Seed, ceiling: Int32, limit: Int) async throws -> [Recommendation] {
@@ -138,21 +141,7 @@ actor V3Pack {
         else { throw ModelError.malformed("no image input constraint") }
 
         let side = package.appending(path: "Data/aletheia")
-        let files = try sideFiles(metadata["side_files"])
-        for name in required where files[name] == nil {
-            throw ModelError.sideFile(name: name, reason: "not declared in side_files")
-        }
-        for (name, file) in files {
-            let size = try? side.appending(path: name).resourceValues(forKeys: [.fileSizeKey])
-                .fileSize
-            guard let size else {
-                throw ModelError.sideFile(name: name, reason: "missing")
-            }
-            guard size == file.bytes else {
-                throw ModelError.sideFile(
-                    name: name, reason: "expected \(file.bytes) bytes, found \(size)")
-            }
-        }
+        let files = try sideFiles(metadata["side_files"], in: side, required: required)
 
         let display = try V3Display(url: side.appending(path: "display.sqlite"))
         let tokenizer = try SentencepieceTokenizer(
@@ -167,18 +156,34 @@ actor V3Pack {
             tokenizer: tokenizer, side: side, files: files, label: label)
     }
 
-    private static func sideFiles(_ json: String?) throws -> [String: SideFile] {
+    static func sideFiles(_ json: String?, in side: URL, required: [String]) throws -> [String: SideFile] {
         guard let data = json?.data(using: .utf8) else {
             throw ModelError.malformed("no side_files in the model metadata")
         }
+        let files: [String: SideFile]
         do {
-            return try JSONDecoder().decode([String: SideFile].self, from: data)
+            files = try JSONDecoder().decode([String: SideFile].self, from: data)
         } catch {
             throw ModelError.malformed("side_files is not valid json - \(error)")
         }
+        for name in required where files[name] == nil {
+            throw ModelError.sideFile(name: name, reason: "not declared in side_files")
+        }
+        for (name, file) in files {
+            let size = try? side.appending(path: name).resourceValues(forKeys: [.fileSizeKey])
+                .fileSize
+            guard let size else {
+                throw ModelError.sideFile(name: name, reason: "missing")
+            }
+            guard size == file.bytes else {
+                throw ModelError.sideFile(
+                    name: name, reason: "expected \(file.bytes) bytes, found \(size)")
+            }
+        }
+        return files
     }
 
-    private static func compiledModel(_ package: URL, in directory: URL, label: String) async throws
+    static func compiledModel(_ package: URL, in directory: URL, label: String) async throws
         -> URL
     {
         let parts = [
@@ -246,7 +251,7 @@ actor V3Pack {
         _ = try FileManager.default.replaceItemAt(target, withItemAt: clone)
     }
 
-    private static func image(_ url: URL) -> CGImage? {
+    static func image(_ url: URL) -> CGImage? {
         guard let source = CGImageSourceCreateWithURL(url as CFURL, nil) else { return nil }
         return CGImageSourceCreateImageAtIndex(source, 0, nil)
     }

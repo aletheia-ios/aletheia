@@ -17,10 +17,12 @@ struct SearchViewModelTests {
 
     private final class Flaky: SourceService {
         let base: FakeSource
+        let empty: Bool
         private let attempts = Mutex(0)
 
-        init(_ base: FakeSource) {
+        init(_ base: FakeSource, empty: Bool = false) {
             self.base = base
+            self.empty = empty
         }
 
         var descriptor: SourceDescriptor { base.descriptor }
@@ -31,7 +33,10 @@ struct SearchViewModelTests {
                 count += 1
                 return count
             }
-            if attempt == 1 { throw NetworkError.offline }
+            if attempt == 1 {
+                if empty { return SearchPage(items: [], next: nil) }
+                throw NetworkError.offline
+            }
             return try await base.search(query)
         }
 
@@ -76,6 +81,7 @@ struct SearchViewModelTests {
     private func model() -> SearchViewModel {
         let vm = SearchViewModel()
         vm.debounce = .zero
+        vm.recents = nil
         return vm
     }
 
@@ -215,6 +221,21 @@ struct SearchViewModelTests {
     }
 
     @Test
+    func retryEmpty() async throws {
+        let client = try DatabaseClient(inMemory: ())
+        let vm = model()
+        vm.configure(sources: [Flaky(source("moe.test.sparse", stubs: 2), empty: true)], database: client)
+        await search(vm, expecting: ["moe.test.sparse"])
+        #expect(vm.sections[0].stubs.isEmpty)
+
+        vm.retry("moe.test.sparse")
+        await until { vm.sections.first?.stubs.count == 2 }
+
+        #expect(vm.sections[0].phase == .loaded)
+        #expect(vm.sections[0].stubs.count == 2)
+    }
+
+    @Test
     func retryLoaded() async throws {
         let client = try DatabaseClient(inMemory: ())
         let vm = model()
@@ -259,5 +280,21 @@ struct SearchViewModelTests {
         }
 
         #expect(vm.sections.map(\.id) == ["moe.test.plain", "moe.test.hidden"])
+    }
+
+    @Test
+    func recordsIntoStore() async throws {
+        let client = try DatabaseClient(inMemory: ())
+        try await client.writer.write { db in try record("moe.test.plain", in: db) }
+        let store = RecentSearches(key: "test.recent.\(UUID().uuidString)")
+        defer { store.clear() }
+        let vm = model()
+        vm.recents = store
+        vm.configure(sources: [source("moe.test.plain")], database: client)
+
+        vm.query = "solo leveling"
+        await until { vm.sections.allSatisfy { $0.phase == .loaded } && vm.active }
+
+        #expect(store.entries == ["solo leveling"])
     }
 }

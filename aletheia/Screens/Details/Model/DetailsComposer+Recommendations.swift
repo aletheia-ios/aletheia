@@ -26,16 +26,20 @@ extension DetailsComposer {
 
         private(set) var phase: RecommendationsPhase = .pending
         private(set) var results: [Recommendation] = []
+        private(set) var themed: [ThemedRail] = []
+        private(set) var owned: Set<Int32> = []
 
         @ObservationIgnored private var seed: V3Seed?
         @ObservationIgnored private var seriesId: Int64?
         @ObservationIgnored private var running: Task<Void, Never>?
         @ObservationIgnored private let service: RecommendationsService
         @ObservationIgnored private let assets: Compositor.Assets
+        @ObservationIgnored private let database: DatabaseClient
 
-        init(service: RecommendationsService, assets: Compositor.Assets) {
+        init(service: RecommendationsService, assets: Compositor.Assets, database: DatabaseClient) {
             self.service = service
             self.assets = assets
+            self.database = database
         }
 
         func apply(_ stored: Stored) {
@@ -72,19 +76,27 @@ extension DetailsComposer {
 
         private func load(_ seed: V3Seed, series: Int64?) {
             running?.cancel()
-            running = Task { [service] in
+            running = Task { [service, database] in
                 guard await service.isAvailable else {
                     results = []
+                    themed = []
                     phase = .noModel
                     return
                 }
                 if results.isEmpty { phase = .pending }
                 do {
-                    let next = try await service.recommend(
-                        seed, ceiling: Self.ceiling, limit: Self.limit)
+                    let library =
+                        await service.readsLibrary
+                        ? try await LibrarySeries.read(from: database, reads: false)
+                        : []
+                    let next = try await service.similar(
+                        seed, ceiling: Self.ceiling, limit: Self.limit, library: library)
+                    let mine = library.isEmpty ? [] : (try? await service.owned(library)) ?? []
                     guard !Task.isCancelled else { return }
-                    results = next
-                    phase = next.isEmpty ? .empty : .content
+                    results = next.main
+                    themed = next.themed
+                    owned = mine
+                    phase = next.main.isEmpty ? .empty : .content
                 } catch {
                     guard !Task.isCancelled, !Failure.isCancellation(error) else { return }
                     AppLog.shared.log(

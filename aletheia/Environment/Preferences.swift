@@ -12,6 +12,8 @@ enum Preferences {
         static let gridColumns = "gridColumns"
 
         static let recentSearches = "search.recent"
+        static let recentStorySearches = "search.story.recent"
+        static let wrappedShownDay = "search.picks.wrappedShownDay"
 
         static let developerListURL = "sources.developerListURL"
 

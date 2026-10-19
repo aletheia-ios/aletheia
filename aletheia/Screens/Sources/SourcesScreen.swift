@@ -178,8 +178,8 @@ struct SourcesScreen: View {
                         source: source, record: vm?.sources.first { $0.slug == route.slug })
                 }
             }
-            .navigationDestination(item: $globalSearch) { search in
-                SearchScreen(query: search.text, embedded: true)
+            .sheet(item: $globalSearch) { search in
+                SeriesSearchSheet(query: search.text)
             }
             .animation(.spring(response: 0.35, dampingFraction: 0.8), value: searchText)
             .animation(

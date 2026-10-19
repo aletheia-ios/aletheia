@@ -79,12 +79,12 @@ extension V3Display {
                 year: year)
         }
 
-        private static func list(_ json: String?) -> [String] {
+        static func list(_ json: String?) -> [String] {
             guard let data = json?.data(using: .utf8) else { return [] }
             return (try? JSONDecoder().decode([String].self, from: data)) ?? []
         }
 
-        private static func classification(_ rating: String?) -> Classification {
+        static func classification(_ rating: String?) -> Classification {
             switch rating {
             case "safe": .Safe
             case "suggestive": .Suggestive
@@ -93,7 +93,7 @@ extension V3Display {
             }
         }
 
-        private static func publication(_ status: String?) -> Publication {
+        static func publication(_ status: String?) -> Publication {
             switch status {
             case "releasing", "upcoming": .Ongoing
             case "completed": .Completed

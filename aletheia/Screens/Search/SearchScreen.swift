@@ -12,7 +12,6 @@ struct SearchScreen: View {
     var source: Source? = nil
     var query: String = ""
     var preset: SourcePreset? = nil
-    var embedded: Bool = false
 
     @Environment(\.compositor) private var compositor
     @Environment(\.dimensions) private var dimensions
@@ -26,13 +25,18 @@ struct SearchScreen: View {
     @State private var showingSettings = false
     @State private var gridScroll = GridScrollPhase()
     @State private var recents: [String] = []
+    @State private var composerHeight: CGFloat = 0
+    @State private var scrolled: CGFloat = 0
+    @State private var recentsTop: CGFloat = 0
+    @State private var cardsTop: CGFloat = 0
+    @State private var showingStories = false
+    @State private var showingPicks = false
+    @FocusState private var composing: Bool
 
     private enum Layout {
         static let skeletonCount = 6
         static let carouselVisible = 3
         static let unavailableHeight: CGFloat = 160
-        static let heroIcon: CGFloat = 80
-        static let heroLift: CGFloat = 24
     }
 
     private struct SeriesRoute: Identifiable, Hashable {
@@ -57,40 +61,24 @@ struct SearchScreen: View {
         }
     }
 
-    @ViewBuilder
     private var Global: some View {
-        @Bindable var vm = vm
-
-        if embedded {
+        NavigationStack {
             GlobalContent
-                .searchable(
-                    text: $vm.query, placement: .navigationBarDrawer(displayMode: .always),
-                    prompt: "Search every source")
-                .autocorrectionDisabled()
-                .textInputAutocapitalization(.never)
-                .navigationTitle(query)
-                .navigationBarTitleDisplayMode(.inline)
-                .modifier(GlobalLifecycle(vm: vm, seed: query, compositor: compositor))
-        } else {
-            NavigationStack {
-                GlobalContent
-                    .navigationTitle("Search")
-                    .toolbarTitleDisplayMode(.large)
-                    .wallpaper()
-            }
-            .searchable(
-                text: $vm.query, placement: .navigationBarDrawer(displayMode: .always),
-                prompt: "Search every source")
-            .autocorrectionDisabled()
-            .textInputAutocapitalization(.never)
-            .modifier(GlobalLifecycle(vm: vm, seed: query, compositor: compositor))
-            .onChange(of: reset) {
-                if seriesRoute != nil || gridRoute != nil {
-                    seriesRoute = nil
-                    gridRoute = nil
-                } else {
-                    vm.query = ""
-                }
+                .navigationTitle("Search")
+                .toolbarTitleDisplayMode(.automatic)
+                .wallpaper()
+        }
+        .modifier(GlobalLifecycle(vm: vm, compositor: compositor))
+        .onChange(of: reset) {
+            if seriesRoute != nil || gridRoute != nil || showingStories || showingPicks {
+                seriesRoute = nil
+                gridRoute = nil
+                showingStories = false
+                showingPicks = false
+            } else if vm.query.isEmpty {
+                composing = true
+            } else {
+                vm.query = ""
             }
         }
     }
@@ -100,20 +88,11 @@ struct SearchScreen: View {
 
         return ScrollView {
             VStack(spacing: dimensions.spacing.space12) {
-                if !vm.active {
-                    Hero
-                        .padding(.top, Layout.heroLift)
-                        .transition(.replace(reduceMotion: reduceMotion).combined(with: .opacity))
-                }
-
-                AdultControls
-                    .padding(.horizontal, dimensions.screenMargin)
+                ComposerSpace(vm.active)
 
                 Group {
                     if vm.noSources {
-                        ContentUnavailableView {
-                            Label("No Sources in Search", systemImage: "puzzlepiece")
-                        } description: {
+                        UnavailableView("No Sources in Search", systemImage: "puzzlepiece") {
                             Text("Switch on a source in Search Settings to see its results here.")
                         } actions: {
                             Button("Choose Sources") { showingSettings = true }
@@ -121,14 +100,20 @@ struct SearchScreen: View {
                         }
                         .padding(.top, dimensions.spacing.space48)
                         .transition(.replace(reduceMotion: reduceMotion))
-                    } else if vm.active, vm.allEmpty {
-                        ContentUnavailableView.search(text: vm.submitted)
-                            .padding(.top, dimensions.spacing.space48)
-                            .transition(.replace(reduceMotion: reduceMotion))
                     } else if !vm.active {
-                        Recents
-                            .padding(.horizontal, dimensions.screenMargin)
-                            .transition(.replace(reduceMotion: reduceMotion))
+                        RecentSearchList(
+                            store: .titles, entries: $recents,
+                            empty: "Your recent searches are listed here."
+                        ) { entry in
+                            composing = false
+                            vm.query = entry
+                        }
+                        .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: {
+                            recentsTop = $0
+                        }
+                        .frame(height: max(cardsTop - recentsTop - dimensions.spacing.space12, 0), alignment: .top)
+                        .padding(.horizontal, dimensions.screenMargin)
+                        .transition(.replace(reduceMotion: reduceMotion))
                     } else {
                         Sections
                             .padding(.horizontal, dimensions.screenMargin)
@@ -141,16 +126,52 @@ struct SearchScreen: View {
             .frame(maxWidth: .infinity)
             .animation(.smooth(duration: 0.4), value: vm.active)
         }
+        .scrollIndicators(.hidden)
+        .scrollDisabled(!vm.active)
+        .scrollEdgeEffectStyle(.soft, for: .bottom)
+        .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y + $0.contentInsets.top } action: {
+            scrolled = $1
+        }
         .scrollDismissesKeyboard(.immediately)
-        .background(.canvas)
+        .background {
+            ZStack(alignment: .bottomTrailing) {
+                Color.canvas
+                HalftoneMark()
+            }
+        }
+        .safeAreaBar(edge: .bottom) { ComposerSpace(!vm.active) }
+        .overlay {
+            VStack(spacing: 0) {
+                if !vm.active {
+                    Spacer(minLength: 0)
+                }
+                VStack(spacing: dimensions.spacing.space24) {
+                    if !vm.active {
+                        Shortcuts
+                            .transition(.opacity)
+                    }
+                    Composer
+                }
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { composerHeight = $0 }
+                .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { cardsTop = $0 }
+                .offset(y: vm.active ? -scrolled : 0)
+                if vm.active {
+                    Spacer(minLength: 0)
+                }
+            }
+            .animation(.smooth, value: vm.active)
+            .clipped()
+        }
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Image(systemName: "gearshape")
                     .tappable { showingSettings = true }
             }
         }
-        .task(id: vm.active) { recents = RecentSearches.entries }
-        .onChange(of: showingSettings) { recents = RecentSearches.entries }
+        .task(id: vm.active) { recents = RecentSearches.titles.entries }
+        .onChange(of: showingSettings) { recents = RecentSearches.titles.entries }
+        .navigationDestination(isPresented: $showingStories) { StorySearchScreen() }
+        .navigationDestination(isPresented: $showingPicks) { PickedForYouScreen() }
         .navigationDestination(item: $seriesRoute) { route in
             DetailsScreen(entry: .source(sourceSlug: route.sourceSlug, stub: route.stub))
         }
@@ -159,12 +180,22 @@ struct SearchScreen: View {
                 SearchScreen(source: source, query: route.query)
             }
         }
-        .navigationDestination(isPresented: $showingSettings) { SearchSettingsScreen() }
+        .sheet(isPresented: $showingSettings) {
+            NavigationStack {
+                SearchSettingsScreen()
+                    .toolbar {
+                        ToolbarItem(placement: .topBarTrailing) {
+                            Button("Close", systemImage: "xmark") { showingSettings = false }
+                                .labelStyle(.iconOnly)
+                        }
+                    }
+            }
+            .presentationDetents([.large])
+        }
     }
 
     private struct GlobalLifecycle: ViewModifier {
         let vm: SearchViewModel
-        let seed: String
         let compositor: Compositor
 
         func body(content: Content) -> some View {
@@ -173,8 +204,6 @@ struct SearchScreen: View {
                     vm.configure(
                         sources: compositor.registry.sources, database: compositor.database)
                     Signposts.end(.searchReady)
-                    guard !seed.isEmpty, vm.query.isEmpty, vm.submitted.isEmpty else { return }
-                    vm.query = seed
                 }
                 .onAppear { vm.resume() }
                 .onDisappear { vm.stop() }
@@ -187,13 +216,18 @@ struct SearchScreen: View {
     @ViewBuilder
     private var AdultControls: some View {
         if vm.active, vm.hiddenAdultCount > 0 {
-            HStack(spacing: dimensions.spacing.space8) {
-                Spacer()
-
+            HStack(spacing: dimensions.spacing.space4) {
                 Text("^[\(vm.hiddenAdultCount) adult source](inflect: true) hidden")
-                    .font(.caption)
-                    .foregroundStyle(.muted)
+                Image(systemName: "chevron.forward")
+                    .imageScale(.small)
             }
+            .font(.footnote)
+            .foregroundStyle(.muted)
+            .frame(maxWidth: .infinity, minHeight: dimensions.touchTarget, alignment: .leading)
+            .contentShape(.rect)
+            .tappable { showingSettings = true }
+            .accessibilityHint("Opens Search Settings")
+            .padding(.vertical, -dimensions.spacing.space12)
             .animation(.smooth(duration: 0.25), value: vm.hiddenAdultCount)
         }
     }
@@ -301,87 +335,66 @@ struct SearchScreen: View {
         }
     }
 
-    private var Hero: some View {
-        VStack(spacing: dimensions.spacing.space16) {
-            Image(systemName: "magnifyingglass")
-                .font(.system(size: dimensions.size.icon32))
-                .foregroundStyle(.brand)
-                .frame(width: Layout.heroIcon, height: Layout.heroIcon)
-                .glassEffect(.regular, in: .circle)
+    private var Composer: some View {
+        @Bindable var vm = vm
 
-            Text("Find series across every source.")
-                .font(.footnote)
-                .foregroundStyle(.muted)
-        }
-        .padding(.bottom, Layout.heroLift)
+        return SearchComposer(text: $vm.query, prompt: "Find a series", focused: $composing)
+            .padding(.horizontal, dimensions.screenMargin)
+            .padding(.top, vm.active ? dimensions.spacing.space8 : 0)
+            .padding(.bottom, vm.active ? 0 : dimensions.spacing.space20)
     }
 
-    // MARK: Recents
+    private var Shortcuts: some View {
+        VStack(spacing: dimensions.spacing.space24) {
+            ShortcutCard(
+                title: "Picked for You",
+                detail: "Insights on your last 7 days of reading and recommended next reads", start: 0,
+                effect: .sheen
+            ) {
+                composing = false
+                showingPicks = true
+            }
+
+            HStack(spacing: dimensions.spacing.space24) {
+                ShortcutCard(title: "Search by Image", detail: "Use a panel or screenshot", start: 0)
+                ShortcutCard(title: "Search by Story", detail: "Describe what happens", start: 0.5) {
+                    composing = false
+                    showingStories = true
+                }
+            }
+        }
+        .padding(.horizontal, dimensions.screenMargin)
+    }
 
     @ViewBuilder
-    private var Recents: some View {
-        if !recents.isEmpty {
-            VStack(alignment: .leading, spacing: dimensions.spacing.space12) {
-                SectionHeader(title: "Recent") {
-                    Button("Clear") {
-                        RecentSearches.clear()
-                        recents = []
-                    }
-                    .font(.subheadline)
-                    .foregroundStyle(.muted)
-                }
-
-                VStack(spacing: dimensions.spacing.space8) {
-                    ForEach(recents, id: \.self) { entry in
-                        RecentRow(entry)
-                    }
-                }
-            }
-            .padding(.top, dimensions.spacing.space8)
-            .animation(.settle, value: recents)
-        }
-    }
-
-    private func RecentRow(_ entry: String) -> some View {
-        HStack(spacing: dimensions.spacing.space12) {
-            Image(systemName: "clock.arrow.circlepath")
-                .font(.subheadline)
-                .foregroundStyle(.muted)
-
-            Text(entry)
-                .font(.subheadline)
-                .lineLimit(1)
-
-            Spacer(minLength: 0)
-
-            Image(systemName: "arrow.up.left")
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(.muted)
-        }
-        .padding(.horizontal, dimensions.spacing.space16)
-        .padding(.vertical, dimensions.spacing.space12)
-        .frame(minHeight: dimensions.touchTarget)
-        .background(
-            Palette.surface,
-            in: .rect(cornerRadius: dimensions.radius.radius12, style: .continuous)
-        )
-        .contentShape(.rect)
-        .tappable { vm.query = entry }
-        .contextMenu {
-            Button("Remove", systemImage: "trash", role: .destructive) {
-                RecentSearches.remove(entry)
-                recents = RecentSearches.entries
-            }
+    private func ComposerSpace(_ shown: Bool) -> some View {
+        if shown {
+            Color.clear
+                .frame(height: composerHeight)
         }
     }
 
     private var Sections: some View {
-        VStack(spacing: dimensions.spacing.space16) {
-            ForEach(vm.sections) { section in
-                ResultSection(section)
+        let ranked = (0...2).flatMap { rank in vm.sections.filter { self.rank($0) == rank } }
+
+        return VStack(spacing: dimensions.spacing.space8) {
+            AdultControls
+
+            VStack(spacing: dimensions.spacing.space16) {
+                ForEach(Array(ranked.enumerated()), id: \.element.id) { index, section in
+                    if index > 0 {
+                        Divider()
+                    }
+                    ResultSection(section)
+                }
             }
         }
-        .padding(.top, dimensions.spacing.space8)
+        .animation(.settle, value: ranked.map(\.id))
+    }
+
+    private func rank(_ section: SearchViewModel.Section) -> Int {
+        if lockedID(section) != nil { return 1 }
+        return section.stubs.isEmpty ? 2 : 0
     }
 
     private func lockedID(_ section: SearchViewModel.Section) -> SourceRecord.ID? {
@@ -394,56 +407,50 @@ struct SearchScreen: View {
     private func ResultSection(_ section: SearchViewModel.Section) -> some View {
         let locked = lockedID(section)
 
-        return SectionCard {
-            SectionHead(section, locked: locked != nil)
+        return VStack(alignment: .leading, spacing: dimensions.spacing.space12) {
+            SectionHead(section, locked: locked)
 
-            switch section.phase {
-            case _ where locked != nil:
-                Unavailable {
-                    ContentUnavailableView {
-                        Label("Locked", systemImage: "faceid")
-                    } actions: {
-                        Button("Unlock") {
-                            guard let locked else { return }
-                            Task { _ = await compositor.privacy.unlock(locked) }
-                        }
-                        .buttonStyle(.glassProminent)
-                    }
+            if locked == nil {
+                switch section.phase {
+                case .searching:
+                    SkeletonCarousel
+                case .failed:
+                    Unavailable(
+                        section.failure.map { Text($0.title) } ?? Text("Couldn't Search"),
+                        icon: "exclamationmark.triangle",
+                        description: Text(section.failure?.message ?? ""),
+                        retry: section.failure?.isRetryable == true ? section.id : nil)
+                case .loaded where section.stubs.isEmpty:
+                    Unavailable(
+                        Text("No Results"), icon: "magnifyingglass",
+                        description: Text("Nothing from \(section.name) matched."), retry: section.id)
+                case .loaded:
+                    Carousel(section)
                 }
-                .transition(.opacity)
-            case .searching:
-                SkeletonCarousel
-            case .failed:
-                Unavailable {
-                    ContentUnavailableView {
-                        Label(
-                            section.failure?.title ?? "Couldn't Search",
-                            systemImage: "exclamationmark.triangle")
-                    } description: {
-                        Text(section.failure?.message ?? "")
-                    } actions: {
-                        if section.failure?.isRetryable == true {
-                            Button("Try Again") { vm.retry(section.id) }
-                        }
-                    }
-                }
-            case .loaded where section.stubs.isEmpty:
-                Unavailable {
-                    ContentUnavailableView {
-                        Label("No Results", systemImage: "magnifyingglass")
-                    } description: {
-                        Text("Nothing from \(section.name) matched.")
-                    }
-                }
-            case .loaded:
-                Carousel(section)
             }
         }
         .animation(.smooth(duration: 0.35), value: locked)
+        .animation(.settle, value: section.phase)
     }
 
-    private func SectionHead(_ section: SearchViewModel.Section, locked: Bool) -> some View {
-        let expandable = !locked && section.phase == .loaded && !section.stubs.isEmpty
+    private func Unavailable(
+        _ title: Text, icon: String, description: Text, retry: String?
+    ) -> some View {
+        UnavailableView(title: title) {
+            Image(systemName: icon)
+        } description: {
+            description
+        } actions: {
+            if let retry {
+                Button("Try Again") { vm.retry(retry) }
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .frame(minHeight: Layout.unavailableHeight)
+    }
+
+    private func SectionHead(_ section: SearchViewModel.Section, locked: SourceRecord.ID?) -> some View {
+        let expandable = locked == nil && section.phase != .searching
 
         return HStack(spacing: dimensions.spacing.space12) {
             SourceIcon(
@@ -452,17 +459,21 @@ struct SearchScreen: View {
 
             VStack(alignment: .leading, spacing: dimensions.spacing.space2) {
                 Text(section.name)
-                    .font(.title2)
-                    .fontWeight(.bold)
+                    .font(.headline)
 
-                Subtitle(section, locked: locked)
+                Subtitle(section, locked: locked != nil)
                     .font(.footnote)
                     .foregroundStyle(.muted)
             }
 
             Spacer()
 
-            if expandable {
+            if let locked {
+                Button("Unlock") {
+                    Task { _ = await compositor.privacy.unlock(locked) }
+                }
+                .buttonStyle(.glass)
+            } else if expandable {
                 Image(systemName: "chevron.forward")
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(.muted)
@@ -535,20 +546,132 @@ struct SearchScreen: View {
         .allowsHitTesting(false)
         .accessibilityHidden(true)
     }
+}
 
-    private func Unavailable<Content: View>(@ViewBuilder content: () -> Content) -> some View {
-        content()
-            .frame(maxWidth: .infinity)
-            .frame(minHeight: Layout.unavailableHeight)
+private struct ShortcutCard: View {
+    let title: LocalizedStringKey
+    let detail: LocalizedStringKey
+    let start: Double
+    var effect: Effect = .lap
+    var action: () -> Void = {}
+
+    @Environment(\.dimensions) private var dimensions
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var lap = 0.0
+
+    enum Effect {
+        case lap
+        case sheen
     }
 
-    private func SectionCard<Content: View>(@ViewBuilder content: () -> Content) -> some View {
-        VStack(alignment: .leading, spacing: dimensions.spacing.space12) {
-            content()
+    private enum Layout {
+        static let ringWidth: CGFloat = 2
+        static let ringGap: CGFloat = 3
+        static let ringTrack = 0.12
+        static let segment = 0.18
+        static let lapDuration: TimeInterval = 3.2
+        static let sheenWidth: CGFloat = 0.35
+        static let sheenOpacity = 0.14
+        static let sheenTilt: Double = 20
+        static let sheenDuration: TimeInterval = 1.6
+        static let sheenRest: TimeInterval = 2.4
+    }
+
+    var body: some View {
+        let outset = Layout.ringGap + Layout.ringWidth / 2
+        let radius = dimensions.radius.radius8 + outset
+
+        VStack(alignment: .leading, spacing: dimensions.spacing.space2) {
+            Text(title)
+                .font(.subheadline)
+                .fontWeight(.semibold)
+
+            Text(detail)
+                .font(.caption2)
+                .foregroundStyle(.muted)
+                .lineLimit(2)
         }
-        .padding(dimensions.spacing.space16)
-        .background(.surface)
-        .clipShape(.rect(cornerRadius: dimensions.radius.radius12))
+        .lineLimit(1)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, dimensions.spacing.space12)
+        .padding(.vertical, dimensions.spacing.space16)
+        .background {
+            ZStack {
+                Palette.surface
+                if effect == .sheen, !reduceMotion {
+                    Sheen
+                }
+            }
+            .clipShape(.rect(cornerRadius: dimensions.radius.radius8))
+            .allowsHitTesting(false)
+        }
+        .overlay(alignment: .topTrailing) {
+            Image(systemName: "arrow.up.right")
+                .font(.caption2)
+                .fontWeight(.bold)
+                .foregroundStyle(.brand)
+                .padding(dimensions.spacing.space12)
+        }
+        .overlay {
+            ZStack {
+                RoundedRectangle(cornerRadius: radius)
+                    .stroke(.textPrimary.opacity(Layout.ringTrack), lineWidth: Layout.ringWidth)
+                if effect == .lap {
+                    Lap(phase: start + lap, length: Layout.segment, radius: radius)
+                        .stroke(.textPrimary, style: StrokeStyle(lineWidth: Layout.ringWidth, lineCap: .round))
+                }
+            }
+            .padding(-outset)
+            .allowsHitTesting(false)
+        }
+        .accessibilityElement(children: .combine)
+        .contentShape(.rect)
+        .tappable(action: action)
+        .onAppear {
+            guard !reduceMotion, effect == .lap else { return }
+            withAnimation(.easeInOut(duration: Layout.lapDuration).repeatForever(autoreverses: false)) {
+                lap = 1
+            }
+        }
+    }
+
+    private var Sheen: some View {
+        GeometryReader { geo in
+            LinearGradient(
+                colors: [.clear, .white.opacity(Layout.sheenOpacity), .clear],
+                startPoint: .leading, endPoint: .trailing
+            )
+            .frame(width: geo.size.width * Layout.sheenWidth, height: geo.size.height * 3)
+            .rotationEffect(.degrees(Layout.sheenTilt))
+            .phaseAnimator([CGFloat(-1), 1]) { content, sweep in
+                content.offset(
+                    x: geo.size.width * (0.5 - Layout.sheenWidth / 2) + sweep * geo.size.width,
+                    y: -geo.size.height)
+            } animation: { sweep in
+                sweep == 1 ? .easeInOut(duration: Layout.sheenDuration).delay(Layout.sheenRest) : nil
+            }
+        }
+    }
+
+    private struct Lap: Shape {
+        var phase: Double
+        let length: Double
+        let radius: CGFloat
+
+        var animatableData: Double {
+            get { phase }
+            set { phase = newValue }
+        }
+
+        func path(in rect: CGRect) -> Path {
+            let track = RoundedRectangle(cornerRadius: radius).path(in: rect)
+            let from = phase.truncatingRemainder(dividingBy: 1)
+            let to = from + length
+            guard to > 1 else { return track.trimmedPath(from: from, to: to) }
+            var path = track.trimmedPath(from: from, to: 1)
+            path.addPath(track.trimmedPath(from: 0, to: to - 1))
+            return path
+        }
     }
 }
 

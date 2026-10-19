@@ -18,7 +18,6 @@ struct MigrationSourceRow: View {
     private enum Layout {
         static let iconSize: CGFloat = 32
         static let tint: Double = 0.3
-        static let hashLength = 12
         static let pillFill: Double = 0.08
         static let rule: CGFloat = 1
         static let ruleOpacity = 0.1
@@ -125,9 +124,6 @@ struct MigrationSourceRow: View {
     }
 
     private var identity: String {
-        let hash = String(descriptor.fingerprint.prefix(Layout.hashLength))
-        guard let facts else { return hash }
-        guard let list = facts.list else { return "\(hash) · installed manually" }
-        return "\(hash) · \(list.host() ?? list.absoluteString)"
+        facts.map { descriptor.identity(list: $0.list) } ?? descriptor.shortFingerprint
     }
 }

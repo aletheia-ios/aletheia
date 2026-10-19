@@ -74,6 +74,7 @@ final class SearchViewModel {
     @ObservationIgnored private var visibilityTask: Task<Void, Never>?
     @ObservationIgnored private var generation = 0
     @ObservationIgnored var debounce = Timing.debounce
+    @ObservationIgnored var recents: RecentSearches? = .titles
 
     private enum Timing {
         static let debounce: Duration = .milliseconds(400)
@@ -155,6 +156,7 @@ final class SearchViewModel {
     func retry(_ sectionID: String) {
         guard let index = sections.firstIndex(where: { $0.id == sectionID }),
             sections[index].phase == .failed
+                || (sections[index].phase == .loaded && sections[index].stubs.isEmpty)
         else { return }
 
         sections[index].phase = .searching
@@ -207,7 +209,7 @@ final class SearchViewModel {
             defer { failures.finish(category: .search) }
 
             self.submitted = trimmed
-            RecentSearches.record(trimmed)
+            self.recents?.record(trimmed)
             self.active = true
             self.sections = searching.map { Section(source: $0) }
 

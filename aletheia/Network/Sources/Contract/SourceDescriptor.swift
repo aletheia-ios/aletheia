@@ -55,6 +55,15 @@ extension SourceDescriptor {
 
         return Checksum.hex(parts.joined(separator: "\u{1F}"))
     }
+
+    var shortFingerprint: String { String(fingerprint.prefix(Self.shortFingerprintLength)) }
+
+    func identity(list: URL?) -> String {
+        guard let list else { return "\(shortFingerprint) · installed manually" }
+        return "\(shortFingerprint) · \(list.host() ?? list.absoluteString)"
+    }
+
+    private static let shortFingerprintLength = 12
 }
 
 extension SourceDescriptor {

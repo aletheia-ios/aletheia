@@ -127,15 +127,9 @@ struct SourceCard: View {
     }
 
     private func Marker(systemImage: String, tint: Color, state: String) -> some View {
-        Color.black.opacity(Layout.scrimOpacity)
-            .overlay(alignment: .topTrailing) {
-                Image(systemName: systemImage)
-                    .font(.title2)
-                    .foregroundStyle(tint)
-                    .padding(dimensions.spacing.space8)
-                    .accessibilityIdentifier(
-                        stub.map { "badge.\($0.slug).\(state)" } ?? "badge.\(state)")
-            }
+        CoverMarker(
+            systemImage: systemImage, tint: tint,
+            identifier: stub.map { "badge.\($0.slug).\(state)" } ?? "badge.\(state)")
     }
 
 }

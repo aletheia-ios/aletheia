@@ -89,7 +89,8 @@ final class DetailsComposer {
             registry: registry,
             trackers: trackers
         )
-        self.recommendations = Recommendations(service: recommendations, assets: assets)
+        self.recommendations = Recommendations(
+            service: recommendations, assets: assets, database: database)
         cadence = Cadence()
     }
 

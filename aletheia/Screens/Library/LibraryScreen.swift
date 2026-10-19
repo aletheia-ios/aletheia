@@ -287,8 +287,8 @@ struct LibraryScreen: View {
                 DetailsScreen(entry: .library(route.series))
                     .navigationTransition(.zoom(sourceID: route.zoomID, in: zoom))
             }
-            .navigationDestination(item: $globalSearch) { search in
-                SearchScreen(query: search.text, embedded: true)
+            .sheet(item: $globalSearch) { search in
+                SeriesSearchSheet(query: search.text)
             }
             .navigationDestination(item: $editingCollection) { id in
                 if let settings, let collection = settings.collections.first(where: { $0.id == id }) {
