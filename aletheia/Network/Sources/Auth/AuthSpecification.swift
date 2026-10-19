@@ -108,4 +108,11 @@ extension AuthSpecification {
             pinChallengeURL: manifest.pinChallengeURL
         )
     }
+
+    var requiresNothing: Bool {
+        requirements.allSatisfy {
+            guard case .cookie(_, let optional) = $0 else { return false }
+            return optional
+        }
+    }
 }

@@ -245,8 +245,6 @@ final class WebAuthCapturer: NSObject, AuthCapturing {
                 metas.append((name, header))
             }
         }
-        guard !required.isEmpty || !metas.isEmpty else { return }
-
         if await isChallengeDocument() {
             if !holding {
                 holding = true
@@ -255,6 +253,8 @@ final class WebAuthCapturer: NSObject, AuthCapturing {
             }
             return
         }
+
+        guard !specification.requiresNothing || holding else { return }
 
         let jar = await withCheckedContinuation { continuation in
             cookieStore.getAllCookies { continuation.resume(returning: $0) }
