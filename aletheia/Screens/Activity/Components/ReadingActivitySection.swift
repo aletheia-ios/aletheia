@@ -75,9 +75,7 @@ struct ReadingActivitySection: View {
                         .transition(.opacity)
                 }
             case .empty:
-                ContentUnavailableView {
-                    Label("No Reading Activity Yet", systemImage: "book.closed")
-                } description: {
+                UnavailableView("No Reading Activity Yet", systemImage: "book.closed") {
                     Text("Start reading and your activity shows up here.")
                 } actions: {
                     Button("Open Library") { router.tab = .library }
@@ -86,9 +84,7 @@ struct ReadingActivitySection: View {
                 .transition(.opacity)
             case .failed:
                 if let vm, let failure = vm.failure {
-                    ContentUnavailableView {
-                        Label(failure.title, systemImage: "exclamationmark.triangle")
-                    } description: {
+                    UnavailableView(failure.title, systemImage: "exclamationmark.triangle") {
                         Text(failure.message)
                     } actions: {
                         if failure.isRetryable {

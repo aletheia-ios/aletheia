@@ -56,7 +56,7 @@ struct TakeoverCandidatesScreen: View {
     private var Content: some View {
         if groups.isEmpty {
             List {
-                ContentUnavailableView.search(text: query)
+                UnavailableView.search(text: query)
                     .listRowSeparator(.hidden)
             }
         } else {

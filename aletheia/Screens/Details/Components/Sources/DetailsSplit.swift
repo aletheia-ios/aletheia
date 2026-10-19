@@ -266,9 +266,7 @@ extension DetailsSplit {
     }
 
     fileprivate var Unavailable: some View {
-        ContentUnavailableView {
-            Label(failure?.title ?? "", systemImage: "exclamationmark.triangle")
-        } description: {
+        UnavailableView(failure?.title ?? "", systemImage: "exclamationmark.triangle") {
             Text(failure?.message ?? "")
         } actions: {
             Button("Try Again") { Task { await load() } }

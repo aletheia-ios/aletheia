@@ -25,7 +25,7 @@ struct RuleValuePicker: View {
         NavigationStack {
             List {
                 if visible.isEmpty {
-                    ContentUnavailableView.search(text: query)
+                    UnavailableView.search(text: query)
                         .listRowSeparator(.hidden)
                         .listRowBackground(Color.clear)
                 } else {

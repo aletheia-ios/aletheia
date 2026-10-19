@@ -583,9 +583,7 @@ extension HomeScreen {
 
 extension HomeScreen {
     fileprivate var Empty: some View {
-        ContentUnavailableView {
-            Label("No Series Yet", systemImage: "book.closed")
-        } description: {
+        UnavailableView("No Series Yet", systemImage: "book.closed") {
             Text("Series you read and add to your library will appear here.")
         } actions: {
             Button("Browse Sources") { router.tab = .sources }
@@ -594,9 +592,7 @@ extension HomeScreen {
     }
 
     fileprivate func Unavailable(_ failure: Failure) -> some View {
-        ContentUnavailableView {
-            Label(failure.title, systemImage: "exclamationmark.triangle")
-        } description: {
+        UnavailableView(failure.title, systemImage: "exclamationmark.triangle") {
             Text(failure.message)
         } actions: {
             if failure.isRetryable {

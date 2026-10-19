@@ -372,9 +372,7 @@ extension DetailsCovers {
     }
 
     fileprivate var EmptyState: some View {
-        ContentUnavailableView {
-            Label("No Covers", systemImage: "photo.on.rectangle")
-        } description: {
+        UnavailableView("No Covers", systemImage: "photo.on.rectangle") {
             Text("This series contains no covers yet.")
         } actions: {
             Button("Refresh Details", action: onRefresh)

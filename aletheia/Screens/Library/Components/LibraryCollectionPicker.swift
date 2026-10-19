@@ -96,13 +96,13 @@ struct LibraryCollectionPicker: View {
     private var Empty: some View {
         switch mode {
         case .add:
-            ContentUnavailableView(
-                "No Collections", systemImage: "folder",
-                description: Text("Create a collection from the Library first."))
+            UnavailableView("No Collections", systemImage: "folder") {
+                Text("Create a collection from the Library first.")
+            }
         case .remove:
-            ContentUnavailableView(
-                "Not in Any Collection", systemImage: "folder",
-                description: Text("None of the selected series are in a collection."))
+            UnavailableView("Not in Any Collection", systemImage: "folder") {
+                Text("None of the selected series are in a collection.")
+            }
         }
     }
 }

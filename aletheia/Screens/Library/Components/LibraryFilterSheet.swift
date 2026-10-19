@@ -239,7 +239,7 @@ struct LibraryFilterSheet: View {
         let results = menu.hits(for: text, limit: Threshold.shown)
 
         if results.hits.isEmpty {
-            ContentUnavailableView.search(text: text)
+            UnavailableView.search(text: text)
         } else {
             ForEach(results.hits, id: \.category) { hit in
                 let choices = hit.categoryMatches && hit.matches.isEmpty
@@ -454,7 +454,7 @@ struct LibraryFilterSheet: View {
                     }
                 }
             } else if !text.isEmpty {
-                Section { ContentUnavailableView.search(text: text) }
+                Section { UnavailableView.search(text: text) }
                     .listRowBackground(Color.clear)
             }
         }

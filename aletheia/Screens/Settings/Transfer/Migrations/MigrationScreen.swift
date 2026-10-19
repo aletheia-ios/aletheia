@@ -142,16 +142,17 @@ struct MigrationScreen<Entry: MigrationEntry, Saved: View>: View {
             VStack(spacing: dimensions.spacing.space16) {
                 BackupPhaseIcon(systemImage: nil, tint: .brand, isSpinning: true, namespace: glass)
                 Text("Loading Series")
+                    .font(.subheadline)
+                    .fontWeight(.semibold)
             }
         } description: {
             Text(loading)
+                .font(.footnote)
         }
     }
 
     private func Failed(_ reason: String) -> some View {
-        ContentUnavailableView {
-            Label("Couldn't Load Series", systemImage: "exclamationmark.triangle")
-        } description: {
+        UnavailableView("Couldn't Load Series", systemImage: "exclamationmark.triangle") {
             Text(reason)
         } actions: {
             Button("Try Again") { Task { await composer.start() } }
@@ -161,9 +162,7 @@ struct MigrationScreen<Entry: MigrationEntry, Saved: View>: View {
     }
 
     private var Empty: some View {
-        ContentUnavailableView {
-            Label("Nothing to \(action)", systemImage: "tray")
-        } description: {
+        UnavailableView("Nothing to \(action)", systemImage: "tray") {
             Text("There are no series to \(action.lowercased()).")
         } actions: {
             Button("Done", action: onFinish)

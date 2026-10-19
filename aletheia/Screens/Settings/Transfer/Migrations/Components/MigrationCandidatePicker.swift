@@ -84,9 +84,7 @@ struct MigrationCandidatePicker: View {
                             .transition(.opacity)
 
                     case .empty:
-                        ContentUnavailableView {
-                            Label("No Matches", systemImage: "magnifyingglass")
-                        } description: {
+                        UnavailableView("No Matches", systemImage: "magnifyingglass") {
                             Text("Try a different title for \(title).")
                         }
                         .transition(.opacity)
@@ -96,9 +94,7 @@ struct MigrationCandidatePicker: View {
                             .transition(.opacity)
 
                     case .failed:
-                        ContentUnavailableView {
-                            Label("Couldn't Search", systemImage: "exclamationmark.triangle")
-                        } description: {
+                        UnavailableView("Couldn't Search", systemImage: "exclamationmark.triangle") {
                             Text(failure ?? "")
                         } actions: {
                             Button("Try Again") { onSearch(query) }

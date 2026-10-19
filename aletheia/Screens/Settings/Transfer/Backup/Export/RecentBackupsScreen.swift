@@ -140,18 +140,14 @@ struct RecentBackupsScreen: View {
     private var Unavailable: some View {
         switch health {
         case .unset:
-            ContentUnavailableView {
-                Label("No Backup Folder", systemImage: "folder.badge.questionmark")
-            } description: {
+            UnavailableView("No Backup Folder", systemImage: "folder.badge.questionmark") {
                 Text("Set a backup folder and automatic backups show up here.")
             } actions: {
                 OpenAutoBackup
             }
 
         case .unreachable(let name):
-            ContentUnavailableView {
-                Label("Folder Unavailable", systemImage: "folder.badge.questionmark")
-            } description: {
+            UnavailableView("Folder Unavailable", systemImage: "folder.badge.questionmark") {
                 Text(
                     "\(name ?? "Your backup folder") can't be reached. It may have been renamed, moved, or its account signed out."
                 )
@@ -160,9 +156,7 @@ struct RecentBackupsScreen: View {
             }
 
         case .folder(let name):
-            ContentUnavailableView {
-                Label("No Backups Yet", systemImage: "clock.arrow.circlepath")
-            } description: {
+            UnavailableView("No Backups Yet", systemImage: "clock.arrow.circlepath") {
                 Text(
                     interval == .off
                         ? "Automatic backups are off, so nothing has been written to \(name) yet."

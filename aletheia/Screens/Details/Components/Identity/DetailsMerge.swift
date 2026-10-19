@@ -129,15 +129,13 @@ extension DetailsMerge {
     @ViewBuilder
     fileprivate var Empty: some View {
         if searchText.isEmpty {
-            ContentUnavailableView {
-                Label("No Obvious Match", systemImage: "arrow.triangle.merge")
-            } description: {
+            UnavailableView("No Obvious Match", systemImage: "arrow.triangle.merge") {
                 Text(
                     "Nothing in your library shares a title or tracker with this series. Search for the one it belongs with."
                 )
             }
         } else {
-            ContentUnavailableView.search(text: searchText)
+            UnavailableView.search(text: searchText)
         }
     }
 

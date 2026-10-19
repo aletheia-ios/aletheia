@@ -149,14 +149,12 @@ struct SourceListsScreen: View {
     }
 
     private var NoMatches: some View {
-        ContentUnavailableView.search(text: searchText)
+        UnavailableView.search(text: searchText)
             .padding(.top, dimensions.spacing.space32)
     }
 
     private var Empty: some View {
-        ContentUnavailableView {
-            Label("No Source Lists Yet", systemImage: "list.bullet.rectangle")
-        } description: {
+        UnavailableView("No Source Lists Yet", systemImage: "list.bullet.rectangle") {
             Text("A source list is where sources come from. Add one to browse and install them.")
         } actions: {
             Button("Add a Source List") { present() }

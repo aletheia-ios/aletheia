@@ -45,11 +45,10 @@ struct SearchResultsGrid: View {
             case .pending:
                 Skeleton
             case .failed:
-                ContentUnavailableView {
-                    Label(
-                        vm.failure?.title ?? "Couldn't Load",
-                        systemImage: "exclamationmark.triangle")
-                } description: {
+                UnavailableView(
+                    vm.failure?.title ?? "Couldn't Load",
+                    systemImage: "exclamationmark.triangle"
+                ) {
                     Text(vm.failure?.message ?? "")
                 } actions: {
                     if vm.failure?.isRetryable == true {
@@ -58,9 +57,7 @@ struct SearchResultsGrid: View {
                 }
                 .padding(.top, dimensions.spacing.space48)
             case .empty:
-                ContentUnavailableView {
-                    Label("No Results", systemImage: "magnifyingglass")
-                } description: {
+                UnavailableView("No Results", systemImage: "magnifyingglass") {
                     Text(emptyReason)
                 } actions: {
                     if !vm.applied.isEmpty {

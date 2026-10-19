@@ -147,9 +147,7 @@ struct SourceHomeScreen: View {
     }
 
     private var Locked: some View {
-        ContentUnavailableView {
-            Label("Locked", systemImage: "faceid")
-        } description: {
+        UnavailableView("Locked", systemImage: "faceid") {
             Text("Unlock to browse this source.")
         } actions: {
             Button("Unlock") {

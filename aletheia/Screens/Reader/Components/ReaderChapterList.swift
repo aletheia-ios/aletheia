@@ -112,11 +112,9 @@ extension ReaderChapterList {
             Skeleton
                 .transition(.opacity)
         case .empty, .failed:
-            ContentUnavailableView(
-                "No Chapters",
-                systemImage: "book.closed",
-                description: Text("Nothing readable was found for this series.")
-            )
+            UnavailableView("No Chapters", systemImage: "book.closed") {
+                Text("Nothing readable was found for this series.")
+            }
             .transition(.opacity)
         case .content:
             Rows(proxy)

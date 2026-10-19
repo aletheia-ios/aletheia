@@ -241,9 +241,7 @@ struct BackupExportScreen: View {
     }
 
     private func Failed(_ reason: String) -> some View {
-        ContentUnavailableView {
-            Label("Couldn't Export", systemImage: "exclamationmark.triangle")
-        } description: {
+        UnavailableView("Couldn't Export", systemImage: "exclamationmark.triangle") {
             Text(reason)
         } actions: {
             Button("Try Again") { Task { await export() } }

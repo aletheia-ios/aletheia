@@ -74,11 +74,9 @@ struct ReconnectListsScreen: View {
     }
 
     private var Empty: some View {
-        ContentUnavailableView(
-            "No Source Lists to Add",
-            systemImage: "checkmark.circle",
-            description: Text("This backup didn't record a source list for any of its sources.")
-        )
+        UnavailableView("No Source Lists to Add", systemImage: "checkmark.circle") {
+            Text("This backup didn't record a source list for any of its sources.")
+        }
     }
 
     private func Row(_ row: ReconnectViewModel.ListRow) -> some View {

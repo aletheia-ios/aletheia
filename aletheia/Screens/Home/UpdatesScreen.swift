@@ -67,18 +67,14 @@ struct UpdatesScreen: View {
                     .scrollIndicators(.hidden)
                     .transition(.opacity)
                 } else {
-                    ContentUnavailableView {
-                        Label("No New Chapters", systemImage: "bell.slash")
-                    } description: {
+                    UnavailableView("No New Chapters", systemImage: "bell.slash") {
                         Text("Series in your library will appear here when they get new chapters.")
                     }
                     .transition(.opacity)
                 }
             case .failed:
                 if let vm, let failure = vm.failure {
-                    ContentUnavailableView {
-                        Label(failure.title, systemImage: "exclamationmark.triangle")
-                    } description: {
+                    UnavailableView(failure.title, systemImage: "exclamationmark.triangle") {
                         Text(failure.message)
                     } actions: {
                         if failure.isRetryable {

@@ -188,29 +188,21 @@ extension ReaderCommentsSheet {
                 .transition(.opacity)
 
         case .empty:
-            ContentUnavailableView {
-                Label("No Comments Yet", systemImage: "bubble")
-            } description: {
+            UnavailableView("No Comments Yet", systemImage: "bubble") {
                 Text("Nobody has posted on this chapter.")
             }
             .transition(.opacity)
 
         case .unsupported:
-            ContentUnavailableView(
-                "Comments Unavailable",
-                systemImage: "questionmark.bubble",
-                description: Text(unsupportedMessage)
-            )
+            UnavailableView("Comments Unavailable", systemImage: "questionmark.bubble") {
+                Text(unsupportedMessage)
+            }
             .transition(.opacity)
 
         case .unavailable:
-            ContentUnavailableView(
-                "No Comments",
-                systemImage: "square.stack.3d.up.slash",
-                description: Text(
-                    "No source has comments for this chapter."
-                )
-            )
+            UnavailableView("No Comments", systemImage: "square.stack.3d.up.slash") {
+                Text("No source has comments for this chapter.")
+            }
             .transition(.opacity)
 
         case .failed:
@@ -230,9 +222,7 @@ extension ReaderCommentsSheet {
     }
 
     fileprivate func FailureView(_ failure: Failure) -> some View {
-        ContentUnavailableView {
-            Label(failure.title, systemImage: "exclamationmark.triangle")
-        } description: {
+        UnavailableView(failure.title, systemImage: "exclamationmark.triangle") {
             Text(failure.message)
         } actions: {
             if failure.isRetryable {

@@ -103,13 +103,11 @@ extension ReaderSourceSwitcher {
             SheetSkeleton(rows: Layout.skeletonRows)
                 .transition(.opacity)
         case .empty, .failed:
-            ContentUnavailableView(
-                "No Sources",
-                systemImage: "square.stack.3d.up.slash",
-                description: Text(
+            UnavailableView("No Sources", systemImage: "square.stack.3d.up.slash") {
+                Text(
                     "No installed source has this chapter. Add another source to the series to read it from elsewhere."
                 )
-            )
+            }
             .transition(.opacity)
         }
     }

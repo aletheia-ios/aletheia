@@ -21,9 +21,7 @@ struct SourceSettingsListScreen: View {
         ScrollView {
             if let vm {
                 if vm.sources.isEmpty, !vm.isLoading {
-                    ContentUnavailableView {
-                        Label("No Sources Yet", systemImage: "puzzlepiece")
-                    } description: {
+                    UnavailableView("No Sources Yet", systemImage: "puzzlepiece") {
                         Text("Sources you install appear here.")
                     } actions: {
                         Button("Browse Sources") { router.tab = .sources }
@@ -36,7 +34,7 @@ struct SourceSettingsListScreen: View {
                         let disabled = filtered(vm.disabled, in: vm)
 
                         if pinned.isEmpty, active.isEmpty, disabled.isEmpty {
-                            ContentUnavailableView.search(text: searchText)
+                            UnavailableView.search(text: searchText)
                                 .padding(.top, dimensions.spacing.space32)
                         } else {
                             Section("Pinned", pinned, in: vm)

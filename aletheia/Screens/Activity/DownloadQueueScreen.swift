@@ -37,12 +37,9 @@ struct DownloadQueueScreen: View {
                     if queued {
                         QueueSection
                     } else if stored != nil {
-                        ContentUnavailableView(
-                            "No Active Downloads",
-                            systemImage: "arrow.down.circle",
-                            description: Text(
-                                "Chapters you download will appear here while they're being saved.")
-                        )
+                        UnavailableView("No Active Downloads", systemImage: "arrow.down.circle") {
+                            Text("Chapters you download will appear here while they're being saved.")
+                        }
                     }
 
                     if failed || stored?.isEmpty != true {
@@ -78,9 +75,7 @@ struct DownloadQueueScreen: View {
     }
 
     private var Empty: some View {
-        ContentUnavailableView {
-            Label("No Downloads Yet", systemImage: "arrow.down.circle")
-        } description: {
+        UnavailableView("No Downloads Yet", systemImage: "arrow.down.circle") {
             Text("Chapters you download appear here.")
         } actions: {
             Button("Open Library") { router.tab = .library }

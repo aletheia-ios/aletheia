@@ -34,9 +34,7 @@ struct WandUnavailableSheet: View {
 
     var body: some View {
         NavigationStack {
-            ContentUnavailableView {
-                Label(title, systemImage: systemImage)
-            } description: {
+            UnavailableView(title, systemImage: systemImage) {
                 Text(description)
             }
             .toolbarTitleDisplayMode(.inline)

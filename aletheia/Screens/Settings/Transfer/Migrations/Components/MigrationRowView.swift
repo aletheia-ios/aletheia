@@ -302,9 +302,7 @@ struct MigrationRowView<Entry: MigrationEntry, Saved: View>: View {
     }
 
     private var NoMatchPrompt: some View {
-        ContentUnavailableView {
-            Label("No Matches", systemImage: "magnifyingglass")
-        } description: {
+        UnavailableView("No Matches", systemImage: "magnifyingglass") {
             Text("None of the selected sources had a result for this title.")
         } actions: {
             DeadEndActions
@@ -312,9 +310,7 @@ struct MigrationRowView<Entry: MigrationEntry, Saved: View>: View {
     }
 
     private func FailurePrompt(_ reason: String) -> some View {
-        ContentUnavailableView {
-            Label("Couldn't Search", systemImage: "exclamationmark.triangle")
-        } description: {
+        UnavailableView("Couldn't Search", systemImage: "exclamationmark.triangle") {
             Text(reason)
         } actions: {
             DeadEndActions

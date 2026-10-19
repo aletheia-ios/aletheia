@@ -248,9 +248,7 @@ struct DetailsTitles: View {
     }
 
     private var EmptyState: some View {
-        ContentUnavailableView {
-            Label("No Titles", systemImage: "textformat")
-        } description: {
+        UnavailableView("No Titles", systemImage: "textformat") {
             Text("This series has no alternative titles stored yet.")
         } actions: {
             Button("Refresh Details", action: onRefresh)

@@ -80,9 +80,7 @@ struct DisconnectedSourceMigrationScreen: View {
                 ModeSection
 
                 if composer.availableSources.isEmpty {
-                    ContentUnavailableView {
-                        Label("No Sources Installed", systemImage: "square.stack.3d.up.slash")
-                    } description: {
+                    UnavailableView("No Sources Installed", systemImage: "square.stack.3d.up.slash") {
                         Text("Install a source before reconnecting series to one.")
                     } actions: {
                         Button("Browse Sources") {

@@ -131,9 +131,7 @@ struct DetailsSetup<LinkSheet: View>: View {
     @ViewBuilder
     private var TrackersContent: some View {
         if accounts.isEmpty, links.isEmpty {
-            ContentUnavailableView {
-                Label("No Accounts Connected", systemImage: "person.crop.circle.badge.plus")
-            } description: {
+            UnavailableView("No Accounts Connected", systemImage: "person.crop.circle.badge.plus") {
                 Text(
                     "Connect \(Tracker.allCases.map(\.name).formatted(.list(type: .or))) to sync your reading progress to your list."
                 )
@@ -278,9 +276,7 @@ struct DetailsSetup<LinkSheet: View>: View {
     @ViewBuilder
     private var CollectionsContent: some View {
         if collections.isEmpty {
-            ContentUnavailableView {
-                Label("No Collections Yet", systemImage: "rectangle.stack")
-            } description: {
+            UnavailableView("No Collections Yet", systemImage: "rectangle.stack") {
                 Text("Create a collection to group this series with others.")
             } actions: {
                 Button("Create Collection") { creating = true }

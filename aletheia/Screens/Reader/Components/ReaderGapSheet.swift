@@ -15,9 +15,7 @@ struct ReaderGapSheet: View {
 
     var body: some View {
         NavigationStack {
-            ContentUnavailableView {
-                Label(title, systemImage: "arrow.trianglehead.branch")
-            } description: {
+            UnavailableView(title, systemImage: "arrow.trianglehead.branch") {
                 VStack(spacing: dimensions.spacing.space12) {
                     Text(
                         gap.count == 1

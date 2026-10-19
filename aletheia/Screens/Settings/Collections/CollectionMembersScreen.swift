@@ -131,9 +131,7 @@ extension CollectionMembersScreen {
 
         case .empty:
             List {
-                ContentUnavailableView {
-                    Label("No Series", systemImage: "books.vertical")
-                } description: {
+                UnavailableView("No Series", systemImage: "books.vertical") {
                     Text(
                         isSmart
                             ? "Nothing matches these filters yet."
@@ -153,7 +151,7 @@ extension CollectionMembersScreen {
 
         case .failed:
             List {
-                ContentUnavailableView.search(text: query)
+                UnavailableView.search(text: query)
                     .listRowSeparator(.hidden)
             }
 

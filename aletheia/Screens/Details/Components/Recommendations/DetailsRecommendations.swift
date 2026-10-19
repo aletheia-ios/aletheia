@@ -49,25 +49,19 @@ struct DetailsRecommendations: View {
                     }
                     .transition(.opacity)
                 case .empty:
-                    ContentUnavailableView(
-                        "No Similar Titles",
-                        systemImage: "sparkle.magnifyingglass",
-                        description: Text("Nothing else in the catalogue matched closely enough.")
-                    )
+                    UnavailableView("No Similar Titles", systemImage: "sparkle.magnifyingglass") {
+                        Text("Nothing else in the catalogue matched closely enough.")
+                    }
                     .transition(.opacity)
                 case .noModel:
-                    ContentUnavailableView {
-                        Label("No Recommendation Model", systemImage: "sparkles")
-                    } description: {
+                    UnavailableView("No Recommendation Model", systemImage: "sparkles") {
                         Text("Download a model in Settings > Recommendations to see titles like this one.")
                     } actions: {
                         Button("Choose a Model", action: onChooseModel)
                     }
                     .transition(.opacity)
                 case .failed:
-                    ContentUnavailableView {
-                        Label("Couldn't Load Recommendations", systemImage: "exclamationmark.triangle")
-                    } description: {
+                    UnavailableView("Couldn't Load Recommendations", systemImage: "exclamationmark.triangle") {
                         Text("Something went wrong reading the recommendation model.")
                     } actions: {
                         Button("Try Again", action: onRetry)

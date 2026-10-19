@@ -132,11 +132,9 @@ struct PanelBookmarkDetailScreen: View {
             .clipShape(shape)
             .accessibilityLabel("View panel full screen")
         } else {
-            ContentUnavailableView(
-                "Image Unavailable",
-                systemImage: "photo.badge.exclamationmark",
-                description: Text("The saved image is no longer on this device.")
-            )
+            UnavailableView("Image Unavailable", systemImage: "photo.badge.exclamationmark") {
+                Text("The saved image is no longer on this device.")
+            }
             .frame(maxWidth: .infinity, minHeight: Layout.missingImageHeight)
             .background(Palette.surface, in: shape)
         }
@@ -208,13 +206,9 @@ struct PanelBookmarkDetailScreen: View {
                 }
 
             case .empty:
-                ContentUnavailableView(
-                    "Series Unavailable",
-                    systemImage: "books.vertical",
-                    description: Text(
-                        "Series was removed from this device. Panel is still saved."
-                    )
-                )
+                UnavailableView("Series Unavailable", systemImage: "books.vertical") {
+                    Text("Series was removed from this device. Panel is still saved.")
+                }
                 .frame(maxWidth: .infinity, minHeight: Layout.unavailableSeriesHeight)
                 .background(
                     Palette.surface,

@@ -27,9 +27,7 @@ struct CollectionFailuresScreen: View {
                     .listRowSeparator(.hidden)
                     .listRowBackground(Color.clear)
             } else if failures.isEmpty {
-                ContentUnavailableView {
-                    Label("Nothing to Fix", systemImage: "checkmark.circle")
-                } description: {
+                UnavailableView("Nothing to Fix", systemImage: "checkmark.circle") {
                     Text("Every collection's filters are working.")
                 }
                 .listRowSeparator(.hidden)

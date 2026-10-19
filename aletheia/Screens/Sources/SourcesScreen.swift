@@ -207,13 +207,10 @@ struct SourcesScreen: View {
     private var Empty: some View {
         let lists = vm?.listCount ?? 0
 
-        ContentUnavailableView {
-            if lists == 0 {
-                Label("No Source Lists Yet", systemImage: "list.bullet.rectangle")
-            } else {
-                Label("No Sources Yet", systemImage: "puzzlepiece.extension")
-            }
-        } description: {
+        UnavailableView(
+            lists == 0 ? "No Source Lists Yet" : "No Sources Yet",
+            systemImage: lists == 0 ? "list.bullet.rectangle" : "puzzlepiece.extension"
+        ) {
             if lists == 0 {
                 Text("Sources come from source lists. Add one to browse and install them.")
             } else if lists == 1 {

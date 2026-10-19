@@ -76,17 +76,13 @@ struct DownloadStorageSection: View {
                         .transition(.opacity)
                 }
             case .empty:
-                ContentUnavailableView(
-                    "No Downloads Yet",
-                    systemImage: "square.stack.3d.up.slash",
-                    description: Text("Series you download chapters for will show up here by size.")
-                )
+                UnavailableView("No Downloads Yet", systemImage: "square.stack.3d.up.slash") {
+                    Text("Download chapters to see series listed here by size.")
+                }
                 .transition(.opacity)
             case .failed:
                 if let vm, let failure = vm.failure {
-                    ContentUnavailableView {
-                        Label(failure.title, systemImage: "exclamationmark.triangle")
-                    } description: {
+                    UnavailableView(failure.title, systemImage: "exclamationmark.triangle") {
                         Text(failure.message)
                     } actions: {
                         if failure.isRetryable {

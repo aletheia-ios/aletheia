@@ -485,9 +485,7 @@ extension LibraryScreen {
     @ViewBuilder
     fileprivate func Empty(_ vm: LibraryViewModel) -> some View {
         if vm.isFiltered {
-            ContentUnavailableView {
-                Label("No Matching Series", systemImage: "line.3.horizontal.decrease")
-            } description: {
+            UnavailableView("No Matching Series", systemImage: "line.3.horizontal.decrease") {
                 Text("Nothing in your library matches.")
             } actions: {
                 Button("Clear Filters") {
@@ -495,9 +493,7 @@ extension LibraryScreen {
                 }
             }
         } else {
-            ContentUnavailableView {
-                Label("No Series Yet", systemImage: "books.vertical")
-            } description: {
+            UnavailableView("No Series Yet", systemImage: "books.vertical") {
                 Text("Series you add from a source appear here.")
             } actions: {
                 Button("Browse Sources") { router.tab = .sources }
@@ -507,9 +503,7 @@ extension LibraryScreen {
     }
 
     fileprivate func Failed(_ failure: Failure) -> some View {
-        ContentUnavailableView {
-            Label(failure.title, systemImage: "exclamationmark.triangle")
-        } description: {
+        UnavailableView(failure.title, systemImage: "exclamationmark.triangle") {
             Text(failure.message)
         } actions: {
             if failure.isRetryable {

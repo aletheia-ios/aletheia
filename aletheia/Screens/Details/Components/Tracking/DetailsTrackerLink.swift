@@ -149,15 +149,13 @@ struct DetailsTrackerLink: View {
     }
 
     private var Nothing: some View {
-        ContentUnavailableView.search(text: query)
+        UnavailableView.search(text: query)
     }
 
     @ViewBuilder
     private var Unavailable: some View {
         if let failure {
-            ContentUnavailableView {
-                Label(failure.title, systemImage: "exclamationmark.triangle")
-            } description: {
+            UnavailableView(failure.title, systemImage: "exclamationmark.triangle") {
                 Text(failure.message)
             } actions: {
                 if failure.isRetryable {

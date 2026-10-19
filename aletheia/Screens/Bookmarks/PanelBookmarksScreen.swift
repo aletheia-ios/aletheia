@@ -150,9 +150,7 @@ struct PanelBookmarksScreen: View {
         let visible = visible(vm.bookmarks)
 
         if visible.isEmpty {
-            ContentUnavailableView {
-                Label("No Matching Panels", systemImage: "line.3.horizontal.decrease")
-            } description: {
+            UnavailableView("No Matching Panels", systemImage: "line.3.horizontal.decrease") {
                 Text("No saved panel matches this search.")
             } actions: {
                 Button("Clear Search") { query = "" }
@@ -297,19 +295,13 @@ struct PanelBookmarksScreen: View {
     }
 
     private var Empty: some View {
-        ContentUnavailableView(
-            "No Saved Panels Yet",
-            systemImage: "bookmark",
-            description: Text(
-                "Long-press a page in the reader to save it here."
-            )
-        )
+        UnavailableView("No Saved Panels Yet", systemImage: "bookmark") {
+            Text("Long-press a page in the reader to save it here.")
+        }
     }
 
     private func Unavailable(_ failure: Failure, vm: PanelBookmarksViewModel) -> some View {
-        ContentUnavailableView {
-            Label(failure.title, systemImage: "exclamationmark.triangle")
-        } description: {
+        UnavailableView(failure.title, systemImage: "exclamationmark.triangle") {
             Text(failure.message)
         } actions: {
             if failure.isRetryable {

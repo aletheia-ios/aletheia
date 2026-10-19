@@ -478,9 +478,7 @@ struct BackupImportScreen: View {
     }
 
     private func Failed(_ reason: String) -> some View {
-        ContentUnavailableView {
-            Label("Couldn't Read Backup", systemImage: "exclamationmark.triangle")
-        } description: {
+        UnavailableView("Couldn't Read Backup", systemImage: "exclamationmark.triangle") {
             Text(reason)
         } actions: {
             Button("Choose a Different File") { showingPicker = true }

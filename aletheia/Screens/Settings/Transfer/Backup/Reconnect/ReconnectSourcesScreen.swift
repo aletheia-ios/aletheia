@@ -76,11 +76,9 @@ struct ReconnectSourcesScreen: View {
     }
 
     private var Empty: some View {
-        ContentUnavailableView(
-            "No Sources to Install",
-            systemImage: "checkmark.circle",
-            description: Text("Every source this backup used is already here.")
-        )
+        UnavailableView("No Sources to Install", systemImage: "checkmark.circle") {
+            Text("Every source this backup used is already here.")
+        }
     }
 
     private func Row(_ row: ReconnectViewModel.SourceRow) -> some View {

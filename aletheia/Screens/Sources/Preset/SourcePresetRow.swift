@@ -99,9 +99,7 @@ struct SourcePresetRow: View {
                 Skeleton
             case .empty:
                 Unavailable {
-                    ContentUnavailableView {
-                        Label("No Results", systemImage: "magnifyingglass")
-                    } description: {
+                    UnavailableView("No Results", systemImage: "magnifyingglass") {
                         Text("\(source.descriptor.name) didn't return anything for this.")
                     } actions: {
                         Button("Try Again") { Task { await vm?.load() } }
@@ -114,9 +112,7 @@ struct SourcePresetRow: View {
             case .failed:
                 if case .failed(let failure) = vm?.phase {
                     Unavailable {
-                        ContentUnavailableView {
-                            Label(failure.title, systemImage: "exclamationmark.triangle")
-                        } description: {
+                        UnavailableView(failure.title, systemImage: "exclamationmark.triangle") {
                             Text(failure.message)
                         } actions: {
                             if failure.isRetryable {

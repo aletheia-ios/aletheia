@@ -163,9 +163,7 @@ struct SourceListScreen: View {
     private var Empty: some View {
         Group {
             if searchText.isEmpty {
-                ContentUnavailableView {
-                    Label("No Sources Yet", systemImage: "puzzlepiece.extension")
-                } description: {
+                UnavailableView("No Sources Yet", systemImage: "puzzlepiece.extension") {
                     Text("This source list doesn't publish any sources yet.")
                 } actions: {
                     Button("Check for Updates") { confirmingRefresh = true }
@@ -174,16 +172,14 @@ struct SourceListScreen: View {
                         .disabled(vm?.isRefreshing ?? true)
                 }
             } else {
-                ContentUnavailableView.search(text: searchText)
+                UnavailableView.search(text: searchText)
             }
         }
         .padding(.top, dimensions.spacing.space32)
     }
 
     private func Unavailable(_ failure: Failure, vm: SourceListViewModel) -> some View {
-        ContentUnavailableView {
-            Label(failure.title, systemImage: "exclamationmark.triangle")
-        } description: {
+        UnavailableView(failure.title, systemImage: "exclamationmark.triangle") {
             Text(failure.message)
         } actions: {
             if failure.isRetryable {

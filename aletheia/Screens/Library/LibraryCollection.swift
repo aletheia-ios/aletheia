@@ -657,9 +657,7 @@ struct LibraryLockedSection: View {
     var onUnlock: () -> Void
 
     var body: some View {
-        ContentUnavailableView {
-            Label("Locked", systemImage: "faceid")
-        } description: {
+        UnavailableView("Locked", systemImage: "faceid") {
             if !section.isFiltered {
                 Text("^[\(section.total) series](inflect: true) behind Face ID.")
             } else if section.entries.isEmpty {
@@ -680,17 +678,13 @@ struct LibraryEmptySection: View {
 
     var body: some View {
         if filteredOut {
-            ContentUnavailableView {
-                Label("No Matching Series", systemImage: "line.3.horizontal.decrease")
-            } description: {
+            UnavailableView("No Matching Series", systemImage: "line.3.horizontal.decrease") {
                 Text("None of these series match your filters.")
             } actions: {
                 Button("Clear Filters", action: onClearFilters)
             }
         } else {
-            ContentUnavailableView {
-                Label("No Series", systemImage: "books.vertical")
-            } description: {
+            UnavailableView("No Series", systemImage: "books.vertical") {
                 Text("Open a series and add it to this collection from its page.")
             }
         }

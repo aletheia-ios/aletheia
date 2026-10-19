@@ -55,9 +55,7 @@ struct SearchSettingsScreen: View {
 
         Section {
             if sources.isEmpty, !vm.isLoading {
-                ContentUnavailableView {
-                    Label("No Sources", systemImage: "puzzlepiece")
-                } description: {
+                UnavailableView("No Sources", systemImage: "puzzlepiece") {
                     Text("Enabled sources appear here.")
                 } actions: {
                     Button("Manage Sources") { managingSources = true }

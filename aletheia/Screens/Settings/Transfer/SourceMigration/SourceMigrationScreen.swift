@@ -148,9 +148,7 @@ struct SourceMigrationScreen: View {
     @ViewBuilder
     private var FromStepContent: some View {
         if availableSources.isEmpty {
-            ContentUnavailableView {
-                Label("No Sources Installed", systemImage: "square.stack.3d.up.slash")
-            } description: {
+            UnavailableView("No Sources Installed", systemImage: "square.stack.3d.up.slash") {
                 Text("Install a source before moving series between them.")
             } actions: {
                 Button("Browse Sources") {

@@ -24,11 +24,10 @@ struct ObsoleteSourceMigrationScreen: View {
                 Spinner()
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
-                ContentUnavailableView {
-                    Label(
-                        sources.isEmpty ? LocalizedStringKey("No Replaced Sources") : "Coming Soon",
-                        systemImage: "arrow.left.arrow.right.circle")
-                } description: {
+                UnavailableView(
+                    sources.isEmpty ? LocalizedStringKey("No Replaced Sources") : "Coming Soon",
+                    systemImage: "arrow.left.arrow.right.circle"
+                ) {
                     Text(description)
                 }
             }

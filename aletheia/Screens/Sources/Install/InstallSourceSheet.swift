@@ -51,9 +51,7 @@ struct InstallSourceSheet: View {
                 if let shownStaged {
                     Summary(shownStaged)
                 } else if let shownFailure {
-                    ContentUnavailableView {
-                        Label(shownFailure.title, systemImage: "exclamationmark.triangle")
-                    } description: {
+                    UnavailableView(shownFailure.title, systemImage: "exclamationmark.triangle") {
                         Text(shownFailure.sentence)
                     } actions: {
                         if shownFailure.isRetryable {

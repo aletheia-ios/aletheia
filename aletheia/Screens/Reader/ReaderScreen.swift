@@ -518,11 +518,10 @@ extension ReaderScreen {
     }
 
     fileprivate func Failed(_ error: ReaderError, engine: ReaderEngine) -> some View {
-        ContentUnavailableView {
-            Label(
-                error.errorDescription ?? "Something Went Wrong",
-                systemImage: "exclamationmark.triangle")
-        } description: {
+        UnavailableView(
+            error.errorDescription ?? "Something Went Wrong",
+            systemImage: "exclamationmark.triangle"
+        ) {
             Text(error.failureReason ?? "")
         } actions: {
             if error.isRetryable {
@@ -537,9 +536,7 @@ extension ReaderScreen {
     }
 
     fileprivate func Unavailable(_ failure: Failure, vm: ReaderViewModel) -> some View {
-        ContentUnavailableView {
-            Label(failure.title, systemImage: "book.closed")
-        } description: {
+        UnavailableView(failure.title, systemImage: "book.closed") {
             Text(failure.message)
         } actions: {
             if failure.isRetryable {

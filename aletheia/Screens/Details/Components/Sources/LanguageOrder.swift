@@ -76,11 +76,9 @@ extension LanguageOrder {
             SheetSkeleton(rows: 4)
                 .transition(.opacity)
         } else if working.isEmpty {
-            ContentUnavailableView(
-                "No Languages Yet",
-                systemImage: "character.bubble",
-                description: Text("No chapters have been fetched for this series yet.")
-            )
+            UnavailableView("No Languages Yet", systemImage: "character.bubble") {
+                Text("No chapters have been fetched for this series yet.")
+            }
             .transition(.opacity)
         } else {
             List {

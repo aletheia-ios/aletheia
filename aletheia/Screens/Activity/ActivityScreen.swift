@@ -55,9 +55,7 @@ struct ActivityScreen: View {
                     }
                 case .failed:
                     if let vm, let failure = vm.failure {
-                        ContentUnavailableView {
-                            Label(failure.title, systemImage: "exclamationmark.triangle")
-                        } description: {
+                        UnavailableView(failure.title, systemImage: "exclamationmark.triangle") {
                             Text(failure.message)
                         } actions: {
                             if failure.isRetryable {

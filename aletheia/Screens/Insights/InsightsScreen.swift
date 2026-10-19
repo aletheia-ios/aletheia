@@ -147,9 +147,7 @@ struct InsightsScreen: View {
     }
 
     private func Unavailable(_ failure: Failure, vm: InsightsViewModel) -> some View {
-        ContentUnavailableView {
-            Label(failure.title, systemImage: "exclamationmark.triangle")
-        } description: {
+        UnavailableView(failure.title, systemImage: "exclamationmark.triangle") {
             Text(failure.message)
         } actions: {
             if failure.isRetryable {

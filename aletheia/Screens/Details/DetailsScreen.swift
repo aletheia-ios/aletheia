@@ -710,28 +710,23 @@ struct DetailsScreen: View {
 
     @ViewBuilder
     private func Unavailable(_ failure: Failure, on source: Source?) -> some View {
-        ContentUnavailableView {
+        UnavailableView(title: Text(failure.title)) {
             if let source {
-                Label {
-                    Text(failure.title)
-                } icon: {
-                    SourceIcon(
-                        source.descriptor.icon, size: Layout.sourceIcon,
-                        cornerRadius: dimensions.radius.radius16
-                    )
-                    .overlay(alignment: .bottomTrailing) {
-                        Image(systemName: "exclamationmark.circle.fill")
-                            .font(.title2)
-                            .symbolRenderingMode(.palette)
-                            .foregroundStyle(.black, .warning)
-                            .background(.canvas, in: .circle)
-                            .offset(x: Layout.badgeOffset, y: Layout.badgeOffset)
-                    }
+                SourceIcon(
+                    source.descriptor.icon, size: Layout.sourceIcon,
+                    cornerRadius: dimensions.radius.radius16
+                )
+                .overlay(alignment: .bottomTrailing) {
+                    Image(systemName: "exclamationmark.circle.fill")
+                        .font(.title2)
+                        .symbolRenderingMode(.palette)
+                        .foregroundStyle(.black, .warning)
+                        .background(.canvas, in: .circle)
+                        .offset(x: Layout.badgeOffset, y: Layout.badgeOffset)
                 }
             } else {
-                Label(
-                    failure.title,
-                    systemImage: failure.isRetryable
+                Image(
+                    systemName: failure.isRetryable
                         ? "exclamationmark.triangle" : "questionmark.circle"
                 )
             }

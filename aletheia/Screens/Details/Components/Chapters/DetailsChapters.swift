@@ -432,20 +432,19 @@ extension DetailsChapters {
     }
 
     private var EmptyState: some View {
-        ContentUnavailableView(
+        UnavailableView(
             hasFetched ? "No Chapters" : "No Chapters Yet",
-            systemImage: hasFetched ? "book.closed" : "arrow.clockwise",
-            description: hasFetched
+            systemImage: hasFetched ? "book.closed" : "arrow.clockwise"
+        ) {
+            hasFetched
                 ? Text("No source has chapters for this series.")
                 : Text("This series hasn't been checked for chapters yet. Pull down to refresh.")
-        )
+        }
         .frame(height: Layout.emptyStateHeight)
     }
 
     private var AllRead: some View {
-        ContentUnavailableView {
-            Label("All Caught Up", systemImage: "checkmark.circle")
-        } description: {
+        UnavailableView("All Caught Up", systemImage: "checkmark.circle") {
             Text("Every chapter here is marked as read.")
         } actions: {
             Button("Show Read Chapters") {
@@ -457,9 +456,7 @@ extension DetailsChapters {
     }
 
     private var NoMatches: some View {
-        ContentUnavailableView {
-            Label("No Matching Chapters", systemImage: "line.3.horizontal.decrease")
-        } description: {
+        UnavailableView("No Matching Chapters", systemImage: "line.3.horizontal.decrease") {
             Text(
                 chapters.isEmpty
                     ? "\(numbering.label) hides every chapter of this series."

@@ -78,11 +78,9 @@ extension ScanlatorOrder {
             SheetSkeleton(rows: 6)
                 .transition(.opacity)
         } else if working.isEmpty {
-            ContentUnavailableView(
-                "No Scanlators Yet",
-                systemImage: "person.2.slash",
-                description: Text("No chapters have been fetched for this series yet.")
-            )
+            UnavailableView("No Scanlators Yet", systemImage: "person.2.slash") {
+                Text("No chapters have been fetched for this series yet.")
+            }
             .transition(.opacity)
         } else {
             List {

@@ -40,9 +40,7 @@ struct LogScreen: View {
             case .pending:
                 Skeleton.transition(.opacity)
             case .failed:
-                ContentUnavailableView {
-                    Label("Couldn't Read Logs", systemImage: "exclamationmark.triangle")
-                } description: {
+                UnavailableView("Couldn't Read Logs", systemImage: "exclamationmark.triangle") {
                     Text(vm.loadFailure?.sentence ?? "Try reading the logs again.")
                 } actions: {
                     Button("Try Again") { reload += 1 }
@@ -51,17 +49,15 @@ struct LogScreen: View {
             case .empty:
                 Group {
                     if vm.filtering {
-                        ContentUnavailableView {
-                            Label("No Matching Logs", systemImage: "text.alignleft")
-                        } description: {
+                        UnavailableView("No Matching Logs", systemImage: "text.alignleft") {
                             Text("Change your search or filters to see more entries.")
                         } actions: {
                             Button("Clear Filters", action: vm.clearFilters)
                         }
                     } else {
-                        ContentUnavailableView(
-                            "No Logs Yet", systemImage: "text.alignleft",
-                            description: Text("Nothing logged yet."))
+                        UnavailableView("No Logs Yet", systemImage: "text.alignleft") {
+                            Text("Nothing logged yet.")
+                        }
                     }
                 }
                 .transition(.opacity)

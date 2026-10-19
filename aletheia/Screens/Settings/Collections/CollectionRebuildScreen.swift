@@ -30,9 +30,7 @@ struct CollectionRebuildScreen: View {
                     .listRowSeparator(.hidden)
                     .listRowBackground(Color.clear)
             } else if groups.isEmpty {
-                ContentUnavailableView {
-                    Label("Nothing to Rebuild", systemImage: "line.3.horizontal.decrease")
-                } description: {
+                UnavailableView("Nothing to Rebuild", systemImage: "line.3.horizontal.decrease") {
                     Text("These filters match nothing, and the collection is empty.")
                 } actions: {
                     if collection.ruleEnabled {
@@ -43,9 +41,7 @@ struct CollectionRebuildScreen: View {
                 .listRowSeparator(.hidden)
                 .listRowBackground(Color.clear)
             } else if !hasChanges {
-                ContentUnavailableView {
-                    Label("Already Up to Date", systemImage: "checkmark.circle")
-                } description: {
+                UnavailableView("Already Up to Date", systemImage: "checkmark.circle") {
                     Text("This collection already holds exactly what the filters match.")
                 }
                 .listRowSeparator(.hidden)

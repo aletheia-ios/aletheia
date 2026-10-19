@@ -54,9 +54,7 @@ struct BootstrapScreen: View {
     }
 
     private func Failed(_ failure: Failure) -> some View {
-        ContentUnavailableView {
-            Label(failure.title, systemImage: "exclamationmark.triangle")
-        } description: {
+        UnavailableView(failure.title, systemImage: "exclamationmark.triangle") {
             Text(failure.message)
         } actions: {
             Button("Try Again", action: onRetry)

@@ -28,11 +28,9 @@ struct TranslationMarkerList: View {
         NavigationStack {
             Group {
                 if markers.isEmpty {
-                    ContentUnavailableView(
-                        "No Translations Yet",
-                        systemImage: "character.bubble",
-                        description: Text("Draw around a speech bubble and it will be listed here.")
-                    )
+                    UnavailableView("No Translations Yet", systemImage: "character.bubble") {
+                        Text("Draw around a speech bubble and it will be listed here.")
+                    }
                 } else {
                     List {
                         ForEach(markers) { marker in

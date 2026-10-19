@@ -157,7 +157,7 @@ struct SettingsScreen: View {
         ScrollView {
             VStack(alignment: .leading, spacing: dimensions.spacing.space24) {
                 if visible.isEmpty {
-                    ContentUnavailableView.search(text: trimmed)
+                    UnavailableView.search(text: trimmed)
                         .frame(maxWidth: .infinity)
                         .padding(.top, dimensions.spacing.space32)
                 } else {

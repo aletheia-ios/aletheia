@@ -361,9 +361,7 @@ extension FailuresScreen {
     }
 
     fileprivate var Recovered: some View {
-        ContentUnavailableView {
-            Label("Everything's Working", systemImage: "checkmark.circle")
-        } description: {
+        UnavailableView("Everything's Working", systemImage: "checkmark.circle") {
             Text("Sources and trackers are all fine.")
         }
     }
@@ -493,9 +491,7 @@ extension FailuresScreen {
     }
 
     fileprivate func Unavailable(_ failure: Failure) -> some View {
-        ContentUnavailableView {
-            Label(failure.title, systemImage: "exclamationmark.triangle")
-        } description: {
+        UnavailableView(failure.title, systemImage: "exclamationmark.triangle") {
             Text(failure.message)
         }
     }

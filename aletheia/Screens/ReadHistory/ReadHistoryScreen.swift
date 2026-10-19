@@ -175,17 +175,13 @@ struct ReadHistoryScreen: View {
     }
 
     private var Empty: some View {
-        ContentUnavailableView(
-            "No Reading Yet",
-            systemImage: "book",
-            description: Text("Time you spend reading this series shows up here, along with how far you've got.")
-        )
+        UnavailableView("No Reading Yet", systemImage: "book") {
+            Text("Reading time and progress show up here once you start.")
+        }
     }
 
     private func Unavailable(_ failure: Failure, vm: ReadHistoryViewModel) -> some View {
-        ContentUnavailableView {
-            Label(failure.title, systemImage: "exclamationmark.triangle")
-        } description: {
+        UnavailableView(failure.title, systemImage: "exclamationmark.triangle") {
             Text(failure.message)
         } actions: {
             if failure.isRetryable {

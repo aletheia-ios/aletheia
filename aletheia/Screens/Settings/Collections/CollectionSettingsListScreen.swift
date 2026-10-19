@@ -89,9 +89,7 @@ struct CollectionSettingsListScreen: View {
     private var Content: some View {
         if let vm {
             if vm.collections.isEmpty, !vm.isLoading {
-                ContentUnavailableView {
-                    Label("No Collections Yet", systemImage: "rectangle.stack")
-                } description: {
+                UnavailableView("No Collections Yet", systemImage: "rectangle.stack") {
                     Text("Group series in your library, and control what shows on Home.")
                 } actions: {
                     Button("Create Collection") { creating = true }
