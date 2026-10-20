@@ -260,6 +260,33 @@ struct DetailsComposerChaptersTests {
         #expect(below.map(\.id) == [9])
     }
 
+    @Test(arguments: [
+            (Int64?.some(10), true, Array(10...13)),
+            (10, false, Array((10...13).reversed())),
+            (19, true, Array(17...20)),
+            (2, false, Array((2...5).reversed())),
+            (2, true, Array(2...5)),
+            (nil, true, Array(1...4)),
+            (99, false, Array((17...20).reversed())),
+        ] as [(Int64?, Bool, [Int64])])
+    func preview(from id: Int64?, ascending: Bool, expected: [Int64]) {
+        let rows = (1...20).map { row(Int64($0)) }
+        let sorted = ascending ? rows : rows.reversed()
+
+        let preview = DetailsComposer.Chapters.preview(sorted, from: id, ascending: ascending, limit: 4)
+
+        #expect(preview.map(\.id) == expected)
+    }
+
+    @Test
+    func previewShort() {
+        let rows = [row(1), row(2)]
+
+        let preview = DetailsComposer.Chapters.preview(rows, from: 2, ascending: true, limit: 4)
+
+        #expect(preview.map(\.id) == [1, 2])
+    }
+
     @Test
     func enqueueable() {
         let rows = [row(1), row(2, canRead: false), row(3, downloaded: true), row(4, canRead: false, downloaded: true)]

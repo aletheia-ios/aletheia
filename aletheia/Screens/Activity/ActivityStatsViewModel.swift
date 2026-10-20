@@ -193,14 +193,18 @@ final class StatsViewModel {
                 .select(
                     RichfulEntryView.Columns.seriesId,
                     RichfulEntryView.Columns.authors,
-                    RichfulEntryView.Columns.totalChapterCount)
+                    RichfulEntryView.Columns.totalChapterCount,
+                    RichfulEntryView.Columns.readChapterCount,
+                    RichfulEntryView.Columns.lastReadChapterNumber)
                 .filter(seriesIds.contains(RichfulEntryView.Columns.seriesId))
         )
-        .reduce(into: [Int64: (authors: String?, total: Int)]()) { out, row in
+        .reduce(into: [Int64: (authors: String?, total: Int, read: Int, last: Double?)]()) { out, row in
             let authors: String? = row[RichfulEntryView.Columns.authors]
             out[row[RichfulEntryView.Columns.seriesId]] = (
                 authors?.isEmpty == true ? nil : authors,
-                row[RichfulEntryView.Columns.totalChapterCount]
+                row[RichfulEntryView.Columns.totalChapterCount],
+                row[RichfulEntryView.Columns.readChapterCount] ?? 0,
+                row[RichfulEntryView.Columns.lastReadChapterNumber]
             )
         }
 
@@ -225,12 +229,47 @@ final class StatsViewModel {
             out[row["sessionId"], default: []].append(row["number"])
         }
 
+        let partial = sessions.filter { finished[$0.id] == nil }
+        let reading: [Int64: SessionDetail.Reading] =
+            partial.isEmpty
+            ? [:]
+            : try Row.fetchAll(
+                db,
+                sql: """
+                    SELECT rs.id AS sessionId,
+                           c.\(ChapterRecord.Columns.number.name) AS number,
+                           MAX(c.\(ChapterRecord.Columns.progress.name)) AS progress,
+                           MAX(c.\(ChapterRecord.Columns.lastReadDate.name)) AS readDate
+                    FROM \(ReadingSessionRecord.databaseTableName) rs
+                    JOIN \(OriginRecord.databaseTableName) o
+                      ON o.\(OriginRecord.Columns.seriesId.name) = rs.\(ReadingSessionRecord.Columns.seriesId.name)
+                    JOIN \(ChapterRecord.databaseTableName) c
+                      ON c.\(ChapterRecord.Columns.originId.name) = o.id
+                     AND c.\(ChapterRecord.Columns.lastReadDate.name)
+                         BETWEEN rs.\(ReadingSessionRecord.Columns.startedDate.name)
+                             AND rs.\(ReadingSessionRecord.Columns.endedDate.name)
+                    WHERE rs.id IN (\(partial.map { _ in "?" }.joined(separator: ", ")))
+                    GROUP BY rs.id, c.\(ChapterRecord.Columns.number.name)
+                    """,
+                arguments: StatementArguments(partial.map(\.id))
+            )
+            .reduce(into: [Int64: (SessionDetail.Reading, Date)]()) { out, row in
+                let date: Date = row["readDate"]
+                let id: Int64 = row["sessionId"]
+                guard out[id].map({ $0.1 < date }) ?? true else { return }
+                out[id] = (SessionDetail.Reading(number: row["number"], progress: row["progress"]), date)
+            }
+            .mapValues(\.0)
+
         return sessions.reduce(into: [Int64: SessionDetail]()) { out, session in
             let info = series[session.seriesId]
             out[session.id] = SessionDetail(
                 authors: info?.authors,
                 totalChapters: info?.total ?? 0,
-                finished: (finished[session.id] ?? []).sorted())
+                finished: (finished[session.id] ?? []).sorted(),
+                reading: reading[session.id],
+                readChapters: info?.read ?? 0,
+                lastRead: info?.last)
         }
     }
 }
@@ -267,5 +306,13 @@ extension StatsViewModel {
         let authors: String?
         let totalChapters: Int
         let finished: [Double]
+        var reading: Reading? = nil
+        var readChapters = 0
+        var lastRead: Double? = nil
+
+        struct Reading: Equatable, Sendable {
+            let number: Double
+            let progress: Double
+        }
     }
 }

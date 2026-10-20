@@ -60,7 +60,7 @@ struct TranslationScreen: View {
             Button("Cancel", role: .cancel) {}
         } message: {
             Text(
-                "Deletes the model. The wand won't find bubbles until you get it again, but you can still draw them by hand."
+                "Removes the download and prepared model. The wand and Find Text stop finding panels until you get it again, though you can still draw around them by hand."
             )
         }
         .onChange(of: scenePhase) { _, phase in

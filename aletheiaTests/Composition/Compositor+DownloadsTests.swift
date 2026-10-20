@@ -332,4 +332,116 @@ final class CompositorDownloadsTests {
 
         #expect(best.map(\.chapterId) == [id.rawValue])
     }
+
+    @Test
+    func enqueueNext() async throws {
+        let client = try DatabaseClient(inMemory: ())
+        let seeded = try seed(in: client, [(1, 1, nil), (2, 0, nil), (3, 0, nil), (4, 0, nil)])
+        let downloads = queue(client)
+        let ids = seeded.chapters
+
+        try await settled(
+            downloads, [ids[1], ids[2]], in: client, after: downloads.enqueue(next: 2, for: seeded.series.id!))
+
+        #expect(try paths([ids[0], ids[3]], in: client) == [nil, nil])
+    }
+
+    @Test
+    func waitsForWiFi() async throws {
+        let client = try DatabaseClient(inMemory: ())
+        let seeded = try seed(in: client, [(1, 0, nil)])
+        let downloads = queue(client)
+        let id = seeded.chapters[0]
+        defaults.set(MobileDataDownloads.wifiOnly.rawValue, forKey: Preferences.Key.downloadsMobileData)
+        downloads.network(metered: true)
+
+        await downloads.enqueue(chapter: id)?.value
+
+        #expect(downloads.waiting)
+        #expect(!downloads.asking)
+        #expect(downloads.run == nil)
+        #expect(network.base.requests.isEmpty)
+
+        downloads.network(metered: false)
+        try await settled(downloads, [id], in: client, after: nil)
+
+        #expect(!downloads.waiting)
+    }
+
+    @Test
+    func asksOnMobileData() async throws {
+        let client = try DatabaseClient(inMemory: ())
+        let seeded = try seed(in: client, [(1, 0, nil)])
+        let downloads = queue(client)
+        let id = seeded.chapters[0]
+        defaults.set(MobileDataDownloads.ask.rawValue, forKey: Preferences.Key.downloadsMobileData)
+        downloads.network(metered: true)
+        await downloads.enqueue(chapter: id)?.value
+        #expect(downloads.asking)
+
+        downloads.approve()
+        try await settled(downloads, [id], in: client, after: nil)
+
+        #expect(!downloads.asking)
+        #expect(!downloads.waiting)
+    }
+
+    @Test
+    func parksInFlight() async throws {
+        let client = try DatabaseClient(inMemory: ())
+        let seeded = try seed(in: client, [(1, 0, nil)])
+        let downloads = queue(client)
+        let id = seeded.chapters[0]
+        defaults.set(MobileDataDownloads.wifiOnly.rawValue, forKey: Preferences.Key.downloadsMobileData)
+        network.held.withLock { $0 = [Self.pages[1]] }
+        downloads.enqueue(chapter: id)
+        await until { downloads.index[id]?.pagesDone == 1 }
+
+        downloads.network(metered: true)
+        await drain(downloads)
+
+        #expect(downloads.waiting)
+        #expect(downloads.order.map(\.id) == [id])
+        #expect(downloads.index[id]?.state == .queued)
+        #expect(try paths([id], in: client) == [nil])
+
+        network.held.withLock { $0 = [] }
+        downloads.network(metered: false)
+
+        try await settled(downloads, [id], in: client, after: nil)
+        #expect(downloads.order.isEmpty)
+    }
+
+    @Test(arguments: [(0, Set<Double>([3, 4])), (1, Set<Double>([2, 3])), (2, Set<Double>([1, 2]))])
+    func targets(keep: Int, expected: Set<Double>) {
+        let targets = Compositor.Downloads.targets(finished: [3, 4], among: [1, 2, 3, 4, 5], keep: keep)
+
+        #expect(targets == expected)
+    }
+
+    @Test
+    func deletesAfterReading() async throws {
+        let client = try DatabaseClient(inMemory: ())
+        let seeded = try seed(in: client, [(1, 1, nil), (2, 1, nil), (3, 1, nil), (4, 0, nil)])
+        let downloads = queue(client)
+        try await settled(downloads, seeded.chapters, in: client, after: downloads.enqueue(chapters: seeded.chapters))
+        defaults.set(DeleteAfterReading.keepLast.rawValue, forKey: Preferences.Key.downloadsDeleteAfterReading)
+
+        await downloads.deleteAfterReading(series: seeded.series.id!, finished: [3])?.value
+
+        let paths = try paths(seeded.chapters, in: client)
+        #expect(paths.map { $0 != nil } == [true, false, true, true])
+        #expect(files().count == 6)
+    }
+
+    @Test
+    func keepsWhenOff() async throws {
+        let client = try DatabaseClient(inMemory: ())
+        let seeded = try seed(in: client, [(1, 1, "one")])
+        let downloads = queue(client)
+
+        let task = downloads.deleteAfterReading(series: seeded.series.id!, finished: [1])
+
+        #expect(task == nil)
+    }
 }

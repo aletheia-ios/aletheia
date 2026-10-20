@@ -7,6 +7,7 @@
 
 import Foundation
 import GRDB
+import Network
 import Observation
 import Tagged
 
@@ -88,10 +89,17 @@ extension Compositor {
         private(set) var failures = 0
         private(set) var total = 0
 
+        private(set) var metered = false
+        private(set) var waiting = false
+        var asking = false
+
         @ObservationIgnored private(set) var run: Task<Void, Never>?
         @ObservationIgnored private var pending: [Work] = []
         @ObservationIgnored private var inFlight: [String: Int] = [:]
-        @ObservationIgnored private var slots: [Int64: String] = [:]
+        @ObservationIgnored private var slots: [Int64: Work] = [:]
+        @ObservationIgnored private var parked: Set<ChapterRecord.ID> = []
+        @ObservationIgnored private var answer: Bool?
+        @ObservationIgnored private var monitor: NWPathMonitor?
         @ObservationIgnored private var drift: [Int64: Int64] = [:]
         @ObservationIgnored private var halted = false
         @ObservationIgnored private var failureLog = AppLog.Failures()
@@ -169,6 +177,16 @@ extension Compositor {
         }
 
         @discardableResult
+        func enqueue(next count: Int, for series: SeriesRecord.ID) -> Task<Void, Never> {
+            Task { [weak self] in
+                guard let self else { return }
+                let ids = Array(await self.unread(for: series).prefix(count))
+                guard !ids.isEmpty else { return }
+                self.admit(await self.resolve(ids))
+            }
+        }
+
+        @discardableResult
         func enqueue(allFor series: SeriesRecord.ID) -> Task<Void, Never> {
             Task { [weak self] in
                 guard let self else { return }
@@ -202,7 +220,9 @@ extension Compositor {
 
         func cancel(chapter id: ChapterRecord.ID) {
             pending.removeAll { $0.id == id }
+            parked.remove(id)
             discard(id)
+            if pending.isEmpty, slots.isEmpty { waiting = false }
             persist()
             Task { [worker] in await worker.cancel(id) }
         }
@@ -215,11 +235,14 @@ extension Compositor {
             order = []
             index = [:]
             slots = [:]
+            parked = []
             inFlight = [:]
             drift = [:]
             total = 0
             completed = 0
             failures = 0
+            waiting = false
+            asking = false
             persist()
 
             run?.cancel()
@@ -252,6 +275,35 @@ extension Compositor {
             }
         }
 
+        @discardableResult
+        func deleteAfterReading(series: SeriesRecord.ID, finished: [Double]) -> Task<Void, Never>? {
+            let setting =
+                defaults.string(forKey: Preferences.Key.downloadsDeleteAfterReading)
+                .flatMap(DeleteAfterReading.init(rawValue:)) ?? Preferences.Default.downloadsDeleteAfterReading
+            guard let keep = setting.keep, !finished.isEmpty else { return nil }
+
+            return Task { [weak self] in
+                guard let self else { return }
+                let ids: [ChapterRecord.ID] =
+                    (try? await self.database.reader.read { db in
+                        let targets = Self.targets(
+                            finished: finished, among: try Self.numbers(for: series, in: db), keep: keep)
+                        return try Self.readDownloads(for: series, numbers: targets, in: db)
+                    }) ?? []
+                guard !ids.isEmpty else { return }
+                self.log.log("deleting \(ids.count) read chapter(s) after reading", category: .downloads)
+                await self.worker.forget(ids)
+                await self.sweep().value
+            }
+        }
+
+        nonisolated static func targets(finished: [Double], among numbers: [Double], keep: Int) -> Set<Double> {
+            Set(
+                finished.compactMap { number in
+                    numbers.firstIndex(of: number).flatMap { $0 >= keep ? numbers[$0 - keep] : nil }
+                })
+        }
+
         // MARK: Launch
 
         func restore() {
@@ -275,10 +327,72 @@ extension Compositor {
             task.register { [weak self] in self?.cancelAll() }
         }
 
+        func watchNetwork() {
+            guard monitor == nil else { return }
+            let monitor = NWPathMonitor()
+            monitor.pathUpdateHandler = { [weak self] path in
+                let metered = path.isExpensive || path.isConstrained
+                Task { @MainActor [weak self] in self?.network(metered: metered) }
+            }
+            monitor.start(queue: DispatchQueue(label: "moe.aletheia.downloads.network"))
+            self.monitor = monitor
+        }
+
+        func network(metered: Bool) {
+            guard metered != self.metered else { return }
+            self.metered = metered
+            if !metered {
+                answer = nil
+                asking = false
+            }
+            reconsider()
+        }
+
+        func reconsider() {
+            guard !blocked else { return park() }
+            waiting = false
+            if !pending.isEmpty { drain() }
+        }
+
+        func approve() {
+            answer = true
+            asking = false
+            reconsider()
+        }
+
+        func decline() {
+            answer = false
+            asking = false
+        }
+
+        private var policy: MobileDataDownloads {
+            defaults.string(forKey: Preferences.Key.downloadsMobileData)
+                .flatMap(MobileDataDownloads.init(rawValue:)) ?? Preferences.Default.downloadsMobileData
+        }
+
+        private var blocked: Bool {
+            guard metered else { return false }
+            switch policy {
+            case .allow: return false
+            case .ask: return answer != true
+            case .wifiOnly: return true
+            }
+        }
+
+        private func park() {
+            waiting = !pending.isEmpty || !slots.isEmpty
+            if waiting, policy == .ask, answer == nil { asking = true }
+            for id in slots.keys.map(ChapterRecord.ID.init(rawValue:)) where !parked.contains(id) {
+                parked.insert(id)
+                Task { [worker] in await worker.cancel(id) }
+            }
+        }
+
         // MARK: The walk
 
         private func drain() {
             guard run == nil else { return }
+            guard !blocked else { return park() }
             halted = false
             failureLog = AppLog.Failures()
             log.log("download run started - \(pending.count) queued", category: .downloads)
@@ -317,7 +431,7 @@ extension Compositor {
         }
 
         private func take() -> Work? {
-            guard !halted else { return nil }
+            guard !halted, !blocked else { return nil }
             guard
                 let next = pending.firstIndex(where: {
                     (inFlight[$0.sourceSlug] ?? 0) < Limits.width
@@ -329,7 +443,7 @@ extension Compositor {
 
         private func dispatch(_ work: Work) {
             inFlight[work.sourceSlug, default: 0] += 1
-            slots[work.id.rawValue] = work.sourceSlug
+            slots[work.id.rawValue] = work
             drift[work.id.rawValue] = 0
             index[work.id]?.prepare()
             task.advance()
@@ -339,12 +453,20 @@ extension Compositor {
             switch outcome {
             case .stored(let id, _):
                 completed += 1
+                parked.remove(id)
                 discard(id)
 
             case .cancelled(let id):
-                discard(id)
+                if parked.remove(id) != nil, let work = slots[id.rawValue] {
+                    release(id)
+                    index[id]?.requeue()
+                    pending.insert(work, at: 0)
+                } else {
+                    discard(id)
+                }
 
             case .failed(let id, let reason, let diagnostic):
+                parked.remove(id)
                 failures += 1
                 release(id)
                 index[id]?.fail(reason)
@@ -374,7 +496,8 @@ extension Compositor {
             slots = [:]
             drift = [:]
 
-            guard pending.isEmpty || halted else { return drain() }
+            guard pending.isEmpty || halted || blocked else { return drain() }
+            if blocked { park() }
 
             if order.isEmpty {
                 total = 0
@@ -395,7 +518,7 @@ extension Compositor {
 
         private func release(_ id: ChapterRecord.ID) {
             drift[id.rawValue] = nil
-            guard let slug = slots.removeValue(forKey: id.rawValue) else { return }
+            guard let slug = slots.removeValue(forKey: id.rawValue)?.sourceSlug else { return }
             inFlight[slug] = max(0, (inFlight[slug] ?? 1) - 1)
         }
 
@@ -551,6 +674,40 @@ extension Compositor.Downloads {
             """
 
         return try Int64.fetchAll(db, sql: sql, arguments: [series.rawValue])
+            .map { ChapterRecord.ID(rawValue: $0) }
+    }
+
+    nonisolated private static func numbers(for series: SeriesRecord.ID, in db: Database) throws -> [Double] {
+        let sql = """
+            SELECT DISTINCT b.number
+            FROM \(BestChapterView.databaseTableName) b
+            WHERE b.seriesId = ?
+              AND b.rank = 1
+              AND b.isVisible = 1
+            ORDER BY b.number ASC
+            """
+
+        return try Double.fetchAll(db, sql: sql, arguments: [series.rawValue])
+    }
+
+    nonisolated private static func readDownloads(
+        for series: SeriesRecord.ID, numbers: Set<Double>, in db: Database
+    ) throws -> [ChapterRecord.ID] {
+        guard !numbers.isEmpty else { return [] }
+
+        let sql = """
+            SELECT c.id AS id
+            FROM \(ChapterRecord.databaseTableName) c
+            JOIN \(OriginRecord.databaseTableName) o ON o.id = c.\(ChapterRecord.Columns.originId.name)
+            WHERE o.\(OriginRecord.Columns.seriesId.name) = ?
+              AND c.\(ChapterRecord.Columns.path.name) IS NOT NULL
+              AND c.\(ChapterRecord.Columns.progress.name) >= 1
+              AND c.\(ChapterRecord.Columns.number.name) IN (\(databaseQuestionMarks(count: numbers.count)))
+            """
+
+        var arguments: StatementArguments = [series.rawValue]
+        arguments += StatementArguments(Array(numbers))
+        return try Int64.fetchAll(db, sql: sql, arguments: arguments)
             .map { ChapterRecord.ID(rawValue: $0) }
     }
 

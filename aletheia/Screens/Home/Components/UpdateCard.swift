@@ -32,45 +32,28 @@ struct UpdateCard: View {
             title: title, cover: cover, authors: authors, sources: sources, obscured: obscured,
             zoom: zoom
         ) {
-            Footer
+            CardTag(Text("\(count) new"), tone: .brand)
+
+            LiveRelative(date: latest) { CardTag(Text("\(Image(systemName: "clock")) \($0)")) }
+        } footer: {
+            if totalChapters > 0 {
+                Footer
+            }
         }
     }
 
     private var Footer: some View {
-        VStack(alignment: .leading, spacing: dimensions.spacing.space8) {
-            HStack(spacing: dimensions.spacing.space4) {
-                Text("\(count) NEW")
-                    .font(.caption2)
-                    .fontWeight(.bold)
-                    .foregroundStyle(Palette.Tone.brand.text)
-                    .padding(.horizontal, dimensions.spacing.space8)
-                    .padding(.vertical, dimensions.spacing.space2)
-                    .background(Palette.Tone.brand.subtle, in: .capsule)
+        HStack(spacing: dimensions.spacing.space8) {
+            Progress
 
-                Spacer(minLength: dimensions.spacing.space4)
-
-                LiveRelative(date: latest) { Text("\(Image(systemName: "clock")) \($0)") }
-                    .font(.caption)
-                    .fontWeight(.medium)
-                    .foregroundStyle(.secondary)
-            }
-
-            if totalChapters > 0 {
-                HStack(spacing: dimensions.spacing.space8) {
-                    Progress
-
-                    Group {
-                        if let next {
-                            Text("Ch. \(ReadingFormat.number(next)) of \(totalChapters)")
-                        } else {
-                            Text("^[\(totalChapters) chapter](inflect: true)")
-                        }
-                    }
-                    .font(.caption2)
-                    .monospacedDigit()
-                    .foregroundStyle(.secondary)
+            Group {
+                if let next {
+                    Text("\(Text("Ch. \(ReadingFormat.number(next))").foregroundStyle(.primary)) of \(totalChapters)")
+                } else {
+                    Text("^[\(totalChapters) chapter](inflect: true)")
                 }
             }
+            .cardCount()
         }
     }
 

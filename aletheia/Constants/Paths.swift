@@ -21,6 +21,8 @@ extension Constants {
 
         static let logs: URL = directory("Library/Logs", backedUp: false)
 
+        static let performance: URL = directory("Library/Performance", backedUp: false)
+
         static let sources: URL = directory("Sources")
 
         static func relative(_ url: URL) -> String {

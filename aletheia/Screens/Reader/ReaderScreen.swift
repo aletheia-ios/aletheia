@@ -84,6 +84,15 @@ struct ReaderScreen: View {
 
     private func load(_ model: ReaderViewModel) async {
         await model.load()
+        model.engine?.onFindText = { page in
+            if let reason = WandUnavailableSheet.Reason(detector) {
+                wandUnavailable = reason
+                return
+            }
+
+            model.translation.wandFailed = false
+            model.translation.wand = .init(id: UUID(), pages: [page], translates: false)
+        }
         if model.incognitoMode != .off { showIncognitoNotice(model.incognitoMode) }
         model.flashTapZones()
     }
@@ -146,7 +155,8 @@ struct ReaderScreen: View {
                 database: compositor.database,
                 registry: compositor.registry,
                 trackers: compositor.trackers,
-                assets: compositor.assets
+                assets: compositor.assets,
+                downloads: compositor.downloads
             )
             vm = model
             compositor.recommendations.release("reader opened")

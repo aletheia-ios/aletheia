@@ -82,7 +82,7 @@ struct CompositorRefreshTests {
         let outcome = await refresh(seeded, from: source, in: client)
 
         let stored = try chapters(of: seeded.origin, in: client)
-        #expect(outcome == .added(2))
+        #expect(outcome == .added(new: 0, found: 2))
         #expect(stored.map(\.number) == [1, 2])
         #expect(stored.allSatisfy { $0.progress == 0 && $0.lastReadDate == nil })
     }
@@ -142,8 +142,40 @@ struct CompositorRefreshTests {
 
         let outcome = await refresh(seeded, from: source, in: client)
 
-        #expect(outcome == .added(1))
+        #expect(outcome == .added(new: 1, found: 0))
         #expect(try chapters(of: seeded.origin, in: client).map(\.number) == [1, 2])
+    }
+
+    @Test
+    func copiesAreFound() async throws {
+        let client = try DatabaseClient(inMemory: ())
+        let seeded = try seeded(in: client)
+        try await client.writer.write { db in _ = try Seed.chapter(1, origin: seeded.origin, in: db) }
+        var source = FakeSource()
+        source.entries = [
+            Self.entry(1, slug: "c1-other"), Self.entry(2), Self.entry(2, slug: "c2-other"),
+        ]
+
+        let outcome = await refresh(seeded, from: source, in: client)
+
+        #expect(outcome == .added(new: 1, found: 2))
+    }
+
+    @Test
+    func siblingNumberIsFound() async throws {
+        let client = try DatabaseClient(inMemory: ())
+        let seeded = try seeded(in: client)
+        try await client.writer.write { db in
+            _ = try Seed.chapter(1, origin: seeded.origin, in: db)
+            let sibling = try Seed.origin("sibling", series: seeded.series, source: nil, priority: 1, in: db)
+            _ = try Seed.chapter(2, origin: sibling, in: db)
+        }
+        var source = FakeSource()
+        source.entries = [Self.entry(2)]
+
+        let outcome = await refresh(seeded, from: source, in: client)
+
+        #expect(outcome == .added(new: 0, found: 1))
     }
 
     @Test
@@ -233,7 +265,7 @@ struct CompositorRefreshTests {
 
         let outcome = await refresh(seeded, from: source, in: client)
 
-        #expect(outcome == .added(1))
+        #expect(outcome == .added(new: 0, found: 1))
         #expect(try chapters(of: seeded.origin, in: client).map(\.number) == [1])
     }
 

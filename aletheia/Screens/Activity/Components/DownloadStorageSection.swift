@@ -24,7 +24,7 @@ struct DownloadStorageSection: View {
     }
 
     private enum Layout {
-        static let coverHeight: CGFloat = 100 * 16 / 11
+        static let coverHeight: CGFloat = 130
         static let stripHeight: CGFloat = 4
         static let minRun: CGFloat = 2
         static let fillOpacity = 0.05
@@ -361,7 +361,11 @@ extension DownloadStorageSection {
                 sources: item.sources,
                 zoom: ZoomSource(id: "storage-\(item.id)", namespace: zoom)
             ) {
-                StorageFooter(item, percent: percent)
+                CardTag(Text(ByteCountFormatter.string(fromByteCount: item.bytes, countStyle: .file)), tone: .success)
+
+                CardTag(Text("\(percent)% of total"))
+            } footer: {
+                StorageFooter(item)
             }
         }
         .buttonStyle(.plain)
@@ -386,41 +390,22 @@ extension DownloadStorageSection {
         }
     }
 
-    fileprivate func StorageFooter(_ item: SeriesStorage, percent: Int) -> some View {
+    fileprivate func StorageFooter(_ item: SeriesStorage) -> some View {
         let held = item.downloaded.filter { $0 }.count
 
-        return VStack(alignment: .leading, spacing: dimensions.spacing.space8) {
-            HStack(spacing: dimensions.spacing.space4) {
-                Text(ByteCountFormatter.string(fromByteCount: item.bytes, countStyle: .file))
-                    .font(.caption2)
-                    .fontWeight(.bold)
-                    .foregroundStyle(Palette.Tone.success.text)
-                    .padding(.horizontal, dimensions.spacing.space8)
-                    .padding(.vertical, dimensions.spacing.space2)
-                    .background(Palette.Tone.success.subtle, in: .capsule)
+        return HStack(spacing: dimensions.spacing.space8) {
+            if item.downloaded.isEmpty {
+                Spacer(minLength: 0)
+            } else {
+                Strip(item.downloaded)
 
-                Spacer(minLength: dimensions.spacing.space4)
-
-                Text("\(percent)% of total")
-                    .font(.caption)
-                    .fontWeight(.medium)
-                    .foregroundStyle(.secondary)
-
-                Color.clear
-                    .frame(width: dimensions.size.icon24, height: dimensions.size.icon24)
-                    .anchorPreference(key: BinSlot.self, value: .bounds) { $0 }
+                Text("\(Text("\(held)").foregroundStyle(.primary)) of \(item.downloaded.count)")
+                    .cardCount()
             }
 
-            if !item.downloaded.isEmpty {
-                HStack(spacing: dimensions.spacing.space8) {
-                    Strip(item.downloaded)
-
-                    Text("\(held) of \(item.downloaded.count)")
-                        .font(.caption2)
-                        .monospacedDigit()
-                        .foregroundStyle(.secondary)
-                }
-            }
+            Color.clear
+                .frame(width: dimensions.size.icon24, height: dimensions.size.icon24)
+                .anchorPreference(key: BinSlot.self, value: .bounds) { $0 }
         }
     }
 

@@ -339,6 +339,7 @@ struct SearchScreen: View {
         @Bindable var vm = vm
 
         return SearchComposer(text: $vm.query, prompt: "Find a series", focused: $composing)
+            .lapRing(radius: dimensions.radius.radius12, laps: false)
             .padding(.horizontal, dimensions.screenMargin)
             .padding(.top, vm.active ? dimensions.spacing.space8 : 0)
             .padding(.bottom, vm.active ? 0 : dimensions.spacing.space20)
@@ -557,7 +558,6 @@ private struct ShortcutCard: View {
 
     @Environment(\.dimensions) private var dimensions
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var lap = 0.0
 
     enum Effect {
         case lap
@@ -565,11 +565,6 @@ private struct ShortcutCard: View {
     }
 
     private enum Layout {
-        static let ringWidth: CGFloat = 2
-        static let ringGap: CGFloat = 3
-        static let ringTrack = 0.12
-        static let segment = 0.18
-        static let lapDuration: TimeInterval = 3.2
         static let sheenWidth: CGFloat = 0.35
         static let sheenOpacity = 0.14
         static let sheenTilt: Double = 20
@@ -578,9 +573,6 @@ private struct ShortcutCard: View {
     }
 
     var body: some View {
-        let outset = Layout.ringGap + Layout.ringWidth / 2
-        let radius = dimensions.radius.radius8 + outset
-
         VStack(alignment: .leading, spacing: dimensions.spacing.space2) {
             Text(title)
                 .font(.subheadline)
@@ -612,27 +604,10 @@ private struct ShortcutCard: View {
                 .foregroundStyle(.brand)
                 .padding(dimensions.spacing.space12)
         }
-        .overlay {
-            ZStack {
-                RoundedRectangle(cornerRadius: radius)
-                    .stroke(.textPrimary.opacity(Layout.ringTrack), lineWidth: Layout.ringWidth)
-                if effect == .lap {
-                    Lap(phase: start + lap, length: Layout.segment, radius: radius)
-                        .stroke(.textPrimary, style: StrokeStyle(lineWidth: Layout.ringWidth, lineCap: .round))
-                }
-            }
-            .padding(-outset)
-            .allowsHitTesting(false)
-        }
+        .lapRing(radius: dimensions.radius.radius8, start: start, laps: effect == .lap)
         .accessibilityElement(children: .combine)
         .contentShape(.rect)
         .tappable(action: action)
-        .onAppear {
-            guard !reduceMotion, effect == .lap else { return }
-            withAnimation(.easeInOut(duration: Layout.lapDuration).repeatForever(autoreverses: false)) {
-                lap = 1
-            }
-        }
     }
 
     private var Sheen: some View {
@@ -651,6 +626,49 @@ private struct ShortcutCard: View {
                 sweep == 1 ? .easeInOut(duration: Layout.sheenDuration).delay(Layout.sheenRest) : nil
             }
         }
+    }
+
+}
+
+private struct LapRing: ViewModifier {
+    let radius: CGFloat
+    let start: Double
+    let laps: Bool
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var lap = 0.0
+
+    private enum Layout {
+        static let ringWidth: CGFloat = 2
+        static let ringGap: CGFloat = 3
+        static let ringTrack = 0.12
+        static let segment = 0.18
+        static let lapDuration: TimeInterval = 3.2
+    }
+
+    func body(content: Content) -> some View {
+        let outset = Layout.ringGap + Layout.ringWidth / 2
+        let ring = radius + outset
+
+        content
+            .overlay {
+                ZStack {
+                    RoundedRectangle(cornerRadius: ring)
+                        .stroke(.textPrimary.opacity(Layout.ringTrack), lineWidth: Layout.ringWidth)
+                    if laps {
+                        Lap(phase: start + lap, length: Layout.segment, radius: ring)
+                            .stroke(.textPrimary, style: StrokeStyle(lineWidth: Layout.ringWidth, lineCap: .round))
+                    }
+                }
+                .padding(-outset)
+                .allowsHitTesting(false)
+            }
+            .onAppear {
+                guard !reduceMotion, laps else { return }
+                withAnimation(.easeInOut(duration: Layout.lapDuration).repeatForever(autoreverses: false)) {
+                    lap = 1
+                }
+            }
     }
 
     private struct Lap: Shape {
@@ -672,6 +690,12 @@ private struct ShortcutCard: View {
             path.addPath(track.trimmedPath(from: 0, to: to - 1))
             return path
         }
+    }
+}
+
+extension View {
+    fileprivate func lapRing(radius: CGFloat, start: Double = 0, laps: Bool = true) -> some View {
+        modifier(LapRing(radius: radius, start: start, laps: laps))
     }
 }
 

@@ -71,6 +71,7 @@ extension DetailsContent {
         var confirmReset: () -> Void
         var confirmDownloadUnread: () -> Void
         var confirmDownloadAll: () -> Void
+        var downloadNext: (Int) -> Void
         var confirmDeleteDownloads: () -> Void
         var confirmDeleteRead: () -> Void
     }
@@ -113,6 +114,7 @@ private struct ActionsSection: View {
             onResetSeries: actions.confirmReset,
             onDownloadAll: actions.confirmDownloadAll,
             onDownloadUnread: actions.confirmDownloadUnread,
+            onDownloadNext: actions.downloadNext,
             onDeleteRead: actions.confirmDeleteRead,
             onDeleteDownloads: actions.confirmDeleteDownloads,
             onMarkAll: { read in actions.mark(read, composer.chapters.chapters.map(\.number)) }
@@ -304,6 +306,7 @@ private struct ChaptersSection: View {
                 showAllChapters: chapters.showAll,
                 numbering: chapters.numbering,
                 sort: chapters.sort,
+                continueFrom: chapters.started ? chapters.next?.id : nil,
                 onShowAllChapters: { on in Task { await chapters.show(all: on) } },
                 onNumbering: { value in Task { await chapters.set(numbering: value) } },
                 onSort: { value in Task { await chapters.set(sort: value) } },

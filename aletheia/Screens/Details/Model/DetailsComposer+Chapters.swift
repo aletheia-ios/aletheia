@@ -294,6 +294,15 @@ extension DetailsComposer.Chapters {
         return Array(sorted[index...])
     }
 
+    nonisolated static func preview(_ sorted: [Row], from id: Int64?, ascending: Bool, limit: Int) -> [Row] {
+        guard let id, let index = sorted.firstIndex(where: { $0.id == id }) else {
+            return Array(sorted.prefix(limit))
+        }
+
+        let start = min(max(ascending ? index : index + 1 - limit, 0), max(sorted.count - limit, 0))
+        return Array(sorted[start..<min(start + limit, sorted.count)])
+    }
+
     nonisolated static func enqueueable(_ rows: [Row]) -> [Row] {
         rows.filter { $0.canRead && !$0.downloaded }
     }

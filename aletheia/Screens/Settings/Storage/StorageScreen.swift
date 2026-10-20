@@ -8,12 +8,21 @@
 import SwiftUI
 
 struct StorageScreen: View {
+    var atDownloads = false
+
     @Environment(\.compositor) private var compositor
     @Environment(\.dimensions) private var dimensions
 
     @State private var vm: StorageViewModel?
     @State private var confirmingPurge = false
     @State private var showingDownloads = false
+    @State private var position = ScrollPosition(edge: .top)
+
+    @AppStorage(Preferences.Key.downloadsMobileData)
+    private var mobileData = Preferences.Default.downloadsMobileData
+
+    @AppStorage(Preferences.Key.downloadsDeleteAfterReading)
+    private var deleteAfterReading = Preferences.Default.downloadsDeleteAfterReading
 
     private enum Layout {
         static let sizeWidth: CGFloat = 64
@@ -64,9 +73,31 @@ struct StorageScreen: View {
                         detail: "See what each series takes up, and delete chapters"
                     ) { showingDownloads = true }
                 }
+
+                VStack(alignment: .leading, spacing: dimensions.spacing.space12) {
+                    SectionHeader("Downloads")
+
+                    Choice("Mobile Data", detail: mobileData.detail) {
+                        Picker("Mobile Data", selection: $mobileData) {
+                            ForEach(MobileDataDownloads.allCases) { Text($0.label).tag($0) }
+                        }
+                    }
+
+                    Choice("Delete After Reading", detail: deleteAfterReading.detail) {
+                        Picker("Delete After Reading", selection: $deleteAfterReading) {
+                            ForEach(DeleteAfterReading.allCases) { Text($0.label).tag($0) }
+                        }
+                    }
+                }
+                .animation(.settle, value: mobileData)
+                .animation(.settle, value: deleteAfterReading)
             }
             .padding(.horizontal, dimensions.screenMargin)
             .padding(.vertical, dimensions.spacing.space16)
+        }
+        .scrollPosition($position)
+        .onChange(of: phase) { _, phase in
+            if atDownloads, phase == .content { withAnimation(.settle) { position.scrollTo(edge: .bottom) } }
         }
         .navigationTitle("Storage")
         .navigationSubtitle(subtitle)
@@ -92,6 +123,7 @@ struct StorageScreen: View {
             Text(failure.sentence)
         }
         .sensoryFeedback(.success, trigger: vm?.purged) { _, new in new != nil }
+        .onChange(of: mobileData) { compositor.downloads.reconsider() }
     }
 
     private var browsed: Int { vm?.browsed ?? 0 }
@@ -135,6 +167,36 @@ extension StorageScreen {
                     .fill(.primary.opacity(Layout.skeletonOpacity))
                     .frame(width: Layout.sizeWidth, height: Layout.skeletonBar)
             }
+        }
+        .padding(dimensions.spacing.space12)
+        .frame(minHeight: dimensions.touchTarget)
+        .background(
+            Palette.surface,
+            in: .rect(cornerRadius: dimensions.radius.radius12, style: .continuous)
+        )
+    }
+
+    fileprivate func Choice(
+        _ title: String, detail: String, @ViewBuilder picker: () -> some View
+    ) -> some View {
+        HStack(spacing: dimensions.spacing.space12) {
+            VStack(alignment: .leading, spacing: dimensions.spacing.space4) {
+                Text(title)
+                    .font(.subheadline)
+                    .fontWeight(.semibold)
+
+                Text(detail)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .contentTransition(.opacity)
+            }
+
+            Spacer(minLength: 0)
+
+            picker()
+                .labelsHidden()
+                .pickerStyle(.menu)
+                .fixedSize()
         }
         .padding(dimensions.spacing.space12)
         .frame(minHeight: dimensions.touchTarget)

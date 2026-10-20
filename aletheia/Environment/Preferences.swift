@@ -45,6 +45,9 @@ enum Preferences {
 
         static let downloadQueue = "downloads.queue"
 
+        static let downloadsMobileData = "downloads.mobileData"
+        static let downloadsDeleteAfterReading = "downloads.deleteAfterReading"
+
         static let libraryBackupExportedDate = "backup.lastExport"
 
         static let backupFolder = "backup.folder"
@@ -84,5 +87,8 @@ enum Preferences {
         static let metadataSkipCompleted = false
         static let metadataSkipUnread = false
         static let metadataSkipNotStarted = false
+
+        static let downloadsMobileData = MobileDataDownloads.allow
+        static let downloadsDeleteAfterReading = DeleteAfterReading.off
     }
 }

@@ -73,7 +73,7 @@ extension TranslationMarkerList {
                 .foregroundStyle(.muted)
                 .frame(width: Layout.indexWidth, alignment: .leading)
 
-            Summary(marker.droplet.phase)
+            Summary(marker.droplet)
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
         .padding(.vertical, dimensions.spacing.space4)
@@ -81,16 +81,24 @@ extension TranslationMarkerList {
     }
 
     @ViewBuilder
-    fileprivate func Summary(_ phase: Droplet.Phase) -> some View {
-        switch phase {
+    fileprivate func Summary(_ droplet: Droplet) -> some View {
+        switch droplet.phase {
         case .done(let text):
             Text(text)
                 .font(.subheadline)
                 .foregroundStyle(.textPrimary)
                 .lineLimit(2)
 
+        case .read:
+            Text(droplet.text ?? "")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .lineLimit(2)
+
         case .reading, .translating:
-            Label("Translating", systemImage: "progress.indicator")
+            Label(
+                droplet.translates ? "Translating" : "Reading",
+                systemImage: "progress.indicator")
                 .font(.subheadline)
                 .foregroundStyle(.muted)
                 .symbolEffect(.rotate, options: .repeat(.continuous), isActive: !reduceMotion)

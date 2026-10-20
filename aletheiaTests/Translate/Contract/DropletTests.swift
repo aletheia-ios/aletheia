@@ -41,10 +41,26 @@ struct DropletTests {
     @Test
     func phaseNames() {
         let names = [
-            Droplet.Phase.reading, .translating("a"), .done("b"), .blank, .unavailable(nil),
+            Droplet.Phase.reading, .read, .translating("a"), .done("b"), .blank, .unavailable(nil),
             .failed(.offline),
         ].map(\.name)
 
-        #expect(names == ["reading", "translating", "done", "blank", "unavailable", "failed(offline)"])
+        #expect(names == ["reading", "read", "translating", "done", "blank", "unavailable", "failed(offline)"])
+    }
+
+    @Test(arguments: [
+            (["THE BALL BOUNCED", "AWAY BEFORE IT"], "THE BALL BOUNCED AWAY BEFORE IT"),
+            (["\u{3053}\u{308C}\u{306F}\u{4F55}", "\u{3067}\u{3059}\u{304B}"], "\u{3053}\u{308C}\u{306F}\u{4F55}\u{3067}\u{3059}\u{304B}"),
+        ])
+    func joinsLines(lines: [String], expected: String) {
+        var droplet = Self.lasso
+        droplet.lines = lines
+
+        #expect(droplet.text == expected)
+    }
+
+    @Test
+    func unreadHasNoText() {
+        #expect(Self.lasso.text == nil)
     }
 }

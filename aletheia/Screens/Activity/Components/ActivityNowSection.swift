@@ -12,6 +12,7 @@ struct ActivityNowSection: View {
     var onCancelRefresh: () -> Void = {}
     var onOpenUpdates: () -> Void = {}
     var onOpenDownloads: () -> Void = {}
+    var onOpenDownloadSettings: () -> Void = {}
     var onOpenFailures: () -> Void = {}
     var onOpenTracking: () -> Void = {}
     var onOpenBookmarks: () -> Void = {}
@@ -24,6 +25,9 @@ struct ActivityNowSection: View {
         var failing: Int = 0
         var signedOut: [Tracker] = []
         var bookmarkedPanels: Int = 0
+        var waitingForWiFi = false
+
+        var hasBanners: Bool { waitingForWiFi || failing > 0 || !signedOut.isEmpty }
 
         enum RefreshState: Equatable {
             case idle(lastChecked: Date?)
@@ -32,12 +36,14 @@ struct ActivityNowSection: View {
 
         enum DownloadState: Equatable {
             case idle(stored: Int, bytes: Int64)
-            case active(chapters: Int, progress: Double)
+            case active(chapters: Int, progress: Double, waiting: Bool)
         }
     }
 
     private enum Layout {
         static let fillOpacity = 0.05
+        static let separatorOpacity = 0.1
+        static let separatorHeight: CGFloat = 1
     }
 
     var body: some View {
@@ -47,6 +53,14 @@ struct ActivityNowSection: View {
             DownloadsRow
 
             BookmarksRow
+
+            if model.hasBanners {
+                Separator
+            }
+
+            if model.waitingForWiFi {
+                WaitingRow
+            }
 
             if model.failing > 0 {
                 FailingRow
@@ -192,10 +206,13 @@ extension ActivityNowSection {
             .tappable { onOpenDownloads() }
             .accessibilityLabel("Downloads")
 
-        case .active(let chapters, let progress):
+        case .active(let chapters, let progress, let waiting):
             HStack(spacing: dimensions.spacing.space12) {
                 VStack(alignment: .leading, spacing: dimensions.spacing.space4) {
-                    Text("Downloading · ^[\(chapters) chapter](inflect: true)")
+                    Text(
+                        waiting
+                            ? "Waiting for Wi-Fi · ^[\(chapters) chapter](inflect: true)"
+                            : "Downloading · ^[\(chapters) chapter](inflect: true)")
                         .font(.subheadline)
                         .fontWeight(.medium)
 
@@ -253,6 +270,25 @@ extension ActivityNowSection {
                 : "Saved Panels, none saved"
         )
         .accessibilityHint("Opens all saved panels")
+    }
+
+    fileprivate var Separator: some View {
+        Rectangle()
+            .fill(.primary.opacity(Layout.separatorOpacity))
+            .frame(height: Layout.separatorHeight)
+            .padding(.horizontal, dimensions.spacing.space48)
+            .padding(.vertical, dimensions.spacing.space4)
+            .accessibilityHidden(true)
+    }
+
+    fileprivate var WaitingRow: some View {
+        Banner(
+            "Waiting for Wi-Fi",
+            message: "Downloads start on their own once you're on Wi-Fi",
+            systemImage: "wifi",
+            tone: .brand,
+            action: onOpenDownloadSettings
+        )
     }
 
     fileprivate var FailingRow: some View {

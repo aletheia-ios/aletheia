@@ -28,8 +28,10 @@ grep -E "Test run with|TEST SUCCEEDED" "$log" | tail -2
 
 git switch main
 git pull --ff-only origin main
+
+body=$(git log --reverse --format='- %s' "main..$branch")
 git merge --squash "$branch"
-ALETHEIA_LOCAL_MERGE=1 git commit -m "$subject"
+ALETHEIA_LOCAL_MERGE=1 git commit -m "$subject" -m "$body"
 ALETHEIA_LOCAL_MERGE=1 git push origin main
 git branch -D "$branch"
 git push origin --delete "$branch" 2>/dev/null || true

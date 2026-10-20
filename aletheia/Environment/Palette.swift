@@ -57,6 +57,7 @@ enum Palette {
     static let muted = Color.secondary
     static let canvas = Color(.systemBackground)
     static let surface = Color(.secondarySystemBackground)
+    static let raised = Color(.tertiarySystemBackground)
     static let border = Color(.separator)
 }
 

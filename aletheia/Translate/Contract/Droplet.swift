@@ -5,6 +5,7 @@
 //  Created by Angelo Carasig on 31/8/2026.
 //
 
+import NaturalLanguage
 import SwiftUI
 
 struct Droplet: Identifiable, Equatable {
@@ -13,6 +14,17 @@ struct Droplet: Identifiable, Equatable {
     let brush: CGFloat
     let origin: Origin
     var phase: Phase = .reading
+    var translates = true
+    var lines: [String] = []
+
+    var text: String? {
+        guard !lines.isEmpty else { return nil }
+        let joined = lines.joined(separator: " ")
+        switch NLLanguageRecognizer.dominantLanguage(for: joined) {
+        case .japanese, .simplifiedChinese, .traditionalChinese: return lines.joined()
+        default: return joined
+        }
+    }
 
     enum Origin {
         case drawn
@@ -21,6 +33,7 @@ struct Droplet: Identifiable, Equatable {
 
     enum Phase: Equatable {
         case reading
+        case read
         case translating(String)
         case done(String)
         case blank
@@ -30,6 +43,7 @@ struct Droplet: Identifiable, Equatable {
         var name: String {
             switch self {
             case .reading: "reading"
+            case .read: "read"
             case .translating: "translating"
             case .done: "done"
             case .blank: "blank"

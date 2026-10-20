@@ -82,6 +82,7 @@ final class ReaderEngine {
     var onPageSaved: ((Result<Void, Error>) -> Void)?
     var onRetryTracker: ((ReaderChapter.ID, String) -> Void)?
     var onBookmarkPanel: ((ReaderPage, UIImage?) -> Void)?
+    var onFindText: ((ReaderPage) -> Void)?
 
     var chapterList: [ReaderChapter] { chapters }
 
@@ -163,6 +164,9 @@ final class ReaderEngine {
         controller.onBookmark = { [weak self] page, snapshot in
             self?.onBookmarkPanel?(page, snapshot)
         }
+        controller.onFindText = { [weak self] page in
+            self?.onFindText?(page)
+        }
         controller.separatorModel = { [weak self] boundary, direction in
             self?.separator(for: boundary, direction: direction)
                 ?? ReaderSeparatorModel(
@@ -204,6 +208,7 @@ final class ReaderEngine {
         onPageSaved = nil
         onRetryTracker = nil
         onBookmarkPanel = nil
+        onFindText = nil
 
         if isAutoScrolling {
             controller?.stopAutoScroll()

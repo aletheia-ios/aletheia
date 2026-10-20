@@ -71,11 +71,11 @@ struct WandUnavailableSheet: View {
     private var description: String {
         switch reason {
         case .missing:
-            "The wand needs a one-off download to find speech bubbles. Get it in Settings > Translations, under Wand. You can still draw around bubbles by hand."
+            "The wand and Find Text need a one-off download to find speech bubbles. Get it in Settings > Translations, under Wand. You can still draw around bubbles by hand."
         case .downloading:
-            "The wand starts working once the download finishes. Settings > Translations shows how much is left."
+            "The wand and Find Text are available once the download finishes. Settings > Translations shows how much is left."
         case .preparing:
-            "The wand starts working in a moment, once the Panel Detector has loaded."
+            "The wand and Find Text are available once the Panel Detector has loaded."
         case .failed(let message):
             "\(message) Fix it in Settings > Translations, under Wand."
         }

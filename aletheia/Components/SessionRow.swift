@@ -42,9 +42,10 @@ struct SessionRow: View {
             dimmed: !session.alive,
             zoom: zoom
         ) {
+            Caption
+        } footer: {
             Footer
         }
-
         if blurred {
             card
                 .accessibilityElement(children: .ignore)
@@ -57,65 +58,76 @@ struct SessionRow: View {
     private var finished: [Double] { detail?.finished ?? [] }
     private var total: Int { detail?.totalChapters ?? 0 }
 
+    @ViewBuilder
+    private var Caption: some View {
+        CardTag(
+            Text(
+                session.chaptersRead > 0
+                    ? "\(session.chaptersRead) finished"
+                    : "^[\(session.pagesRead) page](inflect: true)"
+            ),
+            tone: .brand)
+
+        CardTag(
+            Text("\(Image(systemName: "clock")) \(session.startedDate.formatted(date: .omitted, time: .shortened))"))
+
+        Spacer(minLength: 0)
+
+        CardTag(
+            Text("\(Image(systemName: "hourglass")) \(ReadingFormat.sitting(session.seconds))"), tone: .warning,
+            uppercase: false)
+    }
+
+    @ViewBuilder
     private var Footer: some View {
-        VStack(alignment: .leading, spacing: dimensions.spacing.space8) {
-            HStack(spacing: dimensions.spacing.space4) {
-                Text(
-                    session.chaptersRead > 0
-                        ? "\(session.chaptersRead) finished"
-                        : "^[\(session.pagesRead) page](inflect: true)"
-                )
-                .textCase(.uppercase)
-                .font(.caption2)
-                .fontWeight(.bold)
-                .foregroundStyle(Palette.Tone.brand.text)
-                .padding(.horizontal, dimensions.spacing.space8)
-                .padding(.vertical, dimensions.spacing.space2)
-                .background(Palette.Tone.brand.subtle, in: .capsule)
+        let count = Double(total)
 
-                Spacer(minLength: dimensions.spacing.space4)
+        if total > 0, let last = finished.last {
+            HStack(spacing: dimensions.spacing.space8) {
+                Progress(from: max((finished.first ?? 1) - 1, 0) / count, to: last / count)
 
-                Text(
-                    "\(Image(systemName: "clock")) \(session.startedDate.formatted(date: .omitted, time: .shortened)) \(Text(verbatim: "·").foregroundStyle(.tertiary)) \(ReadingFormat.duration(session.seconds))"
-                )
-                .font(.caption)
-                .fontWeight(.medium)
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
+                Text("\(Text("Ch. \(ReadingFormat.number(last))").foregroundStyle(.primary)) of \(total)")
+                    .cardCount()
             }
+        } else if total > 0, let reading = detail?.reading {
+            HStack(spacing: dimensions.spacing.space8) {
+                let start = max(reading.number - 1, 0)
+                Progress(from: start / count, to: (start + reading.progress) / count)
 
-            if let last = finished.last, total > 0 {
-                HStack(spacing: dimensions.spacing.space8) {
-                    Progress
+                Text(
+                    "\(Text("Ch. \(ReadingFormat.number(reading.number))").foregroundStyle(.primary)) \(Text(verbatim: "·").foregroundStyle(.tertiary)) \(reading.progress.formatted(.percent.precision(.fractionLength(0))))"
+                )
+                .cardCount()
+            }
+        } else if total > 0, let lastRead = detail?.lastRead {
+            HStack(spacing: dimensions.spacing.space8) {
+                Progress(from: Double(detail?.readChapters ?? 0) / count, to: nil)
 
-                    Text("Ch. \(ReadingFormat.number(last)) of \(total)")
-                        .font(.caption2)
-                        .monospacedDigit()
-                        .foregroundStyle(.secondary)
-                }
+                Text("\(Text("Ch. \(ReadingFormat.number(lastRead))").foregroundStyle(.primary)) of \(total)")
+                    .cardCount()
             }
         }
     }
 
-    private var Progress: some View {
-        let count = Double(total)
-        let start = min(max((finished.first ?? 1) - 1, 0) / count, 1)
-        let end = min((finished.last ?? 0) / count, 1)
+    private func Progress(from start: Double, to end: Double?) -> some View {
+        let start = min(start, 1)
 
         return Canvas { context, size in
             let sessionX = size.width * start
-            let readWidth = max(sessionX - Layout.barGap, 0)
+            let readWidth = end == nil ? sessionX : max(sessionX - Layout.barGap, 0)
             let track = CGRect(origin: .zero, size: size)
             let readRect = CGRect(x: 0, y: 0, width: readWidth, height: size.height)
-            let sessionRect = CGRect(
-                x: sessionX, y: 0, width: max(size.width * end - sessionX, size.height),
-                height: size.height)
 
             context.fill(Capsule().path(in: track), with: .style(.quaternary))
             if readWidth > 0 {
                 context.fill(Capsule().path(in: readRect), with: .style(.primary))
             }
-            context.fill(Capsule().path(in: sessionRect), with: .color(Palette.Tone.brand.text))
+            if let end {
+                let sessionRect = CGRect(
+                    x: sessionX, y: 0, width: max(size.width * min(end, 1) - sessionX, size.height),
+                    height: size.height)
+                context.fill(Capsule().path(in: sessionRect), with: .color(Palette.Tone.brand.text))
+            }
         }
         .frame(height: Layout.barHeight)
         .accessibilityHidden(true)

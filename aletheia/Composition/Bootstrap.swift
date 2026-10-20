@@ -89,6 +89,7 @@ final class Bootstrap {
             compositor.refresh.schedule()
             compositor.metadata.schedule()
 
+            compositor.downloads.watchNetwork()
             compositor.downloads.restore()
 
             compositor.trackers.hydrate()

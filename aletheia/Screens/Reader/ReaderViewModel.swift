@@ -21,6 +21,7 @@ final class ReaderViewModel {
     private let registry: Compositor.Registry
     private let trackers: Compositor.Trackers
     private let assets: Compositor.Assets
+    private let downloads: Compositor.Downloads?
     private let settings: ReaderSettings
     private let now: () -> Date
 
@@ -65,6 +66,7 @@ final class ReaderViewModel {
     @ObservationIgnored private var sessionStart: Date?
     @ObservationIgnored private var entered: [ChapterRecord.ID: Int] = [:]
     @ObservationIgnored private var sessionChaptersRead = 0
+    @ObservationIgnored private var finished: Set<Double> = []
 
     @ObservationIgnored private var trackerRows: [ReaderSeparatorModel.Tracker] = []
     @ObservationIgnored private var awaitingTrackers: Set<ReaderChapter.ID> = []
@@ -131,6 +133,7 @@ final class ReaderViewModel {
         registry: Compositor.Registry,
         trackers: Compositor.Trackers,
         assets: Compositor.Assets,
+        downloads: Compositor.Downloads? = nil,
         settings: ReaderSettings = .standard,
         now: @escaping () -> Date = { .now }
     ) {
@@ -141,6 +144,7 @@ final class ReaderViewModel {
         self.registry = registry
         self.trackers = trackers
         self.assets = assets
+        self.downloads = downloads
         self.settings = settings
         self.now = now
         self.incognitoMode = settings.incognitoMode
@@ -232,7 +236,7 @@ final class ReaderViewModel {
             engine.setCompletable(completable)
             setTrackerDefaults()
             watchTrackers()
-            if incognitoMode != .full { sessionStart = now() }
+            if incognitoMode != .strict { sessionStart = now() }
 
             let progress = stored[ChapterRecord.ID(rawValue: snapshot.opening)]
             await engine.open(snapshot.opening, progress: progress, page: startingPage)
@@ -251,6 +255,7 @@ final class ReaderViewModel {
         trackerWatch = nil
         engine?.close()
         await commit()
+        downloads?.deleteAfterReading(series: seriesId, finished: Array(finished))
     }
 
     private func commit() async {
@@ -309,7 +314,7 @@ final class ReaderViewModel {
 
     func foreground() async {
         await committing?.value
-        guard !closed, engine != nil, incognitoMode != .full, sessionStart == nil else { return }
+        guard !closed, engine != nil, incognitoMode != .strict, sessionStart == nil else { return }
         sessionStart = now()
         entered = reached.mapValues(\.page)
         sessionChaptersRead = 0
@@ -419,7 +424,7 @@ final class ReaderViewModel {
         incognitoMode = mode
         settings.incognitoMode = mode
         setTrackerDefaults()
-        sessionStart = mode == .full ? nil : now()
+        sessionStart = mode == .strict ? nil : now()
     }
 
     func setMode(_ mode: Orientation) {
@@ -754,6 +759,7 @@ final class ReaderViewModel {
         guard total > 0 else { return }
 
         reached[id] = (total - 1, total)
+        finished.insert(chapter.number)
         await save(id, throttled: false)
         await record(chapter)
     }

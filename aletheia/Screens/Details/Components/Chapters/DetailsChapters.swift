@@ -21,6 +21,7 @@ struct DetailsChapters: View {
     var showAllChapters: Bool = false
     var numbering: ChapterNumbering = .all
     var sort: ChapterSort = .numberDescending
+    var continueFrom: Int64?
     var onShowAllChapters: (Bool) -> Void
     var onNumbering: (ChapterNumbering) -> Void
     var onSort: (ChapterSort) -> Void
@@ -126,7 +127,10 @@ struct DetailsChapters: View {
         return Listing(
             visible: visible,
             sorted: sorted,
-            displayed: isExpanded ? sorted : Array(sorted.prefix(Layout.collapsedLimit)),
+            displayed: isExpanded
+                ? sorted
+                : DetailsComposer.Chapters.preview(
+                    sorted, from: continueFrom, ascending: sort.ascending, limit: Layout.collapsedLimit),
             hasMore: visible.count > Layout.collapsedLimit
         )
     }

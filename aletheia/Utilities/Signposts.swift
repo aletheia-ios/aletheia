@@ -5,6 +5,7 @@
 //  Created by Angelo Carasig on 16/10/2026.
 //
 
+import MetricKit
 import SwiftUI
 import Synchronization
 import os
@@ -40,6 +41,13 @@ enum Signposts {
             case .insightsOpen: "Insights Open"
             }
         }
+
+        var reported: Bool {
+            switch self {
+            case .homeReady, .libraryReady, .detailsOpen: true
+            default: false
+            }
+        }
     }
 
     private static let signposter = OSSignposter(
@@ -50,11 +58,13 @@ enum Signposts {
     static func begin(_ interval: Interval) {
         let state = signposter.beginInterval(interval.name, id: signposter.makeSignpostID())
         open.withLock { $0[interval] = state }
+        if interval.reported { mxSignpost(.begin, log: PerformanceReports.log, name: interval.name) }
     }
 
     static func end(_ interval: Interval) {
         guard let state = open.withLock({ $0.removeValue(forKey: interval) }) else { return }
         signposter.endInterval(interval.name, state)
+        if interval.reported { mxSignpost(.end, log: PerformanceReports.log, name: interval.name) }
     }
 
     static func hitch(milliseconds: Int) {

@@ -28,7 +28,7 @@ enum PanelReader {
         strokes: [[CGPoint]],
         brush: CGFloat,
         expecting language: Locale.Language?
-    ) async throws -> String {
+    ) async throws -> [String] {
         let crop = try crop(panel, strokes: strokes, brush: brush)
 
         guard let image = crop.cgImage else { throw TranslationError.notDrawable }
@@ -46,9 +46,8 @@ enum PanelReader {
 
         return
             observations
-            .compactMap { $0.topCandidates(1).first?.string }
-            .joined(separator: " ")
-            .trimmingCharacters(in: .whitespacesAndNewlines)
+            .compactMap { $0.topCandidates(1).first?.string.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty }
     }
 
     private static func crop(

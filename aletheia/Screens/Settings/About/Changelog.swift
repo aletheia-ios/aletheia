@@ -33,6 +33,58 @@ enum Changelog {
 
     static let releases: [Release] = [
         Release(
+            version: DatabaseVersion(1, 7, 1),
+            date: day(2026, 10, 20),
+            notes: [
+                .init(
+                    kind: .added, symbol: "text.viewfinder", title: "Find a page's text",
+                    text:
+                        "Find Text in a page's menu picks out its speech bubbles. Tap one to read it aloud, copy it or translate it. Needs the Panel Detector in Settings > Translations."
+                ),
+                .init(
+                    kind: .added, symbol: "character.cursor.ibeam", title: "Select text on a page",
+                    text: "Select Text in a page's menu lets you select, copy or look up any words on it."
+                ),
+                .init(
+                    kind: .added, symbol: "arrow.down.to.line.circle", title: "Download ahead",
+                    text: "Download the next 1, 5, 10 or 25 chapters from a series' menu."
+                ),
+                .init(
+                    kind: .added, symbol: "antenna.radiowaves.left.and.right", title: "Mobile data and cleanup",
+                    text:
+                        "Choose whether downloads use mobile data, ask first or wait for Wi-Fi, and have chapters deleted once you've read them. Both are in Settings > Storage."
+                ),
+                .init(
+                    kind: .added, symbol: "gauge.with.dots.needle.67percent", title: "Performance",
+                    text:
+                        "Settings > Performance shows how fast the app launches and opens screens on this device, from reports that stay on it unless you share them."
+                ),
+                .init(
+                    kind: .changed, symbol: "arrow.clockwise", title: "New or found chapters",
+                    text:
+                        "Refreshing a series counts new chapters apart from ones it has only just found, such as copies on another source."
+                ),
+                .init(
+                    kind: .changed, symbol: "list.bullet", title: "Chapters from where you're up to",
+                    text: "A series' chapter list opens at your Continue chapter and the ones after it."
+                ),
+                .init(
+                    kind: .changed, symbol: "rectangle.stack", title: "Redesigned series cards",
+                    text:
+                        "New Chapters, reading sessions and downloads share a cleaner card, and a session that finished no chapter shows the one you were in and how far you got."
+                ),
+                .init(
+                    kind: .changed, symbol: "checklist", title: "Clearer selection bar",
+                    text:
+                        "Selecting series in Library gives menus for collections, refreshing and read state, and a bin to remove them."
+                ),
+                .init(
+                    kind: .fixed, symbol: "wand.and.sparkles", title: "Wand searching twice",
+                    text: "Pressing the wand again could search pages it had already searched."
+                ),
+            ]
+        ),
+        Release(
             version: DatabaseVersion(1, 7, 0),
             date: day(2026, 10, 19),
             notes: [

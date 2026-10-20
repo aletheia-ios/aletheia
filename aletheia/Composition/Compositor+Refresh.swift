@@ -802,13 +802,13 @@ actor OriginRefresher {
     }
 
     enum Outcome: Equatable, Sendable {
-        case added(Int)
+        case added(new: Int, found: Int)
         case unchanged
         case failed(String)
         case cancelled
 
         var count: Int {
-            if case .added(let count) = self { count } else { 0 }
+            if case .added(let new, let found) = self { new + found } else { 0 }
         }
     }
 
@@ -920,8 +920,8 @@ actor OriginRefresher {
             }
             let fetched = Date.now
 
-            let added = try await database.writer.write { db -> Int in
-                var inserted = 0
+            let added = try await database.writer.write { db -> (new: Int, found: Int) in
+                var inserted = (new: 0, found: 0)
                 if case .changed(let entries) = listing, !entries.isEmpty {
                     inserted = try Self.upsert(entries, for: originId, in: db)
                 }
@@ -939,7 +939,7 @@ actor OriginRefresher {
                 if let origin = try OriginRecord.fetchOne(db, key: originId.rawValue) {
                     try SeriesLanguagePriorityRecord.seedDefaults(for: origin.seriesId, in: db)
 
-                    if inserted > 0 {
+                    if inserted.new + inserted.found > 0 {
                         try Self.touchUpdatedDate(seriesId: origin.seriesId, in: db)
 
                         try CollectionRules.reconcile(series: origin.seriesId, in: db)
@@ -950,12 +950,12 @@ actor OriginRefresher {
             }
 
             log.log(
-                "origin \(originId.rawValue) \(listing.summary), \(added) new, had \(stored)",
+                "origin \(originId.rawValue) \(listing.summary), \(added.new) new, \(added.found) found, had \(stored)",
                 level: .debug,
                 category: .refresh
             )
 
-            return added > 0 ? .added(added) : .unchanged
+            return added.new + added.found > 0 ? .added(new: added.new, found: added.found) : .unchanged
         } catch is CancellationError {
             return .cancelled
         } catch NetworkError.cancelled {
@@ -1050,9 +1050,10 @@ extension OriginRefresher {
         _ entries: [ChapterEntry],
         for originId: OriginRecord.ID,
         in db: Database
-    ) throws -> Int {
-        guard !entries.isEmpty else { return 0 }
-        var inserted = 0
+    ) throws -> (new: Int, found: Int) {
+        guard !entries.isEmpty else { return (0, 0) }
+        var new: Set<Double> = []
+        var found = 0
 
         var scanlators: [String: ScanlatorRecord.ID] = [:]
         for entry in entries where scanlators[entry.scanlator] == nil {
@@ -1079,6 +1080,7 @@ extension OriginRefresher {
             existing.map { ($0.slug, $0) }, uniquingKeysWith: { first, _ in first })
 
         let inherited = try Self.readState(for: originId, in: db)
+        let known = existing.isEmpty ? nil : try Self.numbers(for: originId, in: db)
 
         for entry in entries {
             guard let scanlatorId = scanlators[entry.scanlator] else { continue }
@@ -1108,11 +1110,32 @@ extension OriginRefresher {
                     path: nil
                 )
                 try chapter.insert(db)
-                inserted += 1
+                if let known, !known.contains(entry.number), new.insert(entry.number).inserted {
+                    continue
+                }
+                found += 1
             }
         }
 
-        return inserted
+        return (new.count, found)
+    }
+
+    nonisolated fileprivate static func numbers(
+        for originId: OriginRecord.ID,
+        in db: Database
+    ) throws -> Set<Double> {
+        let sql = """
+            SELECT DISTINCT c.\(ChapterRecord.Columns.number.name)
+            FROM \(ChapterRecord.databaseTableName) c
+            JOIN \(OriginRecord.databaseTableName) o
+                ON o.\(OriginRecord.Columns.id.name) = c.\(ChapterRecord.Columns.originId.name)
+            WHERE o.\(OriginRecord.Columns.seriesId.name) = (
+                      SELECT \(OriginRecord.Columns.seriesId.name)
+                      FROM \(OriginRecord.databaseTableName)
+                      WHERE \(OriginRecord.Columns.id.name) = ?
+                  )
+            """
+        return Set(try Double.fetchAll(db, sql: sql, arguments: [originId.rawValue]))
     }
 
     nonisolated fileprivate static func readState(

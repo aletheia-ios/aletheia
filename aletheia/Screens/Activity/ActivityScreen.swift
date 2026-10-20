@@ -14,6 +14,7 @@ private enum ActivityRoute: Hashable {
     case updates
     case tracking
     case bookmarks
+    case downloadSettings
 }
 
 struct ActivityScreen: View {
@@ -80,6 +81,7 @@ struct ActivityScreen: View {
                 case .updates: UpdatesScreen()
                 case .tracking: TrackingScreen()
                 case .bookmarks: PanelBookmarksScreen()
+                case .downloadSettings: StorageScreen(atDownloads: true)
                 }
             }
             .task {
@@ -138,16 +140,19 @@ extension ActivityScreen {
                         chapters: queued,
                         progress: downloads.total > 0
                             ? Double(downloads.completed) / Double(downloads.total)
-                            : 0
+                            : 0,
+                        waiting: downloads.waiting
                     )
                     : .idle(stored: snapshot.downloadedChapters, bytes: snapshot.downloadedBytes),
                 failing: snapshot.failingSources,
                 signedOut: Tracker.allCases.filter(compositor.trackers.needingSignIn.contains),
-                bookmarkedPanels: snapshot.bookmarkedPanels
+                bookmarkedPanels: snapshot.bookmarkedPanels,
+                waitingForWiFi: downloads.waiting
             ),
             onCancelRefresh: { refresh.cancel() },
             onOpenUpdates: { path.append(ActivityRoute.updates) },
             onOpenDownloads: { path.append(ActivityRoute.downloads) },
+            onOpenDownloadSettings: { path.append(ActivityRoute.downloadSettings) },
             onOpenFailures: { path.append(ActivityRoute.failures) },
             onOpenTracking: { path.append(ActivityRoute.tracking) },
             onOpenBookmarks: {
@@ -157,6 +162,7 @@ extension ActivityScreen {
         )
         .animation(.settle, value: refresh.isRunning)
         .animation(.settle, value: queued > 0)
+        .animation(.settle, value: downloads.waiting)
         .animation(.settle, value: compositor.trackers.needingSignIn)
     }
 

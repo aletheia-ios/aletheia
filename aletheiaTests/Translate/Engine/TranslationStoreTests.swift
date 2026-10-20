@@ -6,6 +6,7 @@
 //
 
 import CoreGraphics
+import UIKit
 import Foundation
 import Testing
 @testable import aletheia
@@ -112,6 +113,110 @@ struct TranslationStoreTests {
         #expect(!store.canUndo)
         #expect(!store.wandFailed)
         #expect(store.generation == generation + 1)
+    }
+
+    @Test
+    func findTextHoldsBack() {
+        let store = TranslationStore()
+
+        let made = store.commit(strokes(2), on: page(0), in: Self.size, translates: false)
+
+        #expect(made.allSatisfy { $0.origin == .found && !$0.translates })
+    }
+
+    @Test
+    func claimOncePerPage() {
+        let store = TranslationStore()
+        let wand = TranslationStore.Wand(id: UUID(), pages: [page(0), page(1)])
+
+        let first = store.claim(wand, for: page(0))
+        let again = store.claim(wand, for: page(0))
+        let other = store.claim(wand, for: page(1))
+        let outside = store.claim(wand, for: page(2))
+
+        #expect(first)
+        #expect(!again)
+        #expect(other)
+        #expect(!outside)
+    }
+
+    @Test
+    func clearForgetsClaims() {
+        let store = TranslationStore()
+        let wand = TranslationStore.Wand(id: UUID(), pages: [page(0)])
+        _ = store.claim(wand, for: page(0))
+
+        store.clear()
+
+        #expect(store.claim(wand, for: page(0)))
+    }
+
+    @Test
+    func translateRead() throws {
+        let store = TranslationStore()
+        let target = page(0)
+        let made = try #require(store.commit(strokes(1), on: target, in: Self.size, translates: false).first)
+        store.setLines(["JUST", "NOW..."], for: made.id, on: target)
+        store.update(made.id, on: target, to: .read)
+
+        let text = store.translate(made.id, on: target)
+
+        let droplet = try #require(store.droplets(for: target).first)
+        #expect(text == "JUST NOW...")
+        #expect(droplet.phase == .translating("JUST NOW..."))
+        #expect(droplet.translates)
+        #expect(store.pending(on: target).map(\.1) == ["JUST NOW..."])
+    }
+
+    @Test(arguments: [false, true])
+    func readStopsForFindText(translates: Bool) async throws {
+        let store = TranslationStore()
+        let target = page(0)
+        let panel = UIGraphicsImageRenderer(size: CGSize(width: 600, height: 200)).image { context in
+            UIColor.white.setFill()
+            context.fill(CGRect(x: 0, y: 0, width: 600, height: 200))
+            ("HELLO THERE" as NSString).draw(
+                at: CGPoint(x: 60, y: 60),
+                withAttributes: [.font: UIFont.boldSystemFont(ofSize: 64), .foregroundColor: UIColor.black])
+        }
+        let whole = [[CGPoint(x: 0, y: 0), CGPoint(x: 1, y: 0), CGPoint(x: 1, y: 1), CGPoint(x: 0, y: 1)]]
+        let droplet = try #require(
+            store.commit(whole, on: target, in: CGSize(width: 600, height: 200), translates: translates).first)
+
+        let text = await store.read(droplet, on: target, from: panel, failures: AppLog.Failures())
+
+        let read = try #require(store.droplets(for: target).first)
+        #expect(text?.uppercased().contains("HELLO") == true)
+        #expect(read.lines.isEmpty == false)
+        #expect(read.phase == (translates ? .translating(text ?? "") : .read))
+    }
+
+    @Test
+    func translateUnread() throws {
+        let store = TranslationStore()
+        let target = page(0)
+        let made = try #require(store.commit(strokes(1), on: target, in: Self.size, translates: false).first)
+
+        let text = store.translate(made.id, on: target)
+
+        #expect(text == nil)
+        #expect(store.droplets(for: target).first?.phase == .reading)
+    }
+
+    @Test
+    func clearPage() {
+        let store = TranslationStore()
+        _ = store.commit(strokes(2), on: page(0), in: Self.size, translates: false)
+        _ = store.commit(strokes(1), on: page(1), in: Self.size)
+
+        store.remove(from: page(0))
+
+        #expect(store.droplets(for: page(0)).isEmpty)
+        #expect(store.droplets(for: page(1)).count == 1)
+
+        store.undo()
+
+        #expect(store.droplets(for: page(0)).count == 2)
     }
 
     @Test

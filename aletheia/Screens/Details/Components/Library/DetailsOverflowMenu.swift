@@ -19,12 +19,17 @@ struct DetailsOverflowMenu: View {
     var onResetSeries: () -> Void
     var onDownloadAll: () -> Void
     var onDownloadUnread: () -> Void
+    var onDownloadNext: (_ count: Int) -> Void
     var onDeleteRead: () -> Void
     var onDeleteDownloads: () -> Void
     var onMarkAll: (_ read: Bool) -> Void
 
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.dimensions) private var dimensions
+
+    private enum Layout {
+        static let nextCounts = [5, 10, 25]
+    }
 
     var flagged: Bool { duplicates > 0 }
 
@@ -57,13 +62,23 @@ struct DetailsOverflowMenu: View {
         }
 
         Menu {
-            Button(action: onDownloadAll) {
-                Label("Download All", systemImage: "arrow.down.circle.fill")
+            Menu {
+                Button("Next Chapter") { onDownloadNext(1) }
+                ForEach(Layout.nextCounts, id: \.self) { count in
+                    Button("Next \(count) Chapters") { onDownloadNext(count) }
+                }
+            } label: {
+                Label("Download Next", systemImage: "arrow.down.to.line.circle")
             }
             .disabled(!canRefresh)
 
             Button(action: onDownloadUnread) {
                 Label("Download Unread", systemImage: "arrow.down.circle")
+            }
+            .disabled(!canRefresh)
+
+            Button(action: onDownloadAll) {
+                Label("Download All", systemImage: "arrow.down.circle.fill")
             }
             .disabled(!canRefresh)
 

@@ -5,6 +5,7 @@
 //  Created by Angelo Carasig on 31/8/2026.
 //
 
+import AVFoundation
 import NaturalLanguage
 import SwiftUI
 
@@ -20,10 +21,22 @@ final class TranslationStore {
     struct Wand: Equatable {
         let id: UUID
         let pages: Set<ReaderPage>
+        var translates = true
     }
 
     var wand: Wand?
     var wandFailed = false
+
+    private var claimed: Set<Claim> = []
+
+    private struct Claim: Hashable {
+        let wand: UUID
+        let page: ReaderPage
+    }
+
+    func claim(_ wand: Wand, for page: ReaderPage) -> Bool {
+        wand.pages.contains(page) && claimed.insert(Claim(wand: wand.id, page: page)).inserted
+    }
 
     private var wands = 0
 
@@ -121,6 +134,7 @@ final class TranslationStore {
     func clear() {
         droplets = [:]
         history = []
+        claimed = []
         generation += 1
         wandFailed = false
     }
@@ -131,7 +145,9 @@ final class TranslationStore {
         return absorb(stroke, on: page, in: size)
     }
 
-    func commit(_ strokes: [[CGPoint]], on page: ReaderPage, in size: CGSize) -> [Droplet] {
+    func commit(
+        _ strokes: [[CGPoint]], on page: ReaderPage, in size: CGSize, translates: Bool = true
+    ) -> [Droplet] {
         guard !strokes.isEmpty else { return [] }
 
         history.append(droplets)
@@ -140,7 +156,8 @@ final class TranslationStore {
             Droplet(
                 strokes: [$0],
                 brush: TranslationConfiguration.Defaults.foundBrush,
-                origin: .found
+                origin: .found,
+                translates: translates
             )
         }
 
@@ -172,16 +189,51 @@ final class TranslationStore {
         droplets[page]?[index].phase = phase
     }
 
+    func setLines(_ lines: [String], for id: Droplet.ID, on page: ReaderPage) {
+        guard let index = droplets[page]?.firstIndex(where: { $0.id == id }) else { return }
+        droplets[page]?[index].lines = lines
+    }
+
+    func translate(_ id: Droplet.ID, on page: ReaderPage) -> String? {
+        guard let index = droplets[page]?.firstIndex(where: { $0.id == id }),
+            let text = droplets[page]?[index].text
+        else { return nil }
+
+        droplets[page]?[index].translates = true
+        droplets[page]?[index].phase = .translating(text)
+        return text
+    }
+
+    func remove(from page: ReaderPage) {
+        guard !droplets(for: page).isEmpty else { return }
+        history.append(droplets)
+        droplets[page] = nil
+    }
+
+    private let speech = AVSpeechSynthesizer()
+
+    func speak(_ text: String) {
+        speech.stopSpeaking(at: .immediate)
+        let utterance = AVSpeechUtterance(string: text)
+        utterance.voice = Self.language(of: text).flatMap {
+            AVSpeechSynthesisVoice(language: $0.minimalIdentifier)
+        }
+        utterance.prefersAssistiveTechnologySettings = true
+        speech.speak(utterance)
+    }
+
     @discardableResult
     func read(_ droplet: Droplet, on page: ReaderPage, from panel: UIImage,
         failures: AppLog.Failures) async -> String? {
         do {
-            let text = try await PanelReader.read(
+            let lines = try await PanelReader.read(
                 panel,
                 strokes: droplet.strokes,
                 brush: droplet.brush,
                 expecting: TranslationConfiguration.expected
             )
+            setLines(lines, for: droplet.id, on: page)
+            let text = droplets(for: page).first { $0.id == droplet.id }?.text ?? ""
 
             guard Self.isMeaningful(text) else {
                 switch droplet.origin {
@@ -192,7 +244,7 @@ final class TranslationStore {
                 return nil
             }
 
-            update(droplet.id, on: page, to: .translating(text))
+            update(droplet.id, on: page, to: droplet.translates ? .translating(text) : .read)
             return text
         } catch let error as TranslationError {
             failures.record("read failed - \(error)", category: .translate)

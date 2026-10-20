@@ -65,9 +65,14 @@ struct DetailsRefreshPill: View {
                     .symbolEffect(.rotate, options: .repeat(.continuous), isActive: !reduceMotion)
                     .transition(reduceMotion ? .opacity : AnyTransition(.symbolEffect(.drawOn)))
 
-            case .added:
+            case .added(let new, _) where inLibrary && new > 0:
                 Image(systemName: "plus.circle.fill")
                     .foregroundStyle(.success)
+                    .transition(reduceMotion ? .opacity : AnyTransition(.symbolEffect(.drawOn)))
+
+            case .added:
+                Image(systemName: "magnifyingglass.circle.fill")
+                    .foregroundStyle(.brand)
                     .transition(reduceMotion ? .opacity : AnyTransition(.symbolEffect(.drawOn)))
 
             case .unchanged:
@@ -95,11 +100,13 @@ struct DetailsRefreshPill: View {
     private func Message(_ result: OriginRefresher.Outcome?, started: Bool) -> some View {
         switch result {
         case nil: Text(started ? "Checking" : "Queued")
-        case .added(let count):
+        case .added(let new, let found) where inLibrary && new > 0:
             Text(
-                inLibrary
-                    ? "^[\(count) new chapter](inflect: true)"
-                    : "^[\(count) chapter](inflect: true) found")
+                found > 0
+                    ? "^[\(new) new chapter](inflect: true), \(found) found"
+                    : "^[\(new) new chapter](inflect: true)")
+        case .added(let new, let found):
+            Text("^[\(new + found) chapter](inflect: true) found")
         case .unchanged: Text("Up to date")
         case .failed(let reason): Text(reason)
         case .cancelled: Text("Stopped")

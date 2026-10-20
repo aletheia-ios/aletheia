@@ -28,7 +28,7 @@ struct SettingsScreen: View {
         case reader, tracking, translations, recommendations
         case manageSources, sourceLists
         case collections, chapterUpdates, detailUpdates
-        case storage, backup
+        case storage, backup, performance
         case logs, changelog, acknowledgements
         #if DEBUG
             case developer
@@ -41,7 +41,7 @@ struct SettingsScreen: View {
             case .reader, .tracking, .translations, .recommendations: .reading
             case .manageSources, .sourceLists: .sources
             case .collections, .chapterUpdates, .detailUpdates: .library
-            case .storage, .backup: .data
+            case .storage, .backup, .performance: .data
             case .logs, .changelog, .acknowledgements: .about
             #if DEBUG
                 case .developer: .about
@@ -62,6 +62,7 @@ struct SettingsScreen: View {
             case .detailUpdates: "Detail Updates"
             case .storage: "Storage"
             case .backup: "Backup & Transfer"
+            case .performance: "Performance"
             case .logs: "Logs"
             case .changelog: "Changelog"
             case .acknowledgements: "Acknowledgements"
@@ -84,6 +85,7 @@ struct SettingsScreen: View {
             case .detailUpdates: "text.append"
             case .storage: "internaldrive"
             case .backup: "externaldrive.badge.timemachine"
+            case .performance: "gauge.with.dots.needle.67percent"
             case .logs: "text.alignleft"
             case .changelog: "sparkles"
             case .acknowledgements: "hands.clap"
@@ -106,6 +108,7 @@ struct SettingsScreen: View {
             case .detailUpdates: "How series details stay up to date"
             case .storage: "What's on this device, and what to clear"
             case .backup: "Back up, bring in, or move between sources"
+            case .performance: "How fast the app runs on this device"
             case .logs: "Recent activity and errors"
             case .changelog: "What changed in each release"
             case .acknowledgements: "Who supplies the series data you see"
@@ -128,6 +131,7 @@ struct SettingsScreen: View {
             case .detailUpdates: "metadata synopsis cover refresh"
             case .storage: "space disk downloads clear cache purge delete"
             case .backup: "export import restore migrate tracker move"
+            case .performance: "speed launch freeze hang memory metrics diagnostics"
             case .logs: "debug errors diagnostics"
             case .changelog: "version release notes"
             case .acknowledgements: "credits license attribution"
@@ -216,6 +220,7 @@ struct SettingsScreen: View {
         case .detailUpdates: MetadataRefreshSettingsScreen()
         case .storage: StorageScreen()
         case .backup: MigrationsScreen()
+        case .performance: PerformanceScreen()
         case .logs: LogScreen()
         case .changelog: ChangelogScreen()
         case .acknowledgements: AcknowledgementsScreen()

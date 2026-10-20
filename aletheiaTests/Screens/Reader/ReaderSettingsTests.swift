@@ -5,6 +5,7 @@
 //  Created by Angelo Carasig on 10/10/2026.
 //
 
+import Foundation
 import Testing
 @testable import aletheia
 
@@ -17,10 +18,10 @@ struct IncognitoModeTests {
 
         mode.isOn = true
 
-        #expect(mode == .full)
+        #expect(mode == .strict)
     }
 
-    @Test(arguments: [IncognitoMode.activityOnly, .full])
+    @Test(arguments: [IncognitoMode.keepingProgress, .strict])
     func switchedOff(from mode: IncognitoMode) {
         var mode = mode
 
@@ -31,25 +32,25 @@ struct IncognitoModeTests {
 
     @Test
     func switchedOnAgain() {
-        var mode = IncognitoMode.activityOnly
+        var mode = IncognitoMode.keepingProgress
 
         mode.isOn = true
 
-        #expect(mode == .activityOnly)
+        #expect(mode == .keepingProgress)
     }
 
     @Test
     func keepsProgress() {
-        var mode = IncognitoMode.full
+        var mode = IncognitoMode.strict
 
         mode.keepsProgress = true
 
-        #expect(mode == .activityOnly)
+        #expect(mode == .keepingProgress)
         #expect(mode.isOn)
 
         mode.keepsProgress = false
 
-        #expect(mode == .full)
+        #expect(mode == .strict)
     }
 
     @Test
@@ -60,5 +61,17 @@ struct IncognitoModeTests {
 
         #expect(mode == .off)
         #expect(!mode.keepsProgress)
+    }
+
+    @Test(arguments: [("activityOnly", IncognitoMode.keepingProgress), ("full", .strict)])
+    func storedNames(stored: String, expected: IncognitoMode) throws {
+        let suite = "test.incognito.\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        defaults.set(stored, forKey: ReaderSettings.incognitoModeKey)
+
+        let mode = ReaderSettings(defaults: defaults).incognitoMode
+
+        #expect(mode == expected)
     }
 }

@@ -14,14 +14,21 @@ struct DownloadQueueScreen: View {
     @Environment(\.compositor) private var compositor
     @Environment(\.dimensions) private var dimensions
     @Environment(\.router) private var router
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var expanded = false
     @State private var storage: DownloadStorageViewModel?
+    @State private var showingSettings = false
 
     private enum Layout {
         static let fillOpacity = 0.05
         static let tick: TimeInterval = 0.2
+        static let glide: TimeInterval = 0.45
         static let collapsedLimit = 5
         static let barHeight: CGFloat = 8
+    }
+
+    private var glide: Animation? {
+        reduceMotion ? nil : .easeInOut(duration: Layout.glide)
     }
 
     var body: some View {
@@ -62,6 +69,8 @@ struct DownloadQueueScreen: View {
                 }
             }
         }
+        .navigationDestination(isPresented: $showingSettings) { StorageScreen(atDownloads: true) }
+        .animation(.settle, value: downloads.waiting)
         .animation(.settle, value: downloads.order.count)
         .animation(.settle, value: stored?.isEmpty)
         .animation(.settle, value: expanded)
@@ -89,6 +98,17 @@ struct DownloadQueueScreen: View {
 extension DownloadQueueScreen {
     fileprivate var QueueSection: some View {
         VStack(spacing: dimensions.spacing.space8) {
+            if downloads.waiting {
+                Banner(
+                    "Waiting for Wi-Fi",
+                    message: "Downloads start on their own once you're on Wi-Fi",
+                    systemImage: "wifi",
+                    tone: .brand,
+                    action: { showingSettings = true }
+                )
+                .transition(.opacity)
+            }
+
             Summary
 
             ForEach(visibleDownloads) { download in
@@ -161,7 +181,7 @@ extension DownloadQueueScreen {
                 }
             }
             .frame(height: Layout.barHeight)
-            .animation(.snappy, value: fraction)
+            .animation(glide, value: fraction)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(dimensions.spacing.space12)
@@ -234,6 +254,7 @@ extension DownloadQueueScreen {
             VStack(alignment: .leading, spacing: dimensions.spacing.space4) {
                 ProgressView(value: download.fraction)
                     .tint(.brand)
+                    .animation(glide, value: download.fraction)
 
                 Text("\(download.pagesDone) of ^[\(download.pagesTotal) page](inflect: true)")
                     .font(.caption2)

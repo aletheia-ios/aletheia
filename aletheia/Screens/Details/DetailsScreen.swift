@@ -681,6 +681,10 @@ struct DetailsScreen: View {
             confirmReset: { showingResetConfirmation = true },
             confirmDownloadUnread: { requestDownloadUnread(composer) },
             confirmDownloadAll: { requestDownloadAll(composer) },
+            downloadNext: { count in
+                guard let id = composer.seriesId else { return }
+                compositor.downloads.enqueue(next: count, for: id)
+            },
             confirmDeleteDownloads: { requestDeleteDownloads(composer) },
             confirmDeleteRead: { requestDeleteRead(composer) }
         )

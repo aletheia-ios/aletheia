@@ -16,6 +16,19 @@ enum ReadingFormat {
         )
     }
 
+    static func sitting(_ seconds: Int) -> String {
+        let seconds = max(0, seconds)
+        guard seconds >= 60 else { return seconds == 1 ? "1 sec" : "\(seconds) secs" }
+
+        let minutes = seconds / 60 % 60
+        let hours = seconds / 3_600
+        let mins = minutes == 1 ? "1 min" : "\(minutes) mins"
+        guard hours > 0 else { return mins }
+
+        let hrs = hours == 1 ? "1 hr" : "\(hours) hrs"
+        return minutes == 0 ? hrs : "\(hrs) \(mins)"
+    }
+
     private enum Seconds {
         static let hour: TimeInterval = 3_600
         static let day: TimeInterval = 86_400

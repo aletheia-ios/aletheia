@@ -39,6 +39,7 @@ struct AletheiaApp: App {
     init() {
         AppLog.shared.start()
         CrashReports.shared.start()
+        PerformanceReports.shared.start()
         KingfisherManager.shared.defaultOptions = [.cacheSerializer(DownloadedBytesSerializer())]
         FrameMonitor.shared.start()
     }
@@ -102,6 +103,16 @@ struct AletheiaApp: App {
                     .environment(\.database, compositor.database)
                     .environment(\.router, router)
             }
+            .alert(
+                "Download on Mobile Data?",
+                isPresented: Binding(
+                    get: { compositor.downloads.asking }, set: { compositor.downloads.asking = $0 })
+            ) {
+                Button("Download") { compositor.downloads.approve() }
+                Button("Wait for Wi-Fi", role: .cancel) { compositor.downloads.decline() }
+            } message: {
+                Text("You're not on Wi-Fi. Downloads can wait and start on their own once you are.")
+            }
     }
 
     @ViewBuilder
@@ -113,7 +124,7 @@ struct AletheiaApp: App {
                 SearchScreen(reset: retaps[.search, default: 0])
             }
             Tab("Sources", systemImage: "plus.square.dashed", value: .sources) { SourcesScreen() }
-            Tab("Activity", systemImage: "arrow.triangle.2.circlepath", value: .activity) {
+            Tab("Activity", systemImage: "chart.bar.xaxis", value: .activity) {
                 ActivityScreen()
             }
         }

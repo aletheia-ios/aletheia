@@ -18,7 +18,6 @@ struct TranslationLayer: View {
     @State private var stroke: [CGPoint] = []
     @State private var configuration: TranslationSession.Configuration?
     @State private var flashing = false
-    @State private var wanded: UUID?
     @Namespace private var glass
 
     private enum Layout {
@@ -51,13 +50,7 @@ struct TranslationLayer: View {
                 ZStack {
                     ForEach(store.droplets(for: page)) { droplet in
                         Menu {
-                            Button("Try Again", systemImage: "arrow.clockwise") {
-                                retry(droplet)
-                            }
-
-                            Button("Delete", systemImage: "trash", role: .destructive) {
-                                store.remove(droplet.id, from: page)
-                            }
+                            Actions(droplet)
                         } label: {
                             Blob(droplet, in: geo.size)
                         }
@@ -87,18 +80,8 @@ struct TranslationLayer: View {
             .allowsHitTesting(true)
             .environment(\.colorScheme, .light)
             .animation(.settle, value: store.droplets(for: page))
-            .onChange(of: store.wand) { _, request in
-                guard
-                    let request,
-                    request.id != wanded,
-                    request.pages.contains(page),
-                    geo.size.width > 0,
-                    geo.size.height > 0
-                else { return }
-
-                wanded = request.id
-                wand(in: geo.size)
-            }
+            .onChange(of: store.wand, initial: true) { answer(store.wand, in: geo.size) }
+            .onChange(of: geo.size) { answer(store.wand, in: geo.size) }
         }
         .simultaneousGesture(
             TapGesture(count: 2).onEnded { store.mode = store.mode.toggled },
@@ -127,6 +110,35 @@ struct TranslationLayer: View {
         } completion: {
             flashing = false
             store.focused = nil
+        }
+    }
+
+    @ViewBuilder
+    private func Actions(_ droplet: Droplet) -> some View {
+        if let text = droplet.text {
+            if case .read = droplet.phase {
+                Section {
+                    Button("Translate", systemImage: "translate") { translate(droplet) }
+                }
+            }
+
+            let translation = if case .done(let translation) = droplet.phase { translation } else { String?.none }
+            Section {
+                Button("Read Aloud", systemImage: "speaker.wave.2") { store.speak(translation ?? text) }
+                Button(translation == nil ? "Copy Text" : "Copy Translation", systemImage: "doc.on.doc") {
+                    UIPasteboard.general.string = translation ?? text
+                }
+                Button("Copy Raw Text", systemImage: "text.alignleft") {
+                    UIPasteboard.general.string = droplet.lines.joined(separator: "\n")
+                }
+            }
+        }
+
+        Section {
+            Button("Try Again", systemImage: "arrow.clockwise") { retry(droplet) }
+            Button("Delete", systemImage: "trash", role: .destructive) {
+                store.remove(droplet.id, from: page)
+            }
         }
     }
 
@@ -169,6 +181,11 @@ struct TranslationLayer: View {
         case .reading, .translating:
             Spinner()
                 .font(.footnote)
+
+        case .read:
+            Image(systemName: "text.bubble")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
 
         case .done(let text):
             Text(text)
@@ -237,7 +254,30 @@ struct TranslationLayer: View {
         try await PanelDetector.shared.find(in: panel)
     }
 
-    private func wand(in size: CGSize) {
+    private func answer(_ request: TranslationStore.Wand?, in size: CGSize) {
+        guard let request, size.width > 0, size.height > 0, store.claim(request, for: page)
+        else { return }
+
+        let found = store.droplets(for: page).filter { $0.origin == .found }
+        guard found.isEmpty else {
+            guard request.translates else { return }
+            let read = found.compactMap { droplet -> (id: Droplet.ID, text: String)? in
+                guard case .read = droplet.phase else { return nil }
+                return store.translate(droplet.id, on: page).map { (droplet.id, $0) }
+            }
+            Task { await translate(read) }
+            return
+        }
+
+        wand(in: size, translates: request.translates)
+    }
+
+    private func translate(_ droplet: Droplet) {
+        guard let text = store.translate(droplet.id, on: page) else { return }
+        Task { await translate([(droplet.id, text)]) }
+    }
+
+    private func wand(in size: CGSize, translates: Bool) {
         guard let panel = panel() else { return }
 
         Task {
@@ -249,16 +289,17 @@ struct TranslationLayer: View {
                 strokes = try await found(in: panel)
             } catch {
                 store.endWand()
-                guard store.generation == generation, store.mode.isActive,
+                guard store.generation == generation, !translates || store.mode.isActive,
                       !Failure.isCancellation(error) else { return }
                 AppLog.shared.log("wand failed - \(error)", level: .error, category: .translate)
                 store.wandFailed = true
                 return
             }
 
-            let stale = store.generation != generation || !store.mode.isActive
+            let stale = store.generation != generation || (translates && !store.mode.isActive)
             let placed =
-                strokes.isEmpty || stale ? [] : store.commit(strokes, on: page, in: size)
+                strokes.isEmpty || stale
+                ? [] : store.commit(strokes, on: page, in: size, translates: translates)
 
             store.endWand()
 
@@ -284,10 +325,16 @@ struct TranslationLayer: View {
 
         for droplet in droplets {
             guard !Task.isCancelled else { return }
-            guard let text = await store.read(droplet, on: page, from: panel, failures: failures) else { continue }
+            guard let text = await store.read(droplet, on: page, from: panel, failures: failures),
+                droplet.translates
+            else { continue }
             read.append((droplet.id, text))
         }
 
+        await translate(read)
+    }
+
+    private func translate(_ read: [(id: Droplet.ID, text: String)]) async {
         guard !read.isEmpty else { return }
 
         guard

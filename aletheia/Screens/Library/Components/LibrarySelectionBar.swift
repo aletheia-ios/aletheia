@@ -49,6 +49,10 @@ struct LibrarySelectionBar: View {
     let enabled: Bool
     var onAction: (LibrarySeriesAction) -> Void
 
+    private enum Layout {
+        static let tint = 0.7
+    }
+
     var body: some View {
         HStack(spacing: dimensions.spacing.space4) {
             Menu {
@@ -59,26 +63,29 @@ struct LibrarySelectionBar: View {
             }
             .accessibilityLabel("Collections")
 
-            Icon(LibrarySeriesAction.markRead.systemImage)
-                .tappable { onAction(.markRead) }
-                .accessibilityLabel(LibrarySeriesAction.markRead.title)
-
-            Icon(LibrarySeriesAction.refresh.systemImage)
-                .tappable { onAction(.refresh) }
-                .accessibilityLabel(LibrarySeriesAction.refresh.title)
-
             Menu {
                 Item(.refreshDetails)
-                Item(.markUnread)
-                Divider()
-                Item(.removeFromLibrary)
+                Item(.refresh)
             } label: {
-                Icon("ellipsis")
+                Icon(LibrarySeriesAction.refresh.systemImage)
             }
-            .accessibilityLabel("More")
+            .accessibilityLabel("Refresh")
+
+            Menu {
+                Item(.markRead)
+                Item(.markUnread)
+            } label: {
+                Icon("circle.grid.3x3")
+            }
+            .accessibilityLabel("Read State")
+
+            Icon(LibrarySeriesAction.removeFromLibrary.systemImage, tint: .dangerText)
+                .tappable { onAction(.removeFromLibrary) }
+                .accessibilityLabel(LibrarySeriesAction.removeFromLibrary.title)
         }
+        .menuOrder(.fixed)
         .disabled(!enabled)
-        .glassEffect(.regular.interactive(), in: .capsule)
+        .glassEffect(.regular.tint(Palette.surface.opacity(Layout.tint)).interactive(), in: .capsule)
     }
 
     private func Item(_ action: LibrarySeriesAction) -> some View {
@@ -89,11 +96,11 @@ struct LibrarySelectionBar: View {
         }
     }
 
-    private func Icon(_ systemImage: String) -> some View {
+    private func Icon(_ systemImage: String, tint: Color = .primary) -> some View {
         Image(systemName: systemImage)
             .font(.system(size: dimensions.size.icon20, weight: .medium))
             .frame(width: dimensions.size.controlL, height: dimensions.size.controlL)
-            .foregroundStyle(enabled ? AnyShapeStyle(.primary) : AnyShapeStyle(.tertiary))
+            .foregroundStyle(enabled ? AnyShapeStyle(tint) : AnyShapeStyle(.tertiary))
             .contentShape(.circle)
     }
 }

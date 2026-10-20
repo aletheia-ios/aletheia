@@ -9,6 +9,7 @@ import AVFoundation
 import Kingfisher
 import SwiftUI
 import UIKit
+import VisionKit
 
 final class PageCell: UICollectionViewCell {
     static let reuseIdentifier = "PageCell"
@@ -47,6 +48,7 @@ final class PageCell: UICollectionViewCell {
     var onSave: ((UIImage) -> Void)?
     var onCaptureSnapshot: (() -> UIImage?)?
     var onBookmark: ((ReaderPage, UIImage?) -> Void)?
+    var onFindText: ((ReaderPage) -> Void)?
     var onEvent: ((ReaderPage, Event) -> Void)?
 
     var translation: TranslationStore?
@@ -56,6 +58,7 @@ final class PageCell: UICollectionViewCell {
         didSet {
             guard isTranslating != oldValue, isTranslating else { return }
 
+            endSelectingText()
             if let page { attachTranslation(for: page) }
             resetZoom()
             reportedZoom = false
@@ -66,6 +69,11 @@ final class PageCell: UICollectionViewCell {
     var onToggleMode: (() -> Void)?
 
     private var translationHost: UIHostingController<TranslationLayer>?
+
+    private static let analyzer = ImageAnalyzer()
+    private var liveText: ImageAnalysisInteraction?
+    private var analysis: Task<Void, Never>?
+    private lazy var leaveText = UITapGestureRecognizer(target: self, action: #selector(handleLeaveText))
 
     private enum Layout {
         static let minimumZoom: CGFloat = 1
@@ -95,6 +103,7 @@ final class PageCell: UICollectionViewCell {
         reportedZoom = false
         contextSnapshot = nil
         contextAnchor = nil
+        endSelectingText()
         resetZoom()
         setFailure(nil)
         progress.end()
@@ -230,9 +239,10 @@ final class PageCell: UICollectionViewCell {
         ])
     }
 
-    private func attachTranslation(for page: ReaderPage) {
+    private func attachTranslation(for page: ReaderPage, force: Bool = false) {
         guard let translation else { return }
-        guard translationHost != nil || isTranslating || !translation.droplets(for: page).isEmpty
+        guard force || translationHost != nil || isTranslating
+            || !translation.droplets(for: page).isEmpty
         else { return }
 
         let layer = TranslationLayer(page: page, store: translation) { [weak self] in
@@ -254,6 +264,44 @@ final class PageCell: UICollectionViewCell {
         }
 
         setNeedsLayout()
+    }
+
+    private func selectText(on page: ReaderPage) {
+        guard let image = imageView.image else { return }
+
+        analysis?.cancel()
+        analysis = Task { [weak self] in
+            let configuration = ImageAnalyzer.Configuration([.text])
+            guard let result = try? await Self.analyzer.analyze(image, configuration: configuration),
+                !Task.isCancelled, let self, self.page == page
+            else { return }
+
+            let interaction = liveText ?? ImageAnalysisInteraction()
+            interaction.delegate = self
+            interaction.preferredInteractionTypes = .textSelection
+            interaction.isSupplementaryInterfaceHidden = true
+            interaction.analysis = result
+            if liveText == nil {
+                imageView.addInteraction(interaction)
+                imageView.addGestureRecognizer(leaveText)
+            }
+            liveText = interaction
+            interaction.selectableItemsHighlighted = true
+        }
+    }
+
+    private func endSelectingText() {
+        analysis?.cancel()
+        analysis = nil
+        guard let liveText else { return }
+        imageView.removeInteraction(liveText)
+        imageView.removeGestureRecognizer(leaveText)
+        self.liveText = nil
+    }
+
+    @objc private func handleLeaveText(_ gesture: UITapGestureRecognizer) {
+        guard liveText?.hasInteractiveItem(at: gesture.location(in: imageView)) == false else { return }
+        endSelectingText()
     }
 
     private func fittedImageRect() -> CGRect {
@@ -434,6 +482,7 @@ extension PageCell: UIContextMenuInteractionDelegate {
         configurationForMenuAtLocation location: CGPoint
     ) -> UIContextMenuConfiguration? {
         guard !isTranslating, let page else { return nil }
+        guard liveText?.hasInteractiveItem(at: location) != true else { return nil }
 
         let reload = UIAction(title: "Reload Page", image: UIImage(systemName: "arrow.clockwise")) {
             [weak self] _ in self?.reload()
@@ -457,23 +506,49 @@ extension PageCell: UIContextMenuInteractionDelegate {
             identifier: nil,
             previewProvider: { SnapshotPreviewController(image: payload) }
         ) { [weak self] _ in
-            UIMenu(children: [
-                UIAction(title: "Copy", image: UIImage(systemName: "doc.on.doc")) { _ in
-                    UIPasteboard.general.image = payload
-                },
-                UIAction(
-                    title: "Save to Photos", image: UIImage(systemName: "square.and.arrow.down")
-                ) { _ in
-                    self?.onSave?(payload)
-                },
-                UIAction(title: "Share", image: UIImage(systemName: "square.and.arrow.up")) { _ in
-                    self?.onShare?(payload, page)
-                },
-                UIAction(title: "Save to Panels", image: UIImage(systemName: "bookmark")) { _ in
-                    self?.onBookmark?(page, payload)
-                },
-                reload,
-            ])
+            let image = UIMenu(
+                options: .displayInline,
+                preferredElementSize: .medium,
+                children: [
+                    UIAction(title: "Copy", image: UIImage(systemName: "doc.on.doc")) { _ in
+                        UIPasteboard.general.image = payload
+                    },
+                    UIAction(title: "Save", image: UIImage(systemName: "square.and.arrow.down")) { _ in
+                        self?.onSave?(payload)
+                    },
+                    UIAction(title: "Share", image: UIImage(systemName: "square.and.arrow.up")) { _ in
+                        self?.onShare?(payload, page)
+                    },
+                ])
+
+            let keep = UIMenu(
+                options: .displayInline,
+                children: [
+                    UIAction(title: "Save to Panels", image: UIImage(systemName: "bookmark")) { _ in
+                        self?.onBookmark?(page, payload)
+                    }
+                ])
+
+            let found = self?.translation?.droplets(for: page).isEmpty == false
+            let select = UIAction(title: "Select Text", image: UIImage(systemName: "character.cursor.ibeam")) { _ in
+                self?.selectText(on: page)
+            }
+            let text = UIMenu(
+                options: .displayInline,
+                children: (ImageAnalyzer.isSupported ? [select] : []) + [
+                    found
+                        ? UIAction(title: "Clear Text", image: UIImage(systemName: "text.badge.xmark")) { _ in
+                            self?.translation?.remove(from: page)
+                        }
+                        : UIAction(title: "Find Text", image: UIImage(systemName: "text.viewfinder")) { _ in
+                            self?.attachTranslation(for: page, force: true)
+                            self?.onFindText?(page)
+                        }
+                ])
+
+            return UIMenu(
+                title: "Page \(page.index + 1)",
+                children: [image, text, keep, UIMenu(options: .displayInline, children: [reload])])
         }
     }
 
@@ -537,6 +612,20 @@ extension PageCell: UIContextMenuInteractionDelegate {
             width: fitted.width,
             height: fitted.height
         )
+    }
+}
+
+extension PageCell: ImageAnalysisInteractionDelegate {
+    func interaction(
+        _ interaction: ImageAnalysisInteraction, highlightSelectedItemsDidChange highlightSelectedItems: Bool
+    ) {
+        guard !highlightSelectedItems, !interaction.hasActiveTextSelection else { return }
+        endSelectingText()
+    }
+
+    func textSelectionDidChange(_ interaction: ImageAnalysisInteraction) {
+        guard !interaction.selectableItemsHighlighted, !interaction.hasActiveTextSelection else { return }
+        endSelectingText()
     }
 }
 

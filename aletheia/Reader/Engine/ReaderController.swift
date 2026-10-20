@@ -112,6 +112,7 @@ final class ReaderController: UIViewController {
     var shareCaption: ((ReaderChapter.ID) -> (title: String, subtitle: String)?)?
     var onSaved: ((Result<Void, Error>) -> Void)?
     var onBookmark: ((ReaderPage, UIImage?) -> Void)?
+    var onFindText: ((ReaderPage) -> Void)?
 
     init(configuration: ReaderConfiguration) {
         self.configuration = configuration
@@ -449,6 +450,9 @@ final class ReaderController: UIViewController {
                 }
                 cell.onBookmark = { [weak self] page, snapshot in
                     self?.onBookmark?(page, snapshot)
+                }
+                cell.onFindText = { [weak self] page in
+                    self?.onFindText?(page)
                 }
                 cell.translation = self.translation
                 cell.container = self
