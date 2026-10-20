@@ -17,7 +17,7 @@ struct MangaBakaServiceTests {
     private static let series = """
         {"id":5,"state":"active","title":"Oyasumi Punpun","native_title":"Punpun",
          "romanized_title":"Oyasumi Punpun","titles":[{"title":"Goodnight Punpun"},{"title":null}],
-         "cover":{"raw":{"url":"https://cdn.test/raw.png"},"x250":{"x2":"https://cdn.test/250.jpg"}},
+         "cover":{"raw":{"url":"https://cdn.test/raw.png"},"x350":{"x3":"https://cdn.test/350.jpg"}},
          "authors":["Inio Asano"],"artists":["Inio Asano","Assistant"],"description":"",
          "published":{"start_date":"2007-03-15"},"status":"completed","content_rating":"suggestive",
          "type":"oel","total_chapters":"0",
@@ -59,7 +59,7 @@ struct MangaBakaServiceTests {
         #expect(entry.synopsis == nil)
         #expect(entry.authors == "Inio Asano, Assistant")
         #expect(entry.titles == ["Oyasumi Punpun", "Punpun", "Goodnight Punpun"])
-        #expect(entry.cover == URL(string: "https://cdn.test/250.jpg"))
+        #expect(entry.cover == URL(string: "https://cdn.test/350.jpg"))
         #expect(entry.covers == [URL(string: "https://cdn.test/raw.png")!])
         #expect(entry.tags == ["Drama"])
         #expect(entry.entryId == 900)
@@ -253,7 +253,7 @@ struct MangaBakaServiceTests {
         let results = try await subject.search("punpun", adult: false, token: "k")
 
         #expect(results.map(\.id) == [5, 7])
-        #expect(results.first?.cover == URL(string: "https://cdn.test/250.jpg"))
+        #expect(results.first?.cover == URL(string: "https://cdn.test/350.jpg"))
         #expect(results.first?.year == 2007)
     }
 
@@ -440,7 +440,9 @@ struct MangaBakaServiceTests {
             StubNetwork.Reply(
                 body: Data(
                     #"""
-                    {"data":[{"series":{"id":2,"titles":[{"title":"Only","is_primary":true}]}}],
+                    {"data":[{"series":{"id":2,"titles":[{"title":"Only","is_primary":true}],
+                               "cover":{"raw":"https://cdn.test/r2.png",
+                                        "x350":"https://cdn.test/x350@1/aGk"}}}],
                      "pagination":{"count":2}}
                     """#.utf8))
         )
@@ -452,7 +454,8 @@ struct MangaBakaServiceTests {
                 TrackerListEntry(
                     remoteId: 1, title: "English", cover: URL(string: "https://cdn.test/r.png"),
                     totalChapters: 30, progress: 4, status: "reading", adult: true),
-                TrackerListEntry(remoteId: 2, title: "Only"),
+                TrackerListEntry(
+                    remoteId: 2, title: "Only", cover: URL(string: "https://cdn.test/x350@3/aGk")),
             ])
 
         #expect(network.requests.map { $0.queryFields["page"] } == [["1"], ["2"]])

@@ -341,10 +341,13 @@ private struct ListItem: Decodable {
 
         struct Cover: Decodable {
             let raw: String?
-            let x250: String?
+            let x350: String?
         }
 
-        var display: URL? { (cover?.x250 ?? cover?.raw).flatMap(URL.init(string:)) }
+        var display: URL? {
+            (cover?.x350?.replacing("/x350@1/", with: "/x350@3/") ?? cover?.raw)
+                .flatMap(URL.init(string:))
+        }
 
         var preferredTitle: String {
             TitleLanguage.preferred(
@@ -450,12 +453,12 @@ private struct Series: Decodable {
 
     struct Cover: Decodable {
         let raw: Raw?
-        let x250: Variant?
+        let x350: Variant?
 
         struct Raw: Decodable { let url: String? }
-        struct Variant: Decodable { let x2: String? }
+        struct Variant: Decodable { let x3: String? }
 
-        var display: URL? { (x250?.x2 ?? raw?.url).flatMap(URL.init(string:)) }
+        var display: URL? { (x350?.x3 ?? raw?.url).flatMap(URL.init(string:)) }
         var original: URL? { raw?.url.flatMap(URL.init(string:)) }
     }
 
