@@ -104,6 +104,10 @@ struct LibraryCard: View {
         return CoverState(activity: activity, check: activity == nil ? .centre : .corner)
     }
 
+    static func displayedTitle(_ title: String, obscured: Bool) -> String {
+        obscured ? BrailleText.encode(title) : title
+    }
+
     private var Status: some View {
         let state = Self.coverState(activity: activity, selected: selected)
 
@@ -161,12 +165,13 @@ struct LibraryCard: View {
     @ViewBuilder
     private var Title: some View {
         if let title {
-            Text(title)
+            Text(verbatim: Self.displayedTitle(title, obscured: obscured))
                 .font(.caption)
                 .fontWeight(.medium)
                 .lineLimit(Layout.titleLines, reservesSpace: true)
                 .truncationMode(.tail)
                 .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityLabel(obscured ? Text("Blurred series") : Text(verbatim: title))
         } else {
             VStack(alignment: .leading, spacing: dimensions.spacing.space4) {
                 Bar(height: Layout.titleHeight)

@@ -596,7 +596,7 @@ extension Status {
 }
 
 extension Status {
-    fileprivate var mangaBaka: String {
+    var mangaBaka: String {
         switch self {
         case .reading: "reading"
         case .planning: "plan_to_read"

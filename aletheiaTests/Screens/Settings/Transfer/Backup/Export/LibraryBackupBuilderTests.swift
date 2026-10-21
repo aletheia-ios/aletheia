@@ -180,6 +180,60 @@ struct LibraryBackupBuilderTests {
     }
 
     @Test
+    func subset() async throws {
+        let client = try DatabaseClient(inMemory: ())
+        try await client.writer.write { db in
+            let kept = try Seed.series(title: "Kept", in: db)
+            let dropped = try Seed.series(title: "Dropped", in: db)
+            var link = SeriesTrackerRecord(
+                seriesId: kept.id!, tracker: .mangaBaka, remoteId: 8545, remoteTitle: "Kept")
+            try link.insert(db)
+            var other = SeriesTrackerRecord(
+                seriesId: dropped.id!, tracker: .mangaBaka, remoteId: 1, remoteTitle: "Dropped")
+            try other.insert(db)
+        }
+
+        let backup = try await LibraryBackupBuilder.build(database: client, only: [8545])
+
+        #expect(backup.series.map(\.preferredTitle) == ["Kept"])
+    }
+
+    @Test
+    func partialCollection() async throws {
+        let client = try DatabaseClient(inMemory: ())
+        try await client.writer.write { db in
+            let kept = try Seed.series(title: "Kept", in: db)
+            let dropped = try Seed.series(title: "Dropped", in: db)
+            var link = SeriesTrackerRecord(
+                seriesId: kept.id!, tracker: .mangaBaka, remoteId: 8545, remoteTitle: "Kept")
+            try link.insert(db)
+            let whole = try Seed.collection("Whole", in: db)
+            try Seed.member(kept, of: whole, in: db)
+            let partial = try Seed.collection("Partial", in: db)
+            try Seed.member(kept, of: partial, in: db)
+            try Seed.member(dropped, of: partial, in: db)
+        }
+
+        let backup = try await LibraryBackupBuilder.build(database: client, only: [8545])
+
+        #expect(backup.collectionSettings.map(\.name) == ["Whole"])
+        #expect(backup.series.first?.collections == ["Whole"])
+    }
+
+    @Test
+    func whole() async throws {
+        let client = try DatabaseClient(inMemory: ())
+        try await client.writer.write { db in
+            try Seed.series(in: db)
+            try Seed.series(in: db)
+        }
+
+        let backup = try await LibraryBackupBuilder.build(database: client)
+
+        #expect(backup.series.count == 2)
+    }
+
+    @Test
     func summaryMatchesDecoded() async throws {
         let client = try DatabaseClient(inMemory: ())
         try await client.writer.write { db in

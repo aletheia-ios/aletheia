@@ -65,6 +65,10 @@ final class Bootstrap {
             await compositor.registry.reconcile()
             Signposts.end(.seedSources)
 
+            #if DEBUG
+            await DemoLibrary.prepare(compositor)
+            #endif
+
             phase = .cleaning
             Signposts.begin(.cleanUp)
             await compositor.db.clean()

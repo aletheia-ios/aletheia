@@ -67,11 +67,25 @@ struct Compositor: Sendable {
         self.refresh = refresh
         self.db = Persistence(database: database, registry: registry, downloads: downloads)
 
+        #if DEBUG
+        var trackerServices: [Tracker: any TrackerService] = [
+            .anilist: AniListService(network: network),
+            .myAnimeList: MyAnimeListService(network: network),
+            .mangaBaka: MangaBakaService(network: network),
+        ]
+        if DemoStore.shared != nil {
+            trackerServices = Dictionary(
+                uniqueKeysWithValues: Tracker.allCases.map {
+                    ($0, DemoTrackerService(tracker: $0, database: database) as any TrackerService)
+                })
+        }
+        #else
         let trackerServices: [Tracker: any TrackerService] = [
             .anilist: AniListService(network: network),
             .myAnimeList: MyAnimeListService(network: network),
             .mangaBaka: MangaBakaService(network: network),
         ]
+        #endif
         let authority = TrackerAuthority(network: network, services: trackerServices)
         let trackers = Trackers(
             database: database, authority: authority, services: trackerServices)

@@ -202,8 +202,9 @@ struct SourceHero: View {
     }
 
     private var facts: [String] {
-        let installed = record?.version ?? ""
-        var facts = ["v\(installed.isEmpty ? source.descriptor.version : installed)"]
+        let installed = record?.displayedVersion ?? ""
+        let version = installed.isEmpty ? source.descriptor.displayedVersion : installed
+        var facts = version.isEmpty ? [] : ["v\(version)"]
 
         let codes = source.descriptor.languages
         if let first = codes.first {

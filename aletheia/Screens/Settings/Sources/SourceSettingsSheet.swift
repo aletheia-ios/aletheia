@@ -203,14 +203,14 @@ struct SourceSettingsSheet: View {
                     destination: source.baseURL)
             }
 
-            if !source.version.isEmpty {
-                LabeledContent("Version", value: source.version)
+            if !source.displayedVersion.isEmpty {
+                LabeledContent("Version", value: source.displayedVersion)
             }
 
             #if DEBUG
-                if !source.hash.isEmpty {
+                if !source.displayedHash.isEmpty {
                     LabeledContent("Package") {
-                        Text(source.hash.prefix(12))
+                        Text(source.displayedHash.prefix(12))
                             .monospaced()
                     }
                 }
@@ -227,7 +227,7 @@ struct SourceSettingsSheet: View {
 
             LabeledContent("Content", value: source.adult ? "Adult only" : "Not adult only")
 
-            if let list = source.listURL?.host() {
+            if let list = source.displayedListHost {
                 LabeledContent("Source List", value: list)
             }
 

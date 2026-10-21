@@ -470,7 +470,7 @@ extension Status {
 }
 
 extension Status {
-    fileprivate var mal: String {
+    var mal: String {
         switch self {
         case .reading: "reading"
         case .planning: "plan_to_read"

@@ -25,6 +25,14 @@ struct HomeScreen: View {
     @State private var backupUnreachable = false
     @State private var addedPosition = ScrollPosition(idType: SeriesRecord.ID.self)
 
+    private var showsBackupBanner: Bool {
+        #if DEBUG
+        DemoStore.shared == nil
+        #else
+        true
+        #endif
+    }
+
     static let openSeriesFlag = "AletheiaOpenSeries"
 
     @concurrent
@@ -238,8 +246,9 @@ extension HomeScreen {
                         SourceUpdatesBanner(outdated)
                     }
 
-                    if compositor.backups.failure != nil || backupUnreachable
-                        || compositor.backups.isOverdue || compositor.backups.nextDate != nil
+                    if showsBackupBanner,
+                        compositor.backups.failure != nil || backupUnreachable
+                            || compositor.backups.isOverdue || compositor.backups.nextDate != nil
                     {
                         BackupBanner
                     }

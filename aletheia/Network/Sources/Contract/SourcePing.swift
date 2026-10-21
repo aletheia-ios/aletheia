@@ -38,6 +38,15 @@ extension SourceService {
     func pingURL() async -> URL { descriptor.pingURL ?? descriptor.baseURL }
 
     func ping(using network: NetworkConfiguration) async -> PingResult {
+        let result = await probe(using: network)
+        #if DEBUG
+        return DemoSources.reachable(result, replaying: DemoStore.shared?.mode == .replay)
+        #else
+        return result
+        #endif
+    }
+
+    private func probe(using network: NetworkConfiguration) async -> PingResult {
         let clock = ContinuousClock()
         let start = clock.now
 

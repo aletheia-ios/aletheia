@@ -47,11 +47,20 @@ actor ScriptEngine {
         let settingsJSON = String(
             decoding: try ScriptEngine.encoder.encode(settings), as: UTF8.self)
 
-        let payload = try await deadlined {
-            try await self.run(export, arguments: argsJSON, settings: settingsJSON)
+        let live: @Sendable () async throws -> String = {
+            try await self.deadlined {
+                try await self.run(export, arguments: argsJSON, settings: settingsJSON)
+            }
         }
 
-        return try decode(payload, as: Result.self)
+        #if DEBUG
+        if let demo = DemoScripts.shared {
+            let key = DemoScripts.key(slug: slug, export: export, arguments: argsJSON)
+            return try decode(try await demo.payload(key: key, live: live), as: Result.self)
+        }
+        #endif
+
+        return try decode(try await live(), as: Result.self)
     }
 
     nonisolated func exports() async throws -> Set<String> {

@@ -10,8 +10,10 @@ import GRDB
 import Tagged
 
 enum LibraryBackupBuilder {
-    static func build(database: DatabaseClient) async throws -> LibraryBackup {
-        try await database.reader.read { db in try build(in: db) }
+    static func build(database: DatabaseClient, only mangaBakaIds: Set<Int64>? = nil) async throws
+        -> LibraryBackup
+    {
+        try await database.reader.read { db in try build(in: db, only: mangaBakaIds) }
     }
 
     static func summary(database: DatabaseClient) async throws -> LibraryBackupSummary {
@@ -91,11 +93,18 @@ enum LibraryBackupBuilder {
         }
     }
 
-    private static func build(in db: Database) throws -> LibraryBackup {
-        let series =
-            try SeriesRecord
-            .filter(SeriesRecord.Columns.inLibrary == true)
-            .fetchAll(db)
+    private static func build(in db: Database, only mangaBakaIds: Set<Int64>?) throws -> LibraryBackup {
+        var request = SeriesRecord.filter(SeriesRecord.Columns.inLibrary == true)
+        if let mangaBakaIds {
+            let linked =
+                try SeriesTrackerRecord
+                .filter(SeriesTrackerRecord.Columns.tracker == Tracker.mangaBaka.rawValue)
+                .filter(mangaBakaIds.contains(SeriesTrackerRecord.Columns.remoteId))
+                .fetchAll(db)
+                .map(\.seriesId)
+            request = request.filter(linked.contains(SeriesRecord.Columns.id))
+        }
+        let series = try request.fetchAll(db)
         let seriesIds = series.compactMap(\.id)
 
         let titlesBySeriesId = Dictionary(
@@ -190,11 +199,21 @@ enum LibraryBackupBuilder {
             by: \.seriesId
         ).mapValues { rows in rows.compactMap { authorNamesById[$0.authorId] } }
 
+        let excluded: Set<CollectionRecord.ID> =
+            mangaBakaIds == nil
+            ? []
+            : Set(
+                try SeriesCollectionRecord
+                    .filter(!seriesIds.contains(SeriesCollectionRecord.Columns.seriesId))
+                    .fetchAll(db)
+                    .map(\.collectionId))
         let seriesCollections =
             try SeriesCollectionRecord
             .filter(seriesIds.contains(SeriesCollectionRecord.Columns.seriesId))
             .fetchAll(db)
+            .filter { !excluded.contains($0.collectionId) }
         let collections = try CollectionRecord.fetchAll(db)
+            .filter { $0.id.map { !excluded.contains($0) } ?? true }
         let collectionsById = Dictionary(
             uniqueKeysWithValues: collections.compactMap { collection in
                 collection.id.map { ($0, collection) }

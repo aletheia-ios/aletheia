@@ -592,7 +592,7 @@ extension Status {
 }
 
 extension Status {
-    fileprivate var anilist: String {
+    var anilist: String {
         switch self {
         case .reading: "CURRENT"
         case .planning: "PLANNING"

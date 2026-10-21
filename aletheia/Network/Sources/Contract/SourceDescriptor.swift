@@ -63,6 +63,27 @@ extension SourceDescriptor {
         return "\(shortFingerprint) · \(list.host() ?? list.absoluteString)"
     }
 
+    var displayedVersion: String {
+        #if DEBUG
+        if DemoSources.shared != nil { return "" }
+        #endif
+        return version
+    }
+
+    var displayedShortFingerprint: String {
+        #if DEBUG
+        if DemoSources.shared != nil { return "" }
+        #endif
+        return shortFingerprint
+    }
+
+    func displayedIdentity(list: URL?) -> String {
+        #if DEBUG
+        if DemoSources.shared != nil { return "" }
+        #endif
+        return identity(list: list)
+    }
+
     private static let shortFingerprintLength = 12
 }
 
@@ -88,14 +109,30 @@ extension SourceDescriptor {
             return url
         }
 
+        let resolvedBaseURL = try url(manifest.baseURL, "baseURL")
+
         self.slug = manifest.slug
+        #if DEBUG
+        let city = DemoSources.shared?.city(for: manifest.slug)
+        self.name = city?.name ?? manifest.name
+        self.description = city == nil ? manifest.description : ""
+        #else
         self.name = manifest.name
         self.description = manifest.description
+        #endif
         self.version = manifest.version
         self.contractVersion = manifest.contractVersion
+        #if DEBUG
+        self.icon = city?.icon ?? icon
+        #else
         self.icon = icon
+        #endif
         self.languages = manifest.languages
-        self.baseURL = try url(manifest.baseURL, "baseURL")
+        #if DEBUG
+        self.baseURL = city?.baseURL ?? resolvedBaseURL
+        #else
+        self.baseURL = resolvedBaseURL
+        #endif
         self.referer = try url(manifest.referer, "referer")
         self.pingURL = try manifest.pingURL.map { try url($0, "pingURL") }
         self.hosts = manifest.hosts.map(resolve)

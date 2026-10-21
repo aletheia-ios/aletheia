@@ -488,8 +488,8 @@ final class LibraryViewModel {
                         .file($0)
                     },
                     count: count,
-                    version: source.version.isEmpty ? nil : source.version,
-                    hash: source.hash.isEmpty ? nil : String(source.hash.prefix(7)),
+                    version: source.displayedVersion.isEmpty ? nil : source.displayedVersion,
+                    hash: source.displayedHash.isEmpty ? nil : String(source.displayedHash.prefix(7)),
                     reference: source.slug
                 )
             }

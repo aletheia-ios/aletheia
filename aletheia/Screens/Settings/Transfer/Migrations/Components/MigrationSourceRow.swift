@@ -38,7 +38,9 @@ struct MigrationSourceRow: View {
                         .fontWeight(.medium)
 
                     HStack(spacing: dimensions.spacing.space4) {
-                        Pill("v\(descriptor.version)", tone: nil)
+                        if !descriptor.displayedVersion.isEmpty {
+                            Pill("v\(descriptor.displayedVersion)", tone: nil)
+                        }
 
                         if descriptor.adultOnly {
                             Pill("18+", tone: .danger)
@@ -48,11 +50,13 @@ struct MigrationSourceRow: View {
                             .font(.caption2)
                     }
 
-                    Text(identity)
-                        .font(.caption2.monospaced())
-                        .foregroundStyle(.muted)
-                        .lineLimit(1)
-                        .truncationMode(.middle)
+                    if !identity.isEmpty {
+                        Text(identity)
+                            .font(.caption2.monospaced())
+                            .foregroundStyle(.muted)
+                            .lineLimit(1)
+                            .truncationMode(.middle)
+                    }
                 }
 
                 Spacer(minLength: 0)
@@ -124,6 +128,7 @@ struct MigrationSourceRow: View {
     }
 
     private var identity: String {
-        facts.map { descriptor.identity(list: $0.list) } ?? descriptor.shortFingerprint
+        facts.map { descriptor.displayedIdentity(list: $0.list) }
+            ?? descriptor.displayedShortFingerprint
     }
 }

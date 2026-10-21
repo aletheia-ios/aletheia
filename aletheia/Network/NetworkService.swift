@@ -51,9 +51,7 @@ final class NetworkService: NetworkConfiguration {
     private let transfers: URLSession
     private let gate: HostGate
 
-    init(gate: HostGate = HostGate()) {
-        self.gate = gate
-
+    static func requestConfiguration() -> URLSessionConfiguration {
         let configuration = URLSessionConfiguration.default
         configuration.timeoutIntervalForRequest = Constants.Network.timeout
         configuration.timeoutIntervalForResource = Constants.Network.resourceTimeout
@@ -62,7 +60,16 @@ final class NetworkService: NetworkConfiguration {
         configuration.httpShouldSetCookies = false
         configuration.httpCookieAcceptPolicy = .never
         configuration.httpCookieStorage = nil
+        return configuration
+    }
 
+    init(gate: HostGate = HostGate()) {
+        self.gate = gate
+
+        let configuration = Self.requestConfiguration()
+        #if DEBUG
+        DemoURLProtocol.install(on: configuration)
+        #endif
         self.session = URLSession(configuration: configuration)
 
         let transfer = URLSessionConfiguration.default
@@ -72,6 +79,9 @@ final class NetworkService: NetworkConfiguration {
         transfer.httpCookieAcceptPolicy = .never
         transfer.httpCookieStorage = nil
         transfer.urlCache = nil
+        #if DEBUG
+        DemoURLProtocol.install(on: transfer)
+        #endif
         self.transfers = URLSession(configuration: transfer)
 
         self.decoder = JSONDecoder()

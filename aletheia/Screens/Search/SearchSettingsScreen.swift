@@ -135,8 +135,8 @@ struct SearchSettingsScreen: View {
                             .lineLimit(1)
 
                         HStack(spacing: dimensions.spacing.space4) {
-                            if let descriptor = source?.descriptor {
-                                MiniBadge(text: Text(verbatim: "v\(descriptor.version)"), fill: Palette.brand)
+                            if let version = source?.descriptor.displayedVersion, !version.isEmpty {
+                                MiniBadge(text: Text(verbatim: "v\(version)"), fill: Palette.brand)
                             }
 
                             if vm.isAdultSource(record) {
@@ -154,8 +154,10 @@ struct SearchSettingsScreen: View {
                         }
                     }
 
-                    if let descriptor = source?.descriptor {
-                        Text(descriptor.identity(list: record.listURL))
+                    if let identity = source?.descriptor.displayedIdentity(list: record.listURL),
+                        !identity.isEmpty
+                    {
+                        Text(identity)
                             .font(.caption2.monospaced())
                             .foregroundStyle(.muted)
                             .lineLimit(1)

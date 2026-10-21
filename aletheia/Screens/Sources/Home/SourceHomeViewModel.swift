@@ -56,6 +56,9 @@ final class SourceHomeViewModel {
                     .claimantSlug
             }
 
+        #if DEBUG
+        let listURL = DemoSources.shared == nil ? listURL : nil
+        #endif
         guard let listURL else {
             provenance = .file
             return

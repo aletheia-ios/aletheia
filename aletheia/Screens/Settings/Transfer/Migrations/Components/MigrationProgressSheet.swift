@@ -182,10 +182,12 @@ struct MigrationProgressSheet<Entry: MigrationEntry>: View {
 
                         Spacer(minLength: 0)
 
-                        Text("v\(source.descriptor.version)")
-                            .font(.caption)
-                            .monospacedDigit()
-                            .foregroundStyle(.muted)
+                        if !source.descriptor.displayedVersion.isEmpty {
+                            Text("v\(source.descriptor.displayedVersion)")
+                                .font(.caption)
+                                .monospacedDigit()
+                                .foregroundStyle(.muted)
+                        }
                     }
                 }
             }

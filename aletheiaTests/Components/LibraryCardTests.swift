@@ -20,6 +20,13 @@ struct LibraryCardTests {
     }
 
     @Test
+    func obscuredTitle() {
+        #expect(LibraryCard.displayedTitle("Berserk", obscured: false) == "Berserk")
+        #expect(LibraryCard.displayedTitle("Berserk", obscured: true) == BrailleText.encode("Berserk"))
+        #expect(LibraryCard.displayedTitle("Berserk", obscured: true) != "Berserk")
+    }
+
+    @Test
     func refreshFinished() {
         #expect(LibraryCard.coverState(activity: nil, selected: true) == LibraryCard.CoverState(check: .centre))
         #expect(LibraryCard.coverState(activity: nil, selected: false) == LibraryCard.CoverState())

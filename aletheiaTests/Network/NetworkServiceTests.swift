@@ -67,4 +67,13 @@ struct NetworkServiceTests {
         }
         #expect(underlying.code == .badServerResponse)
     }
+
+    @Test
+    func cookiePolicy() {
+        let configuration = NetworkService.requestConfiguration()
+
+        #expect(!configuration.httpShouldSetCookies)
+        #expect(configuration.httpCookieAcceptPolicy == .never)
+        #expect(configuration.httpCookieStorage == nil)
+    }
 }

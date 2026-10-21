@@ -117,13 +117,13 @@ struct SourceRow<Trailing: View, Badges: View>: View {
                 Text(source?.descriptor.baseURL.host() ?? record.baseURL.host() ?? record.slug)
                     .foregroundStyle(.secondary)
 
-                if !record.version.isEmpty {
-                    Text(record.version)
+                if !record.displayedVersion.isEmpty {
+                    Text(record.displayedVersion)
                         .foregroundStyle(.tertiary)
                 }
 
-                if !record.hash.isEmpty {
-                    Text(record.hash.prefix(7))
+                if !record.displayedHash.isEmpty {
+                    Text(record.displayedHash.prefix(7))
                         .monospaced()
                         .foregroundStyle(.tertiary)
                 }

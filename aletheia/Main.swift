@@ -41,6 +41,13 @@ struct AletheiaApp: App {
         CrashReports.shared.start()
         PerformanceReports.shared.start()
         KingfisherManager.shared.defaultOptions = [.cacheSerializer(DownloadedBytesSerializer())]
+        #if DEBUG
+        if DemoURLProtocol.store != nil {
+            let images = KingfisherManager.shared.downloader.sessionConfiguration
+            DemoURLProtocol.install(on: images)
+            KingfisherManager.shared.downloader.sessionConfiguration = images
+        }
+        #endif
         FrameMonitor.shared.start()
     }
 

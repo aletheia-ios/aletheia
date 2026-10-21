@@ -144,4 +144,14 @@ extension Status {
         case .mangaBaka: self.init(mangaBaka: raw)
         }
     }
+
+    #if DEBUG
+    func raw(for tracker: Tracker) -> String {
+        switch tracker {
+        case .anilist: anilist
+        case .myAnimeList: mal
+        case .mangaBaka: mangaBaka
+        }
+    }
+    #endif
 }

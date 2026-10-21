@@ -230,10 +230,12 @@ struct SourceListScreen: View {
                                 .fontWeight(.medium)
                                 .lineLimit(1)
 
-                            Text(record.version.isEmpty ? record.slug : record.version)
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                                .lineLimit(1)
+                            if !record.displayedVersionOrSlug.isEmpty {
+                                Text(record.displayedVersionOrSlug)
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                                    .lineLimit(1)
+                            }
                         }
 
                         Spacer()
