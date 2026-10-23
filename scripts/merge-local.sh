@@ -3,7 +3,12 @@ set -eu
 
 branch=$1
 subject=$2
-destination=${CI_DESTINATION:-"platform=iOS Simulator,name=iPhone 17 Pro Max,OS=26.5"}
+sim=$(xcrun simctl list devices available | grep -E '^ +iPhone' | head -1 | sed -E 's/.*\(([0-9A-F-]{36})\).*/\1/')
+destination=${CI_DESTINATION:-"id=$sim"}
+if [ "$destination" = "id=" ]; then
+    echo "no iphone simulator available - create one or set CI_DESTINATION"
+    exit 1
+fi
 root=$(git rev-parse --show-toplevel)
 log=$root/.local/merge-local.log
 
