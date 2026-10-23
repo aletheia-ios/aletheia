@@ -45,3 +45,22 @@ struct LibraryActions: View {
             .accessibilityLabel("Filters applied")
     }
 }
+
+struct LibraryFooterButton: View {
+    @Environment(\.dimensions) private var dimensions
+
+    let systemImage: String
+    let label: LocalizedStringKey
+    var action: () -> Void
+
+    var body: some View {
+        Image(systemName: systemImage)
+            .font(.system(size: dimensions.size.icon20, weight: .medium))
+            .contentTransition(.symbolEffect(.replace))
+            .frame(width: dimensions.size.controlL, height: dimensions.size.controlL)
+            .glassEffect(.regular.interactive(), in: .circle)
+            .contentShape(.circle)
+            .tappable(action: action)
+            .accessibilityLabel(label)
+    }
+}

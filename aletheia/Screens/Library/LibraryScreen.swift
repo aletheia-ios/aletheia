@@ -13,12 +13,14 @@ struct LibraryScreen: View {
     @Environment(\.dimensions) private var dimensions
     @Environment(\.compositor) private var compositor
     @Environment(\.router) private var router
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @AppStorage(Preferences.Key.gridColumns) private var gridColumns = Preferences.Default
         .gridColumns
     @State private var vm: LibraryViewModel?
 
     @Namespace private var zoom
+    @Namespace private var glass
     @State private var showingCollectionForm = false
     @State private var sortingSection: LibraryViewModel.Section?
     @State private var showingFilters = false
@@ -182,65 +184,16 @@ struct LibraryScreen: View {
                 Text(failure.message)
             }
             .safeAreaBar(edge: .bottom) {
-                ZStack(alignment: .bottom) {
-                    if let vm, let selection = vm.selection {
-                        LibrarySelectionBar(enabled: !selection.isEmpty) { perform($0, on: selection) }
-                        .transition(.blurReplace)
-                    } else {
-                        if let vm {
-                            LibraryCategoryHopper(
-                                sections: sections,
-                                activeID: grid.activeSection,
-                                onJump: { id in grid.jump(to: id) },
-                                onTop: { grid.top() },
-                                onCreate: { showingCollectionForm = true },
-                                onReorder: { ids in
-                                    Task { await vm.reorderCollections(ids) }
-                                },
-                                onDelete: { section in
-                                    guard let id = section.collectionId else { return }
-                                    Task { await vm.deleteCollection(id) }
-                                }
-                            )
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .transition(.blurReplace)
-                        }
-
-                        LibraryActions(
-                            onFilter: { showingFilters = true },
-                            filtered: vm?.filter.isActive ?? false
-                        )
-                        .frame(maxWidth: .infinity, alignment: .trailing)
-                        .transition(.blurReplace)
+                Footer(sections)
+                    .animation(.settle, value: vm?.selection == nil)
+                    .padding(.horizontal, dimensions.screenMargin)
+                    .padding(.bottom, dimensions.spacing.space16)
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: {
+                        barHeight = $0
                     }
-                }
-                .animation(.settle, value: vm?.selection == nil)
-                .padding(.horizontal, dimensions.screenMargin)
-                .padding(.bottom, dimensions.spacing.space16)
-                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: {
-                    barHeight = $0
-                }
             }
             .navigationTitle("Library")
             .navigationSubtitle(subtitle)
-            .toolbar {
-                if let vm, phase == .content {
-                    ToolbarItem(placement: .topBarLeading) {
-                        if vm.selection == nil {
-                            Button("Edit") { withAnimation(.settle) { vm.toggleSelecting() } }
-                        } else {
-                            Button("Done", role: .confirm) { withAnimation(.settle) { vm.toggleSelecting() } }
-                        }
-                    }
-                    if vm.selection != nil {
-                        ToolbarItem(placement: .topBarTrailing) {
-                            Button(vm.isAllSelected ? "Deselect All" : "Select All") {
-                                vm.toggleSelectAll()
-                            }
-                        }
-                    }
-                }
-            }
             .sheet(item: $picking) { picking in
                 if let vm {
                     LibraryCollectionPicker(
@@ -436,6 +389,77 @@ struct LibraryScreen: View {
 // MARK: - Chrome
 
 extension LibraryScreen {
+    private enum FooterSlot: Hashable {
+        case leading, middle, trailing
+    }
+
+    fileprivate func Footer(_ sections: [LibraryViewModel.Section]) -> some View {
+        let selection = vm?.selection
+        let morph: GlassEffectTransition = reduceMotion ? .identity : .matchedGeometry
+        let swap = AnyTransition.replace(reduceMotion: reduceMotion)
+
+        return GlassEffectContainer(spacing: dimensions.spacing.space12) {
+            ZStack {
+                if let vm, phase == .content || selection != nil {
+                    LibraryFooterButton(
+                        systemImage: selection == nil ? "checkmark.circle" : "xmark",
+                        label: selection == nil ? "Edit" : "Done"
+                    ) {
+                        withAnimation(.settle) { vm.toggleSelecting() }
+                    }
+                    .glassEffectID(FooterSlot.leading, in: glass)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+
+                if let vm, let selection {
+                    LibrarySelectionBar(enabled: !selection.isEmpty) { perform($0, on: selection) }
+                        .glassEffectID(FooterSlot.middle, in: glass)
+                        .glassEffectTransition(morph)
+                        .transition(swap)
+
+                    LibraryFooterButton(
+                        systemImage: vm.isAllSelected ? "checklist.unchecked" : "checklist.checked",
+                        label: vm.isAllSelected ? "Deselect All" : "Select All",
+                        action: vm.toggleSelectAll
+                    )
+                    .glassEffectID(FooterSlot.trailing, in: glass)
+                    .glassEffectTransition(morph)
+                    .frame(maxWidth: .infinity, alignment: .trailing)
+                    .transition(swap)
+                } else {
+                    if let vm {
+                        LibraryCategoryHopper(
+                            sections: sections,
+                            activeID: grid.activeSection,
+                            onJump: { id in grid.jump(to: id) },
+                            onTop: { grid.top() },
+                            onCreate: { showingCollectionForm = true },
+                            onReorder: { ids in
+                                Task { await vm.reorderCollections(ids) }
+                            },
+                            onDelete: { section in
+                                guard let id = section.collectionId else { return }
+                                Task { await vm.deleteCollection(id) }
+                            }
+                        )
+                        .glassEffectID(FooterSlot.middle, in: glass)
+                        .glassEffectTransition(morph)
+                        .transition(swap)
+                    }
+
+                    LibraryActions(
+                        onFilter: { showingFilters = true },
+                        filtered: vm?.filter.isActive ?? false
+                    )
+                    .glassEffectID(FooterSlot.trailing, in: glass)
+                    .glassEffectTransition(morph)
+                    .frame(maxWidth: .infinity, alignment: .trailing)
+                    .transition(swap)
+                }
+            }
+        }
+    }
+
     fileprivate func activity(for id: SeriesRecord.ID) -> LibraryCard.Activity? {
         let refresh = compositor.refresh
         let checking = refresh.isChecking(series: id.rawValue)

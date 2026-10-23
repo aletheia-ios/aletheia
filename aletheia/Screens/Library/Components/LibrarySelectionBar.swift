@@ -49,10 +49,6 @@ struct LibrarySelectionBar: View {
     let enabled: Bool
     var onAction: (LibrarySeriesAction) -> Void
 
-    private enum Layout {
-        static let tint = 0.7
-    }
-
     var body: some View {
         HStack(spacing: dimensions.spacing.space4) {
             Menu {
@@ -85,7 +81,7 @@ struct LibrarySelectionBar: View {
         }
         .menuOrder(.fixed)
         .disabled(!enabled)
-        .glassEffect(.regular.tint(Palette.surface.opacity(Layout.tint)).interactive(), in: .capsule)
+        .glassEffect(.regular.interactive(), in: .capsule)
     }
 
     private func Item(_ action: LibrarySeriesAction) -> some View {
