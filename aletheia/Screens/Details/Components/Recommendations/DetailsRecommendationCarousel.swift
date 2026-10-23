@@ -69,11 +69,8 @@ struct DetailsRecommendationCard: View {
         static let coverParallax: CGFloat = 10
         static let contentParallax: CGFloat = 48
         static let contentFade = 0.6
-        static let backdropSample = CGSize(width: 40, height: 58)
-        static let backdropBlur: CGFloat = 40
-        static let backdropZoom: CGFloat = 1.5
-        static let backdropParallax: CGFloat = 120
-        static let backdropTint = 0.75
+        static let echoWidth: CGFloat = 0.48
+        static let echoParallax: CGFloat = 24
         static let dot: CGFloat = 6
         static let titleLines = 2
         static let synopsisLines = 4
@@ -104,7 +101,7 @@ struct DetailsRecommendationCard: View {
                 .frame(maxWidth: .infinity, minHeight: Layout.cover.height, alignment: .topLeading)
             }
 
-            Text(result.synopsis ?? "")
+            Text(result.synopsis?.toSynopsis(links: false) ?? AttributedString())
                 .font(.footnote)
                 .foregroundStyle(.secondary)
                 .lineLimit(Layout.synopsisLines, reservesSpace: true)
@@ -141,13 +138,14 @@ struct DetailsRecommendationCard: View {
     private var Backdrop: some View {
         Palette.surface
             .overlay {
-                CoverImage(url: result.cover, downsampleSize: Layout.backdropSample)
-                    .scaleEffect(Layout.backdropZoom)
-                    .blur(radius: Layout.backdropBlur, opaque: true)
-                    .scrollTransition(.interactive, axis: .horizontal) { content, phase in
-                        content.offset(x: -phase.value * Layout.backdropParallax)
-                    }
-                    .overlay(Palette.surface.opacity(Layout.backdropTint))
+                GeometryReader { geometry in
+                    CoverEcho(url: result.cover, sample: Layout.cover)
+                        .frame(width: geometry.size.width * Layout.echoWidth)
+                        .frame(maxWidth: .infinity, alignment: .trailing)
+                        .scrollTransition(.interactive, axis: .horizontal) { content, phase in
+                            content.offset(x: -phase.value * Layout.echoParallax)
+                        }
+                }
             }
             .clipped()
             .accessibilityHidden(true)

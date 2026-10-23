@@ -343,7 +343,9 @@ extension MergeReview {
             field("Reading Status", kept: target.status.label, other: source.status.label),
             field(
                 "Publication", kept: target.publication.label, other: source.publication?.label),
-            field("Synopsis", kept: target.synopsis, other: source.synopsis),
+            field(
+                "Synopsis", kept: target.synopsis.map { String($0.toSynopsis().characters) },
+                other: source.synopsis.map { String($0.toSynopsis().characters) }),
         ].compactMap { $0 }
     }
 

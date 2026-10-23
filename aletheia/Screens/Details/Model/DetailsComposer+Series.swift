@@ -81,7 +81,7 @@ extension DetailsComposer {
 
             title = entry.title
             cover = artwork(entry.cover, path: entry.path)
-            synopsis = entry.synopsis?.isEmpty == false ? entry.synopsis?.toAttributed() : nil
+            synopsis = entry.synopsis?.isEmpty == false ? entry.synopsis?.toSynopsis() : nil
             authors = Self.split(entry.authors)
             classification = entry.classification
             publication = entry.publication

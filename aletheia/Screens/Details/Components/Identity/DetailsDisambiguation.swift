@@ -138,7 +138,7 @@ extension DetailsDisambiguation {
                 }
 
                 if let synopsis = candidate.synopsis, !synopsis.isEmpty {
-                    Text(synopsis)
+                    Text(synopsis.toSynopsis(links: false))
                         .font(.caption2)
                         .foregroundStyle(Palette.muted.opacity(Layout.synopsisOpacity))
                         .lineLimit(Layout.synopsisLines)

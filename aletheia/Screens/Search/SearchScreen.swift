@@ -12,6 +12,7 @@ struct SearchScreen: View {
     var source: Source? = nil
     var query: String = ""
     var preset: SourcePreset? = nil
+    var onClose: (() -> Void)? = nil
 
     @Environment(\.compositor) private var compositor
     @Environment(\.dimensions) private var dimensions
@@ -68,7 +69,7 @@ struct SearchScreen: View {
                 .toolbarTitleDisplayMode(.automatic)
                 .wallpaper()
         }
-        .modifier(GlobalLifecycle(vm: vm, compositor: compositor))
+        .modifier(GlobalLifecycle(vm: vm, compositor: compositor, query: query))
         .onChange(of: reset) {
             if seriesRoute != nil || gridRoute != nil || showingStories || showingPicks {
                 seriesRoute = nil
@@ -163,6 +164,12 @@ struct SearchScreen: View {
             .clipped()
         }
         .toolbar {
+            if let onClose {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button("Close", systemImage: "xmark", action: onClose)
+                        .labelStyle(.iconOnly)
+                }
+            }
             ToolbarItem(placement: .topBarTrailing) {
                 Image(systemName: "gearshape")
                     .tappable { showingSettings = true }
@@ -197,12 +204,16 @@ struct SearchScreen: View {
     private struct GlobalLifecycle: ViewModifier {
         let vm: SearchViewModel
         let compositor: Compositor
+        let query: String
 
         func body(content: Content) -> some View {
             content
                 .task {
                     vm.configure(
                         sources: compositor.registry.sources, database: compositor.database)
+                    if !query.isEmpty, vm.query.isEmpty, vm.submitted.isEmpty {
+                        vm.query = query
+                    }
                     Signposts.end(.searchReady)
                 }
                 .onAppear { vm.resume() }

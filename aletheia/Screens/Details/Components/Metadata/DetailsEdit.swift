@@ -280,7 +280,7 @@ extension DetailsEdit {
                     VStack(alignment: .leading, spacing: dimensions.spacing.space4) {
                         Source(synopsis.sourceName, preferred: staged)
 
-                        Text(synopsis.text)
+                        Text(synopsis.text.toSynopsis(links: false))
                             .font(.caption)
                             .foregroundStyle(.muted)
                             .lineLimit(Layout.synopsisLines)

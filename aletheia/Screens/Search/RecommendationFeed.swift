@@ -114,7 +114,7 @@ private struct FeedRow: View {
                 }
 
                 if let synopsis = item.synopsis {
-                    Text(synopsis)
+                    Text(synopsis.toSynopsis(links: false))
                         .font(.footnote)
                         .foregroundStyle(.muted)
                         .lineLimit(FeedLayout.synopsisLines)

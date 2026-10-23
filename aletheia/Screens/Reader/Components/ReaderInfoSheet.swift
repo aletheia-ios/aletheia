@@ -170,7 +170,7 @@ struct ReaderInfoSheet: View {
         VStack(alignment: .leading, spacing: dimensions.spacing.space8) {
             SectionHeader("Synopsis")
 
-            Text(text)
+            Text(text.toSynopsis())
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)

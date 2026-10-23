@@ -16,6 +16,7 @@ struct SeriesSearchSheet: View {
     @State private var vm = SearchViewModel()
     @State private var route: Route?
     @State private var details: [String: SeriesDetail] = [:]
+    @State private var refining = false
     @Namespace private var zoom
 
     private struct Route: Identifiable, Hashable {
@@ -104,6 +105,13 @@ struct SeriesSearchSheet: View {
                             .frame(maxWidth: .infinity)
                         }
                     }
+
+                    SearchHandoff(
+                        text: query,
+                        icon: "magnifyingglass",
+                        label: { _ in String(localized: "Refine this search") },
+                        onSelect: { _ in refining = true }
+                    )
                 }
                 .padding(.horizontal, dimensions.screenMargin)
                 .padding(.vertical, dimensions.spacing.space16)
@@ -123,6 +131,10 @@ struct SeriesSearchSheet: View {
             .navigationDestination(item: $route) { route in
                 DetailsScreen(entry: .source(sourceSlug: route.sourceSlug, stub: route.stub))
                     .navigationTransition(.zoom(sourceID: route.id, in: zoom))
+            }
+            .sheet(isPresented: $refining) {
+                SearchScreen(query: query, onClose: { refining = false })
+                    .presentationDetents([.large])
             }
         }
         .presentationDetents([.large])
@@ -205,7 +217,7 @@ struct SeriesSearchSheet: View {
                 }
 
                 if let synopsis = detail?.synopsis, !synopsis.isEmpty {
-                    Text(synopsis)
+                    Text(synopsis.toSynopsis(links: false))
                         .font(.caption2)
                         .foregroundStyle(.muted)
                         .lineLimit(Layout.synopsisLines)

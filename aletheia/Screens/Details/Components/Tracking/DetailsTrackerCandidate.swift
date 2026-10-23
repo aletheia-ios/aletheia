@@ -695,7 +695,7 @@ struct DetailsTrackerCandidate: View {
             VStack(alignment: .leading, spacing: dimensions.spacing.space12) {
                 SectionHeader("Synopsis")
 
-                Text(synopsis)
+                Text(synopsis.toSynopsis())
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
