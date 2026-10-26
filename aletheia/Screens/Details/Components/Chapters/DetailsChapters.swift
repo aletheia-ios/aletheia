@@ -38,6 +38,7 @@ struct DetailsChapters: View {
     @Environment(\.dimensions) private var dimensions
 
     @State private var isExpanded = false
+    @State private var showingAbove = false
     @State private var filter = ChapterFilter()
     @State private var showingFilters = false
 
@@ -110,6 +111,7 @@ struct DetailsChapters: View {
         let visible: [Chapter]
         let sorted: [Chapter]
         let displayed: [Chapter]
+        let above: Int
         let hasMore: Bool
     }
 
@@ -124,13 +126,16 @@ struct DetailsChapters: View {
             case .dateOldest: visible.sorted { $0.publishedDate < $1.publishedDate }
             }
 
+        let anchor = DetailsComposer.Chapters.anchor(continueFrom, in: chapters, visible: visible)
+        let window = DetailsComposer.Chapters.preview(
+            sorted, from: anchor, ascending: sort.ascending, limit: Layout.collapsedLimit)
+        let above = isExpanded || showingAbove ? 0 : window.lowerBound
+
         return Listing(
             visible: visible,
             sorted: sorted,
-            displayed: isExpanded
-                ? sorted
-                : DetailsComposer.Chapters.preview(
-                    sorted, from: continueFrom, ascending: sort.ascending, limit: Layout.collapsedLimit),
+            displayed: isExpanded ? sorted : Array(sorted[above..<window.upperBound]),
+            above: above,
             hasMore: visible.count > Layout.collapsedLimit
         )
     }
@@ -254,7 +259,24 @@ extension DetailsChapters {
     }
 }
 
+private struct ListToggle: ViewModifier {
+    @Environment(\.dimensions) private var dimensions
+
+    func body(content: Content) -> some View {
+        content
+            .font(.subheadline)
+            .foregroundStyle(.brand)
+            .frame(maxWidth: .infinity)
+            .padding(dimensions.spacing.space16)
+            .background(
+                Palette.brand.opacity(Pill.bannerFill),
+                in: .rect(cornerRadius: dimensions.radius.radius8)
+            )
+    }
+}
+
 private enum Pill {
+    static let bannerFill: Double = 0.1
     static let fillOpacity: Double = 0.05
     static let borderOpacity: Double = 0.2
     static let border: CGFloat = 0.5
@@ -313,6 +335,10 @@ extension DetailsChapters {
                         Divider()
                         NextBanner(tone)
                             .padding(.vertical, dimensions.spacing.space12)
+                    }
+
+                    if listing.above > 0 {
+                        RevealAbove(listing.above)
                     }
 
                     ForEach(listing.displayed) { chapter in
@@ -482,17 +508,27 @@ extension DetailsChapters {
                 .contentTransition(.symbolEffect(.replace))
             Text(isExpanded ? "Show Less" : "Show All \(listing.visible.count) Chapters")
         }
-        .font(.subheadline)
-        .foregroundStyle(.brand)
-        .frame(maxWidth: .infinity)
-        .padding(dimensions.spacing.space16)
-        .background(
-            Palette.brand.opacity(Layout.fillOpacity),
-            in: .rect(cornerRadius: dimensions.radius.radius8)
-        )
+        .modifier(ListToggle())
         .padding(.top, dimensions.spacing.space8)
         .tappable {
-            withAnimation { isExpanded.toggle() }
+            withAnimation {
+                isExpanded.toggle()
+                showingAbove = false
+            }
+        }
+    }
+
+    private func RevealAbove(_ count: Int) -> some View {
+        let direction = sort.ascending ? "Earlier" : "Newer"
+
+        return HStack(spacing: dimensions.spacing.space8) {
+            Image(systemName: "chevron.up")
+            Text("Show \(count) \(direction) \(count == 1 ? "Chapter" : "Chapters")")
+        }
+        .modifier(ListToggle())
+        .padding(.bottom, dimensions.spacing.space8)
+        .tappable {
+            withAnimation { showingAbove = true }
         }
     }
 

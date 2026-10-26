@@ -294,13 +294,19 @@ extension DetailsComposer.Chapters {
         return Array(sorted[index...])
     }
 
-    nonisolated static func preview(_ sorted: [Row], from id: Int64?, ascending: Bool, limit: Int) -> [Row] {
+    nonisolated static func preview(_ sorted: [Row], from id: Int64?, ascending: Bool, limit: Int) -> Range<Int> {
         guard let id, let index = sorted.firstIndex(where: { $0.id == id }) else {
-            return Array(sorted.prefix(limit))
+            return 0..<min(limit, sorted.count)
         }
 
         let start = min(max(ascending ? index : index + 1 - limit, 0), max(sorted.count - limit, 0))
-        return Array(sorted[start..<min(start + limit, sorted.count)])
+        return start..<min(start + limit, sorted.count)
+    }
+
+    nonisolated static func anchor(_ id: Int64?, in all: [Row], visible: [Row]) -> Int64? {
+        guard let id, let current = all.first(where: { $0.id == id }) else { return nil }
+        if visible.contains(where: { $0.id == id }) { return id }
+        return visible.filter { $0.number >= current.number }.min { $0.number < $1.number }?.id
     }
 
     nonisolated static func enqueueable(_ rows: [Row]) -> [Row] {

@@ -106,6 +106,52 @@ struct ActivityStatsViewModelTests {
     }
 
     @Test
+    func sessionChapter() async throws {
+        let client = try DatabaseClient(inMemory: ())
+        let now = try #require(Calendar.current.date(from: DateComponents(year: 2026, month: 3, day: 10, hour: 12)))
+        let (finishedSession, partialSession, unplacedSession, first, second) = try await client.writer.write { db in
+            let series = try Seed.series(title: "Alpha", in: db)
+            let origin = try Seed.origin(series: series, source: try Seed.source(in: db), in: db)
+            let first = try Seed.chapter(1, origin: origin, progress: 1, in: db)
+            var second = try Seed.chapter(2, origin: origin, in: db)
+            try Seed.chapter(3, origin: origin, in: db)
+
+            var sessions: [ReadingSessionRecord] = []
+            for offset in 1...3 {
+                let begin = try #require(Calendar.current.date(byAdding: .day, value: -offset, to: now))
+                var session = ReadingSessionRecord(
+                    seriesId: series.id!, seriesTitle: "Alpha", pagesRead: 5, chaptersRead: 0,
+                    startedDate: begin, endedDate: begin.addingTimeInterval(600))
+                try session.insert(db)
+                sessions.append(session)
+            }
+
+            var event = ReadingEventRecord(
+                kind: .chapterCompleted, seriesId: series.id!, seriesTitle: "Alpha", chapterNumber: 1,
+                occurredDate: sessions[0].startedDate.addingTimeInterval(300))
+            try event.insert(db)
+
+            second.progress = 0.4
+            second.lastReadDate = sessions[1].startedDate.addingTimeInterval(300)
+            try second.update(db)
+
+            return (sessions[0], sessions[1], sessions[2], first, second)
+        }
+        let vm = StatsViewModel(database: client)
+
+        vm.observe(asOf: now)
+
+        await until { vm.snapshot != nil }
+        let details = try #require(vm.snapshot?.details)
+        #expect(details[finishedSession.id!.rawValue]?.chapter == .start(chapterId: first.id!, number: 1))
+        #expect(
+            details[partialSession.id!.rawValue]?.chapter
+                == .resume(chapterId: second.id!, number: 2, progress: 0.4))
+        #expect(details[unplacedSession.id!.rawValue] != nil)
+        #expect(details[unplacedSession.id!.rawValue]?.chapter == nil)
+    }
+
+    @Test
     func heatByMetric() {
         let snapshot = StatsViewModel.Snapshot(
             chaptersAllTime: 0, secondsAllTime: 0, pagesAllTime: 0, currentRun: 0, longestRun: 0,

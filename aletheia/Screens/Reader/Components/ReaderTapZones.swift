@@ -121,9 +121,10 @@ enum ReaderTapZones {
         at point: CGPoint,
         in size: CGSize,
         layout: Layout,
-        reversed: Bool
+        reversed: Bool,
+        zoomed: Bool
     ) -> Action {
-        guard size.width > 0, size.height > 0 else { return .menu }
+        guard !zoomed, size.width > 0, size.height > 0 else { return .menu }
 
         let normalised = CGPoint(x: point.x / size.width, y: point.y / size.height)
         let matched = layout.regions.first { $0.rect.contains(normalised) }?.action ?? .menu

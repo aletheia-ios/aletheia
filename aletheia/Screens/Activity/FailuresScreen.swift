@@ -11,6 +11,7 @@ import Tagged
 struct FailuresScreen: View {
     @Environment(\.compositor) private var compositor
     @Environment(\.dimensions) private var dimensions
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @State private var vm: FailuresViewModel?
     @Namespace private var zoom
@@ -27,6 +28,17 @@ struct FailuresScreen: View {
         static let coverTarget = CGSize(width: coverWidth, height: coverWidth / coverAspect)
         static let headerCoverTarget = CGSize(
             width: headerCoverHeight * coverAspect, height: headerCoverHeight)
+        static let swap: Animation = .smooth(duration: 0.3)
+        static let skeletonCards = 4
+        static let skeletonTitle: CGFloat = 16
+        static let skeletonCaption: CGFloat = 12
+        static let skeletonRetry: CGFloat = 24
+        static let skeletonHeaderWidth: CGFloat = 120
+        static let skeletonCountWidth: CGFloat = 56
+        static let skeletonTitleWidth: CGFloat = 152
+        static let skeletonReasonWidth: CGFloat = 200
+        static let skeletonDateWidth: CGFloat = 96
+        static let skeletonRetryWidth: CGFloat = 76
     }
 
     private var phase: LoadPhase {
@@ -57,7 +69,7 @@ struct FailuresScreen: View {
                     Unavailable(failure).transition(.opacity)
                 }
             default:
-                Spinner().transition(.opacity)
+                Skeleton.transition(.opacity)
             }
         }
         .animation(.settle, value: phase)
@@ -84,6 +96,7 @@ extension FailuresScreen {
         VStack(spacing: 0) {
             if (vm.entries?.count ?? 0) > 1 {
                 GroupingControl
+                    .transition(cardTransition)
             }
 
             ScrollView {
@@ -94,8 +107,10 @@ extension FailuresScreen {
 
                             ForEach(section.entries) { entry in
                                 Row(entry, marker: section.markers[entry.id], vm: vm)
+                                    .transition(cardTransition)
                             }
                         }
+                        .transition(cardTransition)
                     }
 
                     if let links = vm.links, !links.isEmpty {
@@ -104,15 +119,84 @@ extension FailuresScreen {
 
                             ForEach(links) { entry in
                                 TrackingRow(entry, vm: vm)
+                                    .transition(cardTransition)
                             }
                         }
+                        .transition(cardTransition)
                     }
                 }
                 .padding(.horizontal, dimensions.screenMargin)
                 .padding(.vertical, dimensions.spacing.space16)
             }
         }
-        .animation(.settle, value: grouping)
+        .animation(Layout.swap, value: grouping)
+        .animation(Layout.swap, value: vm.entries)
+        .animation(Layout.swap, value: vm.links)
+        .animation(Layout.swap, value: vm.retrying)
+    }
+
+    private var cardTransition: AnyTransition {
+        reduceMotion ? .opacity : .move(edge: .top).combined(with: .opacity)
+    }
+
+    fileprivate var Skeleton: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: dimensions.spacing.space12) {
+                HStack(spacing: dimensions.spacing.space8) {
+                    RoundedRectangle(cornerRadius: dimensions.radius.radius4)
+                        .fill(.primary.opacity(Layout.fillOpacity))
+                        .frame(width: Layout.headerIconSize, height: Layout.headerIconSize)
+
+                    Bar(Layout.skeletonHeaderWidth, Layout.skeletonTitle)
+
+                    Spacer(minLength: 0)
+
+                    Bar(Layout.skeletonCountWidth, Layout.skeletonCaption)
+                }
+                .frame(minHeight: dimensions.touchTarget)
+
+                ForEach(0..<Layout.skeletonCards, id: \.self) { _ in
+                    SkeletonCard
+                }
+            }
+            .padding(.horizontal, dimensions.screenMargin)
+            .padding(.vertical, dimensions.spacing.space16)
+            .shimmer()
+        }
+        .scrollDisabled(true)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+
+    fileprivate var SkeletonCard: some View {
+        HStack(spacing: 0) {
+            Color.primary.opacity(Layout.fillOpacity)
+                .frame(width: Layout.coverWidth)
+                .frame(maxHeight: .infinity)
+
+            VStack(alignment: .leading, spacing: dimensions.spacing.space8) {
+                Bar(Layout.skeletonTitleWidth, Layout.skeletonTitle)
+
+                Bar(Layout.skeletonReasonWidth, Layout.skeletonCaption)
+
+                HStack {
+                    Bar(Layout.skeletonDateWidth, Layout.skeletonCaption)
+
+                    Spacer(minLength: 0)
+
+                    Bar(Layout.skeletonRetryWidth, Layout.skeletonRetry)
+                }
+            }
+            .padding(dimensions.spacing.space12)
+        }
+        .background(Palette.surface)
+        .clipShape(.rect(cornerRadius: dimensions.radius.radius12, style: .continuous))
+    }
+
+    fileprivate func Bar(_ width: CGFloat, _ height: CGFloat) -> some View {
+        Capsule()
+            .fill(.primary.opacity(Layout.fillOpacity))
+            .frame(width: width, height: height)
     }
 
     fileprivate var GroupingControl: some View {
@@ -185,25 +269,31 @@ extension FailuresScreen {
         .frame(minHeight: dimensions.touchTarget)
     }
 
-    @ViewBuilder
     fileprivate func RetryAllButton(_ section: FailuresViewModel.Section, vm: FailuresViewModel)
         -> some View
     {
         let retrying = section.entries.contains { vm.retrying.contains($0.id) }
 
+        return Text("Retry All")
+            .font(.caption)
+            .fontWeight(.medium)
+            .foregroundStyle(.brand)
+            .padding(.horizontal, dimensions.spacing.space12)
+            .padding(.vertical, dimensions.spacing.space4)
+            .background(.brand.opacity(0.1), in: .capsule)
+            .tappable { Task { await vm.retryAll(section.entries) } }
+            .accessibilityLabel("Retry all \(section.count) failures")
+            .opacity(retrying ? 0 : 1)
+            .allowsHitTesting(!retrying)
+            .overlay(alignment: .trailing) { RetrySpinner(retrying) }
+    }
+
+    @ViewBuilder
+    fileprivate func RetrySpinner(_ retrying: Bool) -> some View {
         if retrying {
             Spinner()
                 .font(.footnote)
-        } else {
-            Text("Retry All")
-                .font(.caption)
-                .fontWeight(.medium)
-                .foregroundStyle(.brand)
-                .padding(.horizontal, dimensions.spacing.space12)
-                .padding(.vertical, dimensions.spacing.space4)
-                .background(.brand.opacity(0.1), in: .capsule)
-                .tappable { Task { await vm.retryAll(section.entries) } }
-                .accessibilityLabel("Retry all \(section.count) failures")
+                .transition(.opacity)
         }
     }
 
@@ -213,10 +303,12 @@ extension FailuresScreen {
             Text("^[\(section.count) series](inflect: true)")
                 .font(.caption)
                 .foregroundStyle(.muted)
+                .contentTransition(.numericText(value: Double(section.count)))
         } else {
             Text("^[\(section.count) source](inflect: true)")
                 .font(.caption)
                 .foregroundStyle(.muted)
+                .contentTransition(.numericText(value: Double(section.count)))
         }
     }
 
@@ -343,21 +435,20 @@ extension FailuresScreen {
         }
     }
 
-    @ViewBuilder
     fileprivate func Retry(_ entry: FailuresViewModel.Entry, vm: FailuresViewModel) -> some View {
-        if vm.retrying.contains(entry.id) {
-            Spinner()
-                .font(.footnote)
-        } else {
-            Text("Try Again")
-                .font(.caption)
-                .fontWeight(.medium)
-                .foregroundStyle(.brand)
-                .padding(.horizontal, dimensions.spacing.space12)
-                .padding(.vertical, dimensions.spacing.space4)
-                .background(.brand.opacity(0.1), in: .capsule)
-                .tappable { Task { await vm.retry(entry) } }
-        }
+        let retrying = vm.retrying.contains(entry.id)
+
+        return Text("Try Again")
+            .font(.caption)
+            .fontWeight(.medium)
+            .foregroundStyle(.brand)
+            .padding(.horizontal, dimensions.spacing.space12)
+            .padding(.vertical, dimensions.spacing.space4)
+            .background(.brand.opacity(0.1), in: .capsule)
+            .tappable { Task { await vm.retry(entry) } }
+            .opacity(retrying ? 0 : 1)
+            .allowsHitTesting(!retrying)
+            .overlay(alignment: .trailing) { RetrySpinner(retrying) }
     }
 
     fileprivate var Recovered: some View {
@@ -384,6 +475,7 @@ extension FailuresScreen {
             Text("^[\(count) series](inflect: true)")
                 .font(.caption)
                 .foregroundStyle(.muted)
+                .contentTransition(.numericText(value: Double(count)))
         }
         .frame(minHeight: dimensions.touchTarget)
         .accessibilityElement(children: .combine)

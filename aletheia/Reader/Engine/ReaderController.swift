@@ -247,17 +247,10 @@ final class ReaderController: UIViewController {
 
     @discardableResult
     func advance(by pages: Int) -> Bool {
-        if isZoomed,
-            let cell = collectionView.visibleCells.lazy
-                .compactMap({ $0 as? PageCell }).first(where: \.isZoomed)
-        {
-            let stepped = cell.step(
-                forward: pages > 0,
-                rightToLeft: configuration.mode.isRightToLeft,
-                factor: Nudge.factor
-            )
-            if stepped { return true }
-            cell.zoomOut()
+        if isZoomed {
+            for case let cell as PageCell in collectionView.visibleCells where cell.isZoomed {
+                cell.zoomOut()
+            }
         }
 
         guard

@@ -140,7 +140,7 @@ struct LibraryCard: View {
                     .padding(check == .corner ? dimensions.spacing.space8 : 0)
                     .frame(
                         maxWidth: .infinity, maxHeight: .infinity,
-                        alignment: check == .corner ? .topTrailing : .center
+                        alignment: check == .corner ? .bottomTrailing : .center
                     )
                     .animation(reduceMotion ? .settle : .bouncy, value: check)
                     .transition(.scale.combined(with: .opacity))
@@ -150,7 +150,7 @@ struct LibraryCard: View {
 
     @ViewBuilder
     private var Unread: some View {
-        if unreadCount > 0, selected == nil {
+        if unreadCount > 0 {
             Text(unreadCount > Layout.badgeCap ? "\(Layout.badgeCap)+" : "\(unreadCount)")
                 .font(.caption2)
                 .fontWeight(.bold)

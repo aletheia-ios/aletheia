@@ -578,14 +578,14 @@ final class ReaderViewModel {
             at: local,
             in: surfaceFrame.size,
             layout: tapZone,
-            reversed: tapZonesReversed
+            reversed: tapZonesReversed,
+            zoomed: engine.isZoomed
         ) {
         case .previous:
             engine.advance(forward: false)
         case .next:
             engine.advance(forward: true)
         case .menu:
-            guard !engine.isZoomed else { return }
             isOverlayVisible.toggle()
         }
     }

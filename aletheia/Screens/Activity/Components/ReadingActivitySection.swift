@@ -6,6 +6,7 @@
 //
 
 import SwiftUI
+import Tagged
 
 struct ReadingActivitySection: View {
     @Environment(\.compositor) private var compositor
@@ -19,6 +20,13 @@ struct ReadingActivitySection: View {
     @State private var anchor: Date = .now
     @State private var selected: Date?
     @State private var route: SeriesEntry?
+    @State private var reading: ReadingTarget?
+
+    private struct ReadingTarget: Identifiable, Hashable {
+        let seriesId: SeriesRecord.ID
+        let chapterId: ChapterRecord.ID
+        var id: ChapterRecord.ID { chapterId }
+    }
 
     @State private var zoomSource: String?
     @Namespace private var zoom
@@ -107,6 +115,9 @@ struct ReadingActivitySection: View {
         .navigationDestination(item: $route) { entry in
             DetailsScreen(entry: entry)
                 .navigationTransition(.zoom(sourceID: zoomSource ?? "", in: zoom))
+        }
+        .navigationDestination(item: $reading) { target in
+            ReaderScreen(seriesId: target.seriesId, chapterId: target.chapterId)
         }
         .task {
             guard vm == nil else { return }
@@ -311,7 +322,12 @@ extension ReadingActivitySection {
                                 zoomSource = "session-\(session.id)"
                                 route = $0
                             },
-                            zoom: ZoomSource(id: "session-\(session.id)", namespace: zoom)
+                            zoom: ZoomSource(id: "session-\(session.id)", namespace: zoom),
+                            read: {
+                                reading = ReadingTarget(
+                                    seriesId: SeriesRecord.ID(rawValue: session.seriesId),
+                                    chapterId: $0.chapterId)
+                            }
                         )
                     }
                 }

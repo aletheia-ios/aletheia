@@ -261,15 +261,49 @@ final class StatsViewModel {
             }
             .mapValues(\.0)
 
+        let numbers = sessions.reduce(into: [Int64: Double]()) { out, session in
+            out[session.id] = finished[session.id]?.max() ?? reading[session.id]?.number
+        }
+        let placed = Array(Set(sessions.filter { numbers[$0.id] != nil }.map(\.seriesId)))
+        let placedNumbers = Array(Set(numbers.values))
+        let best: [Int64: [Double: (id: Int64, progress: Double)]] =
+            placed.isEmpty
+            ? [:]
+            : try Row.fetchAll(
+                db,
+                sql: """
+                    SELECT bc.seriesId AS seriesId, bc.number AS number,
+                           bc.chapterId AS chapterId, bc.progress AS progress
+                    FROM \(BestChapterView.databaseTableName) bc
+                    WHERE bc.seriesId IN (\(placed.map { _ in "?" }.joined(separator: ", ")))
+                      AND bc.number IN (\(placedNumbers.map { _ in "?" }.joined(separator: ", ")))
+                      AND bc.rank = 1
+                      AND bc.isVisible = 1
+                    """,
+                arguments: StatementArguments(placed) + StatementArguments(placedNumbers)
+            )
+            .reduce(into: [Int64: [Double: (id: Int64, progress: Double)]]()) { out, row in
+                out[row["seriesId"], default: [:]][row["number"]] = (row["chapterId"], row["progress"])
+            }
+
         return sessions.reduce(into: [Int64: SessionDetail]()) { out, session in
             let info = series[session.seriesId]
+            let chapter = numbers[session.id].flatMap { number in
+                best[session.seriesId]?[number].map { row -> ContinueTarget in
+                    let id = ChapterRecord.ID(rawValue: row.id)
+                    return row.progress > 0 && row.progress < 1
+                        ? .resume(chapterId: id, number: number, progress: row.progress)
+                        : .start(chapterId: id, number: number)
+                }
+            }
             out[session.id] = SessionDetail(
                 authors: info?.authors,
                 totalChapters: info?.total ?? 0,
                 finished: (finished[session.id] ?? []).sorted(),
                 reading: reading[session.id],
                 readChapters: info?.read ?? 0,
-                lastRead: info?.last)
+                lastRead: info?.last,
+                chapter: chapter)
         }
     }
 }
@@ -309,6 +343,7 @@ extension StatsViewModel {
         var reading: Reading? = nil
         var readChapters = 0
         var lastRead: Double? = nil
+        var chapter: ContinueTarget? = nil
 
         struct Reading: Equatable, Sendable {
             let number: Double

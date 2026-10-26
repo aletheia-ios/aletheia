@@ -273,18 +273,34 @@ struct DetailsComposerChaptersTests {
         let rows = (1...20).map { row(Int64($0)) }
         let sorted = ascending ? rows : rows.reversed()
 
-        let preview = DetailsComposer.Chapters.preview(sorted, from: id, ascending: ascending, limit: 4)
+        let window = DetailsComposer.Chapters.preview(sorted, from: id, ascending: ascending, limit: 4)
 
-        #expect(preview.map(\.id) == expected)
+        #expect(sorted[window].map(\.id) == expected)
     }
 
     @Test
     func previewShort() {
         let rows = [row(1), row(2)]
 
-        let preview = DetailsComposer.Chapters.preview(rows, from: 2, ascending: true, limit: 4)
+        let window = DetailsComposer.Chapters.preview(rows, from: 2, ascending: true, limit: 4)
 
-        #expect(preview.map(\.id) == [1, 2])
+        #expect(rows[window].map(\.id) == [1, 2])
+    }
+
+    @Test(arguments: [
+            (Int64?.some(5), [3, 5, 7], Int64?.some(5)),
+            (5, [3, 6, 9], 6),
+            (5, [1, 2, 3], nil),
+            (nil, [1, 2, 3], nil),
+            (99, [1, 2, 3], nil),
+        ] as [(Int64?, [Int64], Int64?)])
+    func anchor(from id: Int64?, visible: [Int64], expected: Int64?) {
+        let all = (1...10).map { row(Int64($0)) }
+        let shown = visible.map { row($0) }
+
+        let anchor = DetailsComposer.Chapters.anchor(id, in: all, visible: shown)
+
+        #expect(anchor == expected)
     }
 
     @Test

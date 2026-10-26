@@ -402,7 +402,7 @@ extension LibraryScreen {
             ZStack {
                 if let vm, phase == .content || selection != nil {
                     LibraryFooterButton(
-                        systemImage: selection == nil ? "checkmark.circle" : "xmark",
+                        systemImage: selection == nil ? "circle.dashed" : "xmark",
                         label: selection == nil ? "Edit" : "Done"
                     ) {
                         withAnimation(.settle) { vm.toggleSelecting() }

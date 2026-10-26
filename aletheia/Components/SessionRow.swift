@@ -14,6 +14,7 @@ struct SessionRow: View {
     var blurred = false
     let open: (SeriesEntry) -> Void
     var zoom: ZoomSource?
+    var read: ((ContinueTarget) -> Void)?
 
     @Environment(\.dimensions) private var dimensions
     @Environment(\.compositor) private var compositor
@@ -25,8 +26,15 @@ struct SessionRow: View {
 
     var body: some View {
         if session.alive {
+            let entry = SeriesEntry.library(SeriesRecord.ID(rawValue: session.seriesId))
             Card
-                .tappable { open(.library(SeriesRecord.ID(rawValue: session.seriesId))) }
+                .tappable { open(entry) }
+                .contextMenu {
+                    if let read, let chapter = detail?.chapter {
+                        ReadChapterButton(target: chapter) { read(chapter) }
+                    }
+                    Button("Show Details", systemImage: "info.circle") { open(entry) }
+                }
         } else {
             Card
         }

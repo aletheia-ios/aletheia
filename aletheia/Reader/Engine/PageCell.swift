@@ -334,22 +334,6 @@ final class PageCell: UICollectionViewCell {
         resetZoom()
     }
 
-    func step(forward: Bool, rightToLeft: Bool, factor: CGFloat) -> Bool {
-        guard
-            let next = Self.step(
-                from: scrollView.contentOffset,
-                content: scrollView.contentSize,
-                viewport: scrollView.bounds.size,
-                forward: forward,
-                rightToLeft: rightToLeft,
-                factor: factor
-            )
-        else { return false }
-
-        scrollView.setContentOffset(next, animated: true)
-        return true
-    }
-
     enum FailureResponse: Equatable {
         case cancelled
         case superseded
@@ -362,46 +346,6 @@ final class PageCell: UICollectionViewCell {
         if error.isNotCurrentTask { return .superseded }
         if case .cacheError(reason: .imageNotExisting) = error, !refreshed { return .refetch }
         return .fail
-    }
-
-    static func step(
-        from offset: CGPoint,
-        content: CGSize,
-        viewport: CGSize,
-        forward: Bool,
-        rightToLeft: Bool,
-        factor: CGFloat
-    ) -> CGPoint? {
-        let maxX = max(0, content.width - viewport.width)
-        let maxY = max(0, content.height - viewport.height)
-        let stepX = viewport.width * factor
-        let stepY = viewport.height * factor
-        let slack: CGFloat = 1
-
-        var along = rightToLeft ? maxX - offset.x : offset.x
-        var y = offset.y
-
-        if forward {
-            if along < maxX - slack {
-                along = min(along + stepX, maxX)
-            } else if y < maxY - slack {
-                y = min(y + stepY, maxY)
-                along = 0
-            } else {
-                return nil
-            }
-        } else {
-            if along > slack {
-                along = max(along - stepX, 0)
-            } else if y > slack {
-                y = max(y - stepY, 0)
-                along = maxX
-            } else {
-                return nil
-            }
-        }
-
-        return CGPoint(x: rightToLeft ? maxX - along : along, y: y)
     }
 
     private func reload() {

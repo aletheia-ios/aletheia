@@ -53,10 +53,14 @@ struct LibraryFooterButton: View {
     let label: LocalizedStringKey
     var action: () -> Void
 
+    private enum Layout {
+        static let swapSpeed = 2.0
+    }
+
     var body: some View {
         Image(systemName: systemImage)
             .font(.system(size: dimensions.size.icon20, weight: .medium))
-            .contentTransition(.symbolEffect(.replace))
+            .contentTransition(.symbolEffect(.replace, options: .speed(Layout.swapSpeed)))
             .frame(width: dimensions.size.controlL, height: dimensions.size.controlL)
             .glassEffect(.regular.interactive(), in: .circle)
             .contentShape(.circle)

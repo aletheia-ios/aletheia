@@ -28,7 +28,7 @@ struct DetailsSources: View {
         static let placeholderOpacity: Double = 0.06
         static let unavailableOpacity: Double = 0.5
         static let retryFill: Double = 0.1
-        static let settle: Animation = .smooth(duration: 0.3)
+        static let swap: Animation = .smooth(duration: 0.3)
     }
 
     var body: some View {
@@ -41,7 +41,8 @@ struct DetailsSources: View {
                 }
             }
         }
-        .animation(Layout.settle, value: origins)
+        .animation(Layout.swap, value: origins)
+        .animation(Layout.swap, value: retrying)
         .sheet(isPresented: $ordering) {
             OriginOrder(origins: origins, onCommit: onReorder)
         }
@@ -138,21 +139,26 @@ struct DetailsSources: View {
         }
     }
 
-    @ViewBuilder
     private func Retry(_ origin: Origin) -> some View {
-        if retrying.contains(origin.id) {
-            Spinner()
-                .font(.footnote)
-        } else {
-            Text("Try Again")
-                .font(.caption2)
-                .fontWeight(.medium)
-                .foregroundStyle(.brand)
-                .padding(.horizontal, dimensions.spacing.space12)
-                .padding(.vertical, dimensions.spacing.space4)
-                .background(.brand.opacity(Layout.retryFill), in: .capsule)
-                .tappable { onRetry(origin.id) }
-        }
+        let busy = retrying.contains(origin.id)
+
+        return Text("Try Again")
+            .font(.caption2)
+            .fontWeight(.medium)
+            .foregroundStyle(.brand)
+            .padding(.horizontal, dimensions.spacing.space12)
+            .padding(.vertical, dimensions.spacing.space4)
+            .background(.brand.opacity(Layout.retryFill), in: .capsule)
+            .tappable { onRetry(origin.id) }
+            .opacity(busy ? 0 : 1)
+            .allowsHitTesting(!busy)
+            .overlay(alignment: .leading) {
+                if busy {
+                    Spinner()
+                        .font(.footnote)
+                        .transition(.opacity)
+                }
+            }
     }
 
     @ViewBuilder

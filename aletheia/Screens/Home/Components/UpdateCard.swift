@@ -63,12 +63,7 @@ struct UpdateCard: View {
         let onMarkRead: () -> Void
 
         var body: some View {
-            let number = ReadingFormat.number(target.number)
-            let resuming = if case .resume = target { true } else { false }
-
-            Button(
-                resuming ? "Continue Chapter \(number)" : "Read Chapter \(number)",
-                systemImage: "book", action: onRead)
+            ReadChapterButton(target: target, action: onRead)
             Button("Mark New Chapters as Read", systemImage: "checkmark.circle", action: onMarkRead)
         }
     }
