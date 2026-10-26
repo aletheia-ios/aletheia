@@ -33,6 +33,46 @@ enum Changelog {
 
     static let releases: [Release] = [
         Release(
+            version: DatabaseVersion(1, 7, 2),
+            date: day(2026, 10, 26),
+            notes: [
+                .init(
+                    kind: .added, symbol: "book", title: "Read on from a session",
+                    text: "Long-press a reading session in Activity to open the chapter it was in."
+                ),
+                .init(
+                    kind: .changed, symbol: "chevron.up", title: "Earlier chapters",
+                    text:
+                        "A series' chapter list still opens where you're up to, with a button above it that shows the chapters before. A filter starts it at the next chapter that matches."
+                ),
+                .init(
+                    kind: .changed, symbol: "circle.dashed", title: "Edit at the bottom of Library",
+                    text:
+                        "Edit and Select All sit in the glass bar at the bottom of Library, and unread counts stay on each series while you pick."
+                ),
+                .init(
+                    kind: .changed, symbol: "plus.magnifyingglass", title: "Taps on a zoomed page",
+                    text: "Tapping a zoomed-in page opens the menu rather than moving the page or turning it."
+                ),
+                .init(
+                    kind: .changed, symbol: "lock", title: "Braille titles",
+                    text: "Series and collections hidden behind Face ID show their names in Braille."
+                ),
+                .init(
+                    kind: .changed, symbol: "circle.grid.3x3", title: "Recommendation cards",
+                    text: "Similar titles on a series' page carry a halftone echo of their cover."
+                ),
+                .init(
+                    kind: .changed, symbol: "arrow.clockwise", title: "Smoother retries",
+                    text: "Retrying a failed source keeps its card steady and shows a spinner in place of the button."
+                ),
+                .init(
+                    kind: .fixed, symbol: "photo", title: "Blurry MangaBaka covers",
+                    text: "Covers from MangaBaka could look blurry."
+                ),
+            ]
+        ),
+        Release(
             version: DatabaseVersion(1, 7, 1),
             date: day(2026, 10, 20),
             notes: [
