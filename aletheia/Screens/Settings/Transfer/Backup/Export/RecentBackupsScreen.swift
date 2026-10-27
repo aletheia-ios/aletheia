@@ -207,7 +207,7 @@ struct RecentBackupsScreen: View {
                             .contentModificationDateKey, .fileSizeKey,
                         ])
                         return Entry(
-                            url: url,
+                            url: scoped(url),
                             name: url.deletingPathExtension().lastPathComponent,
                             date: values?.contentModificationDate ?? .distantPast,
                             bytes: values?.fileSize ?? 0,
@@ -219,6 +219,16 @@ struct RecentBackupsScreen: View {
             }) ?? []
 
         return (health, entries)
+    }
+
+    nonisolated private static func scoped(_ url: URL) -> URL {
+        var stale = false
+        guard
+            let data = try? url.bookmarkData(),
+            let resolved = try? URL(resolvingBookmarkData: data, bookmarkDataIsStale: &stale)
+        else { return url }
+
+        return resolved
     }
 
     private func delete(_ entry: Entry) {

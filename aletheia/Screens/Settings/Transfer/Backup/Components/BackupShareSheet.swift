@@ -16,4 +16,20 @@ struct BackupShareSheet: UIViewControllerRepresentable {
     }
 
     func updateUIViewController(_ controller: UIActivityViewController, context: Context) {}
+
+    func makeCoordinator() -> Access { Access(url) }
+
+    final class Access {
+        private let url: URL
+        private let accessing: Bool
+
+        init(_ url: URL) {
+            self.url = url
+            accessing = url.startAccessingSecurityScopedResource()
+        }
+
+        deinit {
+            if accessing { url.stopAccessingSecurityScopedResource() }
+        }
+    }
 }
