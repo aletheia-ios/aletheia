@@ -12,6 +12,7 @@ enum Preferences {
         static let gridColumns = "gridColumns"
 
         static let recentSearches = "search.recent"
+        static let searchAdultSources = "search.adultSources"
         static let recentStorySearches = "search.story.recent"
         static let wrappedShownDay = "search.picks.wrappedShownDay"
 
@@ -65,6 +66,8 @@ enum Preferences {
         static let gridColumns = 3
 
         static let developerListURL = ""
+
+        static let searchAdultSources = AdultSourceSearch.hidden
 
         static let librarySort = LibrarySort.added
         static let librarySortAscending = false

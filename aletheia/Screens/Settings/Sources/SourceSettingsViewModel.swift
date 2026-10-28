@@ -132,7 +132,9 @@ final class SourceSettingsViewModel {
     }
 
     func isSearched(_ record: SourceRecord) -> Bool {
-        !record.hideFromSearch.hides(adultSource: isAdult(record))
+        !record.hideFromSearch.hides(
+            adultSource: isAdult(record),
+            includingAdultSources: AdultSourceSearch.stored.joinsSearch)
     }
 
     func setSearched(_ searched: Bool, for record: SourceRecord) async {

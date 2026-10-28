@@ -69,6 +69,7 @@ final class SearchViewModel {
     private(set) var sections: [Section] = []
 
     @ObservationIgnored private var sources: [Source] = []
+    @ObservationIgnored private var database: DatabaseClient?
     @ObservationIgnored private var correlators: [String: Correlator] = [:]
     @ObservationIgnored private var task: Task<Void, Never>?
     @ObservationIgnored private var visibilityTask: Task<Void, Never>?
@@ -99,9 +100,25 @@ final class SearchViewModel {
                 ($0.descriptor.slug, Correlator(sourceSlug: $0.descriptor.slug, database: database))
             })
 
+        self.database = database
+        observeVisibility()
+    }
+
+    func includesAdultSourcesChanged() {
+        guard database != nil else { return }
+        observeVisibility()
+    }
+
+    private func observeVisibility() {
+        guard let database else { return }
+        let includesAdult = AdultSourceSearch.stored.joinsSearch
+
+        visibilityTask?.cancel()
         visibilityTask = Task { [weak self] in
             guard let self else { return }
-            for await visibility in self.observeHiddenSlugs(sources: sources, database: database) {
+            for await visibility in self.observeHiddenSlugs(
+                sources: self.sources, database: database, includesAdult: includesAdult)
+            {
                 guard !Task.isCancelled else { return }
                 if visibility.locked != self.lockedSources {
                     self.lockedSources = visibility.locked
@@ -118,8 +135,9 @@ final class SearchViewModel {
         }
     }
 
-    private func observeHiddenSlugs(sources: [Source], database: DatabaseClient)
-        -> AsyncStream<Visibility>
+    private func observeHiddenSlugs(
+        sources: [Source], database: DatabaseClient, includesAdult: Bool
+    ) -> AsyncStream<Visibility>
     {
         let bySlug = Dictionary(uniqueKeysWithValues: sources.map { ($0.descriptor.slug, $0) })
         let reader = database.reader
@@ -133,7 +151,9 @@ final class SearchViewModel {
                     if record.requiresFaceId, let id = record.id { result.locked[record.slug] = id }
 
                     let adult = source.descriptor.adultOnly
-                    if record.hideFromSearch.hides(adultSource: adult) {
+                    if record.hideFromSearch.hides(
+                        adultSource: adult, includingAdultSources: includesAdult)
+                    {
                         result.hidden.insert(record.slug)
                     }
                 }

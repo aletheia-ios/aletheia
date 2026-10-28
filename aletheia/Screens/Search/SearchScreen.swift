@@ -24,6 +24,8 @@ struct SearchScreen: View {
     @State private var observing = false
     @State private var showingRefine = false
     @State private var showingSettings = false
+    @AppStorage(Preferences.Key.searchAdultSources)
+    private var adultSources = Preferences.Default.searchAdultSources
     @State private var gridScroll = GridScrollPhase()
     @State private var recents: [String] = []
     @State private var composerHeight: CGFloat = 0
@@ -177,6 +179,7 @@ struct SearchScreen: View {
         }
         .task(id: vm.active) { recents = RecentSearches.titles.entries }
         .onChange(of: showingSettings) { recents = RecentSearches.titles.entries }
+        .onChange(of: adultSources.joinsSearch) { vm.includesAdultSourcesChanged() }
         .navigationDestination(isPresented: $showingStories) { StorySearchScreen() }
         .navigationDestination(isPresented: $showingPicks) { PickedForYouScreen() }
         .navigationDestination(item: $seriesRoute) { route in
@@ -523,7 +526,8 @@ struct SearchScreen: View {
                     SourceCard(
                         stub: stub,
                         source: section.source,
-                        match: vm.match(in: section.id, for: stub)
+                        match: vm.match(in: section.id, for: stub),
+                        obscured: adultSources.blursCovers && stub.adult
                     )
                     .containerRelativeFrame(
                         .horizontal,

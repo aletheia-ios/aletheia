@@ -10,11 +10,11 @@ enum SearchVisibility: String, Codable, Sendable, CaseIterable {
     case hidden
     case shown
 
-    func hides(adultSource: Bool) -> Bool {
+    func hides(adultSource: Bool, includingAdultSources: Bool = false) -> Bool {
         switch self {
         case .hidden: true
         case .shown: false
-        case .unset: adultSource
+        case .unset: adultSource && !includingAdultSources
         }
     }
 }

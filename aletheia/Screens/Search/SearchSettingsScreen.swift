@@ -13,6 +13,8 @@ struct SearchSettingsScreen: View {
     @State private var vm: SourceSettingsViewModel?
     @State private var hasRecents = !RecentSearches.titles.entries.isEmpty
     @State private var managingSources = false
+    @AppStorage(Preferences.Key.searchAdultSources)
+    private var adultSources = Preferences.Default.searchAdultSources
 
     private enum Layout {
         static let skeletonCount = 6
@@ -20,6 +22,14 @@ struct SearchSettingsScreen: View {
 
     var body: some View {
         Form {
+            Section {
+                Picker("Adult-Only Sources", selection: $adultSources) {
+                    ForEach(AdultSourceSearch.allCases) { Text($0.label).tag($0) }
+                }
+            } footer: {
+                Text("Applies to global search. Sources hidden below stay hidden.")
+            }
+
             if let vm, ready {
                 Sources(vm)
             } else {
