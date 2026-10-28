@@ -17,8 +17,10 @@ extension Seed {
     }
 
     @MainActor
-    static func composer(_ entry: SeriesEntry, in client: DatabaseClient) -> DetailsComposer {
-        let registry = Seed.registry(client)
+    static func composer(
+        _ entry: SeriesEntry, sources: [Source] = [], in client: DatabaseClient
+    ) -> DetailsComposer {
+        let registry = Compositor.Registry(sources: sources, database: client)
         let authority = TrackerAuthority(
             network: NetworkService(), services: [:],
             keychain: KeychainStore(service: "moe.aletheia.tests.\(UUID())"))

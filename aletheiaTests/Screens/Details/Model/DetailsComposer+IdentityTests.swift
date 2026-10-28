@@ -349,4 +349,83 @@ struct DetailsComposerIdentityTests {
         #expect(composer.actionFailure == nil)
         #expect(composer.held == held.id)
     }
+
+    private func entry(_ number: Double) -> ChapterEntry {
+        ChapterEntry(
+            slug: "b\(number)", title: "", number: number, language: .english,
+            scanlator: "Group", url: Seed.url, publishedDate: .now)
+    }
+
+    private func readSeries(in client: DatabaseClient) throws -> SeriesRecord {
+        try client.writer.write { db in
+            let series = try Seed.series(title: "Tower", in: db)
+            let origin = try Seed.origin("a", series: series, source: try Seed.source("moe.a.source", in: db), in: db)
+            for number in 1...192 {
+                try Seed.chapter(Double(number), origin: origin, progress: number <= 161 ? 1 : 0, in: db)
+            }
+            return series
+        }
+    }
+
+    private func assertPropagated(_ series: SeriesRecord, in client: DatabaseClient) throws {
+        try client.reader.read { db in
+            let chapters = try ChapterRecord.fetchAll(
+                db,
+                sql: """
+                    SELECT c.* FROM \(ChapterRecord.databaseTableName) c
+                    JOIN \(OriginRecord.databaseTableName) o ON o.id = c.originId
+                    WHERE o.seriesId = ?
+                    """,
+                arguments: [series.id!])
+            #expect(chapters.count == 192 + 193)
+            #expect(chapters.filter { $0.number <= 161 }.allSatisfy { $0.progress == 1 })
+            #expect(chapters.filter { $0.number == 0.1 }.allSatisfy { $0.progress == 1 })
+            #expect(chapters.filter { $0.number == 162 }.allSatisfy { $0.progress == 0 })
+
+            let target = try ContinueTarget.resolve(for: [series.id!.rawValue], in: db)[series.id!.rawValue]
+            #expect(target?.number == 162)
+        }
+    }
+
+    @MainActor
+    @Test
+    func attachStoredPropagates() async throws {
+        let client = try DatabaseClient(inMemory: ())
+        let series = try readSeries(in: client)
+        var source = FakeSource(slug: "moe.b.source")
+        source.detail = SeriesDetail(
+            slug: "b", title: "Tower", altTitles: [], synopsis: "", url: Seed.url,
+            classification: .Safe, publication: .Ongoing, covers: [], tags: [], authors: [])
+        source.entries = ([0.1] + (1...192).map(Double.init)).map(entry)
+        try await client.writer.write { db in try Seed.source("moe.b.source", in: db) }
+        let stub = SeriesStub(slug: "b", title: "Tower", cover: nil)
+        let composer = Seed.composer(
+            .source(sourceSlug: "moe.b.source", stub: stub), sources: [source], in: client)
+
+        await composer.attach(to: series.id!.rawValue)
+
+        try assertPropagated(series, in: client)
+    }
+
+    @MainActor
+    @Test
+    func attachHeldPropagates() async throws {
+        let client = try DatabaseClient(inMemory: ())
+        let series = try readSeries(in: client)
+        let held = try await client.writer.write { db in
+            let held = try Seed.series(title: "Tower", inLibrary: false, in: db)
+            let origin = try Seed.origin("b", series: held, source: try Seed.source("moe.b.source", in: db), in: db)
+            for number in [0.1] + (1...192).map(Double.init) {
+                try Seed.chapter(number, origin: origin, in: db)
+            }
+            return held
+        }
+        let stub = SeriesStub(slug: "b", title: "Tower", cover: nil)
+        let composer = Seed.composer(.source(sourceSlug: "moe.b.source", stub: stub), in: client)
+        composer.held = held.id
+
+        await composer.attach(to: series.id!.rawValue)
+
+        try assertPropagated(series, in: client)
+    }
 }

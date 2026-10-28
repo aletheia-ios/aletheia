@@ -125,6 +125,7 @@ extension DetailsComposer {
             do {
                 try await database.writer.write { db in
                     try Self.reparent(from: held, into: target, in: db)
+                    try Self.propagate(for: target, in: db)
                 }
                 return true
             } catch {
@@ -215,6 +216,7 @@ extension DetailsComposer {
                 return
             }
             await store(into: id, opener: opener, stub: stub)
+            try? await database.writer.write { try Identity.propagate(for: id, in: $0) }
             return
         }
 
