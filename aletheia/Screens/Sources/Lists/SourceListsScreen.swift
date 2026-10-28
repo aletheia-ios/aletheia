@@ -80,7 +80,7 @@ struct SourceListsScreen: View {
     private var Adding: some View {
         Removal
             .alert("Add Source List", isPresented: $isAdding) {
-                TextField("https://example.com/index.json", text: $draft)
+                TextField("https://.../index.json", text: $draft)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
                     .keyboardType(.URL)
@@ -155,7 +155,7 @@ struct SourceListsScreen: View {
 
     private var Empty: some View {
         UnavailableView("No Source Lists Yet", systemImage: "list.bullet.rectangle") {
-            Text("A source list is where sources come from. Add one to browse and install them.")
+            Text("Lists are published by the people who make sources. Tap a list's add link to add it here, or paste its address.")
         } actions: {
             Button("Add a Source List") { present() }
                 .buttonStyle(.glassProminent)
