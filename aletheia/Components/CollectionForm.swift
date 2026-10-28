@@ -197,7 +197,7 @@ struct CollectionForm: View {
                 .disabled(!canSubmit)
             }
         }
-        .task { focused = .name }
+        .task { if smartFilters == nil { focused = .name } }
     }
 
     @ViewBuilder
