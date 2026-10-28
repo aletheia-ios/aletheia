@@ -39,6 +39,7 @@ struct DetailsTrackerCandidate: View {
     @State private var progress = 0
     @State private var score = 0
     @State private var seeded = false
+    @State private var opened = false
     @State private var unlinking = false
     @State private var confirming: TrackerReconcile?
     @State private var committed = false
@@ -182,7 +183,7 @@ struct DetailsTrackerCandidate: View {
         .onChange(of: score) { _, _ in touched() }
         .sensoryFeedback(.selection, trigger: progress)
         .sensoryFeedback(.selection, trigger: status)
-        .task { await load() }
+        .task(id: syncedDate) { await load() }
     }
 
     // MARK: Hero
@@ -997,11 +998,16 @@ struct DetailsTrackerCandidate: View {
             phase = .content
         } catch {
             AppLog.shared.log("tracker entry read failed - \(error)", category: .trackers)
-            failure = Failure(error, fallback: "Couldn't Check Your List")
-            seed(from: nil)
-            phase = .failed
+            if entry == nil {
+                failure = Failure(error, fallback: "Couldn't Check Your List")
+                seed(from: nil)
+                phase = .failed
+            }
         }
-        Signposts.end(.trackerSheetOpen)
+        if !opened {
+            opened = true
+            Signposts.end(.trackerSheetOpen)
+        }
     }
 
     private func seed(from remote: TrackerEntry?) {

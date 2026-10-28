@@ -575,7 +575,7 @@ struct DetailsScreen: View {
                 scoreFormat: link.scoreFormat,
                 linked: true,
                 reconciles: reconciles,
-                syncedDate: link.syncedDate,
+                syncedDate: tracking.links.first { $0.id == link.id }?.syncedDate ?? link.syncedDate,
                 onLoad: { try await tracking.entry(link.tracker, remoteId: link.remoteId) },
                 onCommit: { _, update in try await tracking.edit(link, update: update) },
                 onUnlink: { removeRemote in
