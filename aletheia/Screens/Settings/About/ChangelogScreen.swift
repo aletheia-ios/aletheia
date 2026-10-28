@@ -26,6 +26,8 @@ struct ChangelogScreen: View {
                     Release(release)
                 }
 
+                Revisions
+
                 Schema
             }
             .padding(.horizontal, dimensions.screenMargin)
@@ -37,13 +39,16 @@ struct ChangelogScreen: View {
         .task { applied = try? database.appliedSchema() }
     }
 
-    private func Release(_ release: Changelog.Release) -> some View {
-        let open = opened.contains(release.id)
+    private func Release(
+        _ release: Changelog.Release, in revision: Changelog.Revision? = nil
+    ) -> some View {
+        let key = revision.map { "\($0.id)-" + release.id } ?? release.id
+        let open = opened.contains(key)
 
         return VStack(alignment: .leading, spacing: dimensions.spacing.space8) {
             VStack(alignment: .leading, spacing: dimensions.spacing.space4) {
-                SectionHeader(title: release.version.number) {
-                    if release.version == current {
+                SectionHeader(title: revision?.label(release) ?? release.version.number) {
+                    if revision == nil, release.version == current {
                         Badge(text: "Installed", tone: .success, size: .compact)
                     }
 
@@ -63,7 +68,7 @@ struct ChangelogScreen: View {
             }
             .contentShape(.rect)
             .tappable {
-                withAnimation(.snappy) { opened.formSymmetricDifference([release.id]) }
+                withAnimation(.snappy) { opened.formSymmetricDifference([key]) }
             }
             .accessibilityElement(children: .combine)
             .accessibilityValue(open ? "Expanded" : "Collapsed")
@@ -71,7 +76,7 @@ struct ChangelogScreen: View {
             if open {
                 VStack(alignment: .leading, spacing: dimensions.spacing.space16) {
                     ForEach(Changelog.Kind.allCases, id: \.self) { kind in
-                        KindGroup(kind, notes: release.notes.filter { $0.kind == kind }, in: release)
+                        KindGroup(kind, notes: release.notes.filter { $0.kind == kind }, key: key)
                     }
                 }
                 .padding(.top, dimensions.spacing.space8)
@@ -81,11 +86,11 @@ struct ChangelogScreen: View {
 
     @ViewBuilder
     private func KindGroup(
-        _ kind: Changelog.Kind, notes: [Changelog.Note], in release: Changelog.Release
+        _ kind: Changelog.Kind, notes: [Changelog.Note], key: String
     ) -> some View {
         if !notes.isEmpty {
             let foldable = kind == .fixed
-            let open = !foldable || openedFixes.contains(release.id)
+            let open = !foldable || openedFixes.contains(key)
 
             VStack(alignment: .leading, spacing: dimensions.spacing.space8) {
                 HStack(spacing: dimensions.spacing.space8) {
@@ -109,7 +114,7 @@ struct ChangelogScreen: View {
                 }
                 .contentShape(.rect)
                 .modifier(FoldTap(enabled: foldable) {
-                    withAnimation(.snappy) { openedFixes.formSymmetricDifference([release.id]) }
+                    withAnimation(.snappy) { openedFixes.formSymmetricDifference([key]) }
                 })
                 .accessibilityElement(children: .combine)
 
@@ -128,6 +133,69 @@ struct ChangelogScreen: View {
                 }
             }
         }
+    }
+
+    private var Revisions: some View {
+        VStack(alignment: .leading, spacing: dimensions.spacing.space24) {
+            Text("Earlier Revisions")
+                .font(.footnote)
+                .fontWeight(.semibold)
+                .foregroundStyle(.secondary)
+                .textCase(.uppercase)
+                .padding(.top, dimensions.spacing.space8)
+
+            ForEach(Changelog.revisions) { revision in
+                Revision(revision)
+            }
+        }
+    }
+
+    private func Revision(_ revision: Changelog.Revision) -> some View {
+        let open = opened.contains(revision.id)
+
+        return VStack(alignment: .leading, spacing: dimensions.spacing.space8) {
+            VStack(alignment: .leading, spacing: dimensions.spacing.space4) {
+                SectionHeader(title: revision.id) {
+                    Chevron(folded: !open)
+                }
+
+                Text(
+                    "\(span(revision)) · \(revision.stack) · ^[\(revision.releases.count) release](inflect: true)"
+                )
+                .font(.caption)
+                .foregroundStyle(.muted)
+            }
+            .contentShape(.rect)
+            .tappable {
+                withAnimation(.snappy) { opened.formSymmetricDifference([revision.id]) }
+            }
+            .accessibilityElement(children: .combine)
+            .accessibilityValue(open ? "Expanded" : "Collapsed")
+
+            if open {
+                VStack(alignment: .leading, spacing: dimensions.spacing.space24) {
+                    ForEach(revision.releases) { release in
+                        Release(release, in: revision)
+                    }
+                }
+                .padding(.top, dimensions.spacing.space8)
+            }
+        }
+    }
+
+    private func span(_ revision: Changelog.Revision) -> String {
+        let start = revision.started
+        let end = revision.releases.map(\.date).max() ?? start
+        let calendar = Calendar.current
+        let sameYear = calendar.component(.year, from: start) == calendar.component(.year, from: end)
+        let sameMonth = sameYear && calendar.component(.month, from: start) == calendar.component(.month, from: end)
+        let full = Date.FormatStyle().month(.abbreviated).year()
+
+        if sameMonth { return start.formatted(full) }
+        if sameYear {
+            return "\(start.formatted(.dateTime.month(.abbreviated))) - \(end.formatted(full))"
+        }
+        return "\(start.formatted(full)) - \(end.formatted(full))"
     }
 
     private func title(_ kind: Changelog.Kind) -> String {
