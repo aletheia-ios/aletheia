@@ -167,6 +167,21 @@ final class MigrationComposer<Entry: MigrationEntry> {
         }
     }
 
+    var exactOnCurrentPage: [MigrationRow<Entry>] {
+        currentPageRows.filter { row in
+            guard row.canSave, let selected = row.match.selected else { return false }
+            let exact = row.match.candidates.filter { $0.matches(title: row.entry.title) }
+            return exact == [selected]
+        }
+    }
+
+    func saveExactOnCurrentPage() async {
+        for id in exactOnCurrentPage.map(\.id) {
+            guard !Task.isCancelled else { return }
+            await save(id)
+        }
+    }
+
     func search(_ id: Entry.ID, query: String? = nil) async {
         guard let index = rows.firstIndex(where: { $0.id == id }) else { return }
         let title = query ?? rows[index].entry.title

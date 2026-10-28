@@ -14,6 +14,11 @@ struct MigrationCandidate: Identifiable, Sendable, Hashable {
     var id: String { "\(sourceSlug):\(stub.slug)" }
     var title: String { stub.title }
     var cover: URL? { stub.cover }
+
+    func matches(title entryTitle: String) -> Bool {
+        title.compare(entryTitle, options: [.caseInsensitive, .diacriticInsensitive])
+            == .orderedSame
+    }
 }
 
 extension MigrationCandidate {

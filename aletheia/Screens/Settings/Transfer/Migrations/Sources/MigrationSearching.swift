@@ -72,10 +72,7 @@ struct LiveMigrationSearcher: MigrationSearching {
 
         guard !candidates.isEmpty else { return .notFound }
 
-        let exact = candidates.filter {
-            $0.title.compare(title, options: [.caseInsensitive, .diacriticInsensitive])
-                == .orderedSame
-        }
+        let exact = candidates.filter { $0.matches(title: title) }
 
         let selected = exact.count == 1 ? exact.first : nil
         return .found(candidates, selected: selected)

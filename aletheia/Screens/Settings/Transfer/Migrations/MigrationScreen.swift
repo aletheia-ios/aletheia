@@ -20,6 +20,8 @@ struct MigrationScreen<Entry: MigrationEntry, Saved: View>: View {
     @State private var searchingAll = false
     @State private var confirmingClose = false
     @State private var confirmingSearch = false
+    @State private var confirmingSaveExact = false
+    @State private var savingExact: Task<Void, Never>?
     @State private var confirmsSearch = true
     @State private var showingProgress = false
 
@@ -85,26 +87,34 @@ struct MigrationScreen<Entry: MigrationEntry, Saved: View>: View {
             }
             if phase == .queue {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button("Progress", systemImage: "chart.pie") { showingProgress = true }
-                        .labelStyle(.iconOnly)
-                }
-                ToolbarSpacer(.fixed, placement: .topBarTrailing)
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button {
-                        if confirmsSearch {
-                            confirmingSearch = true
+                    Menu {
+                        Button("Progress", systemImage: "chart.pie") { showingProgress = true }
+                        Button("Search Page", systemImage: "doc.text.magnifyingglass") {
+                            if confirmsSearch {
+                                confirmingSearch = true
+                            } else {
+                                searchPage()
+                            }
+                        }
+                        .disabled(searchingAll || savingExact != nil || unsearched == 0)
+                        if let savingExact {
+                            Button("Stop Saving", systemImage: "stop.fill") { savingExact.cancel() }
                         } else {
-                            searchPage()
+                            Button("Save Exact Matches", systemImage: "checkmark.circle") {
+                                confirmingSaveExact = true
+                            }
+                            .disabled(searchingAll || exactCount == 0)
                         }
                     } label: {
-                        if searchingAll {
+                        if searchingAll || savingExact != nil {
                             Spinner()
                         } else {
-                            Label("Search Page", systemImage: "doc.text.magnifyingglass")
+                            Label("More", systemImage: "ellipsis")
                                 .labelStyle(.iconOnly)
                         }
                     }
-                    .disabled(searchingAll || unsearched == 0)
+                    .menuStyle(.button)
+                    .buttonStyle(.plain)
                 }
             }
         }
@@ -128,6 +138,15 @@ struct MigrationScreen<Entry: MigrationEntry, Saved: View>: View {
                     ? "1 title on this page will be searched across your selected sources."
                     : "\(unsearched) titles on this page will be searched across your selected sources."
             )
+        }
+        .alert(
+            exactCount == 1 ? "Save 1 Series?" : "Save \(exactCount) Series?",
+            isPresented: $confirmingSaveExact
+        ) {
+            Button("Save", action: saveExact)
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Only series with a single title match on this page will be saved.")
         }
         .alert("End \(action) Session?", isPresented: $confirmingClose) {
             Button("End Session", role: .destructive, action: onFinish)
@@ -215,6 +234,15 @@ struct MigrationScreen<Entry: MigrationEntry, Saved: View>: View {
 
     private var unsearched: Int {
         composer.currentPageRows.count { $0.match == .idle }
+    }
+
+    private var exactCount: Int { composer.exactOnCurrentPage.count }
+
+    private func saveExact() {
+        savingExact = Task {
+            await composer.saveExactOnCurrentPage()
+            savingExact = nil
+        }
     }
 
     private func searchPage() {
