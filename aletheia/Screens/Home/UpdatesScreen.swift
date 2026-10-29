@@ -476,6 +476,7 @@ extension UpdatesScreen {
                 }
             }
         }
+        .chartXScale(domain: xDomain(buckets))
         .chartXSelection(value: selection(over: buckets))
         .chartGesture { proxy in
             SpatialTapGesture()
@@ -490,9 +491,9 @@ extension UpdatesScreen {
             }
         }
         .chartXAxis {
-            AxisMarks(values: buckets.map(\.start)) { value in
-                AxisValueLabel {
-                    if let date = value.as(Date.self) {
+            AxisMarks(values: buckets.map(\.start) + [xDomain(buckets).upperBound]) { value in
+                AxisValueLabel(centered: true) {
+                    if let date = value.as(Date.self), date < xDomain(buckets).upperBound {
                         Text(String(date.formatted(.dateTime.weekday(.abbreviated)).prefix(2)))
                             .font(.caption2)
                             .foregroundStyle(.muted)
@@ -503,6 +504,14 @@ extension UpdatesScreen {
         .chartYScale(domain: 0...Double(max(buckets.map(\.count).max() ?? 0, 1)) * Layout.headroom)
         .frame(height: Layout.chartHeight)
         .animation(.snappy, value: selectedDay)
+    }
+
+    private func xDomain(_ buckets: [UpdateBuckets.Bucket]) -> ClosedRange<Date> {
+        guard let first = buckets.first?.start, let last = buckets.last?.start,
+            let end = Calendar.current.date(byAdding: .day, value: 1, to: last)
+        else { return Date.now...Date.now }
+
+        return first...end
     }
 
     private func selection(over buckets: [UpdateBuckets.Bucket]) -> Binding<Date?> {
