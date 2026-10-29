@@ -20,6 +20,8 @@ struct HomeScreen: View {
     @State private var path = NavigationPath()
     @State private var deletingPanel: PanelBookmarkRecord?
     @State private var scrolled = false
+    @State private var detailsOpens = 0
+    @State private var toolbarPushes = 0
     @State private var panels: PanelBookmarksViewModel?
     @State private var openedFromLaunch = false
     @State private var backupUnreachable = false
@@ -130,6 +132,7 @@ struct HomeScreen: View {
                 ToolbarItem(placement: .topBarTrailing) {
                     Image(systemName: "person.crop.circle")
                         .tappable {
+                            toolbarPushes += 1
                             Signposts.begin(.settingsOpen)
                             path.append(Route.settings)
                         }
@@ -137,6 +140,8 @@ struct HomeScreen: View {
                 }
             }
             .navigationDestination(for: SeriesEntry.self) { DetailsScreen(entry: $0) }
+            .sensoryFeedback(.impact(weight: .medium), trigger: detailsOpens)
+            .sensoryFeedback(.impact(weight: .light), trigger: toolbarPushes)
             .navigationDestination(for: Route.self) { route in
                 switch route {
                 case .updates: UpdatesScreen()
@@ -219,6 +224,7 @@ extension HomeScreen {
                                         seriesId: entry.id, chapterId: entry.target.chapterId)))
                         },
                         onDetails: { entry in
+                            detailsOpens += 1
                             path.append(SeriesEntry.library(entry.id))
                         }
                     )
@@ -357,6 +363,7 @@ extension HomeScreen {
                             .contentShape(.rect)
                         }
                         .buttonStyle(.plain)
+                        .simultaneousGesture(TapGesture().onEnded { detailsOpens += 1 })
                         .contextMenu {
                             UpdateCard.Actions(
                                 target: entry.target,
@@ -590,6 +597,7 @@ extension HomeScreen {
                             .contentShape(.rect)
                         }
                         .buttonStyle(.plain)
+                        .simultaneousGesture(TapGesture().onEnded { detailsOpens += 1 })
                     }
                 }
                 .scrollTargetLayout()

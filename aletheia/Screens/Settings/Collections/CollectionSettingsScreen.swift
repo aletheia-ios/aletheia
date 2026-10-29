@@ -23,6 +23,7 @@ struct CollectionSettingsScreen: View {
     @State private var editing = false
     @State private var showingMembers = false
     @State private var showingFilters = false
+    @State private var pushes = 0
     @State private var showingRebuild = false
 
     private enum Layout {
@@ -118,6 +119,7 @@ struct CollectionSettingsScreen: View {
             await vm.loadMembers(for: id)
         }
         .navigationTitle(collection.name)
+        .sensoryFeedback(.impact(weight: .light), trigger: pushes)
         .navigationDestination(isPresented: $showingMembers) {
             CollectionMembersScreen(vm: vm, collection: collection)
         }
@@ -212,6 +214,7 @@ struct CollectionSettingsScreen: View {
 
     private var Rebuild: some View {
         Button {
+            pushes += 1
             showingRebuild = true
         } label: {
             HStack(spacing: dimensions.spacing.space12) {
@@ -233,6 +236,7 @@ struct CollectionSettingsScreen: View {
 
     private var Filters: some View {
         Button {
+            pushes += 1
             showingFilters = true
         } label: {
             HStack(spacing: dimensions.spacing.space12) {
@@ -261,6 +265,7 @@ struct CollectionSettingsScreen: View {
 
     private var Members: some View {
         Button {
+            pushes += 1
             showingMembers = true
         } label: {
             HStack(spacing: dimensions.spacing.space12) {

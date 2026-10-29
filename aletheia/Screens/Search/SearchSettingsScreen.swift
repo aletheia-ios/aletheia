@@ -13,6 +13,7 @@ struct SearchSettingsScreen: View {
     @State private var vm: SourceSettingsViewModel?
     @State private var hasRecents = !RecentSearches.titles.entries.isEmpty
     @State private var managingSources = false
+    @State private var pushes = 0
     @AppStorage(Preferences.Key.searchAdultSources)
     private var adultSources = Preferences.Default.searchAdultSources
 
@@ -54,6 +55,7 @@ struct SearchSettingsScreen: View {
 
             Section {
                 NavigationLink("Manage Sources") { SourceSettingsListScreen() }
+                    .simultaneousGesture(TapGesture().onEnded { pushes += 1 })
             } footer: {
                 Text("Pin, lock, or remove sources, and change each source's own options.")
             }
@@ -62,6 +64,7 @@ struct SearchSettingsScreen: View {
         .animation(.settle, value: ready)
         .navigationTitle("Search Settings")
         .navigationBarTitleDisplayMode(.inline)
+        .sensoryFeedback(.impact(weight: .light), trigger: pushes)
         .navigationDestination(isPresented: $managingSources) { SourceSettingsListScreen() }
         .task {
             let model =
@@ -87,7 +90,10 @@ struct SearchSettingsScreen: View {
                 UnavailableView("No Sources", systemImage: "puzzlepiece") {
                     Text("Enabled sources appear here.")
                 } actions: {
-                    Button("Manage Sources") { managingSources = true }
+                    Button("Manage Sources") {
+                        pushes += 1
+                        managingSources = true
+                    }
                 }
             } else {
                 ForEach(sources, id: \.id) { source in

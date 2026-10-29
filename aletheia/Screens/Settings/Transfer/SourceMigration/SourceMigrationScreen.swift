@@ -28,6 +28,7 @@ struct SourceMigrationScreen: View {
     @State private var mode: OriginMigrationMode? = .migrate
     @State private var composer: MigrationComposer<SourceMigrationEntry>?
     @State private var showingQueue = false
+    @State private var pushes = 0
     @State private var facts: [String: MigrationSourceFacts] = [:]
 
     @Environment(\.compositor) private var compositor
@@ -49,6 +50,7 @@ struct SourceMigrationScreen: View {
         FromStep
             .task { facts = await MigrationSourceFacts.load(from: compositor.database) }
             .onChange(of: selectedFromSourceSlug) { composer = nil }
+            .sensoryFeedback(.impact(weight: .light), trigger: pushes)
     }
 
     // MARK: Step 1 - From
@@ -70,6 +72,7 @@ struct SourceMigrationScreen: View {
                                 tone: .brand)
                         }
                         .buttonStyle(SourceMigrationStepButtonStyle())
+                        .simultaneousGesture(TapGesture().onEnded { pushes += 1 })
                     }
                 }
             )
@@ -103,6 +106,7 @@ struct SourceMigrationScreen: View {
                         Step(overline: "Next", title: "Sources", glyph: "arrow.right", tone: .brand)
                     }
                     .buttonStyle(SourceMigrationStepButtonStyle())
+                    .simultaneousGesture(TapGesture().onEnded { pushes += 1 })
                 }
             }
         )
@@ -289,6 +293,7 @@ struct SourceMigrationScreen: View {
         let canStart = !composer.selectedSourceSlugs.isEmpty && !composer.loading
 
         return Button {
+            pushes += 1
             Task {
                 await composer.start()
                 if !composer.rows.isEmpty { showingQueue = true }

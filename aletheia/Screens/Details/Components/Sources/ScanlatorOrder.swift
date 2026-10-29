@@ -39,7 +39,7 @@ struct ScanlatorOrder: View {
         NavigationStack {
             Content
                 .navigationTitle("Scanlator Priority")
-                .navigationSubtitle("Top group wins a chapter more than one posted")
+                .navigationSubtitle("Top group wins shared chapters")
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .topBarLeading) {

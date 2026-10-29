@@ -29,6 +29,7 @@ struct RefreshSettingsScreen: View {
 
     @State private var refreshStatus: UIBackgroundRefreshStatus = .available
     @State private var showingCollections = false
+    @State private var pushes = 0
 
     #if DEBUG
         @State private var armed: Armed = .none
@@ -73,7 +74,10 @@ struct RefreshSettingsScreen: View {
                     message: "A collection can skip chapter updates for its series",
                     systemImage: "rectangle.stack.badge.person.crop",
                     tone: .brand,
-                    action: { showingCollections = true }
+                    action: {
+                        pushes += 1
+                        showingCollections = true
+                    }
                 )
                 .listRowInsets(EdgeInsets())
                 .listRowBackground(Color.clear)
@@ -120,6 +124,7 @@ struct RefreshSettingsScreen: View {
         #endif
         .navigationTitle("Chapter Updates")
         .navigationSubtitle("Checking for new chapters in the background")
+        .sensoryFeedback(.impact(weight: .light), trigger: pushes)
         .navigationDestination(isPresented: $showingCollections) {
             CollectionSettingsListScreen()
         }

@@ -17,6 +17,7 @@ struct ReconnectListsScreen: View {
     @State private var vm: ReconnectViewModel?
     @State private var pending: Candidate?
     @State private var showingSources = false
+    @State private var pushes = 0
 
     private struct Candidate: Identifiable, Hashable {
         let url: URL
@@ -54,6 +55,7 @@ struct ReconnectListsScreen: View {
                 .padding(.horizontal, dimensions.screenMargin)
                 .padding(.bottom, dimensions.spacing.space8)
         }
+        .sensoryFeedback(.impact(weight: .light), trigger: pushes)
         .navigationDestination(isPresented: $showingSources) {
             if let vm {
                 ReconnectSourcesScreen(vm: vm, onFinish: onFinish)
@@ -127,7 +129,10 @@ struct ReconnectListsScreen: View {
                     .multilineTextAlignment(.center)
                 }
 
-                ActionSlab(icon: "arrow.right", label: "Continue") { showingSources = true }
+                ActionSlab(icon: "arrow.right", label: "Continue") {
+                    pushes += 1
+                    showingSources = true
+                }
             }
         }
     }

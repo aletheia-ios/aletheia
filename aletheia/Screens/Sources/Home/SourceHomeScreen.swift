@@ -16,6 +16,8 @@ struct SourceHomeScreen: View {
     @State private var vm: SourceHomeViewModel?
     @State private var searchPreset: SourcePreset?
     @State private var seriesRoute: SeriesStub?
+    @State private var detailsOpens = 0
+    @State private var toolbarPushes = 0
     @State private var showingSearch = false
     @State private var confirmingRevert = false
     @State private var settingsVM: SourceSettingsViewModel?
@@ -51,6 +53,8 @@ struct SourceHomeScreen: View {
         .navigationDestination(item: $seriesRoute) { stub in
             DetailsScreen(entry: .source(sourceSlug: source.descriptor.slug, stub: stub))
         }
+        .sensoryFeedback(.impact(weight: .medium), trigger: detailsOpens)
+        .sensoryFeedback(.impact(weight: .light), trigger: toolbarPushes)
         .navigationDestination(isPresented: $showingSearch) {
             SearchScreen(source: source)
         }
@@ -68,6 +72,7 @@ struct SourceHomeScreen: View {
             if !isLocked {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button {
+                        toolbarPushes += 1
                         showingSearch = true
                     } label: {
                         Image(systemName: "magnifyingglass")
@@ -177,7 +182,10 @@ struct SourceHomeScreen: View {
                         source: source,
                         preset: preset,
                         onOpen: { searchPreset = preset },
-                        onOpenSeries: { seriesRoute = $0 }
+                        onOpenSeries: {
+                            detailsOpens += 1
+                            seriesRoute = $0
+                        }
                     )
                     .padding(.horizontal, dimensions.screenMargin)
                 }

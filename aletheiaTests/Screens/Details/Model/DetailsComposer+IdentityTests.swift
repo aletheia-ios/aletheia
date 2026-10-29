@@ -397,7 +397,7 @@ struct DetailsComposerIdentityTests {
             slug: "b", title: "Tower", altTitles: [], synopsis: "", url: Seed.url,
             classification: .Safe, publication: .Ongoing, covers: [], tags: [], authors: [])
         source.entries = ([0.1] + (1...192).map(Double.init)).map(entry)
-        try await client.writer.write { db in try Seed.source("moe.b.source", in: db) }
+        _ = try await client.writer.write { db in try Seed.source("moe.b.source", in: db) }
         let stub = SeriesStub(slug: "b", title: "Tower", cover: nil)
         let composer = Seed.composer(
             .source(sourceSlug: "moe.b.source", stub: stub), sources: [source], in: client)

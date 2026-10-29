@@ -18,6 +18,7 @@ struct DownloadStorageSection: View {
     let vm: DownloadStorageViewModel?
     @State private var selectedContributor: String?
     @State private var deletingSeries: SeriesStorage?
+    @State private var detailsOpens = 0
 
     init(vm: DownloadStorageViewModel?) {
         self.vm = vm
@@ -97,6 +98,7 @@ struct DownloadStorageSection: View {
             }
         }
         .animation(.settle, value: phase)
+        .sensoryFeedback(.impact(weight: .medium), trigger: detailsOpens)
         .alert(
             deleteSeriesTitle,
             isPresented: Binding(
@@ -369,6 +371,7 @@ extension DownloadStorageSection {
             }
         }
         .buttonStyle(.plain)
+        .simultaneousGesture(TapGesture().onEnded { detailsOpens += 1 })
         .overlayPreferenceValue(BinSlot.self) { slot in
             GeometryReader { proxy in
                 if let slot {

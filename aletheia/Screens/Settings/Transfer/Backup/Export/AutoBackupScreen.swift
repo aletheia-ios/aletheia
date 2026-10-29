@@ -19,6 +19,7 @@ struct AutoBackupScreen: View {
     @State private var health: BackupLocation.Health = .unset
     @State private var failure: Failure?
     @State private var showingRecent = false
+    @State private var pushes = 0
 
     @Environment(\.compositor) private var compositor
 
@@ -77,7 +78,10 @@ struct AutoBackupScreen: View {
                     message: "Backups currently in the folder",
                     systemImage: "clock.arrow.circlepath",
                     tone: .brand,
-                    action: { showingRecent = true }
+                    action: {
+                        pushes += 1
+                        showingRecent = true
+                    }
                 )
                 .listRowInsets(EdgeInsets())
                 .listRowBackground(Color.clear)
@@ -126,6 +130,7 @@ struct AutoBackupScreen: View {
             #endif
         }
         .navigationTitle("Auto Backup")
+        .sensoryFeedback(.impact(weight: .light), trigger: pushes)
         .navigationDestination(isPresented: $showingRecent) {
             RecentBackupsScreen()
         }

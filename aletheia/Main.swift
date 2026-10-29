@@ -28,6 +28,7 @@ struct AletheiaApp: App {
     @State private var bootstrap = Bootstrap()
     @State private var router = Router()
     @State private var retaps: [AppTab: Int] = [:]
+    @State private var tabTaps = 0
     @State private var pendingList: PendingList?
     @AppStorage(ReaderSettings.incognitoModeKey) private var incognitoMode: IncognitoMode = .off
 
@@ -55,6 +56,7 @@ struct AletheiaApp: App {
         Binding {
             router.tab
         } set: { newValue in
+            tabTaps += 1
             if newValue == router.tab { retaps[newValue, default: 0] += 1 }
             if newValue != router.tab, let interval = newValue.readyInterval { Signposts.begin(interval) }
             router.tab = newValue
@@ -135,6 +137,7 @@ struct AletheiaApp: App {
                 ActivityScreen()
             }
         }
+        .sensoryFeedback(.impact(weight: .light), trigger: tabTaps)
 
         if #available(iOS 26.1, *) {
             tabs.tabViewBottomAccessory(isEnabled: incognitoMode != .off && !router.isReading) {

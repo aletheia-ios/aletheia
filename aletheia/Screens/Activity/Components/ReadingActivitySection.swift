@@ -20,6 +20,7 @@ struct ReadingActivitySection: View {
     @State private var anchor: Date = .now
     @State private var selected: Date?
     @State private var route: SeriesEntry?
+    @State private var detailsOpens = 0
     @State private var reading: ReadingTarget?
 
     private struct ReadingTarget: Identifiable, Hashable {
@@ -116,6 +117,7 @@ struct ReadingActivitySection: View {
             DetailsScreen(entry: entry)
                 .navigationTransition(.zoom(sourceID: zoomSource ?? "", in: zoom))
         }
+        .sensoryFeedback(.impact(weight: .medium), trigger: detailsOpens)
         .navigationDestination(item: $reading) { target in
             ReaderScreen(seriesId: target.seriesId, chapterId: target.chapterId)
         }
@@ -320,6 +322,7 @@ extension ReadingActivitySection {
                             blurred: blurred.contains(session.seriesId),
                             open: {
                                 zoomSource = "session-\(session.id)"
+                                detailsOpens += 1
                                 route = $0
                             },
                             zoom: ZoomSource(id: "session-\(session.id)", namespace: zoom),

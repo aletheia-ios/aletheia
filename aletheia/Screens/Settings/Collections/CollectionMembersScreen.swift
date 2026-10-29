@@ -18,6 +18,8 @@ struct CollectionMembersScreen: View {
     @State private var removing: CollectionSettingsViewModel.Member?
     @State private var query = ""
     @State private var showingFilters = false
+    @State private var detailsOpens = 0
+    @State private var pushes = 0
 
     private var isSmart: Bool {
         collection.rule != nil
@@ -44,6 +46,8 @@ struct CollectionMembersScreen: View {
             prompt: "Search \(vm.members.count) series")
         .autocorrectionDisabled()
         .textInputAutocapitalization(.never)
+        .sensoryFeedback(.impact(weight: .medium), trigger: detailsOpens)
+        .sensoryFeedback(.impact(weight: .light), trigger: pushes)
         .navigationTitle(collection.name)
         .navigationSubtitle(Text("^[\(vm.members.count) series](inflect: true)"))
         .navigationDestination(isPresented: $showingFilters) {
@@ -142,8 +146,11 @@ extension CollectionMembersScreen {
                         Button("Open Library") { router.tab = .library }
                             .buttonStyle(.glassProminent)
                     } else if collection.ruleEnabled {
-                        Button("Edit Filters") { showingFilters = true }
-                            .buttonStyle(.glassProminent)
+                        Button("Edit Filters") {
+                            pushes += 1
+                            showingFilters = true
+                        }
+                        .buttonStyle(.glassProminent)
                     }
                 }
                 .listRowSeparator(.hidden)
@@ -215,6 +222,7 @@ extension CollectionMembersScreen {
         } label: {
             MemberLabel(member)
         }
+        .simultaneousGesture(TapGesture().onEnded { detailsOpens += 1 })
     }
 
     fileprivate func MemberLabel(_ member: CollectionSettingsViewModel.Member) -> some View {

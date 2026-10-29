@@ -23,6 +23,8 @@ struct SourcesScreen: View {
     @State private var editingSettings: SourceRecord?
     @State private var settingsVM: SourceSettingsViewModel?
     @State private var pingToken = 0
+    @State private var folds = 0
+    @State private var toolbarPushes = 0
 
     private struct Route: Identifiable, Hashable {
         let slug: String
@@ -118,6 +120,7 @@ struct SourcesScreen: View {
 
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Source Lists", systemImage: "list.bullet.rectangle") {
+                        toolbarPushes += 1
                         showingLists = true
                     }
                 }
@@ -160,6 +163,8 @@ struct SourcesScreen: View {
                 Text(failure.sentence)
             }
             .sensoryFeedback(.success, trigger: vm?.sources.count ?? 0)
+            .sensoryFeedback(.impact(weight: .light), trigger: folds)
+            .sensoryFeedback(.impact(weight: .light), trigger: toolbarPushes)
             .sheet(
                 isPresented: Binding(
                     get: { editingSettings != nil },
@@ -324,6 +329,7 @@ struct SourcesScreen: View {
     }
 
     private func toggle(_ key: String) {
+        folds += 1
         withAnimation(.spring(response: 0.3, dampingFraction: 0.8)) {
             if collapsed.contains(key) {
                 collapsed.remove(key)

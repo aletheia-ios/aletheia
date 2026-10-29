@@ -104,6 +104,7 @@ extension DetailsComposer.Stored {
         let sourceName: String?
         let sourceBaseURL: URL?
         let sourceReferer: URL?
+        let sourceListURL: URL?
         let disconnected: Bool
         let disabled: Bool
         let installed: Bool
@@ -515,6 +516,7 @@ extension DetailsComposer {
                 src.\(SourceRecord.Columns.name.name) AS sourceName,
                 src.\(SourceRecord.Columns.baseURL.name) AS sourceBaseURL,
                 src.\(SourceRecord.Columns.referer.name) AS sourceReferer,
+                src.\(SourceRecord.Columns.listURL.name) AS sourceListURL,
                 (o.\(OriginRecord.Columns.sourceId.name) IS NULL) AS disconnected,
                 COALESCE(src.\(SourceRecord.Columns.disabled.name), 0) AS disabled,
                 COALESCE(src.\(SourceRecord.Columns.installed.name), 0) AS installed,

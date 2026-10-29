@@ -18,6 +18,7 @@ struct DetailsSources: View {
 
     @State private var ordering = false
     @State private var inspecting: Origin?
+    @State private var inspects = 0
 
     @Environment(\.dimensions) private var dimensions
     @Environment(\.openURL) private var openURL
@@ -49,21 +50,36 @@ struct DetailsSources: View {
         .sheet(item: $inspecting) { origin in
             OriginDetail(origin: origin)
         }
+        .sensoryFeedback(.impact(weight: .light), trigger: inspects)
+    }
+
+    private func inspect(_ origin: Origin) {
+        inspects += 1
+        inspecting = origin
     }
 
     private func Row(_ origin: Origin) -> some View {
-        HStack(spacing: dimensions.spacing.space12) {
-            Rank(origin)
+        VStack(alignment: .leading, spacing: dimensions.spacing.space2) {
+            HStack(spacing: dimensions.spacing.space12) {
+                Rank(origin)
 
-            Icon(origin)
-                .contentShape(.rect)
-                .tappable { inspecting = origin }
+                Icon(origin)
 
-            Details(origin)
+                Details(origin)
 
-            Spacer(minLength: 0)
+                Spacer(minLength: 0)
 
-            Actions(origin)
+                Actions(origin)
+            }
+            .contentShape(.rect)
+            .tappable { inspect(origin) }
+
+            if origin.failing {
+                Trouble(origin)
+                    .padding(
+                        .leading,
+                        Layout.rankWidth + Layout.iconSize + dimensions.spacing.space12 * 2)
+            }
         }
         .opacity(origin.unavailable ? Layout.unavailableOpacity : 1)
     }
@@ -96,24 +112,16 @@ struct DetailsSources: View {
 
     private func Details(_ origin: Origin) -> some View {
         VStack(alignment: .leading, spacing: dimensions.spacing.space2) {
-            VStack(alignment: .leading, spacing: dimensions.spacing.space2) {
-                HStack(alignment: .firstTextBaseline, spacing: dimensions.spacing.space8) {
-                    Text(origin.name)
-                        .font(.subheadline)
-                        .fontWeight(.semibold)
-                        .lineLimit(1)
+            HStack(alignment: .firstTextBaseline, spacing: dimensions.spacing.space8) {
+                Text(origin.name)
+                    .font(.subheadline)
+                    .fontWeight(.semibold)
+                    .lineLimit(1)
 
-                    State(origin)
-                }
-
-                Subtitle(origin)
+                State(origin)
             }
-            .contentShape(.rect)
-            .tappable { inspecting = origin }
 
-            if origin.failing {
-                Trouble(origin)
-            }
+            Subtitle(origin)
         }
     }
 

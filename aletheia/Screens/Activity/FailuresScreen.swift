@@ -16,6 +16,7 @@ struct FailuresScreen: View {
     @State private var vm: FailuresViewModel?
     @Namespace private var zoom
 
+    @State private var detailsOpens = 0
     private var grouping: FailuresViewModel.Grouping { vm?.grouping ?? .source }
 
     private enum Layout {
@@ -73,6 +74,7 @@ struct FailuresScreen: View {
             }
         }
         .animation(.settle, value: phase)
+        .sensoryFeedback(.impact(weight: .medium), trigger: detailsOpens)
         .navigationTitle("Failures")
         .navigationBarTitleDisplayMode(.inline)
         .task {
@@ -230,6 +232,7 @@ extension FailuresScreen {
                         id: "failures-header-\(entry.seriesId)", in: zoom)
             }
             .buttonStyle(.plain)
+            .simultaneousGesture(TapGesture().onEnded { detailsOpens += 1 })
             .accessibilityHint("Opens the series")
         } else {
             HeaderContent(section, vm: vm)
@@ -331,6 +334,7 @@ extension FailuresScreen {
                     .matchedTransitionSource(id: "failures-row-\(entry.id)", in: zoom)
             }
             .buttonStyle(.plain)
+            .simultaneousGesture(TapGesture().onEnded { detailsOpens += 1 })
         } else {
             RowCard(entry, marker: marker, vm: vm)
         }
@@ -499,6 +503,7 @@ extension FailuresScreen {
                         id: "failures-tracker-\(entry.seriesId)", in: zoom)
             }
             .buttonStyle(.plain)
+            .simultaneousGesture(TapGesture().onEnded { detailsOpens += 1 })
 
             VStack(alignment: .leading, spacing: dimensions.spacing.space8) {
                 HStack(spacing: dimensions.spacing.space12) {

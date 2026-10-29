@@ -39,6 +39,7 @@ struct LibraryScreen: View {
     @State private var picking: Picking?
     @State private var confirming: Pending?
     @State private var finished = 0
+    @State private var detailsOpens = 0
 
     private struct Picking: Identifiable {
         let mode: LibraryCollectionPicker.Mode
@@ -89,13 +90,19 @@ struct LibraryScreen: View {
                             selection: vm.selection,
                             activity: activity(for:),
                             selected: { id in vm.selection.map { $0.contains(id) } },
-                            onOpen: { route = $0 },
+                            onOpen: {
+                                detailsOpens += 1
+                                route = $0
+                            },
                             onSelect: { vm.select($0, $1) },
                             onAction: { perform($0, on: [$1]) },
                             onFold: { folded.formSymmetricDifference([$0.id]) },
                             onSort: { sortingSection = $0 },
                             onRefreshSection: { confirmingSectionRefresh = $0 },
-                            onRandom: { randomSeries = $0.entries.randomElement()?.id },
+                            onRandom: {
+                                detailsOpens += 1
+                                randomSeries = $0.entries.randomElement()?.id
+                            },
                             onCollapseOthers: { section in
                                 folded = Set(sections.map(\.id)).subtracting([section.id])
                             },
@@ -136,6 +143,7 @@ struct LibraryScreen: View {
             .animation(.settle, value: phase)
             .endsInterval(.libraryReady, when: phase != .pending)
             .sensoryFeedback(.selection, trigger: folded)
+            .sensoryFeedback(.impact(weight: .medium), trigger: detailsOpens)
             .sensoryFeedback(.impact(weight: .light), trigger: sortingSection?.id) { _, new in new != nil }
             .sensoryFeedback(.impact(weight: .light), trigger: confirmingSectionRefresh?.id) { _, new in
                 new != nil

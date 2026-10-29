@@ -17,6 +17,7 @@ struct UpdatesScreen: View {
     @State private var vm: UpdatesViewModel?
     @Namespace private var zoom
     @State private var selectedDay: Date?
+    @State private var detailsOpens = 0
     @State private var reading: ReadingTarget?
     @State private var confirmingRefresh = false
     @State private var stopped = false
@@ -110,6 +111,7 @@ struct UpdatesScreen: View {
             running ? .impact(weight: .light) : stopped ? nil : .success
         }
         .sensoryFeedback(.selection, trigger: selectedDay)
+        .sensoryFeedback(.impact(weight: .medium), trigger: detailsOpens)
         .onChange(of: compositor.refresh.isRunning) { _, running in
             if running { stopped = false }
         }
@@ -294,6 +296,7 @@ extension UpdatesScreen {
                                     .contentShape(.rect)
                                 }
                                 .buttonStyle(.plain)
+                                .simultaneousGesture(TapGesture().onEnded { detailsOpens += 1 })
                                 .contextMenu {
                                     UpdateCard.Actions(
                                         target: entry.target,

@@ -15,6 +15,7 @@ struct CollectionRebuildScreen: View {
     @Environment(\.dismiss) private var dismiss
 
     @State private var showingFilters = false
+    @State private var pushes = 0
 
     private enum Layout {
         static let coverWidth: CGFloat = 58
@@ -34,8 +35,11 @@ struct CollectionRebuildScreen: View {
                     Text("These filters match nothing, and the collection is empty.")
                 } actions: {
                     if collection.ruleEnabled {
-                        Button("Edit Filters") { showingFilters = true }
-                            .buttonStyle(.glassProminent)
+                        Button("Edit Filters") {
+                            pushes += 1
+                            showingFilters = true
+                        }
+                        .buttonStyle(.glassProminent)
                     }
                 }
                 .listRowSeparator(.hidden)
@@ -61,6 +65,7 @@ struct CollectionRebuildScreen: View {
         .listStyle(.insetGrouped)
         .navigationTitle("Rebuild")
         .navigationSubtitle(summary)
+        .sensoryFeedback(.impact(weight: .light), trigger: pushes)
         .navigationDestination(isPresented: $showingFilters) {
             CollectionRuleScreen(vm: vm, collection: collection)
         }

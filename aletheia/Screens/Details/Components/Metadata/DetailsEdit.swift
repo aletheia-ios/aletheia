@@ -27,6 +27,11 @@ struct DetailsEdit: View {
     @State private var stagedPublication: Int64?
     @State private var touched = false
     @State private var lastPicked: [Field: Int64] = [:]
+    @State private var toggles = 0
+    @State private var choices = 0
+    @State private var fieldTaps = 0
+    @State private var cancels = 0
+    @State private var saves = 0
 
     init(
         titles: [DetailsTitles.Title],
@@ -132,6 +137,7 @@ struct DetailsEdit: View {
             get: { selection == nil },
             set: { on in
                 touched = true
+                toggles += 1
                 if on {
                     if let selection { lastPicked[field] = selection }
                     stage(nil)
@@ -152,7 +158,16 @@ struct DetailsEdit: View {
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
-                Picker("Field", selection: $field) {
+                Picker(
+                    "Field",
+                    selection: Binding(
+                        get: { field },
+                        set: { picked in
+                            fieldTaps += 1
+                            field = picked
+                        }
+                    )
+                ) {
                     ForEach(Field.allCases) { Text($0.rawValue).tag($0) }
                 }
                 .pickerStyle(.segmented)
@@ -165,8 +180,11 @@ struct DetailsEdit: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
-                    Button("Cancel") { dismiss() }
-                        .disabled(isSaving)
+                    Button("Cancel") {
+                        cancels += 1
+                        dismiss()
+                    }
+                    .disabled(isSaving)
                 }
 
                 ToolbarItem(placement: .topBarTrailing) {
@@ -183,6 +201,8 @@ struct DetailsEdit: View {
                         if stagedPublication != metadata.first(where: \.isPublication)?.id {
                             onSetPublication(stagedPublication)
                         }
+
+                        saves += 1
                         dismiss()
                     }
                     .fontWeight(.semibold)
@@ -191,6 +211,11 @@ struct DetailsEdit: View {
             }
         }
         .presentationDetents([.medium, .large])
+        .sensoryFeedback(.impact(weight: .light), trigger: toggles)
+        .sensoryFeedback(.impact(weight: .light), trigger: choices)
+        .sensoryFeedback(.impact(weight: .light), trigger: fieldTaps)
+        .sensoryFeedback(.impact(weight: .light), trigger: cancels)
+        .sensoryFeedback(.success, trigger: saves)
         .onChange(of: titles) { _, latest in
             guard !touched else { return }
             stagedTitle = latest.first(where: \.isPreferred)?.id
@@ -384,6 +409,7 @@ extension DetailsEdit {
         .tappable {
             guard !preferred else { return }
             touched = true
+            choices += 1
             action()
         }
         .disabled(isAutomatic)

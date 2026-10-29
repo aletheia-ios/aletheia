@@ -16,6 +16,7 @@ struct BackupImportScreen: View {
     @State private var showingPicker: Bool
     @State private var confirmingWipe: LibraryBackup?
     @State private var showingReconnect = false
+    @State private var pushes = 0
     @State private var confirmingDone = false
     @Namespace private var glass
 
@@ -152,11 +153,15 @@ struct BackupImportScreen: View {
                 .padding(.horizontal, dimensions.screenMargin)
                 .padding(.bottom, dimensions.spacing.space8)
         }
+        .sensoryFeedback(.impact(weight: .light), trigger: pushes)
         .navigationDestination(isPresented: $showingReconnect) {
             ReconnectListsScreen(missing: missingSources, onFinish: onFinish)
         }
         .alert("Sources Still Disconnected", isPresented: $confirmingDone) {
-            Button("Reconnect Sources") { showingReconnect = true }
+            Button("Reconnect Sources") {
+                pushes += 1
+                showingReconnect = true
+            }
             Button("Leave for Now", role: .destructive, action: onFinish)
         } message: {
             Text(ReconnectViewModel.leaving(outstanding.count))
@@ -440,6 +445,7 @@ struct BackupImportScreen: View {
         case .restored:
             VStack(spacing: dimensions.spacing.space12) {
                 ActionSlab(icon: "bolt.horizontal", label: "Reconnect Sources") {
+                    pushes += 1
                     showingReconnect = true
                 }
 

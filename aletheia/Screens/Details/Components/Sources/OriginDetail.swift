@@ -35,7 +35,8 @@ struct OriginDetail: View {
                     Facts
                     Links
                 }
-                .padding(dimensions.spacing.space16)
+                .padding(.horizontal, dimensions.spacing.space20)
+                .padding(.vertical, dimensions.spacing.space16)
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
             .navigationTitle(origin.name)
@@ -46,7 +47,7 @@ struct OriginDetail: View {
                 }
             }
         }
-        .presentationDetents([.medium, .large])
+        .presentationDetents([.medium])
         .sensoryFeedback(.success, trigger: copied)
     }
 
@@ -117,6 +118,21 @@ struct OriginDetail: View {
 
             if let fetchedDate = origin.fetchedDate {
                 Fact("Last Fetched", value: LiveRelativeText(date: fetchedDate))
+            }
+
+            if let identity = origin.identity, !identity.isEmpty, let fingerprint = origin.fingerprint {
+                Fact(
+                    "Identity",
+                    value: Text(identity)
+                        .monospaced()
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                )
+                .contentShape(.rect)
+                .tappable {
+                    UIPasteboard.general.string = fingerprint
+                    copied += 1
+                }
             }
         }
     }

@@ -18,6 +18,7 @@ struct DownloadQueueScreen: View {
     @State private var expanded = false
     @State private var storage: DownloadStorageViewModel?
     @State private var showingSettings = false
+    @State private var pushes = 0
 
     private enum Layout {
         static let fillOpacity = 0.05
@@ -69,6 +70,7 @@ struct DownloadQueueScreen: View {
                 }
             }
         }
+        .sensoryFeedback(.impact(weight: .light), trigger: pushes)
         .navigationDestination(isPresented: $showingSettings) { StorageScreen(atDownloads: true) }
         .animation(.settle, value: downloads.waiting)
         .animation(.settle, value: downloads.order.count)
@@ -104,7 +106,10 @@ extension DownloadQueueScreen {
                     message: "Downloads start on their own once you're on Wi-Fi",
                     systemImage: "wifi",
                     tone: .brand,
-                    action: { showingSettings = true }
+                    action: {
+                        pushes += 1
+                        showingSettings = true
+                    }
                 )
                 .transition(.opacity)
             }

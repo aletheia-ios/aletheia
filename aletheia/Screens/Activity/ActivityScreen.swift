@@ -24,6 +24,7 @@ struct ActivityScreen: View {
     @State private var vm: ActivityViewModel?
     @State private var stats: StatsViewModel?
     @State private var path = NavigationPath()
+    @State private var links = 0
 
     private enum Layout {
         static let fillOpacity = 0.1
@@ -150,18 +151,26 @@ extension ActivityScreen {
                 waitingForWiFi: downloads.waiting
             ),
             onCancelRefresh: { refresh.cancel() },
-            onOpenUpdates: { path.append(ActivityRoute.updates) },
-            onOpenDownloads: { path.append(ActivityRoute.downloads) },
+            onOpenUpdates: {
+                links += 1
+                path.append(ActivityRoute.updates)
+            },
+            onOpenDownloads: {
+                links += 1
+                path.append(ActivityRoute.downloads)
+            },
             onOpenDownloadSettings: { path.append(ActivityRoute.downloadSettings) },
             onOpenFailures: { path.append(ActivityRoute.failures) },
             onOpenTracking: { path.append(ActivityRoute.tracking) },
             onOpenBookmarks: {
+                links += 1
                 Signposts.begin(.panelBookmarksOpen)
                 path.append(ActivityRoute.bookmarks)
             }
         )
         .animation(.settle, value: refresh.isRunning)
         .animation(.settle, value: queued > 0)
+        .sensoryFeedback(.impact(weight: .light), trigger: links)
         .animation(.settle, value: downloads.waiting)
         .animation(.settle, value: compositor.trackers.needingSignIn)
     }

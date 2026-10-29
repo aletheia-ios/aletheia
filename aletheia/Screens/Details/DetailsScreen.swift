@@ -23,6 +23,7 @@ struct DetailsScreen: View {
     @State private var showingScanlatorOrder = false
     @State private var showingLanguageOrder = false
     @State private var showingTitles = false
+    @State private var sheetOpens = 0
     @State private var searchingAll: GlobalSearch?
     @State private var pendingSearch: GlobalSearch?
     @State private var showingEdit = false
@@ -244,6 +245,7 @@ struct DetailsScreen: View {
             }
         }
         .sensoryFeedback(.impact(weight: .heavy), trigger: markCommitted)
+        .sensoryFeedback(.impact(weight: .light), trigger: sheetOpens)
         .alert(
             downloadUnreadTitle,
             isPresented: Binding(
@@ -646,8 +648,14 @@ struct DetailsScreen: View {
 
     private func actions(_ composer: DetailsComposer) -> DetailsContent.Actions {
         DetailsContent.Actions(
-            openCovers: { showingCovers = true },
-            openTitles: { showingTitles = true },
+            openCovers: {
+                sheetOpens += 1
+                showingCovers = true
+            },
+            openTitles: {
+                sheetOpens += 1
+                showingTitles = true
+            },
             searchAll: { searchingAll = GlobalSearch(composer.series.title) },
             search: { searchingAll = GlobalSearch($0) },
             createCollection: { creatingCollection = true },
@@ -661,6 +669,7 @@ struct DetailsScreen: View {
             confirmRemove: { removing = $0 },
             link: { linking = $0 },
             manage: { link in
+                sheetOpens += 1
                 Signposts.begin(.trackerSheetOpen)
                 managing = link
             },

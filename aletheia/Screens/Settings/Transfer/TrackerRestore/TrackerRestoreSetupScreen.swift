@@ -29,6 +29,7 @@ struct TrackerRestoreSetupScreen: View {
     @State private var composer: MigrationComposer<TrackerImportEntry>?
     @State private var showingQueue = false
     @State private var connecting = false
+    @State private var pushes = 0
     @State private var facts: [String: MigrationSourceFacts] = [:]
 
     @Environment(\.compositor) private var compositor
@@ -43,6 +44,7 @@ struct TrackerRestoreSetupScreen: View {
 
     var body: some View {
         TrackerStep
+            .sensoryFeedback(.impact(weight: .light), trigger: pushes)
             .task { facts = await MigrationSourceFacts.load(from: compositor.database) }
             .task {
                 guard selectedTracker == nil else { return }
@@ -119,6 +121,7 @@ struct TrackerRestoreSetupScreen: View {
                                 tone: .brand)
                         }
                         .buttonStyle(StepButtonStyle())
+                        .simultaneousGesture(TapGesture().onEnded { pushes += 1 })
                     }
                 }
             )
@@ -158,15 +161,21 @@ struct TrackerRestoreSetupScreen: View {
             UnavailableView("No Accounts Connected", systemImage: "person.crop.circle.badge.plus") {
                 Text("Connect a tracker to restore your library from its list.")
             } actions: {
-                Button("Connect an Account") { connecting = true }
-                    .buttonStyle(.glassProminent)
+                Button("Connect an Account") {
+                    pushes += 1
+                    connecting = true
+                }
+                .buttonStyle(.glassProminent)
             }
         } else {
             UnavailableView("No Trackers Support Restore", systemImage: "person.crop.circle.badge.plus") {
                 Text("None of your connected trackers can share their list yet. Connect another tracker to restore from its list.")
             } actions: {
-                Button("Connect an Account") { connecting = true }
-                    .buttonStyle(.glassProminent)
+                Button("Connect an Account") {
+                    pushes += 1
+                    connecting = true
+                }
+                .buttonStyle(.glassProminent)
             }
         }
     }
@@ -247,6 +256,7 @@ struct TrackerRestoreSetupScreen: View {
         let canStart = !composer.selectedSourceSlugs.isEmpty
 
         return Button {
+            pushes += 1
             showingQueue = true
         } label: {
             Step(overline: "Start", title: "Restoring", glyph: "arrow.right", tone: .brand)

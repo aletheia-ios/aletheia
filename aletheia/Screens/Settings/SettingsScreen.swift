@@ -12,6 +12,7 @@ struct SettingsScreen: View {
     @Environment(\.dimensions) private var dimensions
 
     @State private var route: Door?
+    @State private var pushes = 0
     @State private var query = ""
 
     private enum Area: String, CaseIterable, Identifiable {
@@ -176,7 +177,10 @@ struct SettingsScreen: View {
                                         title: door.title,
                                         systemImage: door.glyph,
                                         detail: door.detail
-                                    ) { route = door }
+                                    ) {
+                                        pushes += 1
+                                        route = door
+                                    }
                                 }
                             }
                         }
@@ -202,6 +206,7 @@ struct SettingsScreen: View {
             Screen(door)
                 .scrollIndicators(door == .backup || door == .logs ? .automatic : .hidden)
         }
+        .sensoryFeedback(.impact(weight: .light), trigger: pushes)
         .endsInterval(.settingsOpen, when: true)
         .task { compositor.trackers.hydrate() }
     }
@@ -245,7 +250,10 @@ struct SettingsScreen: View {
         .font(.caption)
         .padding(.top, dimensions.spacing.space8)
         .contentShape(.rect)
-        .tappable { route = .changelog }
+        .tappable {
+            pushes += 1
+            route = .changelog
+        }
         .frame(maxWidth: .infinity)
     }
 }

@@ -16,6 +16,7 @@ struct StorageScreen: View {
     @State private var vm: StorageViewModel?
     @State private var confirmingPurge = false
     @State private var showingDownloads = false
+    @State private var pushes = 0
     @State private var position = ScrollPosition(edge: .top)
 
     @AppStorage(Preferences.Key.downloadsMobileData)
@@ -71,7 +72,10 @@ struct StorageScreen: View {
                         title: "Downloads",
                         systemImage: "arrow.down.circle",
                         detail: "See what each series takes up, and delete chapters"
-                    ) { showingDownloads = true }
+                    ) {
+                        pushes += 1
+                        showingDownloads = true
+                    }
                 }
 
                 VStack(alignment: .leading, spacing: dimensions.spacing.space12) {
@@ -101,6 +105,7 @@ struct StorageScreen: View {
         }
         .navigationTitle("Storage")
         .navigationSubtitle(subtitle)
+        .sensoryFeedback(.impact(weight: .light), trigger: pushes)
         .navigationDestination(isPresented: $showingDownloads) {
             DownloadQueueScreen(downloads: compositor.downloads)
         }

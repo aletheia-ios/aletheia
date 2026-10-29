@@ -17,6 +17,7 @@ struct CollectionSettingsListScreen: View {
     @State private var editing = false
     @State private var creating = false
     @State private var showingFrozen = false
+    @State private var pushes = 0
     @State private var deleting: CollectionRecord?
 
     var body: some View {
@@ -44,6 +45,7 @@ struct CollectionSettingsListScreen: View {
                     .accessibilityLabel("New Collection")
                 }
             }
+            .sensoryFeedback(.impact(weight: .light), trigger: pushes)
             .navigationDestination(item: $route) { id in
                 if let vm, let collection = vm.collections.first(where: { $0.id == id }) {
                     CollectionSettingsScreen(vm: vm, collection: collection)
@@ -106,7 +108,10 @@ struct CollectionSettingsListScreen: View {
                                     ? "Its filters point at something you no longer have"
                                     : "Their filters point at something you no longer have",
                                 systemImage: "line.3.horizontal.decrease",
-                                action: { showingFrozen = true }
+                                action: {
+                                    pushes += 1
+                                    showingFrozen = true
+                                }
                             )
                             .listRowInsets(EdgeInsets())
                             .listRowBackground(Color.clear)
@@ -135,6 +140,7 @@ struct CollectionSettingsListScreen: View {
     private func Row(_ collection: CollectionRecord) -> some View {
         Button {
             guard !editing else { return }
+            pushes += 1
             route = collection.id
         } label: {
             HStack(spacing: dimensions.spacing.space12) {

@@ -32,7 +32,7 @@ struct LanguageOrder: View {
         NavigationStack {
             Content
                 .navigationTitle("Language Priority")
-                .navigationSubtitle("Top language wins a chapter available in more than one")
+                .navigationSubtitle("Top language wins shared chapters")
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .topBarLeading) {

@@ -26,6 +26,7 @@ struct PanelBookmarkDetailScreen: View {
     @State private var confirmingDelete = false
     @State private var copied = 0
     @State private var saved = 0
+    @State private var detailsOpens = 0
     @State private var actionFailure: Failure?
 
     private struct ReadingTarget: Identifiable, Hashable {
@@ -109,6 +110,7 @@ struct PanelBookmarkDetailScreen: View {
         }
         .sensoryFeedback(.success, trigger: copied)
         .sensoryFeedback(.success, trigger: saved)
+        .sensoryFeedback(.impact(weight: .medium), trigger: detailsOpens)
         .task {
             context = await vm.resolveContext(for: bookmark)
         }
@@ -201,6 +203,7 @@ struct PanelBookmarkDetailScreen: View {
                         )
                     }
                     .buttonStyle(.pressable)
+                    .simultaneousGesture(TapGesture().onEnded { detailsOpens += 1 })
                     .accessibilityHint("Opens series details")
                     .transition(.opacity)
                 }

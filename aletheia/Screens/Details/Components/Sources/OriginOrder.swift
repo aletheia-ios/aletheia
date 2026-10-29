@@ -45,7 +45,7 @@ struct OriginOrder: View {
             }
             .environment(\.editMode, .constant(.active))
             .navigationTitle("Source Priority")
-            .navigationSubtitle("Top source wins a chapter more than one carries")
+            .navigationSubtitle("Top source wins shared chapters")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {

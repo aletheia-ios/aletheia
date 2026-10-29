@@ -33,6 +33,49 @@ enum Changelog {
 
     static let releases: [Release] = [
         Release(
+            version: DatabaseVersion(1, 7, 3),
+            date: day(2026, 10, 29),
+            notes: [
+                .init(
+                    kind: .added, symbol: "checkmark.circle", title: "Save exact matches in bulk",
+                    text:
+                        "In the migration queue, save every series on the page with a single title match in one go."
+                ),
+                .init(
+                    kind: .added, symbol: "magnifyingglass", title: "Adult-only sources in search",
+                    text: "Choose whether global search includes adult-only sources. A source you hide stays hidden."
+                ),
+                .init(
+                    kind: .added, symbol: "waveform", title: "Haptics",
+                    text: "Tabs, links, section folds and settings tap back, and opening a series gives a firmer tap."
+                ),
+                .init(
+                    kind: .added, symbol: "number", title: "Source identity",
+                    text: "A source's details show its fingerprint and the list it came from. Tap it to copy the full fingerprint."
+                ),
+                .init(
+                    kind: .changed, symbol: "list.bullet", title: "Source lists explained",
+                    text: "The Source Lists screen says where lists come from and how to add one."
+                ),
+                .init(
+                    kind: .fixed, symbol: "arrow.triangle.2.circlepath", title: "Tracker sheet after a sync",
+                    text: "The tracker sheet could show stale details after a sync."
+                ),
+                .init(
+                    kind: .fixed, symbol: "keyboard", title: "Smart collection form",
+                    text: "The smart collection form no longer opens with the keyboard covering it."
+                ),
+                .init(
+                    kind: .fixed, symbol: "book", title: "Progress on added sources",
+                    text: "Adding a source to a series now keeps the chapters you had already read."
+                ),
+                .init(
+                    kind: .fixed, symbol: "exclamationmark.triangle", title: "Failures with many series",
+                    text: "The Failures screen could lag when a lot of series were failing."
+                ),
+            ]
+        ),
+        Release(
             version: DatabaseVersion(1, 7, 2),
             date: day(2026, 10, 26),
             notes: [

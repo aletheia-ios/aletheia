@@ -18,6 +18,7 @@ struct RecentBackupsScreen: View {
     @State private var restoring: File?
     @State private var deleting: Entry?
     @State private var showingAuto = false
+    @State private var pushes = 0
 
     struct File: Identifiable, Hashable {
         let url: URL
@@ -53,6 +54,7 @@ struct RecentBackupsScreen: View {
         }
         .animation(.settle, value: entries)
         .navigationTitle("Recent Backups")
+        .sensoryFeedback(.impact(weight: .light), trigger: pushes)
         .navigationDestination(isPresented: $showingAuto) {
             AutoBackupScreen()
         }
@@ -102,7 +104,10 @@ struct RecentBackupsScreen: View {
             message: Text(scheduleSummary),
             systemImage: "externaldrive.badge.timemachine",
             tone: .brand,
-            action: { showingAuto = true }
+            action: {
+                pushes += 1
+                showingAuto = true
+            }
         )
     }
 
@@ -169,9 +174,12 @@ struct RecentBackupsScreen: View {
     }
 
     private var OpenAutoBackup: some View {
-        Button("Open Auto Backup") { showingAuto = true }
-            .buttonStyle(.glassProminent)
-            .tint(.brand)
+        Button("Open Auto Backup") {
+            pushes += 1
+            showingAuto = true
+        }
+        .buttonStyle(.glassProminent)
+        .tint(.brand)
     }
 
     private var scheduleSummary: String {

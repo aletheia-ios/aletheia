@@ -285,7 +285,7 @@ struct SearchViewModelTests {
     @Test
     func recordsIntoStore() async throws {
         let client = try DatabaseClient(inMemory: ())
-        try await client.writer.write { db in try record("moe.test.plain", in: db) }
+        _ = try await client.writer.write { db in try record("moe.test.plain", in: db) }
         let store = RecentSearches(key: "test.recent.\(UUID().uuidString)")
         defer { store.clear() }
         let vm = model()

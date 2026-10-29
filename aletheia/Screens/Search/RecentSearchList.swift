@@ -15,6 +15,7 @@ struct RecentSearchList: View {
 
     @Environment(\.dimensions) private var dimensions
     @State private var clears = 0
+    @State private var picks = 0
     @State private var viewport: CGFloat = 0
     @State private var pitch: CGFloat = 0
 
@@ -79,6 +80,7 @@ struct RecentSearchList: View {
         .padding(.top, dimensions.spacing.space8)
         .animation(.settle, value: entries)
         .sensoryFeedback(.impact(weight: .heavy), trigger: clears)
+        .sensoryFeedback(.impact(weight: .light), trigger: picks)
     }
 
     private var tail: CGFloat {
@@ -111,7 +113,10 @@ struct RecentSearchList: View {
             in: .rect(cornerRadius: dimensions.radius.radius12, style: .continuous)
         )
         .contentShape(.rect)
-        .tappable { onPick(entry) }
+        .tappable {
+            picks += 1
+            onPick(entry)
+        }
         .contextMenu {
             Button("Remove", systemImage: "trash", role: .destructive) {
                 store.remove(entry)

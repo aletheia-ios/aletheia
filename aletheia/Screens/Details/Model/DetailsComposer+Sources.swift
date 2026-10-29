@@ -56,6 +56,8 @@ extension DetailsComposer {
                     url: URL(string: row.url),
                     icon: source?.descriptor.icon,
                     quotable: source?.descriptor.quotableSlug ?? false,
+                    identity: source.map { $0.descriptor.displayedIdentity(list: row.sourceListURL) },
+                    fingerprint: source?.descriptor.fingerprint,
                     priority: row.priority,
                     chapterCount: row.chapterCount,
                     fetchedDate: row.chaptersFetchedDate.known,
@@ -236,6 +238,8 @@ extension DetailsComposer.Sources {
         let url: URL?
         let icon: URL?
         let quotable: Bool
+        let identity: String?
+        let fingerprint: String?
         let priority: Int
         let chapterCount: Int
         let fetchedDate: Date?

@@ -19,6 +19,7 @@ struct MigrationsScreen: View {
     @State private var showingBackupExport = false
     @State private var showingRecentBackups = false
     @State private var showingAutoBackup = false
+    @State private var pushes = 0
 
     @State private var showingObsoleteMigration = false
     @State private var hasDisconnectedSources = false
@@ -34,7 +35,10 @@ struct MigrationsScreen: View {
                         "Create Backup",
                         systemImage: "square.and.arrow.up",
                         detail: "Save your library to a file you can restore later"
-                    ) { showingBackupExport = true }
+                    ) {
+                        pushes += 1
+                        showingBackupExport = true
+                    }
 
                     Card(
                         "Restore from Backup",
@@ -46,13 +50,19 @@ struct MigrationsScreen: View {
                         "Recent Backups",
                         systemImage: "clock.arrow.circlepath",
                         detail: "Share or restore a backup you made before"
-                    ) { showingRecentBackups = true }
+                    ) {
+                        pushes += 1
+                        showingRecentBackups = true
+                    }
 
                     Card(
                         "Auto Backup",
                         systemImage: "arrow.triangle.2.circlepath",
                         detail: "Back up your library on a schedule"
-                    ) { showingAutoBackup = true }
+                    ) {
+                        pushes += 1
+                        showingAutoBackup = true
+                    }
                 }
 
                 VStack(alignment: .leading, spacing: dimensions.spacing.space12) {
@@ -99,6 +109,7 @@ struct MigrationsScreen: View {
         .navigationTitle("Backup & Transfer")
         .navigationSubtitle("Back up, bring in, or move between sources")
         .task { await refreshDisconnectedCheck() }
+        .sensoryFeedback(.impact(weight: .light), trigger: pushes)
         .onChange(of: showingDisconnectedMigration) { _, showing in
             guard !showing else { return }
             Task { await refreshDisconnectedCheck() }

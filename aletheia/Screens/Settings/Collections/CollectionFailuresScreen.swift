@@ -18,6 +18,7 @@ struct CollectionFailuresScreen: View {
     @State private var names: [String: String] = [:]
     @State private var loading = true
     @State private var route: CollectionRecord.ID?
+    @State private var pushes = 0
 
     var body: some View {
         List {
@@ -47,6 +48,7 @@ struct CollectionFailuresScreen: View {
         .listStyle(.insetGrouped)
         .navigationTitle("Filters Needing Attention")
         .navigationBarTitleDisplayMode(.inline)
+        .sensoryFeedback(.impact(weight: .light), trigger: pushes)
         .navigationDestination(item: $route) { id in
             if let vm, let collection = vm.collections.first(where: { $0.id == id }) {
                 CollectionSettingsScreen(vm: vm, collection: collection)
@@ -57,6 +59,7 @@ struct CollectionFailuresScreen: View {
 
     private func Row(_ failure: CollectionRules.Failure) -> some View {
         Button {
+            pushes += 1
             route = failure.id
         } label: {
             HStack(spacing: dimensions.spacing.space12) {

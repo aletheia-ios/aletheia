@@ -15,6 +15,7 @@ struct SeriesSearchSheet: View {
     @Environment(\.dismiss) private var dismiss
     @State private var vm = SearchViewModel()
     @State private var route: Route?
+    @State private var detailsOpens = 0
     @State private var details: [String: SeriesDetail] = [:]
     @State private var refining = false
     @Namespace private var zoom
@@ -132,6 +133,7 @@ struct SeriesSearchSheet: View {
                 DetailsScreen(entry: .source(sourceSlug: route.sourceSlug, stub: route.stub))
                     .navigationTransition(.zoom(sourceID: route.id, in: zoom))
             }
+            .sensoryFeedback(.impact(weight: .medium), trigger: detailsOpens)
             .sheet(isPresented: $refining) {
                 SearchScreen(query: query, onClose: { refining = false })
                     .presentationDetents([.large])
@@ -248,7 +250,10 @@ struct SeriesSearchSheet: View {
         }
         .contentShape(.rect)
         .matchedTransitionSource(id: hit.id, in: zoom)
-        .tappable { route = Route(sourceSlug: hit.section.id, stub: hit.stub) }
+        .tappable {
+            detailsOpens += 1
+            route = Route(sourceSlug: hit.section.id, stub: hit.stub)
+        }
         .accessibilityElement(children: .combine)
         .animation(.settle, value: detail == nil)
         .task(id: hit.id) {
@@ -308,7 +313,10 @@ struct SeriesSearchSheet: View {
                         .containerRelativeFrame(
                             .horizontal, count: Layout.carouselVisible, spacing: dimensions.spacing.space12)
                         .matchedTransitionSource(id: hit.id, in: zoom)
-                        .tappable { route = Route(sourceSlug: section.id, stub: hit.stub) }
+                        .tappable {
+                            detailsOpens += 1
+                            route = Route(sourceSlug: section.id, stub: hit.stub)
+                        }
                     }
                 }
                 .scrollTargetLayout()

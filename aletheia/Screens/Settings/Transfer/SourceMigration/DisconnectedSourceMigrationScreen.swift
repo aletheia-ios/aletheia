@@ -27,6 +27,7 @@ struct DisconnectedSourceMigrationScreen: View {
     @State private var mode: OriginMigrationMode = .migrate
     @State private var composer: MigrationComposer<SourceMigrationEntry>?
     @State private var showingQueue = false
+    @State private var pushes = 0
     @State private var facts: [String: MigrationSourceFacts] = [:]
 
     @Environment(\.compositor) private var compositor
@@ -119,6 +120,7 @@ struct DisconnectedSourceMigrationScreen: View {
                 StartButton(composer)
             }
         )
+        .sensoryFeedback(.impact(weight: .light), trigger: pushes)
         .navigationDestination(isPresented: $showingQueue) {
             MigrationScreen(
                 composer: composer, mode: mode, from: "From disconnected sources",
@@ -184,6 +186,7 @@ struct DisconnectedSourceMigrationScreen: View {
         let canStart = !composer.selectedSourceSlugs.isEmpty && !composer.loading
 
         return Button {
+            pushes += 1
             Task {
                 await composer.start()
                 if !composer.rows.isEmpty { showingQueue = true }

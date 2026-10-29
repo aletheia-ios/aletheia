@@ -19,6 +19,7 @@ struct SearchScreen: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var vm = SearchViewModel()
     @State private var seriesRoute: SeriesRoute?
+    @State private var detailsOpens = 0
     @State private var gridRoute: GridRoute?
     @State private var gvm: SearchGridViewModel?
     @State private var observing = false
@@ -185,6 +186,7 @@ struct SearchScreen: View {
         .navigationDestination(item: $seriesRoute) { route in
             DetailsScreen(entry: .source(sourceSlug: route.sourceSlug, stub: route.stub))
         }
+        .sensoryFeedback(.impact(weight: .medium), trigger: detailsOpens)
         .navigationDestination(item: $gridRoute) { route in
             if let source = compositor.registry.source(slug: route.sourceSlug) {
                 SearchScreen(source: source, query: route.query)
@@ -291,6 +293,7 @@ struct SearchScreen: View {
         .navigationDestination(item: $seriesRoute) { route in
             DetailsScreen(entry: .source(sourceSlug: route.sourceSlug, stub: route.stub))
         }
+        .sensoryFeedback(.impact(weight: .medium), trigger: detailsOpens)
         .sheet(isPresented: $showingRefine) {
             SearchRefineSheet(vm: gvm)
         }
@@ -311,6 +314,7 @@ struct SearchScreen: View {
                 SearchGridControls(vm: gvm) { showingRefine = true }
 
                 SearchResultsGrid(vm: gvm) { stub in
+                    detailsOpens += 1
                     seriesRoute = SeriesRoute(sourceSlug: source.descriptor.slug, stub: stub)
                 }
             }
@@ -535,6 +539,7 @@ struct SearchScreen: View {
                         spacing: dimensions.spacing.space12
                     )
                     .tappable {
+                        detailsOpens += 1
                         seriesRoute = SeriesRoute(sourceSlug: section.id, stub: stub)
                     }
                 }
