@@ -1,3 +1,5 @@
+/.*/
+!/.github/
 /docs
 /build
 .DS_Store
@@ -7,12 +9,7 @@ xcuserdata/
 
 # zed + xcede
 /buildServer.json
-/.xcede/
 /.xcede-switcher.json
-/.zed/
 
 # demo capture helpers
 __pycache__/
-
-# wrangler local state
-/.wrangler/
