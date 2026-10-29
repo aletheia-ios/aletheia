@@ -4,12 +4,10 @@
 <dict>
 	<key>BAAppGroupID</key>
 	<string>group.moe.aletheia</string>
-	<key>BAHasManagedAssetPacks</key>
-	<true/>
 	<key>BAEssentialMaxInstallSize</key>
 	<integer>0</integer>
-	<key>BAMaxInstallSize</key>
-	<integer>500000000</integer>
+	<key>BAHasManagedAssetPacks</key>
+	<true/>
 	<key>BAInitialDownloadRestrictions</key>
 	<dict>
 		<key>BADownloadAllowance</key>
@@ -23,6 +21,8 @@
 	</dict>
 	<key>BAManifestURL</key>
 	<string>https://assets.aletheia.moe/manifest.json</string>
+	<key>BAMaxInstallSize</key>
+	<integer>500000000</integer>
 	<key>BGTaskSchedulerPermittedIdentifiers</key>
 	<array>
 		<string>moe.aletheia.refresh</string>
@@ -45,8 +45,6 @@
 			</array>
 		</dict>
 	</array>
-	<key>ITSAppUsesNonExemptEncryption</key>
-	<false/>
 	<key>NSAppTransportSecurity</key>
 	<dict>
 		<key>NSAllowsLocalNetworking</key>

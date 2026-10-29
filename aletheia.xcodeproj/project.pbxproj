@@ -799,6 +799,7 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = aletheia/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Aletheia;
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.books";
 				INFOPLIST_KEY_NSFaceIDUsageDescription = "Unlock collections and sources you've protected with Face ID.";
 				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Aletheia connects to source servers you run on your own network, such as a Komga library or a source list served from your computer.";
@@ -840,6 +841,7 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = aletheia/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Aletheia;
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.books";
 				INFOPLIST_KEY_NSFaceIDUsageDescription = "Unlock collections and sources you've protected with Face ID.";
 				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Aletheia connects to source servers you run on your own network, such as a Komga library or a source list served from your computer.";
