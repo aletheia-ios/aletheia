@@ -16,7 +16,7 @@ struct FailuresScreen: View {
     @State private var vm: FailuresViewModel?
     @Namespace private var zoom
 
-    @State private var grouping: FailuresViewModel.Grouping = .source
+    private var grouping: FailuresViewModel.Grouping { vm?.grouping ?? .source }
 
     private enum Layout {
         static let fillOpacity = 0.05
@@ -100,29 +100,33 @@ extension FailuresScreen {
             }
 
             ScrollView {
-                LazyVStack(alignment: .leading, spacing: dimensions.spacing.space24) {
-                    ForEach(vm.sections(by: grouping)) { section in
-                        VStack(alignment: .leading, spacing: dimensions.spacing.space12) {
-                            Header(section, vm: vm)
-
+                LazyVStack(alignment: .leading, spacing: 0) {
+                    ForEach(vm.sections) { section in
+                        Section {
                             ForEach(section.entries) { entry in
                                 Row(entry, marker: section.markers[entry.id], vm: vm)
+                                    .padding(.top, dimensions.spacing.space12)
                                     .transition(cardTransition)
                             }
+                        } header: {
+                            Header(section, vm: vm)
+                                .padding(.top, section.id == vm.sections.first?.id ? 0 : dimensions.spacing.space24)
+                                .transition(cardTransition)
                         }
-                        .transition(cardTransition)
                     }
 
                     if let links = vm.links, !links.isEmpty {
-                        VStack(alignment: .leading, spacing: dimensions.spacing.space12) {
-                            TrackingHeader(links.count)
-
+                        Section {
                             ForEach(links) { entry in
                                 TrackingRow(entry, vm: vm)
+                                    .padding(.top, dimensions.spacing.space12)
                                     .transition(cardTransition)
                             }
+                        } header: {
+                            TrackingHeader(links.count)
+                                .padding(.top, vm.sections.isEmpty ? 0 : dimensions.spacing.space24)
+                                .transition(cardTransition)
                         }
-                        .transition(cardTransition)
                     }
                 }
                 .padding(.horizontal, dimensions.screenMargin)
@@ -200,7 +204,7 @@ extension FailuresScreen {
     }
 
     fileprivate var GroupingControl: some View {
-        Picker("Group by", selection: $grouping) {
+        Picker("Group by", selection: Binding(get: { grouping }, set: { vm?.grouping = $0 })) {
             ForEach(FailuresViewModel.Grouping.allCases) { option in
                 Text(option.label).tag(option)
             }

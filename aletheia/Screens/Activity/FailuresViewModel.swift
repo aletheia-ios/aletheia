@@ -18,7 +18,21 @@ final class FailuresViewModel {
     private let refresher: Compositor.Refresh
     private let trackers: Compositor.Trackers
 
-    private(set) var entries: [Entry]?
+    private(set) var entries: [Entry]? {
+        didSet {
+            guard entries != oldValue else { return }
+            sections = sections(by: grouping)
+        }
+    }
+
+    var grouping: Grouping = .source {
+        didSet {
+            guard grouping != oldValue else { return }
+            sections = sections(by: grouping)
+        }
+    }
+
+    private(set) var sections: [Section] = []
 
     private(set) var outstanding: [TrackerEntry]?
 

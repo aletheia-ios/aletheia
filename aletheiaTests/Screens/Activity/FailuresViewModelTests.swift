@@ -97,6 +97,31 @@ struct FailuresViewModelTests {
     }
 
     @Test
+    func storedSections() async throws {
+        let client = try DatabaseClient(inMemory: ())
+        try await seed(client)
+        let vm = model(client)
+        vm.observe()
+        await until { vm.entries != nil }
+
+        #expect(vm.sections == vm.sections(by: .source))
+
+        vm.grouping = .series
+
+        #expect(vm.sections == vm.sections(by: .series))
+
+        try await client.writer.write { db in
+            let one = try #require(try SourceRecord.filter(Column("slug") == "moe.test.one").fetchOne(db))
+            let delta = try Seed.series(title: "Delta", in: db)
+            try Self.failing("delta-one", series: delta, source: one, attempted: 500, in: db)
+        }
+        await until { vm.entries?.count == 4 }
+
+        #expect(vm.sections.count == 3)
+        #expect(vm.sections == vm.sections(by: .series))
+    }
+
+    @Test
     func markers() async throws {
         let client = try DatabaseClient(inMemory: ())
         try await client.writer.write { db in
