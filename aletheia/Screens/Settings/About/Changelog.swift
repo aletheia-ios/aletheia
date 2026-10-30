@@ -33,6 +33,41 @@ enum Changelog {
 
     static let releases: [Release] = [
         Release(
+            version: DatabaseVersion(1, 7, 4),
+            date: day(2026, 10, 30),
+            notes: [
+                .init(
+                    kind: .added, symbol: "link", title: "Reconnect disconnected series",
+                    text:
+                        "Disconnected Sources has one Reconnect action. A series is never searched on a source it already has, and one already on every source you pick is marked and can be skipped."
+                ),
+                .init(
+                    kind: .changed, symbol: "info.circle", title: "Clearer source details",
+                    text: "A source's About & Settings sheet describes what it can do in plain words, and the captions under each setting say what the setting does."
+                ),
+                .init(
+                    kind: .changed, symbol: "checkmark.circle", title: "Finishing a migration",
+                    text: "When nothing is left in a migration queue, an End Session button appears."
+                ),
+                .init(
+                    kind: .fixed, symbol: "shield.lefthalf.filled", title: "Verification in the Sources list",
+                    text: "A source waiting on its site check shows Verification needed in amber instead of Access denied in red."
+                ),
+                .init(
+                    kind: .fixed, symbol: "checkmark.shield", title: "Site checks",
+                    text: "The verification checkbox some sources show is found and completed more reliably."
+                ),
+                .init(
+                    kind: .fixed, symbol: "photo", title: "Covers and pages",
+                    text: "Images from sources that check where a request came from load again."
+                ),
+                .init(
+                    kind: .fixed, symbol: "chart.bar", title: "Update activity labels",
+                    text: "Day labels in the update chart sit centred under their bars."
+                ),
+            ]
+        ),
+        Release(
             version: DatabaseVersion(1, 7, 3),
             date: day(2026, 10, 29),
             notes: [
