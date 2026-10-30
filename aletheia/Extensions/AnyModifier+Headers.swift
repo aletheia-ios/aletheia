@@ -10,7 +10,7 @@ import Kingfisher
 
 extension AnyModifier {
     static func referer(_ url: URL?) -> AnyModifier {
-        headers(url.map { ["Referer": $0.absoluteString] } ?? [:])
+        headers(SourceDescriptor.refererHeaders(url))
     }
 
     static func cover(_ source: Source?, referer: URL? = nil) -> AnyModifier {

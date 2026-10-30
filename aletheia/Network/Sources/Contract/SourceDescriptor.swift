@@ -33,6 +33,18 @@ struct SourceDescriptor: Sendable, Hashable {
 }
 
 extension SourceDescriptor {
+    static func refererHeaders(_ referer: URL?) -> [String: String] {
+        guard let referer, let scheme = referer.scheme, let host = referer.host() else { return [:] }
+
+        var origin = "\(scheme)://\(host)"
+
+        if let port = referer.port, port != (scheme == "https" ? 443 : 80) {
+            origin += ":\(port)"
+        }
+
+        return ["Referer": referer.absoluteString, "Origin": origin]
+    }
+
     static func declares(_ host: String, in hosts: [String]) -> Bool {
         let host = host.lowercased()
         return hosts.contains { declared in

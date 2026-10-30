@@ -74,4 +74,37 @@ struct SourceDescriptorTests {
 
         #expect(identity == "\(descriptor.shortFingerprint) · installed manually")
     }
+
+    @Test(arguments: [
+            ("https://kagane.moe/x/y", "https://kagane.moe"),
+            ("https://kagane.moe/", "https://kagane.moe"),
+            ("https://kagane.moe", "https://kagane.moe"),
+            ("https://kagane.moe:8443/x", "https://kagane.moe:8443"),
+            ("https://kagane.moe:443/x", "https://kagane.moe"),
+            ("http://kagane.moe:80/x", "http://kagane.moe"),
+        ]
+    )
+    func originFromReferer(referer: String, origin: String) {
+        let headers = SourceDescriptor.refererHeaders(URL(string: referer))
+
+        #expect(headers["Origin"] == origin)
+        #expect(headers["Referer"] == referer)
+    }
+
+    @Test
+    func noReferer() {
+        let headers = SourceDescriptor.refererHeaders(nil)
+
+        #expect(headers.isEmpty)
+    }
+
+    @Test
+    func requestHeadersCarryOrigin() {
+        let source = FakeSource()
+
+        let headers = source.requestHeaders
+
+        #expect(headers["Origin"] != nil)
+        #expect(headers["Referer"] == source.descriptor.referer.absoluteString)
+    }
 }

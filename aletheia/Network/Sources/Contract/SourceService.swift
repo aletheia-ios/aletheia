@@ -33,10 +33,8 @@ extension SourceService {
     var missingSettings: [SourceSetting] { [] }
 
     var requestHeaders: [String: String] {
-        var headers = [
-            "Referer": descriptor.referer.absoluteString,
-            "User-Agent": Constants.Network.userAgent,
-        ]
+        var headers = SourceDescriptor.refererHeaders(descriptor.referer)
+        headers["User-Agent"] = Constants.Network.userAgent
 
         guard capabilities.contains(.authentication),
             let source = self as? any AuthenticatingSource,
@@ -63,10 +61,9 @@ extension SourceService {
 
     func coverHeaders(for url: URL) -> [String: String] {
         guard let host = url.host(), SourceDescriptor.declares(host, in: descriptor.hosts) else {
-            return [
-                "Referer": descriptor.referer.absoluteString,
-                "User-Agent": Constants.Network.userAgent,
-            ]
+            var headers = SourceDescriptor.refererHeaders(descriptor.referer)
+            headers["User-Agent"] = Constants.Network.userAgent
+            return headers
         }
         return requestHeaders
     }
