@@ -142,7 +142,7 @@ final class LibraryCollectionController: UIViewController, UICollectionViewDeleg
         static let estimatedBlock: CGFloat = 200
         static let estimatedHeader: CGFloat = 44
         static let edgeSlack: CGFloat = 8
-        static let glide: TimeInterval = 0.5
+        static let glide: TimeInterval = 0.7
     }
 
     private let proxy: LibraryCollection.Proxy
@@ -452,7 +452,7 @@ final class LibraryCollectionController: UIViewController, UICollectionViewDeleg
             self.glide = glide
         }
         let t = min(1, (info.modelTime - glide.start) / Layout.glide)
-        let eased = 1 - pow(1 - t, 3)
+        let eased = 1 - pow(1 - t, 5)
         collectionView.contentOffset.y = glide.from + (glide.to - glide.from) * eased
         if t >= 1 { endGlide() }
     }
