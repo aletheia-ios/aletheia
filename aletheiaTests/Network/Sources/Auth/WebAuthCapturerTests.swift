@@ -36,6 +36,7 @@ struct WebAuthCapturerTests {
         return context
     }
 
+    @discardableResult
     private func evaluate(_ script: String, in context: JSContext) -> JSValue? {
         context.evaluateScript(script)
     }
