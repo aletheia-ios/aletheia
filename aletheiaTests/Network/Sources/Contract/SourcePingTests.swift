@@ -32,4 +32,20 @@ struct SourcePingTests {
 
         #expect(reason == .status(503))
     }
+
+    @Test(arguments: [
+            (["cf-mitigated": "challenge"], PingStatus.Reason.challenged),
+            (["CF-Mitigated": "Challenge"], .challenged),
+            ([:], .status(403)),
+        ])
+    func challengedPing(headers: [String: String], expected: PingStatus.Reason) async {
+        let source = FakeSource()
+        let network = StubNetwork([
+            Seed.url: .init(status: 403, headers: headers)
+        ])
+
+        let result = await source.ping(using: network)
+
+        #expect(result.status == .down(expected))
+    }
 }

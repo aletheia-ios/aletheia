@@ -148,7 +148,8 @@ final class MigrationComposer<Entry: MigrationEntry> {
             let matched = await precheck?(entries) ?? []
             rows = entries.map {
                 MigrationRow(
-                    entry: $0, precheckMatched: matched.contains($0.id), match: initialMatch($0))
+                    entry: $0, precheckMatched: matched.contains($0.id),
+                    covered: isCovered($0), match: initialMatch($0))
             }
             loadFailure = nil
             loaded = true
@@ -158,10 +159,14 @@ final class MigrationComposer<Entry: MigrationEntry> {
         }
     }
 
+    private func isCovered(_ entry: Entry) -> Bool {
+        !selectedSourceSlugs.isEmpty && selectedSourceSlugs.isSubset(of: entry.attachedSourceSlugs)
+    }
+
     // MARK: Queue
 
     func searchAllOnCurrentPage() async {
-        let ids = currentPageRows.filter { $0.match == .idle }.map(\.id)
+        let ids = currentPageRows.filter { $0.match == .idle && !$0.covered }.map(\.id)
         for id in ids {
             await search(id)
         }
@@ -188,7 +193,9 @@ final class MigrationComposer<Entry: MigrationEntry> {
         rows[index].match = .searching
         rows[index].outcome = nil
 
-        let match = await searching.search(title: title, in: selectedSources)
+        let attached = rows[index].entry.attachedSourceSlugs
+        let match = await searching.search(
+            title: title, in: selectedSources.filter { !attached.contains($0.descriptor.slug) })
 
         guard let index = rows.firstIndex(where: { $0.id == id }) else { return }
         rows[index].match = match
@@ -233,6 +240,11 @@ final class MigrationComposer<Entry: MigrationEntry> {
             case .cancelled: rows[index].outcome = .skipped("Stopped")
             case .saved, .skipped: break
             case nil:
+                if rows[index].covered {
+                    rows[index].outcome = .skipped("Already available on all selected sources.")
+                    return
+                }
+
                 switch rows[index].match {
                 case .notFound: rows[index].outcome = .skipped("No match found.")
                 case .failed(let reason): rows[index].outcome = .skipped(reason)

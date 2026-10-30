@@ -54,10 +54,12 @@ private actor StubCommitter: MigrationCommitting {
 @Suite("MigrationComposer")
 struct MigrationComposerTests {
 
-    private static func entry(_ id: Int64, _ title: String) -> SourceMigrationEntry {
+    private static func entry(
+        _ id: Int64, _ title: String, attached: Set<String> = []
+    ) -> SourceMigrationEntry {
         SourceMigrationEntry(
             id: OriginRecord.ID(rawValue: id), seriesId: SeriesRecord.ID(rawValue: id), title: title,
-            cover: nil)
+            cover: nil, attachedSourceSlugs: attached)
     }
 
     private static func candidate(_ title: String, on slug: String = "beta") -> MigrationCandidate {
@@ -326,5 +328,59 @@ struct MigrationComposerTests {
 
         #expect(await searcher.calls.map(\.title) == (2...20).map { "Title \($0)" })
         #expect(composer.rows[20].match == .idle)
+    }
+
+    @Test
+    func searchLeavesOutAttached() async throws {
+        let searcher = StubSearcher()
+        let composer = try composer(
+            entries: [Self.entry(1, "One", attached: ["alpha"])], searcher: searcher)
+        composer.toggleSource("alpha")
+        composer.toggleSource("beta")
+        await composer.start()
+
+        await composer.search(OriginRecord.ID(rawValue: 1))
+
+        #expect(await searcher.calls.map(\.slugs) == [["beta"]])
+    }
+
+    @Test
+    func coveredRow() async throws {
+        let composer = try composer(entries: [Self.entry(1, "One", attached: ["alpha"])])
+        composer.toggleSource("alpha")
+
+        await composer.start()
+
+        #expect(composer.rows[0].covered)
+        #expect(composer.rows[0].canSkip)
+        #expect(!composer.rows[0].canSave)
+        #expect(composer.count(for: .remaining) == 1)
+    }
+
+    @Test
+    func partiallyCoveredRow() async throws {
+        let composer = try composer(entries: [Self.entry(1, "One", attached: ["alpha"])])
+        composer.toggleSource("alpha")
+        composer.toggleSource("beta")
+
+        await composer.start()
+
+        #expect(!composer.rows[0].covered)
+    }
+
+    @Test
+    func coveredRowsSkipped() async throws {
+        let searcher = StubSearcher()
+        let composer = try composer(
+            entries: [Self.entry(1, "One", attached: ["alpha"])], searcher: searcher)
+        composer.toggleSource("alpha")
+        await composer.start()
+
+        await composer.searchAllOnCurrentPage()
+        composer.skip(OriginRecord.ID(rawValue: 1))
+
+        #expect(await searcher.calls.isEmpty)
+        #expect(composer.count(for: .remaining) == 0)
+        #expect(composer.skippedCount == 1)
     }
 }

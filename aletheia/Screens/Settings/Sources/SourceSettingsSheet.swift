@@ -35,7 +35,7 @@ struct SourceSettingsSheet: View {
 
     private var capabilities: [SourceCapability] {
         guard let service = compositor.registry.source(slug: source.slug) else { return [] }
-        return SourceCapability.allCases.filter { service.capabilities.contains($0) }
+        return SourceCapability.listed.filter { service.capabilities.contains($0) }
     }
 
     init(vm: SourceSettingsViewModel, source: SourceRecord) {
@@ -78,7 +78,7 @@ struct SourceSettingsSheet: View {
                         Text("Source Options")
                     } footer: {
                         if !missing.isEmpty {
-                            Text("Required before this source can be used.")
+                            Text("Fill these in before you use this source.")
                         }
                     }
                 }
@@ -91,7 +91,7 @@ struct SourceSettingsSheet: View {
                     }
                 } footer: {
                     Text(
-                        "Automatic hides adult-only sources and shows the rest. Pick Hidden or Shown to choose for this source."
+                        "Automatic keeps adult-only sources out of search and includes the rest. Hidden and Shown override that for this source."
                     )
                 }
 
@@ -115,12 +115,13 @@ struct SourceSettingsSheet: View {
                     Toggle("Require Face ID", isOn: $requiresFaceId)
                 } footer: {
                     Text(
-                        "Browsing this source needs Face ID. Series you already have from it stay in your library and open normally. Unlocking lasts until you quit the app."
+                        "Face ID is asked for when you browse this source. Series already in your library open as usual. It stays unlocked until you quit the app."
                     )
                 }
 
                 Removal
             }
+            .scrollIndicators(.hidden)
             .onSubmit { saveOptions() }
             .navigationTitle(source.name)
             .navigationBarTitleDisplayMode(.inline)
@@ -244,7 +245,7 @@ struct SourceSettingsSheet: View {
         let supported = capabilities
 
         return Section {
-            ForEach(SourceCapability.allCases, id: \.self) { capability in
+            ForEach(SourceCapability.listed, id: \.self) { capability in
                 let has = supported.contains(capability)
 
                 VStack(alignment: .leading, spacing: dimensions.spacing.space4) {

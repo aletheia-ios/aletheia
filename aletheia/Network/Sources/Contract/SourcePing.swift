@@ -16,6 +16,7 @@ enum PingStatus: Sendable, Equatable {
         case timedOut
         case offline
         case unreachable
+        case challenged
         case status(Int)
 
         init(_ error: Error) {
@@ -67,6 +68,10 @@ extension SourceService {
             let elapsed = clock.now - start
 
             guard (200..<300).contains(response.statusCode) else {
+                if response.value(forHTTPHeaderField: "cf-mitigated")?.lowercased() == "challenge" {
+                    return PingResult(status: .down(.challenged), latency: nil)
+                }
+
                 return PingResult(status: .down(.status(response.statusCode)), latency: nil)
             }
             let status: PingStatus = elapsed < .milliseconds(500) ? .healthy : .slow

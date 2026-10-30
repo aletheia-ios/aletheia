@@ -27,6 +27,10 @@ extension SourceService {
 }
 
 extension SourceCapability {
+    static let listed: [SourceCapability] = [
+        .authentication, .comments, .revalidation, .challengeOverride,
+    ]
+
     var glyph: String {
         switch self {
         case .authentication: "person.badge.key"
@@ -39,24 +43,24 @@ extension SourceCapability {
 
     var title: String {
         switch self {
-        case .authentication: "Signs you in"
-        case .comments: "Shows comments"
-        case .replies: "Loads replies"
-        case .revalidation: "Checks for new chapters cheaply"
-        case .challengeOverride: "Solves its own site checks"
-        case .signedPing: "Reports its own health"
+        case .authentication: "Sign-in"
+        case .comments: "Comments"
+        case .replies: "Replies"
+        case .revalidation: "Faster update checks"
+        case .challengeOverride: "Site verification"
+        case .signedPing: "Status dot"
         }
     }
 
     var detail: String {
         switch self {
         case .authentication:
-            "Opens the site in a web view so you can sign in. Aletheia never sees your password."
-        case .comments: "Reader comments appear alongside chapters."
-        case .replies: "Comment threads can be expanded."
-        case .revalidation: "Asks whether anything changed before refetching a chapter list."
-        case .challengeOverride: "Decides for itself when the site is asking it to prove it's real."
-        case .signedPing: "Answers the status dot on the Sources tab."
+            "Sign in on the site's own page. Your password never reaches Aletheia."
+        case .comments: "Read what others wrote under a chapter, including replies."
+        case .replies: "Open the replies under a comment."
+        case .revalidation: "Skips downloading a chapter list again when nothing changed."
+        case .challengeOverride: "Handles the site's \"are you human\" checks."
+        case .signedPing: "Shows whether this source is up, in the Sources tab."
         }
     }
 }

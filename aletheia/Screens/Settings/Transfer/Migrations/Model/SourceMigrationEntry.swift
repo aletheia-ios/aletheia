@@ -14,6 +14,7 @@ struct SourceMigrationEntry: MigrationEntry {
     let title: String
     let cover: URL?
     var chapterCount: Int = 0
+    var attachedSourceSlugs: Set<String> = []
 
     var existingSeriesId: SeriesRecord.ID? { seriesId }
 

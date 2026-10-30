@@ -10,6 +10,7 @@ import Foundation
 struct MigrationRow<Entry: MigrationEntry>: Identifiable, Sendable {
     let entry: Entry
     var precheckMatched = false
+    var covered = false
     var match: MigrationMatch = .idle
     var saving = false
     var outcome: MigrationOutcome?
@@ -22,6 +23,8 @@ struct MigrationRow<Entry: MigrationEntry>: Identifiable, Sendable {
 
     var canSkip: Bool {
         guard !precheckMatched else { return false }
+
+        if covered { return outcome == nil }
 
         switch outcome {
         case .failed, .cancelled: return true

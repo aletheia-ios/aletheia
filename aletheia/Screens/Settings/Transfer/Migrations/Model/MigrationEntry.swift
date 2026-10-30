@@ -13,8 +13,10 @@ protocol MigrationEntry: Identifiable, Sendable, Hashable {
     var cover: URL? { get }
     var existingSeriesId: SeriesRecord.ID? { get }
     var subtitle: String? { get }
+    var attachedSourceSlugs: Set<String> { get }
 }
 
 extension MigrationEntry {
     var subtitle: String? { nil }
+    var attachedSourceSlugs: Set<String> { [] }
 }

@@ -194,6 +194,7 @@ struct SourceRow<Trailing: View, Badges: View>: View {
         case .timedOut: Text("Timed out")
         case .offline: Text("Offline")
         case .unreachable: Text("Can't connect")
+        case .challenged: Text("Verification needed")
         case .status(401), .status(403): Text("Access denied")
         case .status(404): Text("Not found")
         case .status(429): Text("Too many requests")
@@ -206,6 +207,7 @@ struct SourceRow<Trailing: View, Badges: View>: View {
         switch status {
         case .healthy: .success
         case .slow: .warning
+        case .down(.challenged): .warning
         case .down: .danger
         }
     }

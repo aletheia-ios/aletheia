@@ -240,7 +240,7 @@ extension InstallSourceSheet {
 
     @ViewBuilder
     private func Capabilities(_ staged: SourceInstaller.Staged) -> some View {
-        let listed = SourceCapability.allCases.filter { staged.capabilities.contains($0) }
+        let listed = SourceCapability.listed.filter { staged.capabilities.contains($0) }
 
         if !listed.isEmpty {
             VStack(spacing: dimensions.spacing.space8) {

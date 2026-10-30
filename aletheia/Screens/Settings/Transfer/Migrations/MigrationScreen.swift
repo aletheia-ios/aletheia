@@ -220,6 +220,17 @@ struct MigrationScreen<Entry: MigrationEntry, Saved: View>: View {
             .padding(.vertical, dimensions.spacing.space12)
         }
         .scrollIndicators(.hidden)
+        .overlay {
+            if composer.filter == .remaining, composer.count(for: .remaining) == 0 {
+                UnavailableView("Nothing Left", systemImage: "checkmark.circle") {
+                    Text("Every series has been saved or skipped.")
+                } actions: {
+                    Button("End Session", action: onFinish)
+                        .buttonStyle(.glassProminent)
+                        .tint(.brand)
+                }
+            }
+        }
         .safeAreaInset(edge: .top) {
             VStack(spacing: dimensions.spacing.space8) {
                 FilterPills
@@ -233,7 +244,7 @@ struct MigrationScreen<Entry: MigrationEntry, Saved: View>: View {
     }
 
     private var unsearched: Int {
-        composer.currentPageRows.count { $0.match == .idle }
+        composer.currentPageRows.count { $0.match == .idle && !$0.covered }
     }
 
     private var exactCount: Int { composer.exactOnCurrentPage.count }

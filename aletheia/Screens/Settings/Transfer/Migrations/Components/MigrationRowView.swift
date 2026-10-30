@@ -54,6 +54,9 @@ struct MigrationRowView<Entry: MigrationEntry, Saved: View>: View {
                 if row.precheckMatched {
                     LinkedPrompt
                         .transition(.opacity)
+                } else if row.covered {
+                    CoveredPrompt
+                        .transition(.opacity)
                 } else {
                     switch row.match {
                     case .idle:
@@ -306,6 +309,12 @@ struct MigrationRowView<Entry: MigrationEntry, Saved: View>: View {
             Text("None of the selected sources had a result for this title.")
         } actions: {
             DeadEndActions
+        }
+    }
+
+    private var CoveredPrompt: some View {
+        UnavailableView("Already Available", systemImage: "checkmark.circle") {
+            Text("Already available on all selected sources.")
         }
     }
 

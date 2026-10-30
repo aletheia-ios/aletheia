@@ -32,6 +32,22 @@ struct DisconnectedOriginMigrationSourceTests {
     }
 
     @Test
+    func attachedSources() async throws {
+        let client = try DatabaseClient(inMemory: ())
+        try await client.writer.write { db in
+            let alpha = try Seed.source("alpha", in: db)
+            let series = try Seed.series(title: "One", in: db)
+            try Seed.origin("a1", series: series, source: alpha, in: db)
+            try Seed.origin("gone", series: series, source: nil, in: db)
+        }
+        let source = DisconnectedOriginMigrationSource(database: client)
+
+        let entries = try await source.fetch()
+
+        #expect(entries.map(\.attachedSourceSlugs) == [["alpha"]])
+    }
+
+    @Test
     func libraryOnly() async throws {
         let client = try DatabaseClient(inMemory: ())
         _ = try await client.writer.write { db in

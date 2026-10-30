@@ -24,8 +24,8 @@ private struct DisconnectedMigrationStepButtonStyle: ButtonStyle {
 struct DisconnectedSourceMigrationScreen: View {
     var onFinish: () -> Void
 
-    @State private var mode: OriginMigrationMode = .migrate
     @State private var composer: MigrationComposer<SourceMigrationEntry>?
+    @State private var disconnected: Int?
     @State private var showingQueue = false
     @State private var pushes = 0
     @State private var facts: [String: MigrationSourceFacts] = [:]
@@ -36,7 +36,6 @@ struct DisconnectedSourceMigrationScreen: View {
     @Environment(\.disconnectedMigrationStepPressed) private var pressed
 
     private enum Layout {
-        static let tint: Double = 0.3
         static let overlineTracking: CGFloat = 1.2
     }
 
@@ -54,8 +53,10 @@ struct DisconnectedSourceMigrationScreen: View {
             composer = makeComposer()
         }
         .task { facts = await MigrationSourceFacts.load(from: compositor.database) }
-        .onChange(of: mode) {
-            composer = makeComposer()
+        .task {
+            disconnected = try? await DisconnectedOriginMigrationSource(
+                database: compositor.database
+            ).fetch().count
         }
     }
 
@@ -67,18 +68,20 @@ struct DisconnectedSourceMigrationScreen: View {
                 database: compositor.database,
                 registry: compositor.registry,
                 refresher: compositor.refresh,
-                mode: mode
+                mode: .migrate
             ),
             registry: compositor.registry
         )
     }
 
-    // MARK: Step - To + Mode
-
     private func ToStep(_ composer: MigrationComposer<SourceMigrationEntry>) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: dimensions.spacing.space12) {
-                ModeSection
+                Text(
+                    "Find these series on another source and link them to it. The disconnected link is replaced."
+                )
+                .font(.callout)
+                .foregroundStyle(.secondary)
 
                 if composer.availableSources.isEmpty {
                     UnavailableView("No Sources Installed", systemImage: "square.stack.3d.up.slash") {
@@ -95,7 +98,7 @@ struct DisconnectedSourceMigrationScreen: View {
                         ToRow(composer, source)
                     }
 
-                    Text("Every entry is searched across the sources selected here.")
+                    Text("Each series is searched on the sources you pick.")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
@@ -110,11 +113,11 @@ struct DisconnectedSourceMigrationScreen: View {
             .padding(.top, dimensions.spacing.space8)
             .padding(.bottom, dimensions.spacing.space48)
         }
+        .scrollEdgeEffectStyle(.soft, for: .bottom)
         .modifier(
             Chrome(
                 title: "Disconnected Sources",
-                subtitle: Text(
-                    "^[\(composer.selectedSourceSlugs.count) source](inflect: true) to search"),
+                subtitle: subtitle(composer),
                 onClose: onFinish
             ) {
                 StartButton(composer)
@@ -123,50 +126,30 @@ struct DisconnectedSourceMigrationScreen: View {
         .sensoryFeedback(.impact(weight: .light), trigger: pushes)
         .navigationDestination(isPresented: $showingQueue) {
             MigrationScreen(
-                composer: composer, mode: mode, from: "From disconnected sources",
-                onFinish: onFinish)
-        }
-    }
-
-    private var ModeSection: some View {
-        VStack(alignment: .leading, spacing: dimensions.spacing.space8) {
-            ForEach(OriginMigrationMode.allCases) { option in
-                ModeRow(option)
+                composer: composer,
+                title: "Reconnecting",
+                from: "From disconnected sources",
+                action: "Reconnect",
+                unsaved: "reconnected",
+                loading: "Finding the series to reconnect.",
+                onFinish: onFinish
+            ) { row in
+                MigrationSavedLabel(
+                    label: "Reconnected",
+                    source: row.match.selected.flatMap {
+                        composer.sourcesBySlug[$0.sourceSlug]?.descriptor.name
+                    }
+                )
             }
         }
     }
 
-    private func ModeRow(_ option: OriginMigrationMode) -> some View {
-        let chosen = mode == option
-
-        return HStack(spacing: dimensions.spacing.space12) {
-            VStack(alignment: .leading, spacing: dimensions.spacing.space2) {
-                Text(option.label)
-                    .font(.subheadline)
-                    .fontWeight(.medium)
-                Text(option.summary)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
-
-            Spacer(minLength: 0)
-
-            if chosen {
-                Image(systemName: "checkmark.circle.fill")
-                    .font(.title3)
-                    .foregroundStyle(Palette.brand)
-                    .transition(.scale.combined(with: .opacity))
-            }
+    private func subtitle(_ composer: MigrationComposer<SourceMigrationEntry>) -> Text {
+        guard !composer.selectedSourceSlugs.isEmpty, let disconnected else {
+            return Text("Pick sources to search")
         }
-        .padding(dimensions.spacing.space12)
-        .background(
-            chosen ? Palette.brand.opacity(Layout.tint) : .clear,
-            in: .rect(cornerRadius: dimensions.radius.radius16)
-        )
-        .background(Palette.surface, in: .rect(cornerRadius: dimensions.radius.radius16))
-        .contentShape(.rect)
-        .tappable { mode = option }
-        .accessibilityAddTraits(chosen ? .isSelected : [])
+
+        return Text("^[\(disconnected) series](inflect: true) to reconnect")
     }
 
     private func ToRow(_ composer: MigrationComposer<SourceMigrationEntry>, _ source: Source)
@@ -175,7 +158,8 @@ struct DisconnectedSourceMigrationScreen: View {
         let selected = composer.selectedSourceSlugs.contains(source.descriptor.slug)
 
         return MigrationSourceRow(
-            source: source, facts: facts[source.descriptor.slug], selected: selected
+            source: source, facts: facts[source.descriptor.slug], selected: selected,
+            stats: true
         )
         .contentShape(.rect)
         .tappable { composer.toggleSource(source.descriptor.slug) }
@@ -194,7 +178,7 @@ struct DisconnectedSourceMigrationScreen: View {
         } label: {
             Step(
                 overline: composer.loading ? "Loading" : "Start",
-                title: composer.loading ? "Series" : mode.progressLabel,
+                title: composer.loading ? "Series" : "Reconnect",
                 glyph: "arrow.right",
                 tone: .brand,
                 loading: composer.loading

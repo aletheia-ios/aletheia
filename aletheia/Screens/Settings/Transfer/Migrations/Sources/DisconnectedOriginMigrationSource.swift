@@ -28,6 +28,22 @@ struct DisconnectedOriginMigrationSource: MigrationSource {
                 .fetchAll(db)
             let bySeriesId = Dictionary(uniqueKeysWithValues: entries.map { ($0.seriesId, $0) })
 
+            let slugBySourceId = Dictionary(
+                uniqueKeysWithValues: try SourceRecord.fetchAll(db).compactMap { source in
+                    source.id.map { ($0, source.slug) }
+                })
+            var attached: [SeriesRecord.ID: Set<String>] = [:]
+            let siblings =
+                try OriginRecord
+                .filter(seriesIds.contains(OriginRecord.Columns.seriesId))
+                .fetchAll(db)
+            for working in siblings {
+                guard let sourceId = working.sourceId, let slug = slugBySourceId[sourceId]
+                else { continue }
+
+                attached[working.seriesId, default: []].insert(slug)
+            }
+
             return origins.compactMap { origin -> SourceMigrationEntry? in
                 guard let originId = origin.id, let entry = bySeriesId[origin.seriesId.rawValue]
                 else { return nil }
@@ -35,7 +51,8 @@ struct DisconnectedOriginMigrationSource: MigrationSource {
                     id: originId,
                     seriesId: origin.seriesId,
                     title: entry.title,
-                    cover: entry.cover
+                    cover: entry.cover,
+                    attachedSourceSlugs: attached[origin.seriesId] ?? []
                 )
             }
         }
