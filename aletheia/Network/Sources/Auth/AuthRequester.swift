@@ -41,9 +41,10 @@ actor AuthRequester {
         try? Keychain.sources.load(SourceCredential.self, account: slug)
     }
 
-    func flush() -> [String] {
+    func flush() async -> [String] {
         let flushed = Keychain.sources.accounts()
         Keychain.sources.deleteAll()
+        await SourceWebStore.clear(slugs: flushed)
         lastRefresh.removeAll()
         log.log("flushed \(flushed.count) stored credential(s)", category: .auth)
         return flushed
@@ -53,9 +54,11 @@ actor AuthRequester {
         Data, HTTPURLResponse
     ) {
         var authed = request
+        var carriedCredential = false
 
         if let cached = peek(slug: source.descriptor.slug), cached.isValid() {
             cached.apply(to: &authed)
+            carriedCredential = true
         }
 
         let (data, response) = try await network.send(authed)
@@ -76,15 +79,16 @@ actor AuthRequester {
         }
 
         log.log("[\(slug)] got challenged, refresh + retry", level: .debug, category: .auth)
-        let fresh = try await refresh(for: source, targeting: request.url)
+        let fresh = try await refresh(for: source, targeting: request.url, clearingStore: carriedCredential)
         var retry = request
         fresh.apply(to: &retry)
         return try await network.send(retry)
     }
 
-    private func refresh(for source: any AuthenticatingSource, targeting url: URL? = nil)
-        async throws -> SourceCredential
-    {
+    private func refresh(
+        for source: any AuthenticatingSource, targeting url: URL? = nil,
+        clearingStore: Bool = false
+    ) async throws -> SourceCredential {
         let slug = source.descriptor.slug
 
         if let existing = refreshTasks[slug] {
@@ -92,9 +96,12 @@ actor AuthRequester {
             return try await existing.value
         }
 
-        let specification = source.specification.targeting(url)
+        var specification = source.specification.targeting(url)
+        specification.slug = slug
         let task = Task<SourceCredential, Error> { [capturer] in
-            try await capturer.capture(for: specification)
+            if clearingStore { await SourceWebStore.clear(slug: slug) }
+
+            return try await capturer.capture(for: specification)
         }
         refreshTasks[slug] = task
         defer {

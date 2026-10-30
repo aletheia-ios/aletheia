@@ -79,6 +79,7 @@ struct AuthSpecification: Sendable {
     let maneuver: String
     let interactive: Bool
     var wall: AuthWall = .challenge
+    var slug = ""
 
     var pinChallengeURL: Bool = false
 
@@ -114,5 +115,32 @@ extension AuthSpecification {
             guard case .cookie(_, let optional) = $0 else { return false }
             return optional
         }
+    }
+}
+
+extension AuthSpecification {
+    struct Extraction: Equatable {
+        let cookies: [String: String]
+        let expiries: [Date]
+    }
+
+    func extract(from jar: [HTTPCookie], quiet: Bool = false) -> Extraction? {
+        var cookies: [String: String] = [:]
+        var expiries: [Date] = []
+
+        for requirement in requirements {
+            guard case .cookie(let name, let optional) = requirement else { continue }
+            guard let cookie = jar.first(where: { $0.name == name }) else {
+                if optional { continue }
+                return nil
+            }
+
+            cookies[name] = cookie.value
+            if let expiry = cookie.expiresDate { expiries.append(expiry) }
+        }
+
+        if quiet, requiresNothing, cookies.isEmpty { return nil }
+
+        return Extraction(cookies: cookies, expiries: expiries)
     }
 }

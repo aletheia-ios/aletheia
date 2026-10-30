@@ -97,7 +97,7 @@ final class WebAuthCapturer: NSObject, AuthCapturing {
 
         log.log("credential capture started", level: .debug, category: .auth)
 
-        let dataStore = WKWebsiteDataStore.nonPersistent()
+        let dataStore = SourceWebStore.store(for: specification.slug)
         self.dataStore = dataStore
         dataStore.httpCookieStore.add(self)
 
@@ -183,7 +183,7 @@ final class WebAuthCapturer: NSObject, AuthCapturing {
             guard specification?.wall == .challenge, !wallAnswered else { return }
 
             guard await !isChallengeDocument() else { return }
-            if let store = dataStore?.httpCookieStore { await evaluate(store) }
+            if let store = dataStore?.httpCookieStore { await evaluate(store, quiet: true) }
 
             guard !Task.isCancelled, continuation != nil else { return }
             log.log(
@@ -230,20 +230,13 @@ final class WebAuthCapturer: NSObject, AuthCapturing {
         trackNavigation()
     }
 
-    private func evaluate(_ cookieStore: WKHTTPCookieStore) async {
+    private func evaluate(_ cookieStore: WKHTTPCookieStore, quiet: Bool = false) async {
         guard continuation != nil, let specification else { return }
         let host = specification.challengeURL.host() ?? ""
 
-        var required: [String] = []
-        var optional: [String] = []
         var metas: [(name: String, header: String)] = []
-        for requirement in specification.requirements {
-            switch requirement {
-            case .cookie(let name, let isOptional):
-                if isOptional { optional.append(name) } else { required.append(name) }
-            case .meta(let name, let header):
-                metas.append((name, header))
-            }
+        for case .meta(let name, let header) in specification.requirements {
+            metas.append((name, header))
         }
         if await isChallengeDocument() {
             if !holding {
@@ -254,7 +247,7 @@ final class WebAuthCapturer: NSObject, AuthCapturing {
             return
         }
 
-        guard !specification.requiresNothing || holding else { return }
+        guard !specification.requiresNothing || holding || quiet else { return }
 
         let jar = await withCheckedContinuation { continuation in
             cookieStore.getAllCookies { continuation.resume(returning: $0) }
@@ -262,18 +255,7 @@ final class WebAuthCapturer: NSObject, AuthCapturing {
 
         let cookies = jar.filter { matches(host: host, cookie: $0) }
 
-        var captured: [String: String] = [:]
-        var expiries: [Date] = []
-        for name in required {
-            guard let cookie = cookies.first(where: { $0.name == name }) else { return }
-            captured[name] = cookie.value
-            if let expiry = cookie.expiresDate { expiries.append(expiry) }
-        }
-        for name in optional {
-            guard let cookie = cookies.first(where: { $0.name == name }) else { continue }
-            captured[name] = cookie.value
-            if let expiry = cookie.expiresDate { expiries.append(expiry) }
-        }
+        guard let extraction = specification.extract(from: cookies, quiet: quiet) else { return }
 
         var headers: [String: String] = [:]
         for meta in metas {
@@ -284,10 +266,10 @@ final class WebAuthCapturer: NSObject, AuthCapturing {
         finish(
             .success(
                 SourceCredential(
-                    cookies: captured,
+                    cookies: extraction.cookies,
                     headers: headers.isEmpty ? nil : headers,
                     userAgent: await liveUserAgent(),
-                    expiresAt: expiries.min(),
+                    expiresAt: extraction.expiries.min(),
                     capturedDate: Date()
                 )))
     }

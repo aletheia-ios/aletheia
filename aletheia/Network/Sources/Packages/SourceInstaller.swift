@@ -452,6 +452,7 @@ extension SourceInstaller {
 
         credentials.delete(account: slug)
         secrets.delete(account: slug)
+        await SourceWebStore.clear(slug: slug)
         registry.reload()
         log.log("uninstalled \(slug)", category: .sources)
     }

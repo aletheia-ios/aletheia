@@ -46,8 +46,10 @@ extension Compositor {
                 return total
             }
 
+            let slugs = credentials.accounts() + registry.sources.map(\.descriptor.slug)
             credentials.deleteAll()
             tokens.deleteAll()
+            await SourceWebStore.clear(slugs: slugs)
 
             await registry.reconcile(root: sources)
             await downloads.sweep()

@@ -93,4 +93,63 @@ struct AuthSpecificationTests {
 
         #expect(result == expected)
     }
+
+    private func specification(_ requirements: [AuthRequirement]) -> AuthSpecification {
+        AuthSpecification(
+            requirements: requirements,
+            challengeURL: Seed.url,
+            userAgent: nil,
+            maneuver: "",
+            interactive: true
+        )
+    }
+
+    private func cookie(_ name: String, expires: Date? = nil) -> HTTPCookie {
+        var properties: [HTTPCookiePropertyKey: Any] = [
+            .name: name, .value: "value", .domain: "example.com", .path: "/",
+        ]
+        if let expires { properties[.expires] = expires }
+
+        return HTTPCookie(properties: properties)!
+    }
+
+    @Test
+    func quietPageFinishesWhenRequirementsMet() {
+        let specification = specification([.cookie(name: "session")])
+
+        let result = specification.extract(
+            from: [cookie("session", expires: Date(timeIntervalSinceNow: 86400))], quiet: true)
+
+        #expect(result?.cookies == ["session": "value"])
+        #expect(result?.expiries.count == 1)
+    }
+
+    @Test
+    func quietPageFailsWhenRequirementsMissing() {
+        let specification = specification([.cookie(name: "session")])
+
+        let result = specification.extract(from: [cookie("other")], quiet: true)
+
+        #expect(result == nil)
+    }
+
+    @Test
+    func quietPageNeedingNothingNeedsIssuedCookie() {
+        let specification = specification([.cookie(name: "cf_clearance", optional: true)])
+
+        let warm = specification.extract(from: [cookie("cf_clearance")], quiet: true)
+        let empty = specification.extract(from: [], quiet: true)
+
+        #expect(warm?.cookies == ["cf_clearance": "value"])
+        #expect(empty == nil)
+    }
+
+    @Test
+    func nonQuietPageKeepsEmptyExtraction() {
+        let specification = specification([.cookie(name: "cf_clearance", optional: true)])
+
+        let result = specification.extract(from: [])
+
+        #expect(result == .init(cookies: [:], expiries: []))
+    }
 }
