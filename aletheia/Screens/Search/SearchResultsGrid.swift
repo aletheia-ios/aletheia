@@ -120,6 +120,7 @@ struct SearchResultsGrid: View {
                     page: page,
                     entries: items,
                     columnCount: gridColumns,
+                    blursAdult: vm.blursAdult,
                     vm: vm,
                     onOpen: onOpen
                 )
@@ -182,13 +183,15 @@ private struct PageSection: View, Equatable {
     let page: Int
     let entries: [GridEntry]
     let columnCount: Int
+    let blursAdult: Bool
     let vm: SearchGridViewModel
     let onOpen: (SeriesStub) -> Void
 
     @Environment(\.dimensions) private var dimensions
 
     static func == (lhs: Self, rhs: Self) -> Bool {
-        lhs.page == rhs.page && lhs.columnCount == rhs.columnCount && lhs.entries == rhs.entries
+        lhs.page == rhs.page && lhs.columnCount == rhs.columnCount
+            && lhs.blursAdult == rhs.blursAdult && lhs.entries == rhs.entries
     }
 
     static func columns(_ count: Int, spacing: CGFloat) -> [GridItem] {
@@ -207,7 +210,8 @@ private struct PageSection: View, Equatable {
                     SourceCard(
                         stub: entry.stub,
                         source: vm.source,
-                        match: vm.match(for: entry.stub)
+                        match: vm.match(for: entry.stub),
+                        obscured: vm.obscures(entry.stub)
                     )
                     .tappable { onOpen(entry.stub) }
                     .onAppear {
@@ -242,9 +246,10 @@ struct SearchGridControls: View {
     }
 
     var body: some View {
-        if vm.supportsSort || vm.supportsRefine {
+        if vm.supportsSort || vm.supportsRefine || vm.gateOpen {
             HStack {
                 if vm.supportsSort { SortMenu }
+                if vm.gateOpen { RevealButton }
                 Spacer()
                 if vm.supportsRefine { RefinePill }
             }
@@ -281,6 +286,20 @@ struct SearchGridControls: View {
                 .font(.subheadline.weight(.medium))
         }
         .menuStyle(.button)
+        .buttonStyle(.glass)
+        .buttonBorderShape(.capsule)
+    }
+
+    private var RevealButton: some View {
+        Button {
+            vm.revealed.toggle()
+        } label: {
+            Label(
+                vm.revealed ? "Blur" : "Reveal",
+                systemImage: vm.revealed ? "eye.slash" : "eye"
+            )
+            .font(.subheadline.weight(.medium))
+        }
         .buttonStyle(.glass)
         .buttonBorderShape(.capsule)
     }

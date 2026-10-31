@@ -31,9 +31,11 @@ final class SearchGridViewModel {
     private(set) var hasMore = true
     var failure: Failure?
 
-    var searchText: String
-    var filters: [FilterSelection]
-    var sort: SortSelection?
+    var searchText: String { didSet { if searchText != oldValue { revealed = false } } }
+    var filters: [FilterSelection] { didSet { if filters != oldValue { revealed = false } } }
+    var sort: SortSelection? { didSet { if sort != oldValue { revealed = false } } }
+
+    var revealed = false
 
     private var cursor: String?
     private var batch = 1
@@ -52,6 +54,10 @@ final class SearchGridViewModel {
     // MARK: Adult content
 
     private(set) var gateOpen = false
+
+    var blursAdult: Bool { gateOpen && !revealed }
+
+    func obscures(_ stub: SeriesStub) -> Bool { blursAdult && stub.adult }
 
     private var filtersLoaded: [SourceFilter]?
     var supportedFilters: [SourceFilter] { filtersLoaded ?? source.descriptor.filters.loaded ?? [] }

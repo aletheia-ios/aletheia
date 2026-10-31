@@ -228,6 +228,47 @@ struct SearchGridViewModelTests {
         #expect(vm.gateOpen)
     }
 
+    private let adultStub = SeriesStub(slug: "a", title: "A", cover: nil, adult: true)
+    private let cleanStub = SeriesStub(slug: "c", title: "C", cover: nil)
+
+    @Test
+    func obscuresUntilRevealed() throws {
+        let vm = try model(source())
+        vm.setSelection(.multiSelect(id: "genre", included: ["hentai"], excluded: []), for: "genre")
+
+        #expect(vm.obscures(adultStub))
+
+        vm.revealed = true
+
+        #expect(!vm.obscures(adultStub))
+    }
+
+    @Test
+    func newQueryReblurs() throws {
+        let vm = try model(source())
+        vm.setSelection(.multiSelect(id: "genre", included: ["hentai"], excluded: []), for: "genre")
+        vm.revealed = true
+
+        vm.searchText = "other"
+
+        #expect(vm.obscures(adultStub))
+    }
+
+    @Test
+    func cleanStubNeverObscured() throws {
+        let vm = try model(source(rating: .adult))
+
+        #expect(vm.gateOpen)
+        #expect(!vm.obscures(cleanStub))
+    }
+
+    @Test
+    func shutGateDoesNotObscure() throws {
+        let vm = try model(source())
+
+        #expect(!vm.obscures(adultStub))
+    }
+
     @Test
     func presetSeeds() throws {
         let preset = SourcePreset(
