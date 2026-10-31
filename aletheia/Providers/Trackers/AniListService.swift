@@ -58,7 +58,7 @@ struct AniListService: TrackerService, BulkListingTracker {
                   synonyms
                   coverImage { extraLarge }
                   chapters
-                  status
+                  status(version: 2)
                   isAdult
                   format
                   startDate { year }
@@ -103,7 +103,7 @@ struct AniListService: TrackerService, BulkListingTracker {
                 title { romaji english native }
                 chapters
                 coverImage { extraLarge }
-                status
+                status(version: 2)
                 isAdult
                 genres
                 synonyms

@@ -230,6 +230,20 @@ struct AniListServiceTests {
         #expect((request.jsonBody["variables"] as? [String: Any])?["id"] as? Int == 30013)
     }
 
+    @Test
+    func mediaStatusVersion() async throws {
+        let (entryService, entryNetwork) = routed(reply(Self.media))
+        let (searchService, searchNetwork) = routed(reply(#"{"data":{"Page":{"media":[]}}}"#))
+
+        _ = try await entryService.entry(remoteId: 30013, token: "t")
+        _ = try await searchService.search("hxh", adult: false, token: "t")
+
+        for network in [entryNetwork, searchNetwork] {
+            let document = try #require(network.requests.first?.jsonBody["query"] as? String)
+            #expect(document.contains("status(version: 2)"))
+        }
+    }
+
     @Test(arguments: [
             ("CURRENT", Status.reading), ("REPEATING", .reading), ("PLANNING", .planning),
             ("COMPLETED", .completed), ("DROPPED", .dropped), ("PAUSED", .paused),
