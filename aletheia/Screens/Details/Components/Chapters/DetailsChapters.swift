@@ -38,6 +38,7 @@ struct DetailsChapters: View {
     @Environment(\.dimensions) private var dimensions
 
     @State private var isExpanded = false
+    @State private var swipeOpen: Int64?
     @State private var showingAbove = false
     @State private var filter = ChapterFilter()
     @State private var showingFilters = false
@@ -301,6 +302,231 @@ extension View {
     }
 }
 
+struct SwipeAction {
+    let title: LocalizedStringKey
+    let systemImage: String
+    var destructive = false
+    let handler: () -> Void
+}
+
+private struct HorizontalPan: UIGestureRecognizerRepresentable {
+    let onChange: (CGFloat) -> Void
+    let onEnd: (_ translation: CGFloat, _ velocity: CGFloat) -> Void
+
+    func makeUIGestureRecognizer(context: Context) -> UIPanGestureRecognizer {
+        let pan = UIPanGestureRecognizer()
+        pan.delegate = context.coordinator
+
+        return pan
+    }
+
+    func makeCoordinator(converter: CoordinateSpaceConverter) -> Coordinator {
+        Coordinator()
+    }
+
+    func handleUIGestureRecognizerAction(_ recognizer: UIPanGestureRecognizer, context: Context) {
+        let translation = recognizer.translation(in: recognizer.view).x
+
+        switch recognizer.state {
+        case .changed:
+            onChange(translation)
+        case .ended:
+            onEnd(translation, recognizer.velocity(in: recognizer.view).x)
+        case .cancelled, .failed:
+            onEnd(translation, 0)
+        default:
+            break
+        }
+    }
+
+    final class Coordinator: NSObject, UIGestureRecognizerDelegate {
+        func gestureRecognizerShouldBegin(_ recognizer: UIGestureRecognizer) -> Bool {
+            guard let pan = recognizer as? UIPanGestureRecognizer else { return false }
+            let velocity = pan.velocity(in: pan.view)
+
+            return abs(velocity.x) > abs(velocity.y)
+        }
+    }
+}
+
+private struct SwipeActions: ViewModifier {
+    let id: Int64
+    @Binding var open: Int64?
+    let leading: SwipeAction?
+    let trailingActions: () -> [SwipeAction]
+
+    private var trailing: [SwipeAction] { trailingActions() }
+
+    @State private var offset: CGFloat = 0
+    @State private var settled: CGFloat = 0
+    @State private var fired = 0
+    @State private var rowWidth: CGFloat = 0
+    @State private var committed = false
+
+    private let pillHeight: CGFloat = 48
+    private let gap: CGFloat = 8
+
+    private func reveal(_ count: Int) -> CGFloat { count > 1 ? CGFloat(count) * 84 : 112 }
+    private func pillWidth(_ count: Int) -> CGFloat { count > 1 ? 72 : 88 }
+    private func commitAt(_ count: Int) -> CGFloat { max(rowWidth * 0.5, reveal(count) * 1.5) }
+
+    func body(content: Content) -> some View {
+        ZStack {
+            if let leading, offset > 0 {
+                Reveal(leading, width: offset, pill: pillWidth(1), isCommit: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+
+            if !trailing.isEmpty, offset < 0 {
+                HStack(spacing: 0) {
+                    ForEach(Array(trailing.enumerated()), id: \.offset) { index, action in
+                        let isCommit = index == trailing.count - 1
+
+                        Reveal(
+                            action,
+                            width: committed ? (isCommit ? -offset : 0) : -offset / CGFloat(trailing.count),
+                            pill: pillWidth(trailing.count),
+                            isCommit: isCommit
+                        )
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .trailing)
+            }
+
+            content
+                .overlay {
+                    if settled != 0 {
+                        Color.clear
+                            .contentShape(.rect)
+                            .onTapGesture { open = nil }
+                    }
+                }
+                .offset(x: offset)
+                .gesture(HorizontalPan(onChange: dragged, onEnd: released))
+        }
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { rowWidth = $0 }
+        .onChange(of: open) { _, now in
+            if now != id { close() }
+        }
+        .sensoryFeedback(.impact(weight: .medium), trigger: committed)
+        .sensoryFeedback(.impact(weight: .light), trigger: settled) { _, now in now != 0 }
+        .sensoryFeedback(.success, trigger: fired)
+        .accessibilityActions {
+            if let leading { Button(leading.title) { fire(leading) } }
+            ForEach(Array(trailing.enumerated()), id: \.offset) { _, action in
+                Button(action.title) { fire(action) }
+            }
+        }
+    }
+
+    private func Reveal(_ action: SwipeAction, width: CGFloat, pill: CGFloat, isCommit: Bool) -> some View {
+        Button {
+            fire(action)
+        } label: {
+            VStack(spacing: 6) {
+                Image(systemName: action.systemImage)
+                    .font(.title3.weight(.semibold))
+                    .foregroundStyle(.white)
+                    .symbolEffect(.bounce, value: committed)
+                    .frame(width: committed && isCommit ? max(pill, width - gap * 2) : pill, height: pillHeight)
+                    .background {
+                        if action.destructive {
+                            Capsule().fill(.red)
+                        } else {
+                            Capsule().fill(.brand)
+                        }
+                    }
+                    .keyframeAnimator(initialValue: 1.0, trigger: committed) { view, scale in
+                        view.scaleEffect(scale)
+                    } keyframes: { _ in
+                        CubicKeyframe(1.12, duration: 0.12)
+                        CubicKeyframe(1.0, duration: 0.2)
+                    }
+
+                Text(action.title)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .fixedSize()
+                    .opacity(committed ? 0 : 1)
+            }
+            .frame(width: width)
+            .clipped()
+        }
+        .buttonStyle(.plain)
+        .allowsHitTesting(open == id)
+    }
+
+    private func dragged(_ translation: CGFloat) {
+        if open != id { open = id }
+
+        let low: CGFloat = trailing.isEmpty ? 0 : -rowWidth
+        let high: CGFloat = leading == nil ? 0 : rowWidth
+        offset = min(max(settled + translation, low), high)
+
+        let past = abs(offset) > commitAt(offset < 0 ? trailing.count : 1)
+
+        if past != committed {
+            withAnimation(.easeInOut(duration: 0.25)) { committed = past }
+        }
+    }
+
+    private func released(_ translation: CGFloat, velocity: CGFloat) {
+        let projected = settled + translation + velocity * 0.15
+        let target: CGFloat
+
+        let trailingReveal = reveal(trailing.count)
+
+        if projected > commitAt(1), let leading {
+            commit(leading, to: rowWidth)
+
+            return
+        }
+
+        if projected < -commitAt(trailing.count), let last = trailing.last {
+            commit(last, to: -rowWidth)
+
+            return
+        }
+
+        if projected > reveal(1) / 2, leading != nil {
+            target = reveal(1)
+        } else if projected < -trailingReveal / 2, !trailing.isEmpty {
+            target = -trailingReveal
+        } else {
+            target = 0
+        }
+
+        withAnimation(.snappy) { offset = target }
+        settled = target
+        open = target == 0 ? nil : id
+    }
+
+    private func commit(_ action: SwipeAction, to edge: CGFloat) {
+        withAnimation(.snappy) {
+            offset = edge
+        } completion: {
+            fire(action)
+        }
+    }
+
+    private func fire(_ action: SwipeAction) {
+        fired += 1
+        action.handler()
+        open = nil
+        close()
+    }
+
+    private func close() {
+        settled = 0
+
+        withAnimation(.snappy) {
+            offset = 0
+            committed = false
+        }
+    }
+}
+
 extension DetailsChapters {
     private func Chapters(_ listing: Listing) -> some View {
         Group {
@@ -344,12 +570,21 @@ extension DetailsChapters {
                     ForEach(listing.displayed) { chapter in
                         Divider()
                         Row(chapter)
+                            .modifier(SwipeActions(
+                                id: chapter.id,
+                                open: $swipeOpen,
+                                leading: swipeLeading(chapter),
+                                trailingActions: { swipeTrailing(chapter) }
+                            ))
                             .contextMenu { RowMenu(chapter, in: listing.sorted) }
                     }
 
                     if listing.hasMore {
                         ExpandToggle(listing)
                     }
+                }
+                .onScrollPhaseChange { _, phase in
+                    if phase != .idle { swipeOpen = nil }
                 }
                 .transition(.opacity)
             }
@@ -622,6 +857,46 @@ extension DetailsChapters {
         case .idle, .failed: onDownload(chapter.id)
         case .queued, .downloading: onCancelDownload(chapter.id)
         case .completed: break
+        }
+    }
+
+    private func swipeLeading(_ chapter: Chapter) -> SwipeAction {
+        SwipeAction(
+            title: chapter.finished ? "Mark as Unread" : "Mark as Read",
+            systemImage: chapter.finished ? "book" : "book.closed"
+        ) {
+            onMark(!chapter.finished, [chapter.number])
+        }
+    }
+
+    private func swipeTrailing(_ chapter: Chapter) -> [SwipeAction] {
+        switch state(for: chapter, downloads?.index[ChapterRecord.ID(rawValue: chapter.id)]) {
+        case .completed:
+            return [SwipeAction(title: "Delete Download", systemImage: "trash", destructive: true) {
+                onDelete(chapter.id)
+            }]
+
+        case .queued, .downloading:
+            return [SwipeAction(title: "Stop Download", systemImage: "stop.fill") {
+                onCancelDownload(chapter.id)
+            }]
+
+        case .failed:
+            return [
+                SwipeAction(title: "Cancel", systemImage: "xmark", destructive: true) {
+                    onCancelDownload(chapter.id)
+                },
+                SwipeAction(title: "Retry", systemImage: "arrow.clockwise") {
+                    onDownload(chapter.id)
+                }
+            ]
+
+        case .idle:
+            guard chapter.canRead else { return [] }
+
+            return [SwipeAction(title: "Download", systemImage: "arrow.down.circle.dotted") {
+                onDownload(chapter.id)
+            }]
         }
     }
 
