@@ -33,6 +33,33 @@ enum Changelog {
 
     static let releases: [Release] = [
         Release(
+            version: DatabaseVersion(1, 7, 5),
+            date: day(2026, 11, 6),
+            notes: [
+                .init(
+                    kind: .added, symbol: "hand.draw", title: "Swipe a chapter",
+                    text:
+                        "On iOS 27, swipe a chapter right to mark it read or unread, or left to download it or delete its download."
+                ),
+                .init(
+                    kind: .changed, symbol: "eye.slash", title: "Adult covers in a source's results",
+                    text: "Covers of adult series are blurred in a source's search results until you tap Reveal. A new search blurs them again."
+                ),
+                .init(
+                    kind: .fixed, symbol: "network", title: "MangaDex",
+                    text: "Searches, covers and chapters from MangaDex load again."
+                ),
+                .init(
+                    kind: .fixed, symbol: "photo", title: "Covers everywhere",
+                    text: "Covers in your library, on Home and in Insights load with the same settings as the source they come from."
+                ),
+                .init(
+                    kind: .fixed, symbol: "pause.circle", title: "Series on hiatus",
+                    text: "With AniList linked, a series on hiatus shows as Hiatus instead of Ongoing."
+                ),
+            ]
+        ),
+        Release(
             version: DatabaseVersion(1, 7, 4),
             date: day(2026, 10, 30),
             notes: [
