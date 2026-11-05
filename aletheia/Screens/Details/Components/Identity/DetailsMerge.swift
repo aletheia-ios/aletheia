@@ -103,6 +103,7 @@ extension DetailsMerge {
             detail: Detail(candidate),
             cover: candidate.cover,
             referer: candidate.referer,
+            slug: candidate.sourceSlug,
             style: .card
         ) {
             if !candidate.definite {
@@ -232,7 +233,8 @@ extension MergeReview {
     fileprivate var Pair: some View {
         HStack(alignment: .top, spacing: dimensions.spacing.space12) {
             Pane(
-                cover: source.cover, referer: source.referer, title: source.title,
+                cover: source.cover, referer: source.referer, slug: source.sourceSlug,
+                title: source.title,
                 caption: "This series")
 
             Image(systemName: "arrow.right")
@@ -243,20 +245,21 @@ extension MergeReview {
                 .accessibilityHidden(true)
 
             Pane(
-                cover: target.cover, referer: target.referer, title: target.title,
+                cover: target.cover, referer: target.referer, slug: target.sourceSlug,
+                title: target.title,
                 caption: "In your library")
         }
         .frame(maxWidth: .infinity)
     }
 
-    fileprivate func Pane(cover: URL?, referer: URL?, title: String, caption: String)
-        -> some View
-    {
+    fileprivate func Pane(
+        cover: URL?, referer: URL?, slug: String?, title: String, caption: String
+    ) -> some View {
         VStack(spacing: dimensions.spacing.space8) {
             Color.clear
                 .aspectRatio(Layout.coverAspect, contentMode: .fit)
                 .frame(width: Layout.coverWidth)
-                .overlay { CoverImage(url: cover, referer: referer) }
+                .overlay { CoverImage(url: cover, referer: referer, slug: slug) }
                 .clipShape(.rect(cornerRadius: dimensions.radius.radius12, style: .continuous))
 
             VStack(spacing: dimensions.spacing.space2) {
@@ -390,6 +393,7 @@ extension DetailsMerge {
         let synopsis: String?
         let cover: URL?
         let referer: URL?
+        let sourceSlug: String?
         let status: Status
         let publication: Publication?
         let origins: Int

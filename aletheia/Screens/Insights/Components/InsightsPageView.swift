@@ -108,7 +108,8 @@ struct InsightsPageView: View {
             Spacer()
 
             if page.kind == .intro {
-                InsightsCover(url: series.cover, referer: series.referer, shown: shown)
+                InsightsCover(
+                    url: series.cover, referer: series.referer, slug: series.sourceSlug, shown: shown)
                     .padding(.bottom, 12)
             }
 
@@ -220,7 +221,7 @@ struct InsightsPageView: View {
                         .minimumScaleFactor(0.6)
                         .frame(width: Layout.placeWidth, alignment: .leading)
 
-                    CoverImage(url: row.cover)
+                    CoverImage(url: row.cover, sourceID: row.sourceId)
                         .frame(width: Layout.thumbWidth, height: Layout.thumbHeight)
                         .obscured(row.blurred)
                         .clipShape(.rect(cornerRadius: Layout.thumbRadius))

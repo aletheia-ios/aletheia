@@ -11,6 +11,7 @@ import SwiftUI
 struct LibraryCard: View {
     var title: String?
     var cover: URL?
+    var sourceID: Int64?
     var unreadCount: Int = 0
     var activity: Activity?
     var selected: Bool?
@@ -23,6 +24,7 @@ struct LibraryCard: View {
     }
 
     @Environment(\.dimensions) private var dimensions
+    @Environment(\.compositor) private var compositor
     @Environment(\.displayScale) private var displayScale
 
     @State private var unavailable = false
@@ -62,6 +64,7 @@ struct LibraryCard: View {
                 if let cover {
                     if slot.width > 0 {
                         KFImage(cover)
+                            .requestModifier(AnyModifier.cover(slug: nil, sourceID: sourceID, registry: compositor.registry))
                             .setProcessor(CoverDownsampler(size: slot))
                             .scaleFactor(displayScale)
                             .loadDiskFileSynchronously(false)

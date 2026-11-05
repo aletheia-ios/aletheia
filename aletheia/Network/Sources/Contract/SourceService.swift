@@ -33,39 +33,24 @@ extension SourceService {
     var missingSettings: [SourceSetting] { [] }
 
     var requestHeaders: [String: String] {
-        var headers = SourceDescriptor.refererHeaders(descriptor.referer)
-        headers["User-Agent"] = Constants.Network.userAgent
-
-        guard capabilities.contains(.authentication),
-            let source = self as? any AuthenticatingSource,
-            let credential = try? Keychain.sources.load(
-                SourceCredential.self,
-                account: source.descriptor.slug
-            )
-        else { return headers }
-
-        headers["User-Agent"] = credential.userAgent
-
-        for (key, value) in credential.headers ?? [:] {
-            headers[key] = value
-        }
-
-        if !credential.cookies.isEmpty {
-            headers["Cookie"] = credential.cookies
-                .map { "\($0.key)=\($0.value)" }
-                .joined(separator: "; ")
-        }
-
-        return headers
+        withLogin(descriptor.headers(for: .pages), sharingSession: true)
     }
 
     func coverHeaders(for url: URL) -> [String: String] {
-        guard let host = url.host(), SourceDescriptor.declares(host, in: descriptor.hosts) else {
-            var headers = SourceDescriptor.refererHeaders(descriptor.referer)
-            headers["User-Agent"] = Constants.Network.userAgent
-            return headers
-        }
-        return requestHeaders
+        let declared = url.host().map { SourceDescriptor.declares($0, in: descriptor.hosts) } ?? false
+
+        return withLogin(descriptor.headers(for: .covers), sharingSession: declared)
+    }
+
+    private func withLogin(_ base: [String: String], sharingSession: Bool) -> [String: String] {
+        let credential: SourceCredential? =
+            if capabilities.contains(.authentication), let source = self as? any AuthenticatingSource {
+                try? Keychain.sources.load(SourceCredential.self, account: source.descriptor.slug)
+            } else {
+                nil
+            }
+
+        return SourceDescriptor.layered(base, over: credential, sharingSession: sharingSession)
     }
 
     func resolvedSort(for query: SearchQuery) -> SortSelection {

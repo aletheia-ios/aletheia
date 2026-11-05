@@ -247,7 +247,7 @@ struct MigrationRowView<Entry: MigrationEntry, Saved: View>: View {
 
     private func SavedSummary(_ selected: MigrationCandidate?) -> some View {
         HStack(spacing: dimensions.spacing.space12) {
-            SavedCover(selected?.stub.cover)
+            SavedCover(selected?.stub.cover, slug: selected?.sourceSlug)
 
             saved
 
@@ -256,12 +256,13 @@ struct MigrationRowView<Entry: MigrationEntry, Saved: View>: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    private func SavedCover(_ url: URL?) -> some View {
+    private func SavedCover(_ url: URL?, slug: String?) -> some View {
         Color.clear
             .aspectRatio(MigrationRowLayout.savedCoverAspect, contentMode: .fit)
             .frame(width: MigrationRowLayout.savedCoverWidth)
             .overlay {
-                CoverImage(url: url, downsampleSize: MigrationRowLayout.savedCoverTarget)
+                CoverImage(
+                    url: url, slug: slug, downsampleSize: MigrationRowLayout.savedCoverTarget)
             }
             .clipShape(.rect(cornerRadius: dimensions.radius.radius12))
             .clipped()
@@ -336,7 +337,8 @@ struct MigrationRowView<Entry: MigrationEntry, Saved: View>: View {
     private var Header: some View {
         HStack(spacing: dimensions.spacing.space12) {
             MigrationCover(
-                url: row.entry.cover, width: MigrationRowLayout.entryCoverWidth)
+                url: row.entry.cover, sourceID: row.entry.coverSourceID,
+                width: MigrationRowLayout.entryCoverWidth)
 
             VStack(alignment: .leading, spacing: dimensions.spacing.space2) {
                 Text(row.entry.title)

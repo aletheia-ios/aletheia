@@ -48,7 +48,8 @@ struct SessionRow: View {
             authors: blurred ? nil : detail?.authors,
             obscured: blurred,
             dimmed: !session.alive,
-            zoom: zoom
+            zoom: zoom,
+            sourceID: session.sourceId
         ) {
             Caption
         } footer: {

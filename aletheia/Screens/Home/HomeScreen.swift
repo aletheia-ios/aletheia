@@ -358,7 +358,8 @@ extension HomeScreen {
                                 totalChapters: entry.totalChapters,
                                 readChapters: entry.readChapters,
                                 next: entry.target.number,
-                                zoom: ZoomSource(id: "updates-\(entry.id)", namespace: zoom)
+                                zoom: ZoomSource(id: "updates-\(entry.id)", namespace: zoom),
+                                sourceID: entry.sourceId
                             )
                             .contentShape(.rect)
                         }
@@ -584,6 +585,7 @@ extension HomeScreen {
                             AddedCard(
                                 title: entry.title,
                                 cover: entry.cover,
+                                sourceID: entry.sourceId,
                                 unreadCount: entry.unreadCount,
                                 addedDate: entry.addedDate,
                                 zoom: ZoomSource(id: "added-\(entry.id)", namespace: zoom)

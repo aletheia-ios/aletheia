@@ -110,6 +110,7 @@ struct DetailsScreen: View {
                     series: composer.series.title,
                     cover: composer.series.cover,
                     referer: composer.series.referer,
+                    sourceSlug: composer.series.sourceSlug,
                     onPrepare: { try await composer.prepareSplit(origin.id) },
                     onSplit: { split in
                         try await composer.split(split)
@@ -378,6 +379,7 @@ struct DetailsScreen: View {
                         synopsis: series.synopsis.map { String($0.characters) },
                         cover: series.cover,
                         referer: series.referer,
+                        sourceSlug: series.sourceSlug,
                         status: composer.library.status,
                         publication: series.publication,
                         origins: composer.sources.origins.count,

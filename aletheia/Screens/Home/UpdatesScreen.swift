@@ -148,6 +148,7 @@ struct UpdatesScreen: View {
             RefreshQueueSection(
                 refresh: compositor.refresh,
                 covers: vm?.queueCovers ?? [:],
+                sourceIDs: vm?.queueSourceIDs ?? [:],
                 obscures: { [privacy = compositor.privacy] in concealed.obscures($0, privacy: privacy) },
                 onStop: {
                     stopped = true
@@ -291,7 +292,8 @@ extension UpdatesScreen {
                                         readChapters: entry.readChapters,
                                         next: entry.target.number,
                                         zoom: ZoomSource(
-                                            id: "updates-\(entry.id)", namespace: zoom)
+                                            id: "updates-\(entry.id)", namespace: zoom),
+                                        sourceID: entry.sourceId
                                     )
                                     .contentShape(.rect)
                                 }

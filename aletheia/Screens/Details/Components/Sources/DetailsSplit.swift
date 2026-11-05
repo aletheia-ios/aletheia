@@ -12,6 +12,7 @@ struct DetailsSplit: View {
     let series: String
     let cover: URL?
     let referer: URL?
+    let sourceSlug: String?
     var onPrepare: () async throws -> Preview
     var onSplit: (DetailsComposer.Split) async throws -> Void
 
@@ -155,7 +156,9 @@ extension DetailsSplit {
 
     fileprivate func Pair(_ preview: Preview) -> some View {
         HStack(alignment: .top, spacing: dimensions.spacing.space12) {
-            Pane(cover: cover, referer: referer, title: series, caption: "This series")
+            Pane(
+                cover: cover, referer: referer, slug: sourceSlug, title: series,
+                caption: "This series")
 
             Image(systemName: "arrow.right")
                 .font(.title3)
@@ -165,20 +168,20 @@ extension DetailsSplit {
                 .accessibilityHidden(true)
 
             Pane(
-                cover: preview.cover, referer: nil, title: preview.title,
+                cover: preview.cover, referer: nil, slug: origin.sourceSlug, title: preview.title,
                 caption: "New from \(preview.name)")
         }
         .frame(maxWidth: .infinity)
     }
 
-    fileprivate func Pane(cover: URL?, referer: URL?, title: String, caption: String)
-        -> some View
-    {
+    fileprivate func Pane(
+        cover: URL?, referer: URL?, slug: String?, title: String, caption: String
+    ) -> some View {
         VStack(spacing: dimensions.spacing.space8) {
             Color.clear
                 .aspectRatio(Layout.coverAspect, contentMode: .fit)
                 .frame(width: Layout.coverWidth)
-                .overlay { CoverImage(url: cover, referer: referer) }
+                .overlay { CoverImage(url: cover, referer: referer, slug: slug) }
                 .clipShape(.rect(cornerRadius: dimensions.radius.radius12, style: .continuous))
 
             VStack(spacing: dimensions.spacing.space2) {

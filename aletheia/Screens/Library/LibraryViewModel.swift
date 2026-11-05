@@ -319,7 +319,8 @@ final class LibraryViewModel {
                             classification: $0.classification,
                             addedDate: $0.addedDate,
                             updatedDate: $0.updatedDate,
-                            lastReadDate: $0.lastReadDate
+                            lastReadDate: $0.lastReadDate,
+                            sourceId: $0.sourceId
                         )
                     }
             }
@@ -880,6 +881,7 @@ extension LibraryViewModel {
         let addedDate: Date
         let updatedDate: Date
         let lastReadDate: Date
+        var sourceId: Int64? = nil
     }
 
     struct Option<Key: Hashable>: Identifiable, Hashable {

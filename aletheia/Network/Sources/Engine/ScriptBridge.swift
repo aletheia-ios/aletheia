@@ -23,6 +23,7 @@ final class ScriptBridge: @unchecked Sendable {
 
     private let slug: String
     private let hosts: [String]
+    private let headers: [String: String]
     private let network: NetworkConfiguration
     private let limiter: RateLimiter?
     private let log: AppLog
@@ -40,12 +41,14 @@ final class ScriptBridge: @unchecked Sendable {
     init(
         slug: String,
         hosts: [String],
+        headers: [String: String] = [:],
         rateLimit: RateLimit?,
         network: NetworkConfiguration,
         log: AppLog = .shared
     ) {
         self.slug = slug
         self.hosts = hosts
+        self.headers = headers
         self.network = network
         self.limiter = rateLimit.map { RateLimiter(limit: $0) }
         self.log = log
@@ -149,6 +152,10 @@ extension ScriptBridge {
     private func send(_ request: HostRequest, to url: URL) async throws -> HostResponse {
         var outgoing = URLRequest(url: url)
         outgoing.httpMethod = request.method ?? "GET"
+
+        for (key, value) in headers {
+            outgoing.setValue(value, forHTTPHeaderField: key)
+        }
 
         let owned: Set<String> = ["user-agent", "accept-encoding", "content-length"]
         for (key, value) in request.headers ?? [:] where !owned.contains(key.lowercased()) {

@@ -186,7 +186,7 @@ struct InsightsScreen: View {
 
         return VStack(alignment: .leading, spacing: 16) {
             HStack(alignment: .top, spacing: 14) {
-                CoverImage(url: series.cover, referer: series.referer)
+                CoverImage(url: series.cover, referer: series.referer, slug: series.sourceSlug)
                     .frame(width: Layout.ticketCoverWidth, height: Layout.ticketCoverHeight)
                     .clipShape(.rect(cornerRadius: 6))
 

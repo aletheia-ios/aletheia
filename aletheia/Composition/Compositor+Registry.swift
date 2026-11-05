@@ -8,6 +8,7 @@
 import Foundation
 import GRDB
 import Synchronization
+import Tagged
 
 extension Compositor {
     final class Registry: Sendable {
@@ -43,6 +44,7 @@ extension Compositor {
         }
 
         private let state: Mutex<Snapshot>
+        private let slugsByID = Mutex<[Int64: String]>([:])
         private let database: DatabaseClient
         private let loader: @Sendable ([SourcePackage]?) -> [Source]
         private let launched: Mutex<[SourcePackage]?>
@@ -70,9 +72,29 @@ extension Compositor {
             state.withLock { $0.bySlug[slug] }
         }
 
+        func source(declaring host: String) -> Source? {
+            state.withLock { snapshot in
+                let matches = snapshot.sources.filter {
+                    SourceDescriptor.declares(host, in: $0.descriptor.hosts)
+                }
+
+                return matches.count == 1 ? matches.first : nil
+            }
+        }
+
+        func slug(forSourceID id: Int64) -> String? {
+            slugsByID.withLock { $0[id] }
+        }
+
         func replace(_ sources: [Source]) {
             let snapshot = Snapshot(sources)
             state.withLock { $0 = snapshot }
+
+            let records = (try? database.reader.read { try SourceRecord.fetchAll($0) }) ?? []
+            let slugs = records.reduce(into: [Int64: String]()) { out, record in
+                if let id = record.id { out[id.rawValue] = record.slug }
+            }
+            slugsByID.withLock { $0 = slugs }
         }
 
         func reload() {

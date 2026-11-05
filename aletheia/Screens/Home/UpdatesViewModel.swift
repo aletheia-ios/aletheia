@@ -22,6 +22,7 @@ final class UpdatesViewModel {
     private(set) var failure: Failure?
     private(set) var queueConcealed = VisibilityGate.Concealed()
     private(set) var queueCovers: [Int64: URL] = [:]
+    private(set) var queueSourceIDs: [Int64: Int64] = [:]
 
     @ObservationIgnored private var stream: Task<Void, Never>?
 
@@ -89,22 +90,34 @@ final class UpdatesViewModel {
 
     func loadQueue() async {
         do {
-            let (concealed, covers) = try await database.reader.read { [assets] db in
+            let (concealed, covers, sourceIDs) = try await database.reader.read { [assets] db in
                 let concealed = try VisibilityGate.concealed(in: db)
-                let covers = try Row.fetchAll(
+                let rows = try Row.fetchAll(
                     db,
                     EntryView
-                        .select(EntryView.Columns.seriesId, EntryView.Columns.cover, EntryView.Columns.path)
+                        .select(
+                            EntryView.Columns.seriesId, EntryView.Columns.cover, EntryView.Columns.path,
+                            EntryView.Columns.sourceId
+                        )
                         .filter(EntryView.Columns.inLibrary == true)
-                ).compactMap { row -> (Int64, URL)? in
+                )
+                let covers = rows.compactMap { row -> (Int64, URL)? in
                     let path: String? = row[EntryView.Columns.path.name]
                     let cover: URL? = row[EntryView.Columns.cover.name]
                     return (assets.local(for: path) ?? cover).map { (row[EntryView.Columns.seriesId.name], $0) }
                 }
-                return (concealed, Dictionary(covers, uniquingKeysWith: { first, _ in first }))
+                let sourceIDs = rows.compactMap { row -> (Int64, Int64)? in
+                    let sourceId: Int64? = row[EntryView.Columns.sourceId.name]
+                    return sourceId.map { (row[EntryView.Columns.seriesId.name], $0) }
+                }
+                return (
+                    concealed, Dictionary(covers, uniquingKeysWith: { first, _ in first }),
+                    Dictionary(sourceIDs, uniquingKeysWith: { first, _ in first })
+                )
             }
             queueConcealed = concealed
             queueCovers = covers
+            queueSourceIDs = sourceIDs
         } catch {
             AppLog.shared.log("refresh queue artwork failed - \(error)", level: .error, category: .app)
         }

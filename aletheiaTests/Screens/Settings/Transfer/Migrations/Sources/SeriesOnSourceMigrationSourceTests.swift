@@ -7,6 +7,7 @@
 
 import Foundation
 import GRDB
+import Tagged
 import Testing
 @testable import aletheia
 
@@ -16,7 +17,7 @@ struct SeriesOnSourceMigrationSourceTests {
     @Test
     func listsSource() async throws {
         let client = try DatabaseClient(inMemory: ())
-        let (one, origin) = try await client.writer.write { db in
+        let (alpha, one, origin) = try await client.writer.write { db in
             let alpha = try Seed.source("alpha", in: db)
             let beta = try Seed.source("beta", in: db)
             let one = try Seed.series(title: "One", in: db)
@@ -24,7 +25,7 @@ struct SeriesOnSourceMigrationSourceTests {
             try Seed.chapter(1, origin: origin, in: db)
             try Seed.chapter(2, origin: origin, in: db)
             try Seed.origin("b1", series: try Seed.series(title: "Two", in: db), source: beta, in: db)
-            return (one, origin)
+            return (alpha, one, origin)
         }
         let source = SeriesOnSourceMigrationSource(sourceSlug: "alpha", database: client)
 
@@ -33,7 +34,8 @@ struct SeriesOnSourceMigrationSourceTests {
         #expect(
             entries == [
                 SourceMigrationEntry(
-                    id: origin.id!, seriesId: one.id!, title: "One", cover: nil, chapterCount: 2)
+                    id: origin.id!, seriesId: one.id!, title: "One", cover: nil, chapterCount: 2,
+                    coverSourceID: alpha.id?.rawValue)
             ])
     }
 

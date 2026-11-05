@@ -107,4 +107,5 @@ struct SourceDescriptorTests {
         #expect(headers["Origin"] != nil)
         #expect(headers["Referer"] == source.descriptor.referer.absoluteString)
     }
+
 }

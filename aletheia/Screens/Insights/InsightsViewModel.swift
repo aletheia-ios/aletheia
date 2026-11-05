@@ -48,6 +48,7 @@ final class InsightsViewModel {
         var added: Date?
         var seconds: Int?
         var blurred = false
+        var sourceId: Int64? = nil
     }
 
     struct Snapshot: Equatable, Sendable {
@@ -183,7 +184,8 @@ final class InsightsViewModel {
             Neighbour(
                 id: entry.seriesId, place: place, title: entry.title,
                 cover: assets.local(for: entry.path) ?? entry.cover,
-                blurred: entry.seriesId != id.rawValue && blurred.contains(entry.seriesId))
+                blurred: entry.seriesId != id.rawValue && blurred.contains(entry.seriesId),
+                sourceId: entry.sourceId)
         }
 
         if let series = try SeriesRecord.fetchOne(db, key: id.rawValue), series.inLibrary,

@@ -52,6 +52,11 @@ extension SourceService {
         let start = clock.now
 
         var request = URLRequest(url: await pingURL())
+
+        for (key, value) in descriptor.manifestHeaders(for: .ping) {
+            request.setValue(value, forHTTPHeaderField: key)
+        }
+
         if capabilities.contains(.authentication),
             let authenticating = self as? any AuthenticatingSource,
             let credential = await authenticating.requester.peek(slug: descriptor.slug)

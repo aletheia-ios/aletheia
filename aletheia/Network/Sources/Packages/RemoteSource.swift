@@ -64,6 +64,7 @@ final class RemoteSource: SourceService, AuthenticatingSource, CommentingSource,
         let bridge = ScriptBridge(
             slug: descriptor.slug,
             hosts: descriptor.hosts,
+            headers: descriptor.manifestHeaders(for: .api),
             rateLimit: descriptor.rateLimit,
             network: network,
             log: log

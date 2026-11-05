@@ -20,6 +20,7 @@ struct ReadingSessionEntry: Identifiable, Hashable, Decodable, FetchableRecord, 
     let alive: Bool
     let cover: URL?
     let path: String?
+    var sourceId: Int64? = nil
 
     var seconds: Int {
         Int(endedDate.timeIntervalSince(startedDate))
@@ -50,7 +51,8 @@ struct ReadingSessionEntry: Identifiable, Hashable, Decodable, FetchableRecord, 
                     rs.\(ReadingSessionRecord.Columns.localDayKey.name) AS localDayKey,
                     (s.id IS NOT NULL) AS alive,
                     e.\(EntryView.Columns.cover.name) AS cover,
-                    e.\(EntryView.Columns.path.name) AS path
+                    e.\(EntryView.Columns.path.name) AS path,
+                    e.\(EntryView.Columns.sourceId.name) AS sourceId
                 FROM \(ReadingSessionRecord.databaseTableName) rs
                 LEFT JOIN \(SeriesRecord.databaseTableName) s ON s.id = rs.\(ReadingSessionRecord.Columns.seriesId.name)
                 LEFT JOIN \(EntryView.databaseTableName) e ON e.\(EntryView.Columns.seriesId.name) = rs.\(ReadingSessionRecord.Columns.seriesId.name)

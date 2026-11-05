@@ -46,6 +46,8 @@ extension DetailsComposer {
 
         private(set) var writing: Preference?
 
+        var sourceSlug: String? { source?.descriptor.slug }
+
         var saving: Bool { writing != nil }
         private(set) var failure: Failure?
 

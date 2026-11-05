@@ -175,8 +175,10 @@ final class HomeViewModel {
         let addedDate: Date
         let adult: Bool
         let publication: Publication?
+        let sourceId: Int64?
 
         init(_ entry: EntryView) {
+            sourceId = entry.sourceId
             seriesId = entry.seriesId
             title = entry.title
             cover = entry.cover
@@ -538,7 +540,8 @@ extension HomeViewModel {
                     publication: $0.entry.publication,
                     totalChapters: $0.totalChapters,
                     lastReadNumber: $0.rich?.lastReadNumber,
-                    trackers: $0.trackers
+                    trackers: $0.trackers,
+                    sourceId: $0.entry.sourceId
                 )
             }
             recentlyAdded = stored.addedRows.map {
@@ -548,7 +551,8 @@ extension HomeViewModel {
                     cover: assets.local(for: $0.path) ?? $0.cover,
                     unreadCount: $0.unreadCount,
                     addedDate: $0.addedDate,
-                    adult: $0.adult
+                    adult: $0.adult,
+                    sourceId: $0.sourceId
                 )
             }
         }
@@ -567,6 +571,7 @@ extension HomeViewModel {
         var totalChapters: Int = 0
         var lastReadNumber: Double?
         var trackers: Set<Tracker> = []
+        var sourceId: Int64? = nil
     }
 
     struct UpdateEntry: Identifiable, Hashable {
@@ -581,8 +586,10 @@ extension HomeViewModel {
         var totalChapters: Int = 0
         var readChapters: Int = 0
         var sources: [String] = []
+        let sourceId: Int64?
 
         init(_ row: UpdateRow, assets: Compositor.Assets) {
+            sourceId = row.entry.sourceId
             id = SeriesRecord.ID(rawValue: row.entry.seriesId)
             title = row.entry.title
             cover = assets.local(for: row.entry.path) ?? row.entry.cover
@@ -604,5 +611,6 @@ extension HomeViewModel {
         let unreadCount: Int
         let addedDate: Date
         let adult: Bool
+        var sourceId: Int64? = nil
     }
 }

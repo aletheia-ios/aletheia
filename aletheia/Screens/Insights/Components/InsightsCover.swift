@@ -10,6 +10,7 @@ import SwiftUI
 struct InsightsCover: View {
     let url: URL?
     let referer: URL?
+    let slug: String?
     let shown: Bool
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -35,7 +36,7 @@ struct InsightsCover: View {
             let time = timeline.date.timeIntervalSinceReferenceDate
             let swaying = !reduceMotion && shown
 
-            CoverImage(url: url, referer: referer)
+            CoverImage(url: url, referer: referer, slug: slug)
                 .frame(width: Layout.width, height: Layout.height)
                 .overlay { Glare(time) }
                 .clipShape(.rect(cornerRadius: Layout.radius))

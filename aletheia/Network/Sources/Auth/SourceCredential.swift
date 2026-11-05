@@ -33,6 +33,21 @@ struct SourceCredential: Sendable, Codable {
         return now < expiresAt.addingTimeInterval(-skew)
     }
 
+    private var cookieHeader: String {
+        cookies
+            .map { "\($0.key)=\($0.value)" }
+            .joined(separator: "; ")
+    }
+
+    var agentHeaders: [String: String] { ["User-Agent": userAgent] }
+
+    var requestHeaders: [String: String] {
+        let session = SourceDescriptor.merged(agentHeaders, with: headers ?? [:])
+
+        guard !cookies.isEmpty else { return session }
+        return SourceDescriptor.merged(session, with: ["Cookie": cookieHeader])
+    }
+
     func apply(to request: inout URLRequest) {
         request.setValue(userAgent, forHTTPHeaderField: "User-Agent")
 
@@ -41,10 +56,6 @@ struct SourceCredential: Sendable, Codable {
         }
 
         if !cookies.isEmpty {
-            let cookieHeader =
-                cookies
-                .map { "\($0.key)=\($0.value)" }
-                .joined(separator: "; ")
             let merged = [request.value(forHTTPHeaderField: "Cookie"), cookieHeader]
                 .compactMap { $0 }
                 .joined(separator: "; ")

@@ -196,8 +196,8 @@ actor CoverDownloader {
             let headers =
                 row.sourceSlug
                 .flatMap { registry.source(slug: $0) }?
-                .requestHeaders
-                ?? ["User-Agent": Constants.Network.userAgent]
+                .coverHeaders(for: row.url)
+                ?? Constants.Network.defaultHeaders
 
             let asset = Asset(
                 key: row.url.absoluteString,

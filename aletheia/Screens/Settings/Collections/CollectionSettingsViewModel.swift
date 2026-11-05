@@ -39,6 +39,7 @@ final class CollectionSettingsViewModel {
         let title: String
         let cover: URL?
         let inLibrary: Bool
+        var sourceId: Int64? = nil
     }
 
     init(
@@ -122,7 +123,8 @@ final class CollectionSettingsViewModel {
                 id: SeriesRecord.ID(rawValue: $0.seriesId),
                 title: $0.title,
                 cover: assets.local(for: $0.path) ?? $0.cover,
-                inLibrary: $0.inLibrary
+                inLibrary: $0.inLibrary,
+                sourceId: $0.sourceId
             )
         }
     }
@@ -269,7 +271,8 @@ final class CollectionSettingsViewModel {
                             id: seriesId,
                             title: entry.title,
                             cover: assets.local(for: entry.path) ?? entry.cover,
-                            inLibrary: entry.inLibrary
+                            inLibrary: entry.inLibrary,
+                            sourceId: entry.sourceId
                         ),
                         change: change)
                 }

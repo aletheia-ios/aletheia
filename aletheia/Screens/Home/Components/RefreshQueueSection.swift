@@ -10,6 +10,7 @@ import SwiftUI
 struct RefreshQueueSection: View {
     let refresh: Compositor.Refresh
     let covers: [Int64: URL]
+    let sourceIDs: [Int64: Int64]
     let obscures: (Int64) -> Bool
     var onStop: () -> Void = {}
 
@@ -299,7 +300,7 @@ extension RefreshQueueSection {
     }
 
     fileprivate func Cover(_ id: Int64, width: CGFloat) -> some View {
-        CoverImage(url: covers[id], downsampleSize: Layout.thumbSample)
+        CoverImage(url: covers[id], sourceID: sourceIDs[id], downsampleSize: Layout.thumbSample)
             .obscured(obscures(id))
             .frame(width: width, height: width / Layout.coverAspect)
             .clipShape(.rect(cornerRadius: dimensions.radius.radius4, style: .continuous))

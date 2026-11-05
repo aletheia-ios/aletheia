@@ -12,16 +12,19 @@ import Testing
 @Suite("SourceManifest")
 struct SourceManifestTests {
 
-    private func manifest(slug: String, hosts: [String] = ["example.com"], replaces: [String] = [])
-        throws -> SourceManifest
-    {
-        let object: [String: Any] = [
+    private func manifest(
+        slug: String, hosts: [String] = ["example.com"], replaces: [String] = [],
+        referer: String? = "https://example.com", headers: [String: Any]? = nil
+    ) throws -> SourceManifest {
+        var object: [String: Any] = [
             "slug": slug, "name": "Test", "description": "", "version": "1.0.0",
             "minAppVersion": "1.0", "contractVersion": "1.0", "languages": ["en"],
-            "baseURL": "https://example.com", "referer": "https://example.com",
+            "baseURL": "https://example.com",
             "hosts": hosts, "contentRating": "mixed",
             "sort": ["options": [], "default": "latest"], "replaces": replaces,
         ]
+        object["referer"] = referer
+        object["headers"] = headers
         let data = try JSONSerialization.data(withJSONObject: object)
         return try JSONDecoder().decode(SourceManifest.self, from: data)
     }
@@ -84,5 +87,57 @@ struct SourceManifestTests {
         let takeovers = manifest.takeovers
 
         #expect(takeovers == [.sameNamespace("moe.aletheia.old"), .needsConfirmation("legacy")])
+    }
+
+    @Test
+    func missingHeaders() throws {
+        let manifest = try manifest(slug: "moe.aletheia.x", referer: nil)
+
+        #expect(manifest.headers == SourceHeaderScopes())
+        #expect(manifest.referer == nil)
+    }
+
+    @Test
+    func legacyReferer() throws {
+        let manifest = try manifest(slug: "moe.aletheia.x")
+
+        #expect(manifest.referer == "https://example.com")
+    }
+
+    @Test
+    func scopedHeaders() throws {
+        let declared: [String: Any] = [
+            "all": ["User-Agent": "Aletheia/1.0"],
+            "api": ["X-Api": "1"],
+            "pages": ["Referer": "https://example.com", "Origin": "https://example.com"],
+            "covers": ["Referer": "https://cdn.example.com"],
+            "ping": ["X-Ping": "1"],
+        ]
+
+        let headers = try manifest(slug: "moe.aletheia.x", headers: declared).headers
+
+        #expect(headers.all == ["User-Agent": "Aletheia/1.0"])
+        #expect(headers.api == ["X-Api": "1"])
+        #expect(headers.pages["Origin"] == "https://example.com")
+        #expect(headers.covers == ["Referer": "https://cdn.example.com"])
+        #expect(headers.ping == ["X-Ping": "1"])
+    }
+
+    @Test
+    func noRefusedHeaders() throws {
+        let declared: [String: Any] = [
+            "all": [
+                "User-Agent": "Aletheia/1.0", "HOST": "evil.test", "content-length": "1",
+                "Cookie": "a=b", "Referer": "https://example.com", "Origin": "https://example.com",
+            ]
+        ]
+
+        let headers = try manifest(slug: "moe.aletheia.x", headers: declared).headers
+
+        #expect(
+            headers.all == [
+                "User-Agent": "Aletheia/1.0", "HOST": "evil.test", "content-length": "1",
+                "Cookie": "a=b", "Referer": "https://example.com", "Origin": "https://example.com",
+            ])
     }
 }

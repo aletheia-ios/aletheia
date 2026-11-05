@@ -643,6 +643,7 @@ private struct LibraryCardCell: View {
         LibraryCard(
             title: entry.title,
             cover: entry.cover,
+            sourceID: entry.sourceId,
             unreadCount: entry.unreadCount,
             activity: activity(entry.id),
             selected: selected(entry.id),

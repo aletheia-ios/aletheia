@@ -18,6 +18,8 @@ struct LibrarySeriesRow<Trailing: View>: View {
     var cover: URL? = nil
     var path: String? = nil
     var referer: URL? = nil
+    var slug: String? = nil
+    var sourceID: Int64? = nil
     var zoom: ZoomSource? = nil
     var style: Style = .plain
     var titleLines: Int = 2
@@ -83,6 +85,8 @@ struct LibrarySeriesRow<Trailing: View>: View {
         CoverImage(
             url: compositor.assets.local(for: path) ?? cover,
             referer: referer,
+            slug: slug,
+            sourceID: sourceID,
             downsampleSize: CGSize(width: Layout.coverWidth, height: Layout.minHeight)
         )
         .frame(width: Layout.coverWidth)
@@ -100,6 +104,8 @@ extension LibrarySeriesRow where Trailing == EmptyView {
         cover: URL? = nil,
         path: String? = nil,
         referer: URL? = nil,
+        slug: String? = nil,
+        sourceID: Int64? = nil,
         zoom: ZoomSource? = nil,
         style: Style = .plain,
         titleLines: Int = 2,
@@ -112,6 +118,8 @@ extension LibrarySeriesRow where Trailing == EmptyView {
             cover: cover,
             path: path,
             referer: referer,
+            slug: slug,
+            sourceID: sourceID,
             zoom: zoom,
             style: style,
             titleLines: titleLines,

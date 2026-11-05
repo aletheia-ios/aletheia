@@ -23,6 +23,7 @@ struct SeriesCard<Caption: View, Footer: View>: View {
     var obscured: Bool = false
     var dimmed: Bool = false
     var zoom: ZoomSource?
+    var sourceID: Int64? = nil
     @ViewBuilder var caption: () -> Caption
     @ViewBuilder var footer: () -> Footer
 
@@ -33,7 +34,7 @@ struct SeriesCard<Caption: View, Footer: View>: View {
 
     var body: some View {
         HStack(spacing: 0) {
-            CoverImage(url: cover, downsampleSize: Layout.cover)
+            CoverImage(url: cover, sourceID: sourceID, downsampleSize: Layout.cover)
                 .frame(width: Layout.coverWidth, height: height)
                 .clipped()
                 .obscured(obscured)

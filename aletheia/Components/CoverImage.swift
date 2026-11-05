@@ -11,10 +11,13 @@ import SwiftUI
 struct CoverImage: View {
     let url: URL?
     var referer: URL? = nil
+    var slug: String? = nil
+    var sourceID: Int64? = nil
     var contentMode: SwiftUI.ContentMode = .fill
     var downsampleSize: CGSize? = nil
 
     @Environment(\.dimensions) private var dimensions
+    @Environment(\.compositor) private var compositor
     @Environment(\.displayScale) private var displayScale
     @State private var failed = false
 
@@ -35,7 +38,10 @@ struct CoverImage: View {
         Group {
             if let url, !failed {
                 KFImage(url)
-                    .requestModifier(AnyModifier.referer(referer))
+                    .requestModifier(
+                        AnyModifier.cover(
+                            slug: slug, sourceID: sourceID, registry: compositor.registry,
+                            referer: referer))
                     .setProcessor(processor)
                     .scaleFactor(displayScale)
                     .loadDiskFileSynchronously(false)

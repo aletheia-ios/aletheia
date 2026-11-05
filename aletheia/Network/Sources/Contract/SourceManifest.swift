@@ -16,7 +16,7 @@ struct SourceManifest: Codable, Sendable, Hashable {
     let contractVersion: ContractVersion
     let languages: [LanguageCode]
     let baseURL: String
-    let referer: String
+    let referer: String?
     let pingURL: String?
     let hosts: [String]
     let rateLimit: RateLimit?
@@ -25,13 +25,14 @@ struct SourceManifest: Codable, Sendable, Hashable {
     let presets: [SourcePreset]
     let settings: [SourceSetting]
     let quotableSlug: Bool
+    let headers: SourceHeaderScopes
 
     let replaces: [String]
 
     private enum CodingKeys: String, CodingKey {
         case slug, name, description, version, minAppVersion, contractVersion
         case languages, baseURL, referer, pingURL, hosts, rateLimit, contentRating
-        case sort, presets, settings, quotableSlug, replaces
+        case sort, presets, settings, quotableSlug, replaces, headers
     }
 
     init(from decoder: any Decoder) throws {
@@ -44,7 +45,7 @@ struct SourceManifest: Codable, Sendable, Hashable {
         contractVersion = try container.decode(ContractVersion.self, forKey: .contractVersion)
         languages = try container.decode([LanguageCode].self, forKey: .languages)
         baseURL = try container.decode(String.self, forKey: .baseURL)
-        referer = try container.decode(String.self, forKey: .referer)
+        referer = try container.decodeIfPresent(String.self, forKey: .referer)
         pingURL = try container.decodeIfPresent(String.self, forKey: .pingURL)
         hosts = try Self.validated(hosts: container.decode([String].self, forKey: .hosts))
         rateLimit = try container.decodeIfPresent(RateLimit.self, forKey: .rateLimit)
@@ -54,10 +55,49 @@ struct SourceManifest: Codable, Sendable, Hashable {
         settings = try container.decodeIfPresent([SourceSetting].self, forKey: .settings) ?? []
         quotableSlug = try container.decodeIfPresent(Bool.self, forKey: .quotableSlug) ?? false
         replaces = try container.decodeIfPresent([String].self, forKey: .replaces) ?? []
+        headers =
+            try container.decodeIfPresent(SourceHeaderScopes.self, forKey: .headers)
+            ?? SourceHeaderScopes()
+    }
+}
+
+struct SourceHeaderScopes: Codable, Sendable, Hashable {
+    var all: [String: String] = [:]
+    var api: [String: String] = [:]
+    var pages: [String: String] = [:]
+    var covers: [String: String] = [:]
+    var ping: [String: String] = [:]
+
+    private enum CodingKeys: String, CodingKey {
+        case all, api, pages, covers, ping
+    }
+
+    init(
+        all: [String: String] = [:], api: [String: String] = [:], pages: [String: String] = [:],
+        covers: [String: String] = [:], ping: [String: String] = [:]
+    ) {
+        self.all = all
+        self.api = api
+        self.pages = pages
+        self.covers = covers
+        self.ping = ping
+    }
+
+    init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+
+        self.init(
+            all: try container.decodeIfPresent([String: String].self, forKey: .all) ?? [:],
+            api: try container.decodeIfPresent([String: String].self, forKey: .api) ?? [:],
+            pages: try container.decodeIfPresent([String: String].self, forKey: .pages) ?? [:],
+            covers: try container.decodeIfPresent([String: String].self, forKey: .covers) ?? [:],
+            ping: try container.decodeIfPresent([String: String].self, forKey: .ping) ?? [:]
+        )
     }
 }
 
 extension SourceManifest {
+
     private static let shape = /^[a-z0-9]+(-[a-z0-9]+)*(\.[a-z0-9]+(-[a-z0-9]+)*)+$/
 
     static func validated(_ slug: String) throws -> String {

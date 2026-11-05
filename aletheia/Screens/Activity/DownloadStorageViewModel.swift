@@ -48,7 +48,8 @@ final class DownloadStorageViewModel {
                             chapterCount: row.chapterCount,
                             authors: row.authors,
                             sources: row.sources,
-                            downloaded: row.downloaded
+                            downloaded: row.downloaded,
+                            sourceId: row.sourceId
                         )
                     }
                     self.failure = nil
@@ -83,7 +84,8 @@ final class DownloadStorageViewModel {
                     o.\(OriginRecord.Columns.seriesId.name) AS seriesId,
                     e.\(EntryView.Columns.title.name) AS title,
                     e.\(EntryView.Columns.cover.name) AS cover,
-                    e.\(EntryView.Columns.path.name) AS coverPath
+                    e.\(EntryView.Columns.path.name) AS coverPath,
+                    e.\(EntryView.Columns.sourceId.name) AS entrySourceId
                 FROM \(ChapterRecord.databaseTableName) c
                 JOIN \(OriginRecord.databaseTableName) o
                   ON o.id = c.\(ChapterRecord.Columns.originId.name)
@@ -95,7 +97,11 @@ final class DownloadStorageViewModel {
                 """
         )
 
-        var bySeriesId: [Int64: (title: String, cover: URL?, coverPath: String?, bytes: Int64, count: Int)] = [:]
+        var bySeriesId:
+            [Int64: (
+                title: String, cover: URL?, coverPath: String?, bytes: Int64, count: Int,
+                sourceId: Int64?
+            )] = [:]
         var numbers: [Int64: Set<Double>] = [:]
         var sourceCounts: [Int64: [String: Int]] = [:]
 
@@ -108,7 +114,7 @@ final class DownloadStorageViewModel {
                 existing.count += 1
                 bySeriesId[row.seriesId] = existing
             } else {
-                bySeriesId[row.seriesId] = (row.title, row.cover, row.coverPath, size, 1)
+                bySeriesId[row.seriesId] = (row.title, row.cover, row.coverPath, size, 1, row.entrySourceId)
             }
             numbers[row.seriesId, default: []].insert(row.number)
             if let slug = row.sourceSlug {
@@ -134,7 +140,8 @@ final class DownloadStorageViewModel {
                     sources: (sourceCounts[seriesId] ?? [:])
                         .sorted { ($0.value, $1.key) > ($1.value, $0.key) }
                         .map(\.key),
-                    downloaded: (chapters[seriesId] ?? []).map(held.contains)
+                    downloaded: (chapters[seriesId] ?? []).map(held.contains),
+                    sourceId: value.sourceId
                 )
             }
             .sorted { $0.bytes > $1.bytes }
@@ -207,6 +214,7 @@ final class DownloadStorageViewModel {
         let title: String
         let cover: URL?
         let coverPath: String?
+        let entrySourceId: Int64?
     }
 
     fileprivate struct Row: Sendable, Equatable {
@@ -219,6 +227,7 @@ final class DownloadStorageViewModel {
         let authors: String?
         let sources: [String]
         let downloaded: [Bool]
+        let sourceId: Int64?
     }
 }
 
@@ -233,4 +242,5 @@ struct SeriesStorage: Identifiable, Sendable, Equatable {
     var authors: String? = nil
     var sources: [String] = []
     var downloaded: [Bool] = []
+    var sourceId: Int64? = nil
 }

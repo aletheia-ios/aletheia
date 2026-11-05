@@ -19,6 +19,7 @@ struct UpdateCard: View {
     var next: Double? = nil
     var obscured: Bool = false
     var zoom: ZoomSource?
+    var sourceID: Int64? = nil
 
     @Environment(\.dimensions) private var dimensions
 
@@ -30,7 +31,7 @@ struct UpdateCard: View {
     var body: some View {
         SeriesCard(
             title: title, cover: cover, authors: authors, sources: sources, obscured: obscured,
-            zoom: zoom
+            zoom: zoom, sourceID: sourceID
         ) {
             CardTag(Text("\(count) new"), tone: .brand)
 

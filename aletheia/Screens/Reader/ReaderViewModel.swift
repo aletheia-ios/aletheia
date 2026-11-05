@@ -77,7 +77,7 @@ final class ReaderViewModel {
     }
 
     func info() async -> Info? {
-        try? await database.reader.read { [seriesId, registry, assets] db in
+        try? await database.reader.read { [seriesId, assets] db in
             guard
                 let row =
                     try RichfulEntryView
@@ -85,16 +85,13 @@ final class ReaderViewModel {
                     .fetchOne(db)
             else { return nil }
 
-            let referer =
-                try row.sourceId
-                .flatMap { try SourceRecord.fetchOne(db, key: $0) }
-                .flatMap { registry.source(slug: $0.slug) }?
-                .descriptor.referer
+            let record = try row.sourceId.flatMap { try SourceRecord.fetchOne(db, key: $0) }
 
             return Info(
                 title: row.title,
                 cover: assets.local(for: row.path) ?? row.cover,
-                referer: referer,
+                referer: record?.referer,
+                sourceSlug: record?.slug,
                 authors: row.authors.flatMap { $0.isEmpty ? nil : $0 },
                 synopsis: row.synopsis.flatMap { $0.isEmpty ? nil : $0 },
                 tags: row.tags.map { $0.components(separatedBy: ", ") } ?? [],
@@ -1226,6 +1223,7 @@ extension ReaderViewModel {
         let title: String
         let cover: URL?
         let referer: URL?
+        let sourceSlug: String?
         let authors: String?
         let synopsis: String?
         let tags: [String]

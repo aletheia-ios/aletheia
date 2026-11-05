@@ -58,7 +58,7 @@ struct MigrationMatchView: View {
         let position = (candidates.firstIndex(of: selected) ?? 0) + 1
 
         return HStack(spacing: dimensions.spacing.space8) {
-            Cover(selected.cover, width: MatchLayout.chosenCoverWidth)
+            Cover(selected.cover, slug: selected.sourceSlug, width: MatchLayout.chosenCoverWidth)
 
             VStack(alignment: .leading, spacing: dimensions.spacing.space2) {
                 Text(selected.title)
@@ -166,6 +166,8 @@ struct MigrationMatchView: View {
 
 struct MigrationCover: View {
     let url: URL?
+    var slug: String? = nil
+    var sourceID: Int64? = nil
     let width: CGFloat
 
     @Environment(\.dimensions) private var dimensions
@@ -176,7 +178,7 @@ struct MigrationCover: View {
             .frame(width: width)
             .overlay {
                 if let url {
-                    CoverImage(url: url)
+                    CoverImage(url: url, slug: slug, sourceID: sourceID)
                 } else {
                     Rectangle()
                         .fill(.primary.opacity(MatchLayout.fill))
@@ -193,7 +195,7 @@ struct MigrationCover: View {
 }
 
 extension MigrationMatchView {
-    fileprivate func Cover(_ url: URL?, width: CGFloat) -> some View {
-        MigrationCover(url: url, width: width)
+    fileprivate func Cover(_ url: URL?, slug: String?, width: CGFloat) -> some View {
+        MigrationCover(url: url, slug: slug, width: width)
     }
 }

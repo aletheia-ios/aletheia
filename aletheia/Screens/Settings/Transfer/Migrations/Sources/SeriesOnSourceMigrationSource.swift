@@ -54,7 +54,8 @@ struct SeriesOnSourceMigrationSource: MigrationSource {
                     seriesId: origin.seriesId,
                     title: entry.title,
                     cover: entry.cover,
-                    chapterCount: counts[originId] ?? 0
+                    chapterCount: counts[originId] ?? 0,
+                    coverSourceID: entry.sourceId
                 )
             }
         }

@@ -22,6 +22,16 @@ extension AnyModifier {
         }
     }
 
+    static func cover(
+        slug: String?, sourceID: Int64? = nil, registry: Compositor.Registry, referer: URL? = nil
+    ) -> AnyModifier {
+        AnyModifier { request in
+            let resolved = SourceHeaders.for(
+                slug: slug ?? sourceID.flatMap { registry.slug(forSourceID: $0) }, kind: .covers, url: request.url, registry: registry, referer: referer)
+            return headers(resolved).modified(for: request)
+        }
+    }
+
     static func headers(_ headers: [String: String]) -> AnyModifier {
         AnyModifier { request in
             guard !headers.isEmpty else { return request }

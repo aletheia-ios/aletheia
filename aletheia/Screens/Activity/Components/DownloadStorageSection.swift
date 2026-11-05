@@ -361,7 +361,8 @@ extension DownloadStorageSection {
             SeriesCard(
                 title: item.title, cover: item.cover, authors: item.authors,
                 sources: item.sources,
-                zoom: ZoomSource(id: "storage-\(item.id)", namespace: zoom)
+                zoom: ZoomSource(id: "storage-\(item.id)", namespace: zoom),
+                sourceID: item.sourceId
             ) {
                 CardTag(Text(ByteCountFormatter.string(fromByteCount: item.bytes, countStyle: .file)), tone: .success)
 

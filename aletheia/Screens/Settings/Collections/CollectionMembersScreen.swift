@@ -230,6 +230,7 @@ extension CollectionMembersScreen {
             title: member.title,
             detail: member.inLibrary ? nil : Text("Not in your library"),
             cover: member.cover,
+            sourceID: member.sourceId,
             zoom: ZoomSource(id: sourceID(member), namespace: zoom)
         )
     }

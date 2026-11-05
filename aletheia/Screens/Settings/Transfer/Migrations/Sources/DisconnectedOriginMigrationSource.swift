@@ -52,7 +52,8 @@ struct DisconnectedOriginMigrationSource: MigrationSource {
                     seriesId: origin.seriesId,
                     title: entry.title,
                     cover: entry.cover,
-                    attachedSourceSlugs: attached[origin.seriesId] ?? []
+                    attachedSourceSlugs: attached[origin.seriesId] ?? [],
+                    coverSourceID: entry.sourceId
                 )
             }
         }

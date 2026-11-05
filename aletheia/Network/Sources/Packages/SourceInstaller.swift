@@ -52,6 +52,7 @@ struct SourceInstaller: Sendable {
             let title: String
             let cover: URL?
             let path: String?
+            var sourceId: Int64? = nil
 
             var id: Int64 { seriesId }
         }
@@ -194,7 +195,7 @@ extension SourceInstaller {
                     .map {
                         Staged.Candidate(
                             seriesId: $0.seriesId, title: $0.title, cover: $0.cover,
-                            path: $0.path)
+                            path: $0.path, sourceId: $0.sourceId)
                     }
                     .sorted { $0.title.localizedStandardCompare($1.title) == .orderedAscending }
             }

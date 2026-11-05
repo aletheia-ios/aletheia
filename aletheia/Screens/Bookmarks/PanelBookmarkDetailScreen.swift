@@ -197,6 +197,7 @@ struct PanelBookmarkDetailScreen: View {
                             title: series.title,
                             cover: series.cover,
                             path: series.path,
+                            sourceID: series.sourceId,
                             publication: series.publication,
                             classification: series.classification,
                             zoom: ZoomSource(id: seriesZoomID, namespace: zoom)
@@ -239,6 +240,7 @@ struct PanelBookmarkDetailScreen: View {
         title: String,
         cover: URL? = nil,
         path: String? = nil,
+        sourceID: Int64? = nil,
         publication: Publication? = nil,
         classification: Classification? = nil,
         zoom: ZoomSource? = nil
@@ -246,6 +248,7 @@ struct PanelBookmarkDetailScreen: View {
         HStack(spacing: 0) {
             CoverImage(
                 url: compositor.assets.local(for: path) ?? cover,
+                sourceID: sourceID,
                 downsampleSize: CGSize(
                     width: Layout.seriesCoverWidth,
                     height: Layout.provenanceHeight

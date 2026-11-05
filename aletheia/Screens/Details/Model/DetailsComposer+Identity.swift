@@ -166,6 +166,7 @@ extension DetailsComposer {
                 synopsis: row.synopsis,
                 cover: artwork(row.cover, path: row.path),
                 referer: referer(row.sourceSlug),
+                sourceSlug: row.sourceSlug,
                 read: row.read,
                 total: row.total,
                 lastReadDate: row.lastReadDate.known,
@@ -182,6 +183,7 @@ extension DetailsComposer {
                 synopsis: row.synopsis,
                 cover: artwork(row.cover, path: row.path),
                 referer: referer(row.sourceSlug),
+                sourceSlug: row.sourceSlug,
                 status: row.status,
                 publication: row.publication,
                 origins: row.origins,
@@ -254,6 +256,7 @@ extension DetailsComposer.Identity {
         let synopsis: String?
         let cover: URL?
         let referer: URL?
+        let sourceSlug: String?
         let read: Int
         let total: Int
         let lastReadDate: Date?
@@ -277,6 +280,7 @@ extension DetailsComposer.Identity {
         let synopsis: String?
         let cover: URL?
         let referer: URL?
+        let sourceSlug: String?
         let status: Status
         let publication: Publication
         let origins: Int

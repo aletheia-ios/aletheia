@@ -26,6 +26,7 @@ final class PanelBookmarksViewModel {
         let path: String?
         let publication: Publication?
         let classification: Classification?
+        var sourceId: Int64? = nil
     }
 
     private let database: DatabaseClient
@@ -190,7 +191,8 @@ final class PanelBookmarksViewModel {
                         cover: $0.cover,
                         path: $0.path,
                         publication: $0.publication,
-                        classification: $0.classification
+                        classification: $0.classification,
+                        sourceId: $0.sourceId
                     )
                 }
 

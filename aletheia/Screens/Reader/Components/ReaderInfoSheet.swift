@@ -13,6 +13,7 @@ struct ReaderInfoSheet: View {
 
     @Environment(\.dimensions) private var dimensions
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.compositor) private var compositor
 
     @State private var info: ReaderViewModel.Info?
 
@@ -123,7 +124,9 @@ struct ReaderInfoSheet: View {
     private func Header(_ info: ReaderViewModel.Info) -> some View {
         HStack(alignment: .top, spacing: dimensions.spacing.space16) {
             KFImage(info.cover)
-                .requestModifier(AnyModifier.referer(info.referer))
+                .requestModifier(
+                    AnyModifier.cover(
+                        slug: info.sourceSlug, registry: compositor.registry, referer: info.referer))
                 .placeholder {
                     RoundedRectangle(cornerRadius: dimensions.radius.radius8, style: .continuous)
                         .fill(.primary.opacity(Layout.fillOpacity))

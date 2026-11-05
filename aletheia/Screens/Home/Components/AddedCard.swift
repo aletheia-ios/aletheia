@@ -11,6 +11,7 @@ import SwiftUI
 struct AddedCard: View {
     let title: String?
     let cover: URL?
+    let sourceID: Int64?
     let unreadCount: Int
     let addedDate: Date?
     var obscured: Bool = false
@@ -18,6 +19,7 @@ struct AddedCard: View {
     var zoom: ZoomSource?
 
     @Environment(\.dimensions) private var dimensions
+    @Environment(\.compositor) private var compositor
 
     private enum Layout {
         static let coverAspect: CGFloat = 11 / 16
@@ -42,6 +44,7 @@ struct AddedCard: View {
             .overlay {
                 if let cover {
                     KFImage(cover)
+                        .requestModifier(AnyModifier.cover(slug: nil, sourceID: sourceID, registry: compositor.registry))
                         .loadDiskFileSynchronously(false)
                         .backgroundDecode()
                         .resizable()

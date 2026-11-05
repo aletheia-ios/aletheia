@@ -92,7 +92,8 @@ struct TakeoverCandidatesScreen: View {
         return LibrarySeriesRow(
             title: candidate.title,
             cover: candidate.cover,
-            path: candidate.path
+            path: candidate.path,
+            sourceID: candidate.sourceId
         ) {
             Image(systemName: ticked ? "checkmark.circle.fill" : "circle")
                 .font(.title3)

@@ -26,6 +26,8 @@ struct SourceDescriptor: Sendable, Hashable {
     let presets: [SourcePreset]
     let settings: [SourceSetting]
     let quotableSlug: Bool
+    let headers: SourceHeaderScopes
+    let legacyReferer: URL?
 
     var adultOnly: Bool { contentRating == .adult }
 
@@ -43,6 +45,72 @@ extension SourceDescriptor {
         }
 
         return ["Referer": referer.absoluteString, "Origin": origin]
+    }
+
+    enum HeaderKind: Sendable {
+        case api, pages, covers, ping
+    }
+
+    static func resolved(
+        _ headers: [String: String], with resolve: (String) -> String
+    ) -> [String: String] {
+        headers.compactMapValues { value in
+            let value = resolve(value)
+            return value.contains("${") ? nil : value
+        }
+    }
+
+    static func referer(in headers: [String: String]) -> URL? {
+        headers.first { $0.key.caseInsensitiveCompare("Referer") == .orderedSame }
+            .flatMap { URL(string: $0.value) }
+    }
+
+    func manifestHeaders(for kind: HeaderKind) -> [String: String] {
+        let scoped =
+            switch kind {
+            case .api: headers.api
+            case .pages: headers.pages
+            case .covers: headers.covers
+            case .ping: headers.ping
+            }
+
+        return Self.merged(headers.all, with: scoped)
+    }
+
+    func headers(for kind: HeaderKind) -> [String: String] {
+        let derived: [String: String] =
+            switch kind {
+            case .pages where headers.pages.isEmpty, .covers where headers.covers.isEmpty:
+                Self.refererHeaders(legacyReferer)
+            default:
+                [:]
+            }
+
+        let defaults = Self.merged(derived, with: Constants.Network.defaultHeaders)
+
+        return Self.merged(defaults, with: manifestHeaders(for: kind))
+    }
+
+    static func layered(
+        _ base: [String: String], over credential: SourceCredential?, sharingSession: Bool
+    ) -> [String: String] {
+        guard let credential else { return base }
+
+        return merged(base, with: sharingSession ? credential.requestHeaders : credential.agentHeaders)
+    }
+
+    static func merged(_ base: [String: String], with layer: [String: String]) -> [String: String] {
+        var out = base
+
+        for (key, value) in layer {
+            for existing in out.keys where existing.caseInsensitiveCompare(key) == .orderedSame {
+                out[existing] = nil
+            }
+
+            out[key] = value
+        }
+
+        return out
     }
 
     static func declares(_ host: String, in hosts: [String]) -> Bool {
@@ -145,7 +213,20 @@ extension SourceDescriptor {
         #else
         self.baseURL = resolvedBaseURL
         #endif
-        self.referer = try url(manifest.referer, "referer")
+        let legacyReferer = try manifest.referer.map { try url($0, "referer") }
+        let headers = SourceHeaderScopes(
+            all: Self.resolved(manifest.headers.all, with: resolve),
+            api: Self.resolved(manifest.headers.api, with: resolve),
+            pages: Self.resolved(manifest.headers.pages, with: resolve),
+            covers: Self.resolved(manifest.headers.covers, with: resolve),
+            ping: Self.resolved(manifest.headers.ping, with: resolve)
+        )
+
+        self.headers = headers
+        self.legacyReferer = legacyReferer
+        self.referer =
+            Self.referer(in: headers.covers) ?? Self.referer(in: headers.pages) ?? legacyReferer
+            ?? resolvedBaseURL
         self.pingURL = try manifest.pingURL.map { try url($0, "pingURL") }
         self.hosts = manifest.hosts.map(resolve)
         self.rateLimit = manifest.rateLimit
