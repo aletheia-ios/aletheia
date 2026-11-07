@@ -11,7 +11,7 @@
 	<key>BAInitialDownloadRestrictions</key>
 	<dict>
 		<key>BADownloadAllowance</key>
-		<integer>500000000</integer>
+		<integer>0</integer>
 		<key>BADownloadDomainAllowList</key>
 		<array>
 			<string>assets.aletheia.moe</string>
@@ -22,7 +22,7 @@
 	<key>BAManifestURL</key>
 	<string>https://assets.aletheia.moe/manifest.json</string>
 	<key>BAMaxInstallSize</key>
-	<integer>500000000</integer>
+	<integer>0</integer>
 	<key>BGTaskSchedulerPermittedIdentifiers</key>
 	<array>
 		<string>moe.aletheia.refresh</string>

@@ -33,6 +33,16 @@ enum Changelog {
 
     static let releases: [Release] = [
         Release(
+            version: DatabaseVersion(1, 7, 6),
+            date: day(2026, 11, 7),
+            notes: [
+                .init(
+                    kind: .fixed, symbol: "internaldrive", title: "App size",
+                    text: "The App Store listed Aletheia at over 500 MB. It shows the app's real size."
+                )
+            ]
+        ),
+        Release(
             version: DatabaseVersion(1, 7, 5),
             date: day(2026, 11, 6),
             notes: [
