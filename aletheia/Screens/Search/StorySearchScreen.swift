@@ -125,8 +125,8 @@ struct StorySearchScreen: View {
             await model.run(submitted)
         }
         .onChange(of: active) { recents = RecentSearches.stories.entries }
-        .sheet(item: $searching) { search in
-            SeriesSearchSheet(query: search.text)
+        .navigationDestination(item: $searching) { search in
+            SeriesSearchScreen(query: search.text)
         }
     }
 

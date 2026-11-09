@@ -106,8 +106,8 @@ struct PickedForYouScreen: View {
                 WeeklyWrappedStory(wrapped: wrapped) { showingWrapped = false }
             }
         }
-        .sheet(item: $searching) { search in
-            SeriesSearchSheet(query: search.text)
+        .navigationDestination(item: $searching) { search in
+            SeriesSearchScreen(query: search.text)
         }
     }
 

@@ -1,5 +1,5 @@
 //
-//  SeriesSearchSheet.swift
+//  SeriesSearchScreen.swift
 //  aletheia
 //
 //  Created by Angelo Carasig on 19/10/2026.
@@ -7,12 +7,11 @@
 
 import SwiftUI
 
-struct SeriesSearchSheet: View {
+struct SeriesSearchScreen: View {
     let query: String
 
     @Environment(\.compositor) private var compositor
     @Environment(\.dimensions) private var dimensions
-    @Environment(\.dismiss) private var dismiss
     @State private var vm = SearchViewModel()
     @State private var route: Route?
     @State private var detailsOpens = 0
@@ -55,91 +54,86 @@ struct SeriesSearchSheet: View {
         let waiting = vm.sections.filter { $0.phase == .searching }.count
         let settled = !vm.sections.isEmpty && waiting == 0
 
-        NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: dimensions.spacing.space32) {
-                    if settled, hits.isEmpty {
-                        UnavailableView.search(text: query)
-                            .frame(maxWidth: .infinity, minHeight: Layout.unavailableHeight)
-                    } else {
-                        VStack(alignment: .leading, spacing: dimensions.spacing.space12) {
-                            Heading(
-                                Text("Exact Matches"),
-                                detail: exact.isEmpty
-                                    ? nil
-                                    : Text("Titled \u{201C}\(query)\u{201D} on ^[\(Set(exact.map(\.section.id)).count) source](inflect: true)"))
+        ScrollView {
+            VStack(alignment: .leading, spacing: dimensions.spacing.space32) {
+                if settled, hits.isEmpty {
+                    UnavailableView.search(text: query)
+                        .frame(maxWidth: .infinity, minHeight: Layout.unavailableHeight)
+                } else {
+                    VStack(alignment: .leading, spacing: dimensions.spacing.space12) {
+                        Heading(
+                            Text("Exact Matches"),
+                            detail: exact.isEmpty
+                                ? nil
+                                : Text("Titled \u{201C}\(query)\u{201D} on ^[\(Set(exact.map(\.section.id)).count) source](inflect: true)"))
 
-                            VStack(spacing: dimensions.spacing.space12) {
-                                ForEach(exact) { hit in
-                                    Exact(hit)
-                                        .transition(.opacity)
-                                }
-                                if exact.isEmpty, !settled {
-                                    ForEach(0..<Layout.skeletonCount, id: \.self) { _ in
-                                        ExactSkeleton
-                                    }
+                        VStack(spacing: dimensions.spacing.space12) {
+                            ForEach(exact) { hit in
+                                Exact(hit)
+                                    .transition(.opacity)
+                            }
+                            if exact.isEmpty, !settled {
+                                ForEach(0..<Layout.skeletonCount, id: \.self) { _ in
+                                    ExactSkeleton
                                 }
                             }
-                        }
-
-                        if !others.isEmpty || !settled {
-                            VStack(alignment: .leading, spacing: dimensions.spacing.space16) {
-                                Heading(Text("More Results"), detail: nil)
-
-                                ForEach(grouped(others), id: \.0.id) { section, hits in
-                                    SourceSection(section, hits: hits)
-                                        .transition(.opacity)
-                                }
-                                if others.isEmpty {
-                                    SkeletonCarousel
-                                }
-                            }
-                        }
-
-                        if waiting > 0 {
-                            HStack(spacing: dimensions.spacing.space8) {
-                                Spinner()
-                                Text("Searching ^[\(waiting) more source](inflect: true)")
-                            }
-                            .font(.footnote)
-                            .foregroundStyle(.muted)
-                            .frame(maxWidth: .infinity)
                         }
                     }
 
-                    SearchHandoff(
-                        text: query,
-                        icon: "magnifyingglass",
-                        label: { _ in String(localized: "Refine this search") },
-                        onSelect: { _ in refining = true }
-                    )
+                    if !others.isEmpty || !settled {
+                        VStack(alignment: .leading, spacing: dimensions.spacing.space16) {
+                            Heading(Text("More Results"), detail: nil)
+
+                            ForEach(grouped(others), id: \.0.id) { section, hits in
+                                SourceSection(section, hits: hits)
+                                    .transition(.opacity)
+                            }
+                            if others.isEmpty {
+                                SkeletonCarousel
+                            }
+                        }
+                    }
+
+                    if waiting > 0 {
+                        HStack(spacing: dimensions.spacing.space8) {
+                            Spinner()
+                            Text("Searching ^[\(waiting) more source](inflect: true)")
+                        }
+                        .font(.footnote)
+                        .foregroundStyle(.muted)
+                        .frame(maxWidth: .infinity)
+                    }
                 }
-                .padding(.horizontal, dimensions.screenMargin)
-                .padding(.vertical, dimensions.spacing.space16)
-                .animation(.settle, value: vm.stateKey)
+
+                SearchHandoff(
+                    text: query,
+                    icon: "magnifyingglass",
+                    label: { _ in String(localized: "Refine this search") },
+                    onSelect: { _ in refining = true }
+                )
             }
-            .scrollIndicators(.hidden)
-            .scrollEdgeEffectStyle(.soft, for: .top)
-            .background(.canvas)
-            .navigationTitle(query)
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button("Close", systemImage: "xmark") { dismiss() }
-                        .labelStyle(.iconOnly)
-                }
-            }
-            .navigationDestination(item: $route) { route in
-                DetailsScreen(entry: .source(sourceSlug: route.sourceSlug, stub: route.stub))
-                    .navigationTransition(.zoom(sourceID: route.id, in: zoom))
-            }
-            .sensoryFeedback(.impact(weight: .medium), trigger: detailsOpens)
-            .sheet(isPresented: $refining) {
-                SearchScreen(query: query, onClose: { refining = false })
-                    .presentationDetents([.large])
+            .padding(.horizontal, dimensions.screenMargin)
+            .padding(.vertical, dimensions.spacing.space16)
+            .animation(.settle, value: vm.stateKey)
+        }
+        .scrollIndicators(.hidden)
+        .background {
+            ZStack(alignment: .bottomTrailing) {
+                Color.canvas
+                HalftoneMark()
             }
         }
-        .presentationDetents([.large])
+        .navigationTitle(query)
+        .navigationBarTitleDisplayMode(.inline)
+        .navigationDestination(item: $route) { route in
+            DetailsScreen(entry: .source(sourceSlug: route.sourceSlug, stub: route.stub))
+                .navigationTransition(.zoom(sourceID: route.id, in: zoom))
+        }
+        .sensoryFeedback(.impact(weight: .medium), trigger: detailsOpens)
+        .sheet(isPresented: $refining) {
+            SearchScreen(query: query, onClose: { refining = false })
+                .presentationDetents([.large])
+        }
         .task {
             vm.configure(sources: compositor.registry.sources, database: compositor.database)
             vm.recents = nil

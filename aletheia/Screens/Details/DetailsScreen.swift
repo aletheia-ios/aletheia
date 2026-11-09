@@ -100,8 +100,8 @@ struct DetailsScreen: View {
                 chapterId: target.chapterId
             )
         }
-        .sheet(item: $searchingAll) { search in
-            SeriesSearchSheet(query: search.text)
+        .navigationDestination(item: $searchingAll) { search in
+            SeriesSearchScreen(query: search.text)
         }
         .navigationDestination(item: $splitting) { origin in
             if let composer {
