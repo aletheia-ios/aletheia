@@ -69,6 +69,21 @@ struct ChangelogTests {
         #expect(Set(labels).count == labels.count)
     }
 
+    @Test(arguments: [
+            ("1.7.7", "1.7.7", true, false),
+            ("1.7.6", "1.7.7", true, true),
+            ("1.7.8", "1.7.7", true, false),
+            (nil, "1.7.7", true, true),
+            (nil, "1.7.7", false, false),
+            ("1.7.6", "1.7.7", false, false),
+        ] as [(String?, String, Bool, Bool)]
+    )
+    func announces(stored: String?, current: String, hasLibrary: Bool, expected: Bool) {
+        let result = Changelog.announces(stored: stored, current: current, hasLibrary: hasLibrary)
+
+        #expect(result == expected)
+    }
+
     @Test
     func uniqueRevisionNoteIDs() {
         for revision in Changelog.revisions {

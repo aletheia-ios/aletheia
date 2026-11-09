@@ -27,12 +27,31 @@ struct HomeScreen: View {
     @State private var backupUnreachable = false
     @State private var addedPosition = ScrollPosition(idType: SeriesRecord.ID.self)
 
-    private var showsBackupBanner: Bool {
+    @State private var announcing: String?
+
+    private var isDemo: Bool {
         #if DEBUG
-        DemoStore.shared == nil
+        DemoStore.shared != nil
         #else
-        true
+        false
         #endif
+    }
+
+    private var showsBackupBanner: Bool { !isDemo }
+
+    private func announceRelease() {
+        guard phase == .content || phase == .empty, !isDemo else { return }
+
+        let stored = UserDefaults.standard.string(forKey: Preferences.Key.announcedVersion)
+        guard stored != Constants.App.version else { return }
+
+        UserDefaults.standard.set(Constants.App.version, forKey: Preferences.Key.announcedVersion)
+
+        if Changelog.announces(
+            stored: stored, current: Constants.App.version, hasLibrary: phase == .content)
+        {
+            announcing = Constants.App.version
+        }
     }
 
     static let openSeriesFlag = "AletheiaOpenSeries"
@@ -61,6 +80,7 @@ struct HomeScreen: View {
         case reading(ReadingTarget)
         case panels
         case panel(PanelBookmarkRecord.ID)
+        case changelog
     }
 
     private enum Layout {
@@ -157,8 +177,10 @@ struct HomeScreen: View {
                     if let panels, let bookmark = panels.bookmarks.first(where: { $0.id == id }) {
                         PanelBookmarkDetailScreen(bookmark: bookmark, vm: panels)
                     }
+                case .changelog: ChangelogScreen()
                 }
             }
+            .task(id: phase) { announceRelease() }
             .task {
                 guard vm == nil else { return }
                 let model = HomeViewModel(
@@ -257,6 +279,10 @@ extension HomeScreen {
                             || compositor.backups.isOverdue || compositor.backups.nextDate != nil
                     {
                         BackupBanner
+                    }
+
+                    if let announcing {
+                        ReleaseBanner(announcing)
                     }
 
                     let added = vm.recentlyAdded
@@ -446,6 +472,21 @@ extension HomeScreen {
             .padding(.horizontal, dimensions.screenMargin)
             .accessibilityHint("Opens automatic backup settings")
         }
+    }
+
+    fileprivate func ReleaseBanner(_ version: String) -> some View {
+        Banner(
+            "Version \(version) has been released",
+            message: "See what's new in the changelog",
+            systemImage: "sparkles",
+            tone: .success,
+            action: {
+                announcing = nil
+                path.append(Route.changelog)
+            }
+        )
+        .padding(.horizontal, dimensions.screenMargin)
+        .accessibilityHint("Opens the changelog")
     }
 
     fileprivate func SourceUpdatesBanner(_ count: Int) -> some View {

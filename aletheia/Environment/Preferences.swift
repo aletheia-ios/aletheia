@@ -25,6 +25,8 @@ enum Preferences {
 
         static let homeDismissed = "home.dismissed"
 
+        static let announcedVersion = "changelog.announcedVersion"
+
         static let statsMetric = "stats.metric"
         static let statsScope = "stats.scope"
 

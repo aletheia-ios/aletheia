@@ -963,6 +963,14 @@ enum Changelog {
         ),
     ]
 
+    static func announces(stored: String?, current: String, hasLibrary: Bool) -> Bool {
+        guard hasLibrary, let now = DatabaseVersion(marketing: current) else { return false }
+
+        guard let stored, let before = DatabaseVersion(marketing: stored) else { return true }
+
+        return now > before
+    }
+
     static func day(_ year: Int, _ month: Int, _ day: Int) -> Date {
         Calendar.current.date(from: DateComponents(year: year, month: month, day: day))
             ?? .distantPast
