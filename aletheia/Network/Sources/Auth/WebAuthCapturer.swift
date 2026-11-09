@@ -42,11 +42,11 @@ final class WebAuthCapturer: NSObject, AuthCapturing {
     private var timeoutTask: Task<Void, Never>?
     private var pollTask: Task<Void, Never>?
     private var loadTask: Task<Void, Never>?
+    private var stallTask: Task<Void, Never>?
     private var presented = false
-    private var sawWidget = false
     private var suppressed = false
     private var holding = false
-    private var holdingSince: ContinuousClock.Instant?
+    private var events: [String] = []
     private var wallAnswered = false
     private var startedAt: ContinuousClock.Instant?
     private var loggedClear = false
@@ -89,11 +89,12 @@ final class WebAuthCapturer: NSObject, AuthCapturing {
     }
 
     private func begin(_ specification: AuthSpecification) {
-        sawWidget = false
         suppressed = false
         holding = false
-        holdingSince = nil
+        events = []
         loggedClear = false
+        stallTask?.cancel()
+        stallTask = nil
         startedAt = ContinuousClock.now
         AuthInterlude.began()
 
@@ -107,10 +108,15 @@ final class WebAuthCapturer: NSObject, AuthCapturing {
 
         var configuration = WebPage.Configuration()
         configuration.websiteDataStore = dataStore
+        let world = WKContentWorld.world(name: "aletheia-capture")
         configuration.userContentController.addUserScript(
             WKUserScript(
-                source: Self.watcherScript, injectionTime: .atDocumentStart,
-                forMainFrameOnly: true, in: .page))
+                source: Self.listenerScript, injectionTime: .atDocumentStart,
+                forMainFrameOnly: true, in: world))
+
+        configuration.userContentController.add(
+            CaptureMessages { [weak self] event in self?.received(event) },
+            contentWorld: world, name: "capture")
 
         wallAnswered = false
         let page = WebPage(
@@ -138,7 +144,10 @@ final class WebAuthCapturer: NSObject, AuthCapturing {
         }
         watchFirstLoad(page.load(URLRequest(url: specification.challengeURL)))
 
-        startPolling(dataStore.httpCookieStore)
+        if specification.wall == .login {
+            startPolling(dataStore.httpCookieStore)
+        }
+
         trackNavigation()
 
         timeoutTask?.cancel()
@@ -153,7 +162,7 @@ final class WebAuthCapturer: NSObject, AuthCapturing {
             try? await Task.sleep(for: .seconds(Self.idleTimeoutSeconds))
             guard !Task.isCancelled, let self, self.continuation != nil else { return }
 
-            guard holding || sawWidget || presented else {
+            guard holding || presented || suppressed else {
                 log.log(
                     "\(host) nothing served in \(Self.idleTimeoutSeconds)s - this wall isn't challenging",
                     category: .auth)
@@ -164,7 +173,7 @@ final class WebAuthCapturer: NSObject, AuthCapturing {
             try? await Task.sleep(
                 for: .seconds(Self.workingTimeoutSeconds - Self.idleTimeoutSeconds))
             guard !Task.isCancelled else { return }
-            log.log("\(host) challenge never settled - \(await challengeTrace())", category: .auth)
+            log.log("\(host) challenge never settled - \(challengeTrace())", category: .auth)
             guard !Task.isCancelled else { return }
             self.fail(.timedOut)
         }
@@ -214,7 +223,7 @@ final class WebAuthCapturer: NSObject, AuthCapturing {
                 try? await Task.sleep(for: Self.pollInterval)
                 guard !Task.isCancelled, let self, self.continuation != nil else { return }
                 await self.evaluate(cookieStore)
-                await self.escalate()
+                self.escalate(reason: "login")
             }
         }
     }
@@ -234,8 +243,13 @@ final class WebAuthCapturer: NSObject, AuthCapturing {
 
     private func handleNavigation() {
         guard continuation != nil, let cookieStore = dataStore?.httpCookieStore else { return }
-        startPolling(cookieStore)
         trackNavigation()
+
+        guard page?.isLoading == false else { return }
+
+        Task { [weak self] in
+            await self?.evaluate(cookieStore)
+        }
     }
 
     private func evaluate(_ cookieStore: WKHTTPCookieStore, quiet: Bool = false) async {
@@ -249,8 +263,8 @@ final class WebAuthCapturer: NSObject, AuthCapturing {
         if await isChallengeDocument() {
             if !holding {
                 holding = true
-                holdingSince = ContinuousClock.now
                 log.log("\(host) challenge pending (\(elapsed))", category: .auth)
+                startStallTimer()
             }
             return
         }
@@ -316,11 +330,10 @@ final class WebAuthCapturer: NSObject, AuthCapturing {
         return result as? String
     }
 
-    private func escalate() async {
+    private func escalate(reason: String) {
         guard !presented,
             continuation != nil,
-            let specification, specification.interactive,
-            let reason = await escalation()
+            let specification, specification.interactive
         else { return }
 
         guard UIApplication.shared.applicationState == .active else {
@@ -332,7 +345,7 @@ final class WebAuthCapturer: NSObject, AuthCapturing {
         }
 
         presented = true
-        log.log("\(host) auth window raised - \(reason) (\(elapsed)) - \(await challengeTrace())", category: .auth)
+        log.log("\(host) auth window raised - \(reason) (\(elapsed)) - \(challengeTrace())", category: .auth)
         presenter.show(maneuver: specification.maneuver) { [weak self] in
             self?.fail(.cancelled)
         }
@@ -345,82 +358,41 @@ final class WebAuthCapturer: NSObject, AuthCapturing {
         }
     }
 
-    private func escalation() async -> String? {
-        if specification?.wall == .login { return "login" }
+    private func received(_ event: String) {
+        guard continuation != nil else { return }
 
-        guard let tell = await awaitingHuman() else {
-            guard let holdingSince,
-                ContinuousClock.now - holdingSince > .seconds(Self.stallSeconds)
-            else { return nil }
-            return "challenge has not settled in \(Self.stallSeconds)s"
+        events.append("\(event)@\(elapsed)")
+
+        guard event == "interactiveBegin" else { return }
+
+        log.log("\(host) interactive challenge detected (\(elapsed))", category: .auth)
+        escalate(reason: "interactiveBegin")
+    }
+
+    private func startStallTimer() {
+        stallTask?.cancel()
+        stallTask = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(Self.stallSeconds))
+
+            guard !Task.isCancelled, let self, continuation != nil else { return }
+
+            guard await isChallengeDocument() else { return }
+
+            guard !Task.isCancelled, continuation != nil else { return }
+
+            escalate(reason: "challenge has not settled in \(Self.stallSeconds)s")
         }
-
-        if !sawWidget {
-            sawWidget = true
-            log.log("\(host) interactive challenge detected - \(tell) (\(elapsed))", category: .auth)
-        }
-        return "widget on screen - \(tell)"
     }
 
-    private func awaitingHuman() async -> String? {
-        guard let page else { return nil }
-        let script = """
-            if (window.__aletheiaInteractive) { return "interactiveBegin" }
-
-            const visible = (element) => {
-                const box = element.getBoundingClientRect()
-                return box.width > 4 && box.height > 4
-            }
-            const shadows = window.__aletheiaShadows ?? []
-            const find = (roots, selector) => roots.flatMap((root) => Array.from(root.querySelectorAll(selector)))
-            const frame = 'iframe[src*="challenges.cloudflare.com"]'
-            const checkbox = 'input[type="checkbox"][aria-label*="Verify you are human" i]'
-            if (find([document], frame).some(visible)) { return "turnstile iframe" }
-            if (find(shadows, frame).some(visible)) { return "shadow turnstile iframe" }
-            if (find([document], checkbox).some(visible)) { return "checkbox" }
-            return find(shadows, checkbox).some(visible) ? "shadow checkbox" : null
-            """
-        let result = try? await page.callJavaScript(script, contentWorld: .page)
-        return result as? String
+    private func challengeTrace() -> String {
+        "cloudflare events [\(events.joined(separator: ", "))]"
     }
 
-    private func challengeTrace() async -> String {
-        guard let page else { return "no page" }
-        let result = try? await page.callJavaScript(Self.traceScript, contentWorld: .page)
-        return result as? String ?? "no trace"
-    }
-
-    nonisolated static let traceScript = """
-        const events = window.__aletheiaEvents ?? []
-        const shadows = window.__aletheiaShadows ?? []
-        const frames = shadows.flatMap((root) => Array.from(root.querySelectorAll("iframe")))
-            .map((frame) => {
-                const box = frame.getBoundingClientRect()
-                return `${Math.round(box.width)}x${Math.round(box.height)}`
-            })
-        return `cloudflare events [${events.join(", ")}], shadow roots ${shadows.length}, shadow iframes [${frames.join(", ")}]`
-        """
-
-    nonisolated static let watcherScript = """
-        (() => {
-            window.__aletheiaInteractive = false
-            window.__aletheiaShadows = []
-            window.__aletheiaEvents = []
-            addEventListener("message", ({ data }) => {
-                if (data?.source !== "cloudflare-challenge") { return }
-                window.__aletheiaEvents.push(`${data.event}@${Math.round(performance.now())}ms`)
-                if (data.event === "interactiveBegin") { window.__aletheiaInteractive = true }
-            })
-            const attach = Element.prototype.attachShadow
-            const wrapped = function attachShadow(init) {
-                const root = attach.call(this, init)
-                window.__aletheiaShadows.push(root)
-                return root
-            }
-            const native = Function.prototype.toString.call(attach)
-            Object.defineProperty(wrapped, "toString", { value: () => native })
-            Element.prototype.attachShadow = wrapped
-        })()
+    nonisolated static let listenerScript = """
+        addEventListener("message", ({ data }) => {
+            if (data?.source !== "cloudflare-challenge") { return }
+            webkit.messageHandlers.capture.postMessage(data.event)
+        })
         """
 
     private func fail(_ error: CaptureFailure) {
@@ -441,7 +413,7 @@ final class WebAuthCapturer: NSObject, AuthCapturing {
 
         switch result {
         case .success:
-            log.log("\(host) credential capture completed - \(elapsed)", category: .auth)
+            log.log("\(host) credential capture completed - \(elapsed) - \(challengeTrace())", category: .auth)
         case .failure(let error):
             log.log("\(host) credential capture failed - \(error) (\(elapsed))", category: .auth)
         }
@@ -454,6 +426,8 @@ final class WebAuthCapturer: NSObject, AuthCapturing {
         pollTask = nil
         loadTask?.cancel()
         loadTask = nil
+        stallTask?.cancel()
+        stallTask = nil
         dataStore?.httpCookieStore.remove(self)
         if presented {
             presented = false
@@ -474,6 +448,22 @@ private struct ResponseWatcher: WebPage.NavigationDeciding {
             onResponse(http)
         }
         return .allow
+    }
+}
+
+private final class CaptureMessages: NSObject, WKScriptMessageHandler {
+    let onEvent: @MainActor (String) -> Void
+
+    init(onEvent: @escaping @MainActor (String) -> Void) {
+        self.onEvent = onEvent
+    }
+
+    func userContentController(
+        _ userContentController: WKUserContentController, didReceive message: WKScriptMessage
+    ) {
+        guard let event = message.body as? String else { return }
+
+        onEvent(event)
     }
 }
 
