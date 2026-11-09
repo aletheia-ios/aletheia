@@ -33,6 +33,20 @@ enum Changelog {
 
     static let releases: [Release] = [
         Release(
+            version: DatabaseVersion(1, 7, 7),
+            date: day(2026, 11, 10),
+            notes: [
+                .init(
+                    kind: .changed, symbol: "magnifyingglass", title: "Series search",
+                    text: "Series search opens as its own screen, so you can swipe back to where you were."
+                ),
+                .init(
+                    kind: .fixed, symbol: "checkmark.shield", title: "Cloudflare checks",
+                    text: "Verification sheets could flash up and vanish with nothing to tap. Checks that clear by themselves stay out of your way."
+                ),
+            ]
+        ),
+        Release(
             version: DatabaseVersion(1, 7, 6),
             date: day(2026, 11, 7),
             notes: [
