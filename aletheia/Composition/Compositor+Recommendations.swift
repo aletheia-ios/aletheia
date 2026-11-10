@@ -53,6 +53,7 @@ extension Compositor {
         private(set) var selectedPackId: String?
 
         @ObservationIgnored private var running: Task<Void, Never>?
+        @ObservationIgnored private var discardsStaged = false
         @ObservationIgnored private lazy var task = ContinuedTask(
             identifier: Constants.Tasks.models,
             log: log,
@@ -123,6 +124,13 @@ extension Compositor {
             start(option, download: false)
         }
 
+        func cancel(_ option: RecommendationModelOption) {
+            guard state(option).operation == .downloading else { return }
+
+            discardsStaged = true
+            running?.cancel()
+        }
+
         func remove(_ option: RecommendationModelOption) {
             guard !isBusy else { return }
             update(option) {
@@ -146,6 +154,7 @@ extension Compositor {
 
         private func start(_ option: RecommendationModelOption, download: Bool) {
             guard !isBusy else { return }
+            discardsStaged = false
             update(option) {
                 $0.operation = download ? .downloading : .installing
                 $0.failure = nil
@@ -185,7 +194,12 @@ extension Compositor {
                     try await service.install(option)
                     selectedPackId = option.packId
                 } catch {
-                    guard !Failure.isCancellation(error) else { return }
+                    guard !Failure.isCancellation(error) else {
+                        if discardsStaged { ModelDownloader.discardStaged(option) }
+
+                        return
+                    }
+
                     log.log("\(subject) \(step) failed - \(error)", category: .recommendations)
                     update(option) {
                         $0.failure = Failure(

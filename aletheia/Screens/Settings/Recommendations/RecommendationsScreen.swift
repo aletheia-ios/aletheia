@@ -15,19 +15,36 @@ struct RecommendationsScreen: View {
     @State private var removing: RecommendationModelOption?
     @State private var confirmingCellular: RecommendationModelOption?
 
+    private enum Layout {
+        static let glyphWidth: CGFloat = 28
+    }
+
     private var models: Compositor.Recommendations { compositor.recommendations }
+
+    private var active: RecommendationModelOption? {
+        RecommendationModelOption.all.first(where: models.isSelected)
+    }
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: dimensions.spacing.space12) {
-                SectionHeader("Models")
+            VStack(alignment: .leading, spacing: dimensions.spacing.space24) {
+                Status
 
-                ForEach(RecommendationModelOption.all) { option in
-                    ModelRow(option)
+                VStack(alignment: .leading, spacing: dimensions.spacing.space12) {
+                    SectionHeader("Models")
+
+                    ForEach(RecommendationModelOption.all.reversed()) { option in
+                        ModelRow(option)
+                    }
+
+                    Text("Models run on this device, and one is in use at a time.")
+                        .font(.caption)
+                        .foregroundStyle(.muted)
                 }
             }
             .padding(.horizontal, dimensions.screenMargin)
             .padding(.vertical, dimensions.spacing.space16)
+            .animation(.settle, value: models.selectedPackId)
         }
         .navigationTitle("Recommendations")
         .navigationSubtitle("Suggestions based on what series are about")
@@ -74,6 +91,48 @@ struct RecommendationsScreen: View {
         }
     }
 
+    private var Status: some View {
+        HStack(spacing: dimensions.spacing.space12) {
+            Image(systemName: "sparkles")
+                .font(.title3)
+                .foregroundStyle(active == nil ? Palette.muted : Palette.brand)
+                .frame(width: Layout.glyphWidth)
+
+            VStack(alignment: .leading, spacing: dimensions.spacing.space4) {
+                Text(active.map { "\($0.name) Is On" } ?? "No Model In Use")
+                    .font(.subheadline)
+                    .fontWeight(.semibold)
+                    .contentTransition(.opacity)
+
+                Text(
+                    active.map { "Powers \($0.features.formatted(.list(type: .and)))" }
+                        ?? "Similar titles are unavailable until a recommendation model is selected."
+                )
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .contentTransition(.opacity)
+            }
+
+            Spacer(minLength: 0)
+        }
+        .padding(dimensions.spacing.space12)
+        .frame(minHeight: dimensions.touchTarget)
+        .background(
+            Palette.surface,
+            in: .rect(cornerRadius: dimensions.radius.radius12, style: .continuous)
+        )
+    }
+
+    private func Badge(_ title: String, tone: Palette.Tone) -> some View {
+        Text(title)
+            .font(.caption2)
+            .fontWeight(.medium)
+            .foregroundStyle(tone.text)
+            .padding(.horizontal, dimensions.spacing.space8)
+            .padding(.vertical, dimensions.spacing.space2)
+            .background(tone.subtle, in: .capsule)
+    }
+
     @ViewBuilder
     private func ModelRow(_ option: RecommendationModelOption) -> some View {
         let state = models.state(option)
@@ -88,13 +147,9 @@ struct RecommendationsScreen: View {
                             .fontWeight(.semibold)
 
                         if selected {
-                            Text("In Use")
-                                .font(.caption2)
-                                .fontWeight(.medium)
-                                .foregroundStyle(Palette.Tone.success.text)
-                                .padding(.horizontal, dimensions.spacing.space8)
-                                .padding(.vertical, dimensions.spacing.space2)
-                                .background(Palette.Tone.success.subtle, in: .capsule)
+                            Badge("In Use", tone: .success)
+                        } else if option.isRecommended {
+                            Badge("Recommended", tone: .brand)
                         }
                     }
 
@@ -102,23 +157,25 @@ struct RecommendationsScreen: View {
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .lineLimit(2)
-
-                    if let detail = detailLine(state) {
-                        Text(detail)
-                            .font(.caption2)
-                            .foregroundStyle(.secondary)
-                    }
                 }
 
                 Spacer(minLength: 0)
 
-                Action(option, state: state, selected: selected)
-                    .disabled(models.isBusy)
+                VStack(spacing: dimensions.spacing.space4) {
+                    Action(option, state: state, selected: selected)
+                        .disabled(models.isBusy && state.operation != .downloading)
+
+                    if let size = downloadSize(state) {
+                        Text(size)
+                            .font(.caption2)
+                            .foregroundStyle(.muted)
+                            .monospacedDigit()
+                    }
+                }
             }
 
-            if let progress = state.progress {
-                ProgressView(value: progress)
-                    .tint(.brand)
+            if state.progress != nil {
+                DownloadProgress(done: state.done, total: state.total)
             }
 
             if let failure = state.failure {
@@ -127,30 +184,38 @@ struct RecommendationsScreen: View {
                     .foregroundStyle(.danger)
                     .lineLimit(2)
             }
+
+            VStack(alignment: .leading, spacing: dimensions.spacing.space4) {
+                ForEach(option.features, id: \.self) { feature in
+                    HStack(spacing: dimensions.spacing.space8) {
+                        Image(systemName: "checkmark")
+                            .font(.caption2)
+                            .foregroundStyle(.success)
+
+                        Text(feature)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                    .accessibilityElement(children: .combine)
+                }
+            }
         }
-        .animation(.settle, value: state)
+        .animation(.settle, value: state.operation)
+        .animation(.settle, value: state.installed)
+        .animation(.settle, value: state.failure)
         .animation(.settle, value: selected)
         .padding(dimensions.spacing.space12)
         .frame(minHeight: dimensions.touchTarget)
-        .glassEffect(
-            .regular.interactive(),
+        .background(
+            Palette.surface,
             in: .rect(cornerRadius: dimensions.radius.radius12, style: .continuous)
         )
     }
 
-    private func detailLine(_ state: Compositor.Recommendations.ModelState) -> String? {
-        if state.operation == .downloading, state.total > 0 {
-            let done = state.done.formatted(.byteCount(style: .file))
-            let total = state.total.formatted(.byteCount(style: .file))
-            return "\(done) of \(total)"
-        }
-        if state.hasUpdate, let available = state.available {
-            return "Update available: \(available.bytes.formatted(.byteCount(style: .file)))"
-        }
-        if state.installed == nil, let available = state.available {
-            return available.bytes.formatted(.byteCount(style: .file))
-        }
-        return nil
+    private func downloadSize(_ state: Compositor.Recommendations.ModelState) -> String? {
+        guard state.operation == nil, state.installed == nil || state.hasUpdate else { return nil }
+
+        return state.available?.bytes.formatted(.byteCount(style: .file))
     }
 
     @ViewBuilder
@@ -159,7 +224,10 @@ struct RecommendationsScreen: View {
         state: Compositor.Recommendations.ModelState,
         selected: Bool
     ) -> some View {
-        if let operation = state.operation {
+        if state.operation == .downloading {
+            Pill("Cancel") { models.cancel(option) }
+                .accessibilityLabel("Cancel \(option.name) download")
+        } else if let operation = state.operation {
             Label(operation.label, systemImage: "progress.indicator")
                 .font(.caption)
                 .foregroundStyle(.muted)
@@ -199,5 +267,76 @@ struct RecommendationsScreen: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel("Remove \(option.name)")
+    }
+}
+
+struct DownloadProgress: View {
+    let done: Int64
+    let total: Int64
+
+    @Environment(\.dimensions) private var dimensions
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    @State private var from: Int64
+    @State private var target: Int64
+    @State private var arrived = Date.now
+    @State private var glide: TimeInterval = 0
+
+    private static let longestGlide: TimeInterval = 1
+
+    init(done: Int64, total: Int64) {
+        self.done = done
+        self.total = total
+        _from = State(initialValue: done)
+        _target = State(initialValue: done)
+    }
+
+    var body: some View {
+        TimelineView(.animation(minimumInterval: nil, paused: reduceMotion)) { timeline in
+            let shown = reduceMotion ? target : shown(at: timeline.date)
+
+            VStack(alignment: .leading, spacing: dimensions.spacing.space4) {
+                ProgressView(value: Double(shown), total: Double(max(total, 1)))
+                    .tint(.brand)
+
+                Text(
+                    "\(shown.formatted(.byteCount(style: .file))) of \(total.formatted(.byteCount(style: .file)))"
+                )
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+                .monospacedDigit()
+            }
+        }
+        .onChange(of: done) { _, newValue in
+            let now = Date.now
+            from = shown(at: now)
+            target = newValue
+            glide = min(now.timeIntervalSince(arrived), Self.longestGlide)
+            arrived = now
+        }
+    }
+
+    private func shown(at date: Date) -> Int64 {
+        Self.interpolated(from: from, to: target, elapsed: date.timeIntervalSince(arrived), over: glide)
+    }
+
+    static func interpolated(from: Int64, to: Int64, elapsed: TimeInterval, over glide: TimeInterval)
+        -> Int64
+    {
+        guard glide > 0 else { return to }
+
+        let fraction = min(max(elapsed / glide, 0), 1)
+
+        return from + Int64(Double(to - from) * fraction)
+    }
+}
+
+extension RecommendationModelOption {
+    fileprivate var isRecommended: Bool { contract == V4Pack.contract }
+
+    fileprivate var features: [String] {
+        isRecommended
+            ? ["Similar Titles", "Rails grouped by theme", "Picked for You", "Search by Story"]
+            : ["Similar Titles"]
     }
 }

@@ -93,6 +93,22 @@ struct ModelDownloaderTests {
     }
 
     @Test
+    func discardsStaged() async throws {
+        let downloader = ModelDownloader(network: server(manifest()))
+        defer { try? FileManager.default.removeItem(at: try! option.directory()) }
+        let manifest = try await downloader.manifest(for: option)
+        let package = try await downloader.download(option, manifest) { _ in }
+        let staged = package.deletingLastPathComponent().deletingLastPathComponent()
+            .appending(path: ".2026.11", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: staged, withIntermediateDirectories: true)
+
+        ModelDownloader.discardStaged(option)
+
+        #expect(!FileManager.default.fileExists(atPath: staged.path(percentEncoded: false)))
+        #expect(ModelDownloader.installed(option)?.version == "2026.10")
+    }
+
+    @Test
     func rejectsCorruption() async throws {
         let downloader = ModelDownloader(
             network: server(manifest(corrupt: "Data/aletheia/display.sqlite")))

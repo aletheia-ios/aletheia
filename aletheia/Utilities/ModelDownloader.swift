@@ -134,6 +134,7 @@ struct ModelDownloader: Sendable {
             progress(done)
         }
 
+        try Task.checkCancellation()
         let destination = packages.appending(path: manifest.version, directoryHint: .isDirectory)
         try? FileManager.default.removeItem(at: destination)
         try FileManager.default.moveItem(at: staging, to: destination)
@@ -143,6 +144,17 @@ struct ModelDownloader: Sendable {
             try? FileManager.default.removeItem(at: entry)
         }
         return destination.appending(path: model.package)
+    }
+
+    static func discardStaged(_ model: some DownloadableModel) {
+        guard let packages = try? packages(model),
+            let entries = try? FileManager.default.contentsOfDirectory(
+                at: packages, includingPropertiesForKeys: nil)
+        else { return }
+
+        for entry in entries where entry.lastPathComponent.hasPrefix(".") {
+            try? FileManager.default.removeItem(at: entry)
+        }
     }
 
     static func throttled(total: Int64, _ publish: @escaping @Sendable (Int64) -> Void)

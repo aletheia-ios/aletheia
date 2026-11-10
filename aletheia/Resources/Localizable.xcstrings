@@ -1534,7 +1534,7 @@
     "Sources Still Disconnected" : {},
     "Sources and trackers are all fine." : {},
     "Sources come from source lists. Add one to browse and install them." : {},
-    "Sources decide how a title is written, and the first one to send it wins. Change the capitalisation here and it stays yours." : {},
+    "Sources decide how a title is written, and the first one to send it wins. Capitalisation set here is not overwritten." : {},
     "Sources in Search" : {},
     "Sources you install appear here." : {},
     "Sources you installed from it stay installed, but won't get updates from it any more." : {},

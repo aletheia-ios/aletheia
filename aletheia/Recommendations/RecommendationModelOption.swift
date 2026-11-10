@@ -22,7 +22,7 @@ struct RecommendationModelOption: DownloadableModel, Identifiable, Hashable {
         RecommendationModelOption(
             packId: "v3",
             name: "v3",
-            subtitle: "Title matching, with scoring for unlisted series",
+            subtitle: "Finds similar series, even ones outside its catalogue",
             manifest: URL(string: "https://assets.aletheia.moe/models/v3/manifest.json")!,
             package: "v3.mlpackage",
             contract: V3Pack.contract

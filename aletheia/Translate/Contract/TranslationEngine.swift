@@ -24,7 +24,7 @@ enum TranslationEngine: String, CaseIterable, Identifiable {
 
     var detail: String {
         switch self {
-        case .apple: "On device. Nothing leaves your phone."
+        case .apple: "On device."
         case .google: "Sends the text it reads to Google."
         case .deepl: "Sends the text it reads to DeepL."
         }

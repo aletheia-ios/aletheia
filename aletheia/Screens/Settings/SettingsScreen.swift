@@ -100,7 +100,7 @@ struct SettingsScreen: View {
             switch self {
             case .reader: "Reading controls and privacy"
             case .tracking: "Sign in to sync your progress"
-            case .translations: "Translate speech bubbles while reading"
+            case .translations: "Engines, languages and panel detection"
             case .recommendations: "Suggestions based on what series are about"
             case .manageSources: "Per-source privacy and controls"
             case .sourceLists: "Where your sources come from"
