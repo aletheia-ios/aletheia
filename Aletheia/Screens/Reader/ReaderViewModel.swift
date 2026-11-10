@@ -77,7 +77,11 @@ final class ReaderViewModel {
     }
 
     func info() async -> Info? {
-        try? await database.reader.read { [seriesId, assets] db in
+        #if DEBUG
+        do { try await DemoMode.park("reader-info") } catch { return nil }
+        #endif
+
+        return try? await database.reader.read { [seriesId, assets] db in
             guard
                 let row =
                     try RichfulEntryView
@@ -158,6 +162,11 @@ final class ReaderViewModel {
         failure = nil
 
         do {
+            #if DEBUG
+            try await DemoMode.park("reader")
+            try DemoMode.fault("reader")
+            #endif
+
             let snapshot = try await database.reader.read { [seriesId, startingChapter] db in
                 try Self.opening(for: seriesId, tapped: startingChapter, in: db)
             }
@@ -329,7 +338,11 @@ final class ReaderViewModel {
     }
 
     func supportsComments(slug: String) -> Bool {
-        registry.source(slug: slug)?.capabilities.contains(.comments) == true
+        #if DEBUG
+        if DemoComments.isOn { return true }
+        #endif
+
+        return registry.source(slug: slug)?.capabilities.contains(.comments) == true
     }
 
     private func commenting(_ slug: String?) -> (any CommentingSource)? {
@@ -343,6 +356,12 @@ final class ReaderViewModel {
         for option: ChapterSlot.Option,
         next: CommentPage.Token?
     ) async throws -> CommentPage {
+        #if DEBUG
+        try await DemoMode.park("reader-comments")
+        try DemoMode.fault("reader-comments")
+        if DemoComments.isOn { return DemoComments.page() }
+        #endif
+
         guard let source = commenting(option.sourceSlug) else {
             throw ReaderError.unavailable(option.id.rawValue)
         }
@@ -358,6 +377,10 @@ final class ReaderViewModel {
         for option: ChapterSlot.Option,
         commentId: String
     ) async throws -> [Comment] {
+        #if DEBUG
+        if DemoComments.isOn { return [] }
+        #endif
+
         guard let source = commenting(option.sourceSlug) else {
             throw ReaderError.unavailable(option.id.rawValue)
         }
@@ -392,12 +415,20 @@ final class ReaderViewModel {
         await flush()
 
         do {
+            #if DEBUG
+            try await DemoMode.park("reader-chapters")
+            #endif
+
             let rows = try await database.reader.read { [seriesId] db in
                 try Self.slotRows(for: seriesId, in: db)
             }
             slots = ChapterSlot.group(rows) { [registry] slug in
                 registry.source(slug: slug)?.descriptor.icon
             }
+
+            #if DEBUG
+            if DemoMode.holds("reader-slots-empty") { slots = [] }
+            #endif
         } catch {
             AppLog.shared.log(
                 "chapter list load failed \(seriesId.rawValue) - \(error)", category: .reader)
@@ -813,6 +844,10 @@ final class ReaderViewModel {
         }
 
         do {
+            #if DEBUG
+            try DemoMode.fault("reader-bookmark")
+            #endif
+
             let stored = try await Task.detached(priority: .userInitiated) { [store = assets.store] in
                 try snapshot.pngData().map {
                     try store.storeLocal($0, key: UUID().uuidString, folder: Constants.Paths.panels)

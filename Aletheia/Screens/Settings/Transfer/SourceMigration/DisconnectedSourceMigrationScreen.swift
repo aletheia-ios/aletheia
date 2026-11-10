@@ -50,6 +50,11 @@ struct DisconnectedSourceMigrationScreen: View {
         }
         .task {
             guard composer == nil else { return }
+
+            #if DEBUG
+            do { try await DemoMode.park("settings-disconnected") } catch { return }
+            #endif
+
             composer = makeComposer()
         }
         .task { facts = await MigrationSourceFacts.load(from: compositor.database) }

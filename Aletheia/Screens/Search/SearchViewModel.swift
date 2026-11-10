@@ -255,6 +255,10 @@ final class SearchViewModel {
     {
         let query = SearchQuery(text: text, filters: [], sort: nil, cursor: nil)
         do {
+            #if DEBUG
+            try await DemoMode.park("search-sections")
+            #endif
+
             let page = try await source.search(query)
             guard generation == expected, sections.indices.contains(index) else { return }
 

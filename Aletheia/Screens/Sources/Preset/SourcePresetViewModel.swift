@@ -49,7 +49,11 @@ final class SourcePresetViewModel {
         phase = .loading
         do {
             let page = try await source.search(preset.query())
+            #if DEBUG
+            phase = .loaded(DemoMode.faults("source-preset-empty") ? [] : page.items)
+            #else
             phase = .loaded(page.items)
+            #endif
             resume()
         } catch {
             guard !Failure.isCancellation(error) else { return }

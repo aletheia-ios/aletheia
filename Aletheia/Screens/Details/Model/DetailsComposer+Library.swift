@@ -60,6 +60,10 @@ extension DetailsComposer {
             let value = !inLibrary
 
             do {
+                #if DEBUG
+                try DemoMode.fault("details-library")
+                #endif
+
                 try await database.writer.write { db in
                     try Self.set(inLibrary: value, for: seriesId, in: db)
 

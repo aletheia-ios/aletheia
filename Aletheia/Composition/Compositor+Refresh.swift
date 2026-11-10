@@ -93,6 +93,28 @@ extension Compositor {
 
         var isRunning: Bool { run != nil }
 
+        #if DEBUG
+        func seedDemo() {
+            guard run == nil else { return }
+
+            checking = [
+                Entry(id: 9001, title: "Potion Witch", outcome: nil),
+                Entry(id: 9002, title: "Tower of Dawn", outcome: nil),
+            ]
+            checked = [
+                Entry(id: 9003, title: "Night Archivist", outcome: .found(2)),
+                Entry(id: 9004, title: "Quiet Garden", outcome: .upToDate),
+                Entry(id: 9005, title: "Glass Kingdom", outcome: .failed),
+            ]
+            active = [9001, 9002]
+            queued = [9006, 9007]
+            total = 7
+            completed = 3
+            failures = 1
+            run = Task { try? await Task.sleep(for: .seconds(1_000_000)) }
+        }
+        #endif
+
         private enum Limits {
             static let width = 6
 

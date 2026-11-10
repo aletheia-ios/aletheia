@@ -144,6 +144,7 @@ struct SearchResultsGrid: View {
             if vm.hasMore {
                 Spinner()
                     .opacity(vm.isLoadingMore ? 1 : 0)
+                    .accessibilityIdentifier("search.loading-more")
                     .frame(maxWidth: .infinity)
                     .frame(height: dimensions.size.control)
             }

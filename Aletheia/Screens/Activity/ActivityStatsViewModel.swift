@@ -41,7 +41,11 @@ final class StatsViewModel {
             let observation =
                 ValueObservation
                 .tracking { db in
-                    try Self.stored(asOf: asOf, heatKey: heatKey, in: db)
+                    #if DEBUG
+                    try DemoMode.fault("activity-stats")
+                    #endif
+
+                    return try Self.stored(asOf: asOf, heatKey: heatKey, in: db)
                 }
                 .removeDuplicates()
 

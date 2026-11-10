@@ -125,6 +125,28 @@ extension Compositor {
 
         var isRunning: Bool { run != nil }
 
+        #if DEBUG
+        func seedDemo(
+            _ chapters: [(id: ChapterRecord.ID, title: String, series: String)], completed done: Int,
+            waiting stalled: Bool
+        ) {
+            guard order.isEmpty else { return }
+
+            let items = chapters.map { Download(id: $0.id, title: $0.title, series: $0.series) }
+            order = items
+            for item in items { index[item.id] = item }
+            total = items.count + done
+            completed = done
+            waiting = stalled
+
+            guard !stalled, items.count > 2 else { return }
+            items[0].advance(3, of: 10)
+            items[1].advance(5, of: 12)
+            items[2].fail("The source returned an error")
+            failures = 1
+        }
+        #endif
+
         private enum Limits {
             static let width = 3
 

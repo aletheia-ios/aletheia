@@ -21,10 +21,17 @@ final class Connection {
 
     nonisolated init() {
         monitor.pathUpdateHandler = { [weak self] path in
-            let vpn = path.availableInterfaces.contains {
+            let tunnel = path.availableInterfaces.contains {
                 $0.type == .other && Connection.isTunnel(name: $0.name)
             }
-            let cellular = path.usesInterfaceType(.cellular)
+            let radio = path.usesInterfaceType(.cellular)
+            #if DEBUG
+            let vpn = tunnel || DemoMode.holds("connection-vpn")
+            let cellular = radio || DemoMode.holds("connection-cellular")
+            #else
+            let vpn = tunnel
+            let cellular = radio
+            #endif
             Task { @MainActor [weak self] in
                 self?.usesVPN = vpn
                 self?.usesCellular = cellular

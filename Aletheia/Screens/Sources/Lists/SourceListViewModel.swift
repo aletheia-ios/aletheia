@@ -48,6 +48,10 @@ final class SourceListViewModel {
         defer { isRemoving = false }
 
         do {
+            #if DEBUG
+            try DemoMode.fault("source-list-action")
+            #endif
+
             try await installer.uninstall(slug: slug)
             await reload()
         } catch {
@@ -66,6 +70,10 @@ final class SourceListViewModel {
     }
 
     var entries: [SourceIndex.Entry] {
+        #if DEBUG
+        if DemoMode.faults("source-list-empty") { return [] }
+        #endif
+
         let all = index?.sources ?? []
         return all.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
     }
@@ -81,6 +89,11 @@ final class SourceListViewModel {
         if let blocked = entry.blocked { return .blocked(blocked) }
 
         guard let row = installed[entry.slug], row.installed else { return .install }
+        #if DEBUG
+        if DemoMode.listed("AletheiaDemoElsewhere").contains(entry.slug) {
+            return .elsewhere(host: "other.example")
+        }
+        #endif
         if let from = row.listURL, from != list.record.url {
             return .elsewhere(host: from.host() ?? from.absoluteString)
         }
@@ -97,6 +110,11 @@ final class SourceListViewModel {
         await reloadInstalled()
 
         do {
+            #if DEBUG
+            try await DemoMode.park("source-list")
+            try DemoMode.fault("source-list-load")
+            #endif
+
             let refreshed = try await lists.refresh(list)
             withAnimation(.smooth) { index = refreshed.index }
             await reloadRefreshedDate()
@@ -113,6 +131,10 @@ final class SourceListViewModel {
         defer { isRefreshing = false }
 
         do {
+            #if DEBUG
+            try DemoMode.fault("source-list-action")
+            #endif
+
             let refreshed = try await lists.refresh(list, force: true)
             withAnimation(.smooth) {
                 index = refreshed.index

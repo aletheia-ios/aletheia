@@ -125,9 +125,17 @@ final class InsightsViewModel {
     }
 
     func load() async {
+        #if DEBUG
+        if DemoMode.holds("insights") { return }
+        #endif
+
         do {
             snapshot = try await database.reader.read { [seriesId, assets] db in
-                try Self.snapshot(for: seriesId, in: db, assets: assets)
+                #if DEBUG
+                try DemoMode.fault("insights")
+                #endif
+
+                return try Self.snapshot(for: seriesId, in: db, assets: assets)
             }
             failure = nil
         } catch {

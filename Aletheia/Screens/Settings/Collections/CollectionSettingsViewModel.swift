@@ -97,6 +97,10 @@ final class CollectionSettingsViewModel {
         isLoadingMembers = true
         defer { isLoadingMembers = false }
 
+        #if DEBUG
+        do { try await DemoMode.park("settings-collection-members") } catch { return }
+        #endif
+
         let rows: [EntryView] =
             (try? await database.reader.read { db in
                 let ids =
@@ -234,6 +238,10 @@ final class CollectionSettingsViewModel {
     func loadPreview(for id: CollectionRecord.ID) async {
         isLoadingPreview = true
         defer { isLoadingPreview = false }
+
+        #if DEBUG
+        do { try await DemoMode.park("settings-collection-rebuild") } catch { return }
+        #endif
 
         let rows: [Preview] =
             (try? await database.reader.read { db -> [Preview] in

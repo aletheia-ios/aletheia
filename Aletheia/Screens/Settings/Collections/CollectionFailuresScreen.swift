@@ -112,6 +112,10 @@ struct CollectionFailuresScreen: View {
     }
 
     private func load() async {
+        #if DEBUG
+        do { try await DemoMode.park("settings-collection-failures") } catch { return }
+        #endif
+
         let model =
             vm
             ?? CollectionSettingsViewModel(

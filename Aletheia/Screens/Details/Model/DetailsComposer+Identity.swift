@@ -74,6 +74,10 @@ extension DetailsComposer {
             defer { isSearching = false }
 
             do {
+                #if DEBUG
+                try await DemoMode.park("details-merge")
+                #endif
+
                 let (definite, own, pools) = try await database.reader.read { db in
                     let definite = text.isEmpty ? try Self.definite(for: id, in: db) : []
                     let pool = text.isEmpty ? [] : try Self.ranked(for: id, matching: text, in: db)

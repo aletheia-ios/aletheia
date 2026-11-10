@@ -65,11 +65,19 @@ final class FailuresViewModel {
     func observe() {
         guard stream == nil else { return }
 
+        #if DEBUG
+        if DemoMode.holds("failures") { return }
+        #endif
+
         stream = Task { [weak self, database] in
             let observation =
                 ValueObservation
-                .tracking { db in
-                    (origins: try Self.stored(in: db), links: try Self.links(in: db))
+                .tracking { db -> (origins: [Entry], links: [TrackerEntry]) in
+                    #if DEBUG
+                    try DemoMode.fault("failures")
+                    #endif
+
+                    return (origins: try Self.stored(in: db), links: try Self.links(in: db))
                 }
                 .removeDuplicates { $0 == $1 }
 

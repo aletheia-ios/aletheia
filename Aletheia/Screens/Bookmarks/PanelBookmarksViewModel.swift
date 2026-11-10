@@ -47,7 +47,11 @@ final class PanelBookmarksViewModel {
     }
 
     func isBlurred(_ bookmark: PanelBookmarkRecord) -> Bool {
-        blurred.contains(bookmark.seriesId.rawValue)
+        #if DEBUG
+        if DemoMode.holds("bookmarks-blurred") { return true }
+        #endif
+
+        return blurred.contains(bookmark.seriesId.rawValue)
     }
 
     init(database: DatabaseClient, assets: Compositor.Assets, seriesId: SeriesRecord.ID? = nil) {
@@ -73,10 +77,18 @@ final class PanelBookmarksViewModel {
         isLoading = true
         failure = nil
 
+        #if DEBUG
+        if DemoMode.holds("bookmarks") { return }
+        #endif
+
         stream = Task { [weak self, database, assets, seriesId] in
             let observation =
                 ValueObservation
                 .tracking { db in
+                    #if DEBUG
+                    try DemoMode.fault("bookmarks")
+                    #endif
+
                     var request = PanelBookmarkRecord.order(PanelBookmarkRecord.Columns.createdDate.desc)
                     if let seriesId {
                         request = request.filter(PanelBookmarkRecord.Columns.seriesId == seriesId.rawValue)
@@ -169,6 +181,10 @@ final class PanelBookmarksViewModel {
     }
 
     func resolveContext(for bookmark: PanelBookmarkRecord) async -> PanelContext {
+        #if DEBUG
+        try? await DemoMode.park("bookmarks-context")
+        #endif
+
         do {
             return try await database.reader.read { db in
                 let chapterId =

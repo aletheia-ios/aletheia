@@ -26,11 +26,19 @@ final class ActivityViewModel {
 
     func observe() {
         guard stream == nil else { return }
+
+        #if DEBUG
+        if DemoMode.holds("activity") { return }
+        #endif
+
         stream = Task { [weak self, database] in
             let observation =
                 ValueObservation
                 .tracking { db in
-                    try Self.stored(in: db)
+                    #if DEBUG
+                    try DemoMode.fault("activity")
+                    #endif
+                    return try Self.stored(in: db)
                 }
                 .removeDuplicates()
 

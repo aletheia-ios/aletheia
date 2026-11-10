@@ -46,10 +46,18 @@ final class UpdatesViewModel {
     func observe(asOf fixed: Date? = nil) {
         guard stream == nil else { return }
 
+        #if DEBUG
+        if DemoMode.holds("updates") { return }
+        #endif
+
         stream = Task { [weak self, database, registry] in
             let observation =
                 ValueObservation
                 .tracking { db -> Fetched in
+                    #if DEBUG
+                    try DemoMode.fault("updates")
+                    #endif
+
                     let hiddenFromActivity = try VisibilityGate.resolve(in: db).activity
                         .filter { $0.value == .hidden }.keys
                     let excluded = try CollectionGate.hiddenFromHome(in: db)

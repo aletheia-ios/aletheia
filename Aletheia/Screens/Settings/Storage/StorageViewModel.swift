@@ -81,7 +81,16 @@ final class StorageViewModel {
     }
 
     func load() async {
+        #if DEBUG
+        if DemoMode.holds("storage") { return }
+        #endif
+
         browsed = await compositor.db.browsedCount()
+
+        #if DEBUG
+        if DemoMode.holds("storage-browsed") { browsed = 3 }
+        #endif
+
         sizes = await Task.detached(priority: .utility) {
             var result: [Folder: Int64] = [:]
             for folder in Folder.allCases {
@@ -93,6 +102,10 @@ final class StorageViewModel {
 
     func purge() async {
         do {
+            #if DEBUG
+            try DemoMode.fault("storage-purge")
+            #endif
+
             purged = try await compositor.db.purge()
             browsed = 0
             compositor.assets.sweep()

@@ -54,7 +54,12 @@ struct SourceManifest: Codable, Sendable, Hashable {
         presets = try container.decodeIfPresent([SourcePreset].self, forKey: .presets) ?? []
         settings = try container.decodeIfPresent([SourceSetting].self, forKey: .settings) ?? []
         quotableSlug = try container.decodeIfPresent(Bool.self, forKey: .quotableSlug) ?? false
-        replaces = try container.decodeIfPresent([String].self, forKey: .replaces) ?? []
+        let declared = try container.decodeIfPresent([String].self, forKey: .replaces) ?? []
+        #if DEBUG
+        replaces = declared + DemoMode.listed("AletheiaDemoReplaces").sorted()
+        #else
+        replaces = declared
+        #endif
         headers =
             try container.decodeIfPresent(SourceHeaderScopes.self, forKey: .headers)
             ?? SourceHeaderScopes()

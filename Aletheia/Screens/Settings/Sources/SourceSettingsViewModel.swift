@@ -52,6 +52,10 @@ final class SourceSettingsViewModel {
         defer { isRemoving = false }
 
         do {
+            #if DEBUG
+            try DemoMode.fault("settings-sources")
+            #endif
+
             try await installer.uninstall(slug: record.slug)
             await load()
         } catch {
@@ -102,6 +106,10 @@ final class SourceSettingsViewModel {
         isLoading = true
         defer { isLoading = false }
 
+        #if DEBUG
+        do { try await DemoMode.park("settings-sources") } catch { return }
+        #endif
+
         let loaded = try? await database.reader.read { db in
             (
                 sources: try SourceRecord
@@ -119,6 +127,10 @@ final class SourceSettingsViewModel {
 
     func setHideFromSearch(_ value: SearchVisibility, for id: SourceRecord.ID) async {
         do {
+            #if DEBUG
+            try DemoMode.fault("settings-sources")
+            #endif
+
             try await database.writer.write { db in
                 _ = try SourceRecord
                     .filter(key: id.rawValue)
@@ -149,6 +161,10 @@ final class SourceSettingsViewModel {
 
     func set(_ value: Visibility, at column: Column, for id: SourceRecord.ID) async {
         do {
+            #if DEBUG
+            try DemoMode.fault("settings-sources")
+            #endif
+
             try await database.writer.write { db in
                 _ = try SourceRecord
                     .filter(key: id.rawValue)

@@ -546,6 +546,7 @@ extension HomeScreen {
                                     deletingPanel = bookmark
                                 }
                             }
+                            .accessibilityIdentifier("home.panel")
                     }
                 }
                 .scrollTargetLayout()

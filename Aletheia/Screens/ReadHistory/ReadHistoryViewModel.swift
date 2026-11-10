@@ -98,10 +98,20 @@ final class ReadHistoryViewModel {
         isLoading = true
         failure = nil
 
+        #if DEBUG
+        if DemoMode.holds("history") { return }
+        #endif
+
         stream = Task { [weak self, database, seriesId] in
             let observation =
                 ValueObservation
-                .tracking { db in try Self.snapshot(for: seriesId, asOf: .now, in: db) }
+                .tracking { db in
+                    #if DEBUG
+                    try DemoMode.fault("history")
+                    #endif
+
+                    return try Self.snapshot(for: seriesId, asOf: .now, in: db)
+                }
                 .removeDuplicates()
 
             do {

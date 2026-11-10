@@ -35,7 +35,17 @@ struct AutoBackupScreen: View {
     var body: some View {
         Form {
             Section {
-                Button(action: { choosing = true }) {
+                Button(action: {
+                    #if DEBUG
+                    if DemoMode.faults("settings-backup-folder") {
+                        failure = Failure(
+                            CocoaError(.fileReadNoPermission), fallback: "Couldn't Use That Folder")
+                        return
+                    }
+                    #endif
+
+                    choosing = true
+                }) {
                     LabeledContent("Folder", value: folderLabel)
                 }
 

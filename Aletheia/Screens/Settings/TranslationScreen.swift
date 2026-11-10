@@ -219,6 +219,14 @@ extension TranslationScreen {
         }
     }
 
+    fileprivate static var demoDetector: Bool {
+        #if DEBUG
+        DemoMode.holds("translation-detector")
+        #else
+        false
+        #endif
+    }
+
     @ViewBuilder
     fileprivate var Detector: some View {
         if detector.isBusy {
@@ -233,7 +241,7 @@ extension TranslationScreen {
                     DetectorPill(detector.errorMessage == nil ? "Download" : "Try Again")
                 }
 
-                if detector.isDownloaded {
+                if detector.isDownloaded || Self.demoDetector {
                     Image(systemName: "trash")
                         .font(.caption)
                         .foregroundStyle(.danger)
@@ -402,7 +410,15 @@ extension TranslationScreen {
 
 extension TranslationScreen {
     fileprivate func load() async {
-        let sources = await TranslationAvailability.sources()
+        #if DEBUG
+        do { try await DemoMode.park("settings-translations") } catch { return }
+        #endif
+
+        var sources = await TranslationAvailability.sources()
+
+        #if DEBUG
+        if DemoMode.faults("settings-translations-empty") { sources = [] }
+        #endif
 
         statuses = Dictionary(uniqueKeysWithValues: sources.map { ($0.id, $0.installed) })
         languages = sources.map(\.language)

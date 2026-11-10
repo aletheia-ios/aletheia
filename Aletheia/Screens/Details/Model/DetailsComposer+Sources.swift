@@ -102,6 +102,10 @@ extension DetailsComposer {
             defer { writing.remove(originId) }
 
             do {
+                #if DEBUG
+                try DemoMode.fault("details-sources")
+                #endif
+
                 try await database.writer.write { db in
                     _ = try OriginRecord.filter(key: target.rawValue).deleteAll(db)
                     try Self.renumber(for: seriesId, in: db)
@@ -142,6 +146,10 @@ extension DetailsComposer {
             defer { isLoadingLanguages = false }
 
             do {
+                #if DEBUG
+                try await DemoMode.park("details-languages")
+                #endif
+
                 languageOrder = try await database.reader.read { db in
                     try Self.languages(for: seriesId, in: db)
                 }
@@ -192,6 +200,10 @@ extension DetailsComposer {
             defer { isLoadingScanlators = false }
 
             do {
+                #if DEBUG
+                try await DemoMode.park("details-scanlators")
+                #endif
+
                 let rows = try await database.reader.read { db in
                     try Self.scanlators(for: seriesId, in: db)
                 }

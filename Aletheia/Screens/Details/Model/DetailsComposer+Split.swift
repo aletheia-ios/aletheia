@@ -23,6 +23,11 @@ extension DetailsComposer {
             let target = sources.origins.first(where: { $0.id == originId })
         else { throw RecordError.missingIdentifier }
 
+        #if DEBUG
+        try await DemoMode.park("details-split")
+        try DemoMode.fault("details-split-prepare")
+        #endif
+
         let rest = sources.origins.filter { $0.id != originId }
         let askable = rest.filter { $0.availability == .available || $0.failing }
         let opener = target.sourceSlug.flatMap { registry.source(slug: $0) }
@@ -109,6 +114,10 @@ extension DetailsComposer {
         guard let seriesId else { return }
 
         do {
+            #if DEBUG
+            try DemoMode.fault("details-split")
+            #endif
+
             let id = try await database.writer.write { db in
                 try Split.commit(split, from: seriesId, in: db)
             }

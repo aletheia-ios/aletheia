@@ -500,6 +500,10 @@ struct BackupImportScreen: View {
         defer { if accessing { url.stopAccessingSecurityScopedResource() } }
 
         do {
+            #if DEBUG
+            try await DemoMode.park("settings-import-read")
+            #endif
+
             let (backup, summary) = try await Self.read(url)
             phase = .ready(backup, summary: summary)
         } catch let error as LibraryBackupEnvelope.EnvelopeError {
@@ -530,6 +534,10 @@ struct BackupImportScreen: View {
     private func restore(_ backup: LibraryBackup) async {
         let manifest = LibraryBackupSummary(decoding: backup)
         phase = .restoring(summary: manifest, done: 0, total: backup.series.count)
+
+        #if DEBUG
+        try? await DemoMode.park("settings-import-restore")
+        #endif
 
         let summary = await LibraryBackupRestorer.restore(
             backup,

@@ -144,6 +144,11 @@ final class MigrationComposer<Entry: MigrationEntry> {
         defer { loading = false }
 
         do {
+            #if DEBUG
+            try await DemoMode.park("settings-migration")
+            try DemoMode.fault("settings-migration")
+            #endif
+
             let entries = try await source.fetch()
             let matched = await precheck?(entries) ?? []
             rows = entries.map {
@@ -193,6 +198,30 @@ final class MigrationComposer<Entry: MigrationEntry> {
         rows[index].match = .searching
         rows[index].outcome = nil
 
+        #if DEBUG
+        if DemoMode.faults("settings-migration-search") {
+            rows[index].match = .failed("Every source failed to respond.")
+            return
+        }
+
+        do { try await DemoMode.park("settings-migration-searching") } catch { return }
+
+        if DemoMode.holds("settings-migration-notfound") {
+            rows[index].match = .notFound
+            return
+        }
+
+        if DemoMode.holds("settings-migration-found") {
+            let slug = selectedSources.first?.descriptor.slug ?? "demo"
+            let candidates = [title, "\(title) (Remake)"].enumerated().map { offset, name in
+                MigrationCandidate(
+                    sourceSlug: slug, stub: SeriesStub(slug: "demo-\(offset)", title: name, cover: nil))
+            }
+            rows[index].match = .found(candidates, selected: candidates.first)
+            return
+        }
+        #endif
+
         let attached = rows[index].entry.attachedSourceSlugs
         let match = await searching.search(
             title: title, in: selectedSources.filter { !attached.contains($0.descriptor.slug) })
@@ -214,6 +243,17 @@ final class MigrationComposer<Entry: MigrationEntry> {
         else { return }
 
         withAnimation(.settle) { rows[index].saving = true }
+
+        #if DEBUG
+        if DemoMode.holds("settings-migration-found") {
+            withAnimation(.settle) {
+                rows[index].saving = false
+                rows[index].outcome = .saved
+            }
+            return
+        }
+        #endif
+
         let outcome = await committing.commit(rows[index].entry, candidate: candidate)
 
         guard let index = rows.firstIndex(where: { $0.id == id }) else { return }

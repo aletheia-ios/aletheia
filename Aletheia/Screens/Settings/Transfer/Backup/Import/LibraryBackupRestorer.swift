@@ -158,6 +158,18 @@ enum LibraryBackupRestorer {
             "backup restore seeded \(seeded.count) of \(sources.count) source(s), \(missing.count) not installed",
             category: .backup)
 
+        #if DEBUG
+        if DemoMode.holds("backup-ghost") || DemoMode.holds("backup-ghost-installed") {
+            var ghost = LibraryBackup.SourceEntry()
+            let installed = DemoMode.holds("backup-ghost-installed")
+            ghost.slug = installed ? "moe.aletheia.mangadex" : "moe.aletheia.ghost"
+            ghost.name = installed ? "MangaDex" : "Ghost Reader"
+            ghost.version = "1.0.0"
+            ghost.listURL = installed ? "" : "https://sources.aletheia.moe/main/index.json"
+            missing.append(ghost)
+        }
+        #endif
+
         summary.missingSources = missing
         return seeded
     }

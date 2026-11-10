@@ -105,6 +105,11 @@ struct InstallSourceSheet: View {
         failure = nil
         defer { isWorking = false }
         do {
+            #if DEBUG
+            try await DemoMode.park("source-install")
+            try DemoMode.fault("source-install-stage")
+            #endif
+
             staged = try await compositor.installer.stage(
                 download: entry.downloadURL, expectedSHA: entry.sha256)
         } catch {
@@ -117,6 +122,10 @@ struct InstallSourceSheet: View {
         isWorking = true
         defer { isWorking = false }
         do {
+            #if DEBUG
+            try DemoMode.fault("source-install")
+            #endif
+
             let emptied = try await compositor.installer.install(
                 staged, from: listURL, builtWith: entry.builtWith, confirming: choice.confirmed,
                 migrating: choice.migrating)

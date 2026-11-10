@@ -254,6 +254,11 @@ struct BackupExportScreen: View {
         phase = .exporting
 
         do {
+            #if DEBUG
+            try DemoMode.fault("settings-backup-export")
+            try await DemoMode.park("settings-backup-exporting")
+            #endif
+
             let backup = try await LibraryBackupBuilder.build(database: compositor.database)
             let data = try LibraryBackupCodec.encode(backup)
             let stamp = Date.now.formatted(.iso8601.year().month().day())

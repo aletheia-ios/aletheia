@@ -16,6 +16,10 @@ struct SeriesPageSource: ReaderPageSource {
     let fill: ChapterFill
 
     func pages(for chapter: ReaderChapter.ID) async throws -> [ReaderPage] {
+        #if DEBUG
+        try await DemoMode.park("reader-next", afterFirst: true)
+        #endif
+
         let id = await fill.row(for: chapter)
 
         guard

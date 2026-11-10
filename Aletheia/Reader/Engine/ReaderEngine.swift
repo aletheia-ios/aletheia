@@ -498,7 +498,7 @@ final class ReaderEngine {
                 ReaderSeparatorModel.Terminal(number: $0.number, title: $0.title)
             }
 
-            return ReaderSeparatorModel(
+            let model = ReaderSeparatorModel(
                 boundary: boundary,
                 direction: direction,
                 terminal: terminal,
@@ -510,6 +510,12 @@ final class ReaderEngine {
                 completable: completable,
                 trackers: trackerRows(for: id)
             )
+
+            #if DEBUG
+            return DemoSeparator.staged(model)
+            #else
+            return model
+            #endif
         }
     }
 

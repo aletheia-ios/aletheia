@@ -79,6 +79,10 @@ final class SourceHomeViewModel {
         defer { isWorking = false }
 
         do {
+            #if DEBUG
+            try DemoMode.fault("sources-revert")
+            #endif
+
             try await installer.revert(slug: source.descriptor.slug)
             previousVersion = SourcePackage.previous(slug: source.descriptor.slug)?.manifest.version
         } catch {
@@ -89,6 +93,14 @@ final class SourceHomeViewModel {
 
     func loadHero() async {
         guard heroEntries.isEmpty else { return }
+
+        #if DEBUG
+        do { try await DemoMode.park("source-home") } catch { return }
+        if DemoMode.faults("source-hero-empty") {
+            isLoadingHero = false
+            return
+        }
+        #endif
 
         let presets = source.presets
             .filter { !$0.hidden }

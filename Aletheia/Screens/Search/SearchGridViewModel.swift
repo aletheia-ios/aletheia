@@ -329,6 +329,10 @@ final class SearchGridViewModel {
         do {
             try Task.checkCancellation()
 
+            #if DEBUG
+            try await DemoMode.park(loadingMore ? "search-more" : "search-source")
+            #endif
+
             let query = SearchQuery(
                 text: searchText.isEmpty ? nil : searchText,
                 filters: filters,

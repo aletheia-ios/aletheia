@@ -296,6 +296,13 @@ final class LibraryViewModel {
     // MARK: Loading
 
     func load() async {
+        #if DEBUG
+        if DemoMode.holds("library") {
+            isLoading = true
+            return
+        }
+        #endif
+
         isLoading = !hasLoaded
         defer {
             isLoading = false
@@ -303,6 +310,10 @@ final class LibraryViewModel {
         }
 
         do {
+            #if DEBUG
+            try DemoMode.fault("library")
+            #endif
+
             entries = try await database.reader.read { [assets] db in
                 try EntryView
                     .filter(EntryView.Columns.inLibrary == true)
@@ -789,6 +800,10 @@ final class LibraryViewModel {
         guard !series.isEmpty else { return }
 
         do {
+            #if DEBUG
+            try DemoMode.fault("library-action")
+            #endif
+
             try await database.writer.write { db in
                 for id in series {
                     try DetailsComposer.Library.set(inLibrary: false, for: id, in: db)

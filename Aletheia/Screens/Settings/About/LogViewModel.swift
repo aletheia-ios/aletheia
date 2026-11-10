@@ -102,8 +102,16 @@ final class LogViewModel {
     }
 
     func observe() async {
+        #if DEBUG
+        if DemoMode.holds("logs") { return }
+        #endif
+
         loadFailure = nil
         do {
+            #if DEBUG
+            try DemoMode.fault("logs")
+            #endif
+
             let subscription = try await AppLog.shared.subscribe()
             guard !Task.isCancelled else { return }
             accept(subscription.snapshot)
@@ -130,6 +138,9 @@ final class LogViewModel {
             pendingCount = latest.count
         }
         storageFailure = snapshot.storageFailure
+        #if DEBUG
+        if DemoMode.holds("logs-storage-warning") { storageFailure = "Demo storage failure" }
+        #endif
         loaded = true
     }
 
@@ -157,6 +168,10 @@ final class LogViewModel {
         busy = true
         defer { busy = false }
         do {
+            #if DEBUG
+            try DemoMode.fault("logs-action")
+            #endif
+
             let text: String
             if visibleOnly {
                 text = visible.map(\.line).joined(separator: "\n")

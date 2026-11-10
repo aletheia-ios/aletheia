@@ -56,6 +56,10 @@ struct ObsoleteSourceMigrationScreen: View {
     private func load() async {
         defer { isLoading = false }
 
+        #if DEBUG
+        do { try await DemoMode.park("settings-replaced") } catch { return }
+        #endif
+
         let found = try? await compositor.database.reader.read { db in
             let successors = try SourceClaimRecord.successors(in: db)
             let rows =

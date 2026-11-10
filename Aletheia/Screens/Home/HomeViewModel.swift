@@ -76,6 +76,9 @@ final class HomeViewModel {
 
     func observe() {
         guard stream == nil else { return }
+        #if DEBUG
+        if DemoMode.holds("home") { return }
+        #endif
         let asOf = Date.now
         let cutoff = asOf.addingTimeInterval(-Rule.window)
 
@@ -85,7 +88,11 @@ final class HomeViewModel {
             let observation =
                 ValueObservation
                 .tracking { db in
-                    try Self.stored(
+                    #if DEBUG
+                    try DemoMode.fault("home")
+                    #endif
+
+                    return try Self.stored(
                         cutoff: cutoff,
                         hidden: hidden,
                         canRead: { $0.flatMap(registry.source(slug:)) != nil },

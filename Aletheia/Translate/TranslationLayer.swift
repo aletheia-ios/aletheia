@@ -286,6 +286,10 @@ struct TranslationLayer: View {
             let generation = store.generation
             let strokes: [[CGPoint]]
             do {
+                #if DEBUG
+                try DemoMode.fault("wand-run")
+                #endif
+
                 strokes = try await found(in: panel)
             } catch {
                 store.endWand()

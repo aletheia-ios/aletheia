@@ -116,6 +116,10 @@ extension DetailsComposer {
             defer { saving = false }
 
             do {
+                #if DEBUG
+                try DemoMode.fault("details-chapters")
+                #endif
+
                 try await database.writer.write { db in
                     try ChapterRecord.apply(
                         progress: read ? 1.0 : 0.0,

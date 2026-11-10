@@ -136,6 +136,17 @@ final class PageCell: UICollectionViewCell {
         setFailure(nil)
         progress.begin()
 
+        #if DEBUG
+        if DemoMode.holds("reader-page") { return }
+
+        if DemoMode.faults("reader-page") {
+            progress.end()
+            outcome = .failed
+            setFailure(.failed)
+            return
+        }
+        #endif
+
         imageView.kf.setImage(
             with: page.url,
             options: ReaderImage.options(

@@ -395,7 +395,11 @@ struct PanelBookmarkDetailScreen: View {
     }
 
     private func image() -> UIImage? {
-        panelURL.flatMap { UIImage(contentsOfFile: $0.path(percentEncoded: false)) }
+        #if DEBUG
+        if DemoMode.faults("bookmarks-image") { return nil }
+        #endif
+
+        return panelURL.flatMap { UIImage(contentsOfFile: $0.path(percentEncoded: false)) }
     }
 
     private func reportMissingImage() {

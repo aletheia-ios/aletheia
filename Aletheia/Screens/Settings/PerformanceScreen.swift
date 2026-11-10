@@ -57,7 +57,24 @@ struct PerformanceScreen: View {
         } message: { failure in
             Text(failure.sentence)
         }
-        .task { summaries = PerformanceSummary.byVersion(PerformanceReports.shared.reports()) }
+        .task {
+            #if DEBUG
+            if DemoMode.holds("settings-performance-demo") {
+                summaries = [
+                    PerformanceSummary(
+                        version: "1.7.6", reports: 4, latest: .now, launch: .milliseconds(420),
+                        frozen: .milliseconds(35), peakBytes: 310_000_000, hitchRatio: 2.4,
+                        timings: [
+                            "Home Ready": .milliseconds(380), "Library Ready": .milliseconds(540),
+                            "Details Open": .milliseconds(260),
+                        ])
+                ]
+                return
+            }
+            #endif
+
+            summaries = PerformanceSummary.byVersion(PerformanceReports.shared.reports())
+        }
     }
 
     private var failing: Binding<Bool> {
@@ -66,6 +83,10 @@ struct PerformanceScreen: View {
 
     private func share() {
         do {
+            #if DEBUG
+            try DemoMode.fault("settings-performance")
+            #endif
+
             archive = Archive(url: try PerformanceReports.shared.archive())
         } catch {
             failure = Failure(error, fallback: "Couldn't Share Reports")

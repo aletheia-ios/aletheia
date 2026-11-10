@@ -41,7 +41,13 @@ final class RemoteSource: SourceService, AuthenticatingSource, CommentingSource,
         self.descriptor = descriptor
         self.settings = settings
         self.requester = requester
-        self.missing = SourceSettingsStore.missing(package.manifest.settings, in: settings)
+        var missing = SourceSettingsStore.missing(package.manifest.settings, in: settings)
+        #if DEBUG
+        if DemoMode.listed("AletheiaDemoMissing").contains(package.manifest.slug) {
+            missing.append(.text(id: "demo-key", name: "API Key", placeholder: nil, optional: false))
+        }
+        #endif
+        self.missing = missing
 
         var capabilities = package.record.capabilities
         if package.auth != nil { capabilities.insert(.authentication) }

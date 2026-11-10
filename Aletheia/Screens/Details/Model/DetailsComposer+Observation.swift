@@ -167,6 +167,10 @@ extension DetailsComposer {
         failure = nil
         stream?.cancel()
 
+        #if DEBUG
+        if DemoMode.holds("details") { return }
+        #endif
+
         stream = Task { [weak self, database, registry] in
             let observation = ValueObservation.trackingConstantRegion { db -> Stored? in
                 let series = try SeriesRecord.fetchOne(db, key: id.rawValue)
@@ -253,7 +257,13 @@ extension DetailsComposer {
     }
 
     func resolve() async {
-        guard let opener, let stub else {
+        #if DEBUG
+        let hidden = DemoMode.holds("details-no-source")
+        #else
+        let hidden = false
+        #endif
+
+        guard let opener, let stub, !hidden else {
             failure = Failure(
                 title: "Source Unavailable",
                 message: "No installed source can open this series.",
@@ -267,6 +277,17 @@ extension DetailsComposer {
         }
 
         held = match?.existing
+
+        #if DEBUG
+        if DemoMode.holds("details-disambiguate"),
+            let ids = try? await database.reader.read({ db in
+                try Int64.fetchAll(db, sql: "SELECT id FROM series ORDER BY id LIMIT 2")
+            }).map({ SeriesRecord.ID(rawValue: $0) })
+        {
+            if await !identity.load(ids) { await settle() }
+            return
+        }
+        #endif
 
         switch match?.outcome {
         case .inLibrary(let id):
@@ -302,6 +323,11 @@ extension DetailsComposer {
         resetting replaced: SeriesRecord.ID? = nil
     ) async {
         do {
+            #if DEBUG
+            try DemoMode.fault("details-load")
+            if DemoMode.holds("details-load-offline") { throw NetworkError.offline }
+            #endif
+
             let detail = try await opener.details(seriesSlug: stub.slug)
             let sourceSlug = opener.descriptor.slug
             let stubCover = stub.cover
@@ -381,6 +407,10 @@ extension DetailsComposer {
         let stub = SeriesStub(slug: origin.slug, title: series.title, cover: series.cover)
 
         do {
+            #if DEBUG
+            try DemoMode.fault("details-reset")
+            #endif
+
             try await database.writer.write { db in
                 if try SeriesRecord.fetchOne(db, key: id.rawValue)?.inLibrary == true {
                     try SeriesEventRecord.record(.removed, for: id, in: db)

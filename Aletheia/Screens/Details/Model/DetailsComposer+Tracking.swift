@@ -90,7 +90,12 @@ extension DetailsComposer {
             query: String,
             adult: Bool
         ) async throws -> [TrackerCandidate] {
-            try await host.search(tracker, query: query, adult: adult)
+            #if DEBUG
+            try await DemoMode.park("details-tracker-link")
+            try DemoMode.fault("details-tracker-link")
+            #endif
+
+            return try await host.search(tracker, query: query, adult: adult)
         }
 
         func conflicts(_ tracker: Tracker) async -> [Int64: String] {
@@ -200,6 +205,10 @@ extension DetailsComposer {
             defer { writing.remove(tracker) }
 
             do {
+                #if DEBUG
+                try DemoMode.fault("details-tracking")
+                #endif
+
                 let existing = try await entry(tracker, remoteId: candidate.id)
                 let status = existing.status ?? .planning
 
@@ -232,7 +241,12 @@ extension DetailsComposer {
         }
 
         func entry(_ tracker: Tracker, remoteId: Int64) async throws -> TrackerEntry {
-            try await host.entry(tracker, remoteId: remoteId)
+            #if DEBUG
+            try await DemoMode.park("details-tracker-candidate")
+            try DemoMode.fault("details-tracker-candidate")
+            #endif
+
+            return try await host.entry(tracker, remoteId: remoteId)
         }
 
         func link(
@@ -262,6 +276,10 @@ extension DetailsComposer {
             defer { writing.remove(link.tracker) }
 
             do {
+                #if DEBUG
+                try DemoMode.fault("details-tracking")
+                #endif
+
                 try await host.unlink(row, removeRemote: removeRemote)
             } catch {
                 AppLog.shared.log("tracker unlink failed - \(error)", category: .trackers)
@@ -274,6 +292,10 @@ extension DetailsComposer {
 
             writing.insert(link.tracker)
             defer { writing.remove(link.tracker) }
+
+            #if DEBUG
+            try DemoMode.fault("details-tracker-edit")
+            #endif
 
             try await host.edit(row, update: update)
         }

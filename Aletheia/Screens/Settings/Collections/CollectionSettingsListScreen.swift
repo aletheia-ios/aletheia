@@ -99,7 +99,11 @@ struct CollectionSettingsListScreen: View {
                 }
             } else {
                 List {
+                    #if DEBUG
+                    let frozen = DemoMode.holds("settings-collection-failures") || DemoMode.holds("settings-collection-banner") ? 1 : compositor.rules.count
+                    #else
                     let frozen = compositor.rules.count
+                    #endif
                     if frozen > 0 {
                         Section {
                             Banner(

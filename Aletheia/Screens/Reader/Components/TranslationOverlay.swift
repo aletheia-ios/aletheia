@@ -144,7 +144,15 @@ struct TranslationOverlay: View {
 
     private var List: some View {
         ChromeAction("list.bullet", label: "Translation List", action: onList)
-            .disabled(translation.isEmpty)
-            .opacity(translation.isEmpty ? Layout.disabledOpacity : 1)
+            .disabled(listDisabled)
+            .opacity(listDisabled ? Layout.disabledOpacity : 1)
+    }
+
+    private var listDisabled: Bool {
+        #if DEBUG
+        if DemoMode.holds("translation-list") { return false }
+        #endif
+
+        return translation.isEmpty
     }
 }

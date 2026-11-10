@@ -28,11 +28,20 @@ final class DownloadStorageViewModel {
 
     func observe() {
         guard stream == nil else { return }
+
+        #if DEBUG
+        if DemoMode.holds("downloads-storage") { return }
+        #endif
+
         stream = Task { [weak self, database, assets] in
             let observation =
                 ValueObservation
                 .tracking { db in
-                    try Self.stored(in: db)
+                    #if DEBUG
+                    try DemoMode.fault("downloads-storage")
+                    #endif
+
+                    return try Self.stored(in: db)
                 }
                 .removeDuplicates()
 

@@ -164,6 +164,13 @@ struct MigrationsScreen: View {
             try SourceClaimRecord.fetchCount(db)
         }
         hasObsoleteSources = (claims ?? 0) > 0
+
+        #if DEBUG
+        if DemoMode.holds("settings-transfer-open") {
+            hasDisconnectedSources = true
+            hasObsoleteSources = true
+        }
+        #endif
     }
 
     private func Card(

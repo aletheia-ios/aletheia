@@ -71,6 +71,10 @@ final class SourcesViewModel {
         defer { isUpdating = false }
 
         do {
+            #if DEBUG
+            try DemoMode.fault("sources-update")
+            #endif
+
             _ = try await lists.updateAll()
         } catch {
             AppLog.shared.log("source updates failed - \(error)", category: .sources)
@@ -90,6 +94,10 @@ final class SourcesViewModel {
         defer { isRemoving = false }
 
         do {
+            #if DEBUG
+            try DemoMode.fault("sources-remove")
+            #endif
+
             try await installer.uninstall(slug: record.slug)
         } catch {
             failure = Failure(presenting: error, fallback: "Couldn't Remove Source")
@@ -115,11 +123,20 @@ final class SourcesViewModel {
 
     func start() {
         guard task == nil else { return }
+
+        #if DEBUG
+        if DemoMode.holds("sources") { return }
+        #endif
+
         task = Task { [weak self] in
             guard let self else { return }
             for await snapshot in observe() {
                 withAnimation(.smooth) {
+                    #if DEBUG
+                    self.sources = DemoMode.listed("AletheiaDemoHide").contains("sources") ? [] : snapshot.sources
+                    #else
                     self.sources = snapshot.sources
+                    #endif
                     self.successors = snapshot.successors
                     self.listCount = snapshot.lists
                     self.loaded = true

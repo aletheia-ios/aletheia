@@ -18,6 +18,30 @@ struct WandUnavailableSheet: View {
 
         @MainActor
         init?(_ detector: Compositor.Detector) {
+            #if DEBUG
+            if DemoMode.holds("wand-downloading") {
+                self = .downloading
+                return
+            }
+
+            if DemoMode.holds("wand-missing") {
+                self = .missing
+                return
+            }
+
+            if DemoMode.holds("wand-preparing") {
+                self = .preparing
+                return
+            }
+
+            if DemoMode.faults("wand-unavailable") {
+                self = .failed("Demo fault")
+                return
+            }
+
+            if DemoMode.faults("wand-run") { return nil }
+            #endif
+
             switch detector.phase {
             case .ready: return nil
             case .missing: self = .missing

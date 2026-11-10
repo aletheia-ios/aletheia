@@ -72,6 +72,10 @@ struct TrackingScreen: View {
         .sheet(item: $pasting) { tracker in
             TrackerTokenSheet(tracker: tracker) { token in
                 do {
+                    #if DEBUG
+                    try DemoMode.fault("settings-tracking")
+                    #endif
+
                     try await compositor.trackers.signIn(token: token, for: tracker)
                     connects += 1
                     return nil
@@ -139,6 +143,10 @@ struct TrackingScreen: View {
             defer { connecting = nil }
 
             do {
+                #if DEBUG
+                try DemoMode.fault("settings-tracking")
+                #endif
+
                 let authorization = try compositor.trackers.authorization(for: tracker)
                 let callback = try await session.authenticate(
                     using: authorization.url,

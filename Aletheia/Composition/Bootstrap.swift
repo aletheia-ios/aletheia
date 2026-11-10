@@ -56,6 +56,12 @@ final class Bootstrap {
 
         do {
             phase = .opening
+
+            #if DEBUG
+            try await DemoMode.park("bootstrap")
+            try DemoMode.fault("bootstrap")
+            #endif
+
             Signposts.begin(.openDatabase)
             let compositor = try await Compositor.shared()
             Signposts.end(.openDatabase)
