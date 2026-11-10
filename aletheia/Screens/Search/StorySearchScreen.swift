@@ -165,7 +165,7 @@ struct StorySearchScreen: View {
 
             RecentSearchList(
                 store: .stories, entries: $recents,
-                empty: "Stories you describe will show up here."
+                empty: "Your recent story searches are listed here."
             ) { entry in
                 composing = false
                 text = entry

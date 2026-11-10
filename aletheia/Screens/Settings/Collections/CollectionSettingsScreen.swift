@@ -77,7 +77,7 @@ struct CollectionSettingsScreen: View {
                 if !ruleEnabled {
                     Text("Paused. Keeps its series but won't add new ones.")
                 } else if collection.rule == nil {
-                    Text("Fills itself as your library grows.")
+                    Text("No filters yet. Add one to fill this collection automatically.")
                 } else {
                     Text("Matches are added automatically. Only a rebuild removes any.")
                 }

@@ -143,7 +143,7 @@ struct DetailsSetup<LinkSheet: View>: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: dimensions.spacing.space16) {
                     Text(
-                        "Link this series to sync your progress. You can also do it later."
+                        "Link this series to sync your progress. You can do it later too."
                     )
                     .font(.caption)
                     .foregroundStyle(.secondary)

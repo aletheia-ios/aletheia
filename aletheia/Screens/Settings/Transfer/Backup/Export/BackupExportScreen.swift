@@ -177,7 +177,7 @@ struct BackupExportScreen: View {
     private var description: String {
         switch phase {
         case .idle:
-            "All of this goes into one file."
+            "All of this goes into one file you can restore later."
         case .exporting:
             "Reading your library."
         case .ready(let url):

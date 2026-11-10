@@ -153,7 +153,7 @@ struct CollectionRuleScreen: View {
     @ViewBuilder
     private var Sentence: some View {
         if root.sentence.isEmpty {
-            Text("Add a condition to get started.")
+            Text("Add a condition to see the rule written as a sentence.")
                 .font(.subheadline)
                 .foregroundStyle(.tertiary)
                 .fixedSize(horizontal: false, vertical: true)
