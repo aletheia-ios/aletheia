@@ -21,15 +21,28 @@ struct DemoScripts: Sendable {
         "\(slug) \(export) \(DemoStore.canonical(arguments))"
     }
 
+    static func failed(_ payload: String) -> Bool {
+        let object = try? JSONSerialization.jsonObject(with: Data(payload.utf8)) as? [String: Any]
+
+        return object?["ok"] as? Bool == false
+    }
+
     func payload(key: String, live: () async throws -> String) async throws -> String {
         switch store.mode {
         case .record:
             let clean = scrubber.scrub(try await live())
             if store.recordedDate == nil { try store.markRecorded(now()) }
+
+            if Self.failed(clean) {
+                AppLog.shared.log("demo record failure - \(key)", level: .error, category: .app)
+                return clean
+            }
+
             try store.write(Data(clean.utf8), "scripts", key: key)
             try scrubber.save()
             return clean
         case .replay:
+            try await DemoMode.park("network")
             let saved = String(decoding: try store.read("scripts", key: key), as: UTF8.self)
             return DemoScrubber.shift(saved, byDays: days())
         }

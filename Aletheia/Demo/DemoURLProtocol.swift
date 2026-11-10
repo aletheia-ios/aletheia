@@ -12,6 +12,8 @@ import os
 final class DemoURLProtocol: URLProtocol, @unchecked Sendable {
     nonisolated(unsafe) static var store: DemoStore? = DemoStore.shared
     static let standInSuffix = ".example"
+    private static let notModified = 304
+    private static let robotsFile = "robots.txt"
 
     static let trackerHosts: Set<String> = Set(
         [
@@ -58,6 +60,13 @@ final class DemoURLProtocol: URLProtocol, @unchecked Sendable {
             return
         }
 
+        if DemoMode.holds("network") { return }
+
+        if DemoMode.offline {
+            client?.urlProtocol(self, didFailWithError: URLError(.notConnectedToInternet))
+            return
+        }
+
         if let host = url.host(), Self.trackerHosts.contains(host) {
             AppLog.shared.log("demo blocked tracker request - \(host)", level: .error, category: .app)
             client?.urlProtocol(self, didFailWithError: URLError(.notConnectedToInternet))
@@ -87,6 +96,11 @@ final class DemoURLProtocol: URLProtocol, @unchecked Sendable {
             let saved = try JSONDecoder().decode(Saved.self, from: store.read("http.meta", key: key))
             deliver(saved, body: try store.read("http", key: key), for: url)
         } catch {
+            if url.lastPathComponent == Self.robotsFile {
+                deliver(Saved(status: 404, headers: [:]), body: Data(), for: url)
+                return
+            }
+
             client?.urlProtocol(self, didFailWithError: URLError(.notConnectedToInternet))
         }
     }
@@ -112,7 +126,7 @@ final class DemoURLProtocol: URLProtocol, @unchecked Sendable {
                     }
                 }
                 let saved = Saved(status: response.statusCode, headers: headers)
-                if saved.status >= 400 {
+                if saved.status >= 400 || saved.status == Self.notModified {
                     AppLog.shared.log("demo record status \(saved.status) - \(key)", level: .error, category: .app)
                 } else {
                     do {

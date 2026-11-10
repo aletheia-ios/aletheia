@@ -7,15 +7,61 @@
 
 #if DEBUG
 import Foundation
+import os
 
 enum DemoMode: String, Sendable {
     case record
     case replay
 
     static let flag = "AletheiaDemo"
+    static let offlineFlag = "AletheiaDemoOffline"
+    static let holdFlag = "AletheiaDemoHold"
 
     static var current: DemoMode? {
         UserDefaults.standard.string(forKey: flag).flatMap(DemoMode.init(rawValue:))
+    }
+
+    static var offline: Bool { UserDefaults.standard.bool(forKey: offlineFlag) }
+
+    static let faultFlag = "AletheiaDemoFault"
+
+    private static let legacyHolds: Set<String> = [
+        "network", "library", "home", "storage", "logs", "activity", "sources", "bookmarks",
+    ]
+
+    private static func scopes(_ key: String) -> Set<String> {
+        Set(
+            (UserDefaults.standard.string(forKey: key) ?? "")
+                .split(separator: ",")
+                .map { $0.trimmingCharacters(in: .whitespaces) })
+    }
+
+    static func holds(_ scope: String) -> Bool {
+        let named = scopes(holdFlag)
+
+        return named.contains(scope) || (named.contains("YES") && legacyHolds.contains(scope))
+    }
+
+    static func park(_ scope: String, afterFirst: Bool = false) async throws {
+        guard holds(scope) else { return }
+
+        if afterFirst, served.withLock({ count in defer { count += 1 }; return count }) == 0 { return }
+
+        try await Task.sleep(for: .seconds(1_000_000))
+    }
+
+    private static let served = OSAllocatedUnfairLock(initialState: 0)
+
+    static func listed(_ flag: String) -> Set<String> { scopes(flag) }
+
+    static func faults(_ scope: String) -> Bool { scopes(faultFlag).contains(scope) }
+
+    static func fault(_ scope: String) throws {
+        if faults(scope) { throw Fault(scope: scope) }
+    }
+
+    struct Fault: Error {
+        let scope: String
     }
 }
 
@@ -31,7 +77,28 @@ struct DemoStore: Sendable {
     static let folder = URL.applicationSupportDirectory
         .appending(path: "Demo", directoryHint: .isDirectory)
 
-    static let shared: DemoStore? = DemoMode.current.map { DemoStore(mode: $0, root: folder) }
+    static let sidecarExtension = "req"
+    private static let legacySidecarExtension = "key"
+
+    static let shared: DemoStore? = DemoMode.current.map {
+        migrateLegacySidecars(in: folder)
+        return DemoStore(mode: $0, root: folder)
+    }
+
+    static func migrateLegacySidecars(in root: URL) {
+        let manager = FileManager.default
+
+        for namespace in ["http", "http.meta", "scripts"] {
+            let directory = root.appending(path: namespace)
+            let names = (try? manager.contentsOfDirectory(atPath: directory.path(percentEncoded: false))) ?? []
+
+            for name in names where (name as NSString).pathExtension == legacySidecarExtension {
+                let old = directory.appending(path: name)
+                let new = old.deletingPathExtension().appendingPathExtension(sidecarExtension)
+                try? manager.moveItem(at: old, to: new)
+            }
+        }
+    }
 
     func read(_ namespace: String, key: String) throws -> Data {
         guard let data = try? Data(contentsOf: file(namespace, key)) else {
@@ -46,7 +113,7 @@ struct DemoStore: Sendable {
         try FileManager.default.createDirectory(
             at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
         try data.write(to: file, options: .atomic)
-        try Data(key.utf8).write(to: file.appendingPathExtension("key"), options: .atomic)
+        try Data(key.utf8).write(to: file.appendingPathExtension(Self.sidecarExtension), options: .atomic)
     }
 
     var recordedDate: Date? {

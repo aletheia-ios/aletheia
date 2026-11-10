@@ -9,6 +9,7 @@
 import Foundation
 import GRDB
 import Tagged
+import UIKit
 
 enum DemoLibrary {
     static let exportFlag = "AletheiaDemoExport"
@@ -16,6 +17,19 @@ enum DemoLibrary {
     static let privateFlag = "AletheiaDemoPrivate"
     static let orientationFlag = "AletheiaDemoOrientation"
     static let restoredFlag = "AletheiaDemoRestored"
+    static let emptyFlag = "AletheiaDemoEmpty"
+    static let bareFlag = "AletheiaDemoBare"
+    static let trackersFlag = "AletheiaDemoTrackers"
+    static let noCollectionsFlag = "AletheiaDemoNoCollections"
+    static let lockFlag = "AletheiaDemoLock"
+    static let lockSourceFlag = "AletheiaDemoLockSource"
+    static let emptyCollectionFlag = "AletheiaDemoEmptyCollection"
+    static let noSourcesFlag = "AletheiaDemoNoSources"
+    static let askFlag = "AletheiaDemoAskMobileData"
+    static let backupFolderFlag = "AletheiaDemoBackupFolder"
+    static let unreadFlag = "AletheiaDemoUnread"
+    static let claimFlag = "AletheiaDemoClaim"
+    static let smartFlag = "AletheiaDemoSmart"
     static let privateName = "Private"
     static let seededToken = "demo"
 
@@ -58,16 +72,137 @@ enum DemoLibrary {
             }
         }
 
+        if defaults.bool(forKey: askFlag) {
+            await MainActor.run { compositor.downloads.asking = true }
+        }
+
         guard defaults.bool(forKey: restoreFlag), !defaults.bool(forKey: restoredFlag) else {
+            if defaults.bool(forKey: emptyFlag) {
+                do {
+                    try await compositor.db.wipe()
+                    defaults.set(false, forKey: restoredFlag)
+                } catch {
+                    AppLog.shared.log("demo wipe failed - \(error)", level: .error, category: .app)
+                }
+            }
+            if defaults.bool(forKey: noSourcesFlag) {
+                let none = FileManager.default.temporaryDirectory
+                    .appending(path: "demo-no-sources", directoryHint: .isDirectory)
+                try? FileManager.default.createDirectory(at: none, withIntermediateDirectories: true)
+                await compositor.registry.reconcile(root: none)
+                compositor.registry.replace([])
+            }
+
+            await seedDownloads(compositor)
             return
         }
         do {
             try await restore(
                 compositor, privateIds: ids(defaults.string(forKey: privateFlag)) ?? [],
-                orientations: orientations(defaults.string(forKey: orientationFlag)))
+                orientations: orientations(defaults.string(forKey: orientationFlag)),
+                bare: defaults.bool(forKey: bareFlag),
+                trackers: trackerStates(defaults.string(forKey: trackersFlag)))
             defaults.set(true, forKey: restoredFlag)
         } catch {
             AppLog.shared.log("demo restore failed - \(error)", level: .error, category: .app)
+        }
+
+        await seedDownloads(compositor)
+    }
+
+    private static func seedDownloads(_ compositor: Compositor) async {
+        if DemoMode.holds("refresh-seed") {
+            await MainActor.run { compositor.refresh.seedDemo() }
+        }
+
+        if DemoMode.holds("bookmarks-seed") {
+            await seedBookmarks(compositor)
+        }
+
+        guard DemoMode.holds("downloads-seed") else { return }
+
+        struct Seeded {
+            let id: Int64
+            let title: String
+        }
+
+        do {
+            let rows = try await compositor.database.writer.write { db -> [Seeded] in
+                let found = try Row.fetchAll(
+                    db,
+                    sql: """
+                        SELECT c.id, c.title FROM chapter c
+                        JOIN origin o ON o.id = c.originId
+                        JOIN title t ON t.seriesId = o.seriesId
+                        WHERE t.value = 'Potion Witch'
+                          AND o.priority = (SELECT MIN(priority) FROM origin WHERE seriesId = o.seriesId)
+                        ORDER BY c.number LIMIT 12
+                        """
+                ).map { Seeded(id: $0["id"], title: $0["title"]) }
+
+                for row in found.prefix(3) {
+                    let folder = Constants.Paths.downloads.appending(
+                        path: "demo-\(row.id)", directoryHint: .isDirectory)
+                    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+                    try Data(repeating: 0xA5, count: 2_000_000).write(to: folder.appending(path: "1.jpg"))
+                    try db.execute(
+                        sql: "UPDATE chapter SET path = ?, progress = 1 WHERE id = ?",
+                        arguments: [Constants.Paths.relative(folder), row.id])
+                }
+                return found
+            }
+
+            let queued = DemoMode.holds("downloads-idle") ? [] : rows.dropFirst(3).map {
+                (id: ChapterRecord.ID(rawValue: $0.id), title: $0.title, series: "Potion Witch")
+            }
+
+            await MainActor.run {
+                compositor.downloads.seedDemo(
+                    Array(queued), completed: min(3, rows.count), waiting: DemoMode.holds("downloads-waiting"))
+            }
+        } catch {
+            AppLog.shared.log("demo downloads seed failed - \(error)", level: .error, category: .app)
+        }
+    }
+
+    private static func seedBookmarks(_ compositor: Compositor) async {
+        do {
+            try await compositor.database.writer.write { db in
+                guard try PanelBookmarkRecord.fetchCount(db) == 0,
+                    let series = try Int64.fetchOne(
+                        db, sql: "SELECT seriesId FROM title WHERE value = 'Potion Witch' LIMIT 1")
+                else { return }
+
+                func panel(_ color: UIColor) throws -> String {
+                    let image = UIGraphicsImageRenderer(size: CGSize(width: 600, height: 900)).image {
+                        color.setFill()
+                        $0.fill(CGRect(x: 0, y: 0, width: 600, height: 900))
+                    }
+                    let url = Constants.Paths.panels.appending(path: "\(UUID().uuidString).png")
+                    try FileManager.default.createDirectory(
+                        at: Constants.Paths.panels, withIntermediateDirectories: true)
+                    try image.pngData()?.write(to: url)
+                    return Constants.Paths.relative(url)
+                }
+
+                let rows: [(Int64, Double, String)] = [
+                    (series, 1, try panel(.systemIndigo)),
+                    (series, 2, try panel(.systemTeal)),
+                    (series, 1, "Panels/missing.png"),
+                    (999_999, 1, try panel(.systemOrange)),
+                    (series, 9_999, try panel(.systemPink)),
+                ]
+
+                for (offset, row) in rows.enumerated() {
+                    var bookmark = PanelBookmarkRecord(
+                        seriesId: SeriesRecord.ID(rawValue: row.0), seriesTitle: "Potion Witch",
+                        chapterNumber: row.1, chapterTitle: "Chapter \(Int(row.1))", index: 0, path: row.2)
+                    bookmark.createdDate = Date.now.addingTimeInterval(-Double(offset) * 3600)
+                    try bookmark.insert(db)
+                }
+            }
+        } catch {
+            AppLog.shared.log("demo bookmarks seed failed - \(error)", level: .error, category: .app)
         }
     }
 
@@ -77,7 +212,8 @@ enum DemoLibrary {
     }
 
     private static func restore(
-        _ compositor: Compositor, privateIds: Set<Int64>, orientations: [Int64: Orientation]
+        _ compositor: Compositor, privateIds: Set<Int64>, orientations: [Int64: Orientation],
+        bare: Bool, trackers: [Tracker: TrackerState]
     ) async throws {
         let backup = try LibraryBackupCodec.decode(
             Data(contentsOf: DemoStore.folder.appending(path: "library.althbackup")))
@@ -115,18 +251,173 @@ enum DemoLibrary {
             try scrubScanlators(in: db, with: scrubber)
             try addPrivate(privateIds, in: db)
             try orient(orientations, in: db)
+            if bare { try addBare(in: db) }
+            if UserDefaults.standard.bool(forKey: noCollectionsFlag) {
+                try CollectionRecord.deleteAll(db)
+            }
+            if UserDefaults.standard.bool(forKey: lockFlag) {
+                let ids = try SeriesTrackerRecord
+                    .filter(SeriesTrackerRecord.Columns.tracker == Tracker.mangaBaka.rawValue)
+                    .limit(3).fetchAll(db).map(\.remoteId)
+                try addPrivate(Set(ids), in: db)
+            }
+            for slug in DemoMode.listed(lockSourceFlag) {
+                try SourceRecord.filter(SourceRecord.Columns.slug == slug)
+                    .updateAll(db, SourceRecord.Columns.requiresFaceId.set(to: true))
+            }
+            if UserDefaults.standard.bool(forKey: emptyCollectionFlag) {
+                var shelf = CollectionRecord(name: "Empty Shelf", requiresFaceId: false, order: 99)
+                try shelf.insert(db)
+            }
+            if UserDefaults.standard.bool(forKey: smartFlag) {
+                let shelves: [(String, RuleField, RuleComparator, RuleValue)] = [
+                    ("Frozen Shelf", .source, .is, .reference("moe.aletheia.ghost")),
+                    ("Rebuild Shelf", .status, .is, .choice(Status.reading.rawValue)),
+                    ("Quiet Shelf", .title, .contains, .text("zzzzqq")),
+                ]
+
+                for (offset, shelf) in shelves.enumerated() {
+                    var collection = CollectionRecord(
+                        name: shelf.0, requiresFaceId: false, order: 90 + offset)
+                    let condition = RuleCondition(
+                        field: shelf.1, comparator: shelf.2, value: shelf.3)
+                    collection.rule = try JSONEncoder().encode(
+                        Rule.group(RuleGroup(op: .all, children: [.condition(condition)])))
+                    try collection.insert(db)
+                }
+            }
+            if UserDefaults.standard.bool(forKey: claimFlag) {
+                var claim = SourceClaimRecord(
+                    slug: "moe.aletheia.mangadex", claimantSlug: "moe.aletheia.mangakatana")
+                try claim.insert(db)
+            }
+            if UserDefaults.standard.bool(forKey: unreadFlag) { try clearReading(in: db) }
         }
         try scrubber.save()
 
+        switch UserDefaults.standard.string(forKey: backupFolderFlag) {
+        case "YES": try stageBackups(days: [1, 3, 8])
+        case "EMPTY": try stageBackups(days: [])
+        case "NO": BackupLocation.clear()
+        default: break
+        }
+
         for tracker in Tracker.allCases {
+            let state = trackers[tracker] ?? .connected
+
+            guard state != .absent else {
+                Keychain.trackers.delete(account: tracker.rawValue)
+                continue
+            }
+
             try Keychain.trackers.save(
                 TrackerCredential(
-                    accessToken: seededToken, refreshToken: nil, expiresDate: nil,
+                    accessToken: seededToken, refreshToken: nil,
+                    expiresDate: state == .expired ? .now.addingTimeInterval(-86_400) : nil,
                     username: DemoTrackerService.username, avatar: nil, scoreFormat: .point10,
                     stats: nil),
                 account: tracker.rawValue)
         }
         AppLog.shared.log("demo restore - \(summary.restoredCount) series", category: .app)
+    }
+
+    enum TrackerState: String {
+        case connected
+        case expired
+        case absent
+    }
+
+    private static func trackerStates(_ value: String?) -> [Tracker: TrackerState] {
+        var states: [Tracker: TrackerState] = [:]
+
+        for pair in (value ?? "").split(separator: ",") {
+            let parts = pair.split(separator: ":").map { $0.trimmingCharacters(in: .whitespaces) }
+
+            guard parts.count == 2, let tracker = Tracker(rawValue: parts[0]),
+                let state = TrackerState(rawValue: parts[1])
+            else {
+                AppLog.shared.log("demo tracker state ignored - \(pair)", level: .warning, category: .app)
+                continue
+            }
+
+            states[tracker] = state
+        }
+
+        return states
+    }
+
+    static func stageBackups(days: [Int]) throws {
+        let folder = URL.documentsDirectory.appending(path: "DemoBackups", directoryHint: .isDirectory)
+        let data = try Data(contentsOf: DemoStore.folder.appending(path: "library.althbackup"))
+
+        try? FileManager.default.removeItem(at: folder)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+
+        for days in days {
+            let date = Date.now.addingTimeInterval(-86_400 * Double(days))
+            let url = folder.appending(path: Constants.Backup.automaticName(date))
+            try data.write(to: url, options: .atomic)
+            try FileManager.default.setAttributes([.modificationDate: date], ofItemAtPath: url.path)
+        }
+
+        try BackupLocation.choose(folder)
+    }
+
+    static func clearReading(in db: Database) throws {
+        try ReadingEventRecord.deleteAll(db)
+        try ReadingSessionRecord.deleteAll(db)
+        try ChapterRecord.updateAll(
+            db, ChapterRecord.Columns.progress.set(to: 0),
+            ChapterRecord.Columns.lastReadDate.set(to: nil),
+            ChapterRecord.Columns.addedDate.set(to: Date.distantPast),
+            ChapterRecord.Columns.publishedDate.set(to: Date(timeIntervalSince1970: 0)))
+        try SeriesRecord.updateAll(db, SeriesRecord.Columns.lastReadDate.set(to: Date.distantPast))
+    }
+
+    static func addBare(in db: Database) throws {
+        let sourceId = try SourceRecord.filter(SourceRecord.Columns.installed == true).fetchOne(db)?.id
+
+        func insert(
+            _ title: String?, cover: Bool = false, connected: Bool = true,
+            origin: (fetched: Bool, error: String?)? = nil
+        ) throws {
+            var series = SeriesRecord()
+            series.inLibrary = true
+            series.addedDate = .now
+            try series.insert(db)
+
+            guard let seriesId = series.id else { return }
+
+            try SeriesLanguagePriorityRecord.seedDefaults(for: seriesId, in: db)
+
+            if let title {
+                var record = TitleRecord(id: nil, seriesId: seriesId, metadataId: nil, value: title)
+                try record.insert(db)
+            }
+
+            if cover, let url = URL(string: "https://demo.invalid/cover.jpg") {
+                var record = CoverRecord(
+                    id: nil, seriesId: seriesId, metadataId: nil, url: url, path: nil)
+                try record.insert(db)
+            }
+
+            guard let origin else { return }
+
+            var record = OriginRecord(
+                seriesId: seriesId, sourceId: connected ? sourceId : nil, slug: "bare-\(seriesId.rawValue)",
+                url: "https://demo.invalid/bare-\(seriesId.rawValue)", priority: 0)
+            record.chaptersFetchedDate = origin.fetched ? .now : .distantPast
+            record.fetchAttemptedDate = origin.fetched ? .now : .distantPast
+            record.fetchError = origin.error
+            try record.insert(db)
+        }
+
+        try insert(nil)
+        try insert("Unchecked Origin", cover: true, origin: (false, nil))
+        try insert("Checked Empty Origin", origin: (true, nil))
+        try insert("Failing Origin", origin: (true, "Timed out"))
+        if DemoMode.holds("failures-two") { try insert("Second Failing Origin", origin: (true, "Connection reset")) }
+        try insert("Disconnected Origin", connected: false, origin: (true, nil))
     }
 
     static func clearPending(in db: Database) throws {

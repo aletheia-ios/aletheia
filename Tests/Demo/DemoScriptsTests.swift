@@ -46,6 +46,18 @@ final class DemoScriptsTests {
     }
 
     @Test
+    func recordSkipsFailure() async throws {
+        let answer = try await scripts(.record).payload(key: "k") {
+            #"{"ok":false,"code":"offline","message":"Check your connection and try again."}"#
+        }
+
+        #expect(DemoScripts.failed(answer))
+        #expect(throws: DemoStore.Miss.self) {
+            try DemoStore(mode: .replay, root: root).read("scripts", key: "k")
+        }
+    }
+
+    @Test
     func replay() async throws {
         _ = try await scripts(.record).payload(key: "k") { #"{"ok":true,"value":1}"# }
 

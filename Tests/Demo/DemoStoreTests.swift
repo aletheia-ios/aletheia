@@ -45,6 +45,21 @@ final class DemoStoreTests {
     }
 
     @Test
+    func migratesLegacySidecars() throws {
+        let manager = FileManager.default
+        let folder = root.appending(path: "scripts", directoryHint: .isDirectory)
+        try manager.createDirectory(at: folder, withIntermediateDirectories: true)
+        try Data("answer".utf8).write(to: folder.appending(path: "abc"))
+        try Data("request".utf8).write(to: folder.appending(path: "abc.key"))
+
+        DemoStore.migrateLegacySidecars(in: root)
+
+        #expect(!manager.fileExists(atPath: folder.appending(path: "abc.key").path(percentEncoded: false)))
+        #expect(try Data(contentsOf: folder.appending(path: "abc.req")) == Data("request".utf8))
+        #expect(try Data(contentsOf: folder.appending(path: "abc")) == Data("answer".utf8))
+    }
+
+    @Test
     func canonical() {
         #expect(DemoStore.canonical(#"{"b":1,"a":{"d":2,"c":3}}"#) == #"{"a":{"c":3,"d":2},"b":1}"#)
     }

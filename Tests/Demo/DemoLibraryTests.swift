@@ -116,6 +116,41 @@ final class DemoLibraryTests {
     }
 
     @Test
+    func addBare() async throws {
+        let client = try DatabaseClient(inMemory: ())
+
+        try await client.writer.write { db in try DemoLibrary.addBare(in: db) }
+
+        let (series, titles, origins) = try await client.reader.read { db in
+            (
+                try SeriesRecord.filter(SeriesRecord.Columns.inLibrary == true).fetchCount(db),
+                try TitleRecord.fetchCount(db), try OriginRecord.fetchAll(db)
+            )
+        }
+        #expect(series == 5)
+        #expect(titles == 4)
+        #expect(origins.count == 4)
+        #expect(origins.filter(\.failing).count == 1)
+    }
+
+    @Test
+    func clearReading() async throws {
+        let client = try DatabaseClient(inMemory: ())
+        try await client.writer.write { db in
+            let series = try Seed.series(in: db)
+            var event = ReadingEventRecord(
+                kind: .chapterCompleted, seriesId: series.id!, seriesTitle: "A",
+                chapterNumber: 1, occurredDate: .now)
+            try event.insert(db)
+        }
+
+        try await client.writer.write { db in try DemoLibrary.clearReading(in: db) }
+
+        let events = try await client.reader.read { db in try ReadingEventRecord.fetchCount(db) }
+        #expect(events == 0)
+    }
+
+    @Test
     func orient() async throws {
         let client = try DatabaseClient(inMemory: ())
         try await client.writer.write { db in
