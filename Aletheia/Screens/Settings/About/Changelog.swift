@@ -33,6 +33,32 @@ enum Changelog {
 
     static let releases: [Release] = [
         Release(
+            version: DatabaseVersion(1, 8, 0),
+            date: day(2026, 11, 10),
+            notes: [
+                .init(
+                    kind: .added, symbol: "sparkles", title: "What's new",
+                    text: "After an update, Home shows a banner that opens the changelog."
+                ),
+                .init(
+                    kind: .added, symbol: "xmark.circle", title: "Model downloads",
+                    text: "Cancel a recommendation model while it downloads."
+                ),
+                .init(
+                    kind: .changed, symbol: "cpu", title: "Recommendations settings",
+                    text: "Recommendations settings show which model is in use, what it powers and which one is recommended."
+                ),
+                .init(
+                    kind: .changed, symbol: "character.bubble", title: "Translations settings",
+                    text: "Translations settings follow the same layout as the rest of Settings."
+                ),
+                .init(
+                    kind: .changed, symbol: "text.alignleft", title: "Wording",
+                    text: "Messages across the app say plainly what happened and what to do next."
+                ),
+            ]
+        ),
+        Release(
             version: DatabaseVersion(1, 7, 7),
             date: day(2026, 11, 10),
             notes: [
