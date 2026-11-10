@@ -63,13 +63,16 @@ struct V4CatalogueTests {
 
 enum V4Reference {
     static let package = URL(
-        fileURLWithPath: "/Volumes/Main/Repositories/ml-models/export/v4.mlpackage")
+        fileURLWithPath: "/Users/admin/Repositories/aigis/data/packs/v4/2026.10.17/v4.mlpackage")
     static let catalogue = package.appending(path: "Data/aletheia/catalogue.sqlite")
     static let cases = URL(
         fileURLWithPath: "/Volumes/Main/Repositories/ml-models/data/coreml/v4/reference.json")
 
-    static var isAvailable: Bool {
+    static var hasPackage: Bool {
         FileManager.default.fileExists(atPath: catalogue.path(percentEncoded: false))
-            && FileManager.default.fileExists(atPath: cases.path(percentEncoded: false))
+    }
+
+    static var isAvailable: Bool {
+        hasPackage && FileManager.default.fileExists(atPath: cases.path(percentEncoded: false))
     }
 }

@@ -17,6 +17,9 @@ actor V4Pack: RecommenderPack {
     private static let chunk = 4096
     private static let themedMinimum = 6
     private static let neighbours = 60
+    private static let batch = 8
+    private static let lanes = 2
+    private static let railsFile = "picked-rails.json"
 
     private let name: String
     private let locate: @Sendable () throws -> URL
@@ -43,6 +46,11 @@ actor V4Pack: RecommenderPack {
         let side: URL
         let files: [String: V3Pack.SideFile]
         let label: String
+    }
+
+    private struct StoredRails: Codable {
+        let build: String
+        let rails: [Int: [Int32]]
     }
 
     struct Table: Decodable, Sendable {
@@ -122,12 +130,36 @@ actor V4Pack: RecommenderPack {
         let started = Date.now
         let history = V4History(settings: settings)
         let t = Int64(now.timeIntervalSince1970)
-        var ids: [Int: [Int32]] = [:]
-        for row in history.seeds(all, at: t) {
+        let seeds = history.seeds(all, at: t)
+        let build = loaded.compiled.lastPathComponent
+        var stored = storedRails(build: build)
+        let missing = seeds.subtracting(stored.keys).sorted()
+
+        for start in stride(from: 0, to: missing.count, by: Self.batch) {
             try Task.checkCancellation()
-            ids[row] = try await rail(
-                row: row, sameType: true, ceiling: settings.ceiling, k: settings.k, loaded)
+            let group = Array(missing[start..<min(start + Self.batch, missing.count)])
+            let scores = try Self.products(matchedRows: group, tables: loaded.tables, index: loaded.index)
+            let pairs = Array(zip(group, scores))
+
+            for lane in stride(from: 0, to: pairs.count, by: Self.lanes) {
+                try await withThrowingTaskGroup(of: (Int, [Int32]).self) { tasks in
+                    for (row, score) in pairs[lane..<min(lane + Self.lanes, pairs.count)] {
+                        tasks.addTask {
+                            let ids = try await self.rail(
+                                row: row, scores: score, sameType: true, ceiling: settings.ceiling,
+                                k: settings.k, loaded)
+                            return (row, ids)
+                        }
+                    }
+
+                    for try await (row, ids) in tasks { stored[row] = ids }
+                }
+            }
+
+            store(stored, build: build)
         }
+
+        let ids = stored.filter { seeds.contains($0.key) }
         let rowOf = try loaded.catalogue.rows(ids: Array(Set(ids.values.joined().map(Int64.init))))
         let rails = ids.mapValues { $0.compactMap { rowOf[Int64($0)] } }
         let cards = try loaded.catalogue.series(rows: Array(Set(rails.values.joined())))
@@ -136,7 +168,7 @@ actor V4Pack: RecommenderPack {
         }
         let picked = history.rail(all, at: t, rails: rails, creators: creators)
         AppLog.shared.log(
-            "\(loaded.label) picked \(picked.count) from \(rails.count) rails (\(all.count) of \(library.count) series in the catalogue) in \(Int(Date.now.timeIntervalSince(started) * 1000))ms",
+            "\(loaded.label) picked \(picked.count) from \(rails.count) rails, \(missing.count) built (\(all.count) of \(library.count) series in the catalogue) in \(Int(Date.now.timeIntervalSince(started) * 1000))ms",
             category: .recommendations)
         return picked.compactMap { cards[$0] }.map(loaded.catalogue.card)
     }
@@ -225,6 +257,13 @@ actor V4Pack: RecommenderPack {
     private func rail(row: Int, sameType: Bool, ceiling: Int32, k: Int, _ loaded: Loaded) async throws
         -> [Int32]
     {
+        let scores = try Self.products(matchedRows: [row], tables: loaded.tables, index: loaded.index)
+        return try await rail(row: row, scores: scores[0], sameType: sameType, ceiling: ceiling, k: k, loaded)
+    }
+
+    private func rail(
+        row: Int, scores: MLMultiArray, sameType: Bool, ceiling: Int32, k: Int, _ loaded: Loaded
+    ) async throws -> [Int32] {
         var features: [String: MLFeatureValue] = [:]
         for (name, description) in loaded.rank.modelDescription.inputDescriptionsByName
         where !description.isOptional {
@@ -236,16 +275,78 @@ actor V4Pack: RecommenderPack {
         features["matched_row"] = try Self.scalar(Int32(row))
         features["same_type"] = try Self.scalar(sameType ? 1 : 0)
         features["ceiling"] = try Self.scalar(ceiling)
-        features["block_scores"] = MLFeatureValue(
-            multiArray: try Self.products(
-                matchedRow: row, seed: MLDictionaryFeatureProvider(dictionary: [:]),
-                tables: loaded.tables, index: loaded.index))
+        features["block_scores"] = MLFeatureValue(multiArray: scores)
         let ranked = try await loaded.rank.prediction(
             from: MLDictionaryFeatureProvider(dictionary: features))
         guard let ids = ranked.featureValue(for: "catalog_ids")?.multiArrayValue else {
             throw ModelError.malformed("rank has no catalog_ids")
         }
         return (0..<min(k, ids.count)).map { ids[$0].int32Value }.filter { $0 >= 0 }
+    }
+
+    private func storedRails(build: String) -> [Int: [Int32]] {
+        guard let url = try? cache().appending(path: Self.railsFile),
+            let data = try? Data(contentsOf: url),
+            let stored = try? JSONDecoder().decode(StoredRails.self, from: data), stored.build == build
+        else { return [:] }
+        return stored.rails
+    }
+
+    private func store(_ rails: [Int: [Int32]], build: String) {
+        guard let url = try? cache().appending(path: Self.railsFile),
+            let data = try? JSONEncoder().encode(StoredRails(build: build, rails: rails))
+        else { return }
+        try? data.write(to: url, options: .atomic)
+    }
+
+    static func products(matchedRows: [Int], tables: Data, index: [Table]) throws -> [MLMultiArray] {
+        let count = index.first?.rows ?? 0
+        let columns = matchedRows.count
+        let scores = try matchedRows.map { _ in
+            try MLMultiArray(
+                shape: [NSNumber(value: index.count), NSNumber(value: count)], dataType: .float32)
+        }
+        let destinations = scores.map {
+            $0.dataPointer.bindMemory(to: Float.self, capacity: index.count * count)
+        }
+
+        tables.withUnsafeBytes { bytes in
+            let base = bytes.baseAddress!
+            for (i, table) in index.enumerated() {
+                let quantised = (base + table.offset).assumingMemoryBound(to: Int8.self)
+                let scale = (base + table.scaleOffset).assumingMemoryBound(to: Float.self)
+                let width = vDSP_Length(table.width)
+                var vectors = [Float](repeating: 0, count: table.width * columns)
+                var vector = [Float](repeating: 0, count: table.width)
+                vectors.withUnsafeMutableBufferPointer { matrix in
+                    for (column, row) in matchedRows.enumerated() {
+                        vDSP_vflt8(quantised + row * table.width, 1, &vector, 1, width)
+                        var factor = scale[row]
+                        vDSP_vsmul(vector, 1, &factor, matrix.baseAddress! + column, columns, width)
+                    }
+                }
+
+                var scratch = [Float](repeating: 0, count: chunk * table.width)
+                var product = [Float](repeating: 0, count: chunk * columns)
+                for start in stride(from: 0, to: count, by: chunk) {
+                    let rows = min(chunk, count - start)
+                    vDSP_vflt8(
+                        quantised + start * table.width, 1, &scratch, 1,
+                        vDSP_Length(rows * table.width))
+                    vDSP_mmul(
+                        scratch, 1, vectors, 1, &product, 1, vDSP_Length(rows), vDSP_Length(columns),
+                        width)
+                    product.withUnsafeBufferPointer { result in
+                        for column in 0..<columns {
+                            vDSP_vmul(
+                                result.baseAddress! + column, columns, scale + start, 1,
+                                destinations[column] + i * count + start, 1, vDSP_Length(rows))
+                        }
+                    }
+                }
+            }
+        }
+        return scores
     }
 
     func predict(_ seed: V3Seed, ceiling: Int32) async throws -> V3Pack.Prediction {

@@ -78,7 +78,7 @@ struct V4History: Sendable {
             var perDay: [Int64: Int] = [:]
             for read in reads { perDay[read / Self.day, default: 0] += 1 }
             var faded = 0.0
-            for (day, count) in perDay {
+            for (day, count) in perDay.sorted(by: { $0.key < $1.key }) {
                 faded +=
                     log1p(Double(count))
                     * pow(0.5, Double(t - (day + 1) * Self.day) / Double(Self.day) / settings.halfLife)
