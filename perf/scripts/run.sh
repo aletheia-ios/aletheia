@@ -15,12 +15,12 @@ if (( load > cores / 2.0 )); then
 fi
 
 cd $root
-xcodebuild build-for-testing -project aletheia.xcodeproj -scheme aletheiaPerf \
+xcodebuild build-for-testing -project Aletheia.xcodeproj -scheme Performance \
     -destination id=$udid -derivedDataPath .local/dd-perf -quiet
 
 rm -rf $bundle
 TEST_RUNNER_PERF_TRACKER_SERIES=$tracker_series \
-    xcodebuild test-without-building -project aletheia.xcodeproj -scheme aletheiaPerf \
+    xcodebuild test-without-building -project Aletheia.xcodeproj -scheme Performance \
     -destination id=$udid -derivedDataPath .local/dd-perf -parallel-testing-enabled NO \
     -resultBundlePath $bundle || true
 

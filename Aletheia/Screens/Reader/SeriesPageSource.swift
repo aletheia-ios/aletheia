@@ -1,0 +1,107 @@
+//
+//  SeriesPageSource.swift
+//  Aletheia
+//
+//  Created by Angelo Carasig on 7/8/2026.
+//
+
+import CoreGraphics
+import Foundation
+import GRDB
+import Tagged
+
+struct SeriesPageSource: ReaderPageSource {
+    let database: DatabaseClient
+    let registry: Compositor.Registry
+    let fill: ChapterFill
+
+    func pages(for chapter: ReaderChapter.ID) async throws -> [ReaderPage] {
+        let id = await fill.row(for: chapter)
+
+        guard
+            let row = try await database.reader.read({ db in
+                try Self.locate(id, in: db)
+            })
+        else {
+            throw ReaderError.notFound(chapter)
+        }
+
+        if let stored = Constants.Paths.resolve(row.path) {
+            let files = try Self.files(in: stored)
+            guard !files.isEmpty else { throw ReaderError.noPages(chapter) }
+
+            return files.enumerated().map { index, url in
+                ReaderPage(
+                    chapter: chapter,
+                    index: index,
+                    url: url,
+                    size: PageDownsampler.displayedSize(of: url)
+                )
+            }
+        }
+
+        guard let slug = row.sourceSlug, let source = registry.source(slug: slug) else {
+            throw ReaderError.unavailable(chapter)
+        }
+
+        let content = try await source.content(
+            seriesSlug: row.originSlug,
+            chapterSlug: row.slug
+        )
+        guard !content.isEmpty else { throw ReaderError.noPages(chapter) }
+
+        let headers = source.requestHeaders
+
+        return content.map { page in
+            ReaderPage(
+                chapter: chapter,
+                index: page.index,
+                url: page.url,
+                headers: headers,
+                size: page.size.map { CGSize(width: $0.width, height: $0.height) }
+            )
+        }
+    }
+
+    // MARK: Private
+
+    private struct Located: Decodable, FetchableRecord, Sendable {
+        let slug: String
+        let path: String?
+        let originSlug: String
+        let sourceSlug: String?
+    }
+
+    private static func locate(_ id: ChapterRecord.ID, in db: Database) throws -> Located? {
+        let sql = """
+            SELECT
+                c.\(ChapterRecord.Columns.slug.name) AS slug,
+                c.\(ChapterRecord.Columns.path.name) AS path,
+                o.\(OriginRecord.Columns.slug.name) AS originSlug,
+                src.\(SourceRecord.Columns.slug.name) AS sourceSlug
+            FROM \(ChapterRecord.databaseTableName) c
+            JOIN \(OriginRecord.databaseTableName) o ON o.id = c.\(ChapterRecord.Columns.originId.name)
+            LEFT JOIN \(SourceRecord.databaseTableName) src
+                ON src.id = o.\(OriginRecord.Columns.sourceId.name)
+                AND src.\(SourceRecord.Columns.disabled.name) = 0
+            WHERE c.id = ?
+            """
+
+        return try Located.fetchOne(db, sql: sql, arguments: [id.rawValue])
+    }
+
+    private static func files(in directory: URL) throws -> [URL] {
+        var isDirectory: ObjCBool = false
+        let exists = FileManager.default.fileExists(
+            atPath: directory.path(percentEncoded: false),
+            isDirectory: &isDirectory
+        )
+        guard exists else { return [] }
+        guard isDirectory.boolValue else { return [directory] }
+
+        return try FileManager.default
+            .contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)
+            .filter { !$0.lastPathComponent.hasPrefix(".") }
+            .sorted { $0.lastPathComponent < $1.lastPathComponent }
+    }
+}

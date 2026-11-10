@@ -1,0 +1,208 @@
+//
+//  DetailsDisambiguation.swift
+//  Aletheia
+//
+//  Created by Angelo Carasig on 6/8/2026.
+//
+
+import SwiftUI
+
+struct DetailsDisambiguation: View {
+    let candidates: [Candidate]
+    var onAttach: (Int64) -> Void
+    var onKeepSeparate: () -> Void
+    var onCancel: () -> Void
+
+    @Environment(\.dimensions) private var dimensions
+    @State private var picked: Int64?
+
+    private enum Layout {
+        static let coverWidth: CGFloat = 124
+        static let coverAspect: CGFloat = 11 / 16
+        static let coverTarget = CGSize(width: coverWidth, height: coverWidth / coverAspect)
+        static let border: CGFloat = 2
+        static let titleLines = 2
+        static let authorLines = 2
+        static let synopsisLines = 5
+        static let metaLines = 1
+        static let synopsisOpacity: Double = 0.7
+        static let settle: Animation = .smooth(duration: 0.2)
+    }
+
+    private var ranked: [Candidate] {
+        candidates.sorted { ($0.read, $0.total) > ($1.read, $1.total) }
+    }
+
+    private var single: Bool { candidates.count == 1 }
+    private var anyStarted: Bool { candidates.contains(where: \.started) }
+
+    private var headline: String {
+        if single {
+            anyStarted ? "You're Already Reading This" : "You Already Have This"
+        } else {
+            anyStarted ? "Which One Are You Reading?" : "Which One Is It?"
+        }
+    }
+
+    private var subtitle: String {
+        single
+            ? "Adding it keeps your place and fills any gaps"
+            : "\(candidates.count) series share this title"
+    }
+
+    private var selection: Candidate? {
+        ranked.first { $0.id == picked }
+    }
+
+    var body: some View {
+        NavigationStack {
+            Rows
+                .navigationTitle(headline)
+                .navigationSubtitle(subtitle)
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .topBarLeading) {
+                        Button(action: onCancel) {
+                            Image(systemName: "chevron.backward")
+                                .fontWeight(.semibold)
+                        }
+                        .accessibilityLabel("Back")
+                    }
+
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button {
+                            guard let selection else { return }
+                            onAttach(selection.id)
+                        } label: {
+                            Image(systemName: "checkmark")
+                                .fontWeight(.semibold)
+                        }
+                        .disabled(selection == nil)
+                        .accessibilityLabel("Merge with selected series")
+                        .accessibilityIdentifier("disambiguation.merge")
+                    }
+                }
+        }
+    }
+}
+
+extension DetailsDisambiguation {
+    private var Rows: some View {
+        ScrollView {
+            LazyVStack(spacing: dimensions.spacing.space8) {
+                ForEach(ranked) { candidate in
+                    Row(candidate)
+                        .tappable { withAnimation(Layout.settle) { picked = candidate.id } }
+                        .accessibilityIdentifier("disambiguation.candidate.\(candidate.id)")
+                }
+
+                Separate
+            }
+            .padding(.horizontal, dimensions.screenMargin)
+            .padding(.bottom, dimensions.spacing.space24)
+        }
+        .scrollBounceBehavior(.basedOnSize)
+    }
+
+    private var Separate: some View {
+        Button(action: onKeepSeparate) {
+            Label("Add as New Series", systemImage: "plus.square.dashed")
+                .fontWeight(.medium)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, dimensions.spacing.space8)
+        }
+        .buttonStyle(.glass)
+        .buttonBorderShape(.roundedRectangle(radius: dimensions.radius.radius16))
+        .padding(.top, dimensions.spacing.space4)
+    }
+
+    private func Row(_ candidate: Candidate) -> some View {
+        let chosen = selection?.id == candidate.id
+
+        return HStack(alignment: .top, spacing: dimensions.spacing.space12) {
+            Cover(candidate)
+
+            VStack(alignment: .leading, spacing: dimensions.spacing.space4) {
+                Text(candidate.title)
+                    .font(.subheadline)
+                    .fontWeight(.semibold)
+                    .lineLimit(Layout.titleLines)
+                    .multilineTextAlignment(.leading)
+
+                if let authors = candidate.authors, !authors.isEmpty {
+                    Text(authors)
+                        .font(.caption)
+                        .fontWeight(.medium)
+                        .foregroundStyle(.muted)
+                        .lineLimit(Layout.authorLines)
+                }
+
+                if let synopsis = candidate.synopsis, !synopsis.isEmpty {
+                    Text(synopsis.toSynopsis(links: false))
+                        .font(.caption2)
+                        .foregroundStyle(Palette.muted.opacity(Layout.synopsisOpacity))
+                        .lineLimit(Layout.synopsisLines)
+                        .multilineTextAlignment(.leading)
+                }
+
+                Spacer(minLength: dimensions.spacing.space4)
+
+                if candidate.started, candidate.total > 0 {
+                    ProgressView(value: Double(candidate.read), total: Double(candidate.total))
+                        .tint(.brand)
+                }
+
+                HStack(alignment: .firstTextBaseline, spacing: dimensions.spacing.space4) {
+                    Group {
+                        if candidate.started {
+                            Text("\(candidate.read) of \(candidate.total)")
+                        } else if candidate.total > 0 {
+                            Text("^[\(candidate.total) chapter](inflect: true)")
+                        } else {
+                            Text("No chapters")
+                        }
+                    }
+                    .fontWeight(.semibold)
+                    .foregroundStyle(candidate.started ? Palette.brandText : Palette.muted)
+
+                    Spacer(minLength: 0)
+
+                    Text(candidate.meta)
+                        .fontWeight(.medium)
+                        .foregroundStyle(.textPrimary)
+                        .lineLimit(Layout.metaLines)
+                }
+                .font(.caption2)
+            }
+
+            Spacer(minLength: 0)
+        }
+        .padding(dimensions.spacing.space12)
+        .background(
+            .surface, in: .rect(cornerRadius: dimensions.radius.radius16, style: .continuous)
+        )
+        .overlay {
+            RoundedRectangle(cornerRadius: dimensions.radius.radius16, style: .continuous)
+                .strokeBorder(chosen ? Palette.brand : .clear, lineWidth: Layout.border)
+        }
+        .contentShape(.rect)
+        .accessibilityAddTraits(chosen ? .isSelected : [])
+    }
+
+    private func Cover(_ candidate: Candidate) -> some View {
+        Color.clear
+            .aspectRatio(Layout.coverAspect, contentMode: .fit)
+            .frame(width: Layout.coverWidth)
+            .overlay {
+                CoverImage(
+                    url: candidate.cover, referer: candidate.referer, slug: candidate.sourceSlug,
+                    downsampleSize: Layout.coverTarget)
+            }
+            .clipShape(.rect(cornerRadius: dimensions.radius.radius8))
+    }
+
+}
+
+extension DetailsDisambiguation {
+    typealias Candidate = DetailsComposer.Identity.Candidate
+}

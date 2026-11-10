@@ -1,0 +1,16 @@
+//
+//  ReaderChapter.swift
+//  Aletheia
+//
+//  Created by Angelo Carasig on 7/8/2026.
+//
+
+import Foundation
+
+struct ReaderChapter: Identifiable, Hashable, Sendable {
+    typealias ID = Int64
+
+    let id: ID
+    let number: Double
+    let title: String
+}

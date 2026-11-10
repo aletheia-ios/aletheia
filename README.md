@@ -79,9 +79,9 @@ and app preferences.
 
 Needs Xcode with an iOS 26 SDK. Dependencies are Swift packages.
 
-1. Clone this repository and open `aletheia.xcodeproj`.
+1. Clone this repository and open `Aletheia.xcodeproj`.
 2. Let Xcode resolve the package dependencies, then select the `aletheia` scheme.
-3. Configure signing and team-owned bundle identifiers for the app and its `RecommendationModels`
+3. Configure signing and team-owned bundle identifiers for the app and its `Recommendations`
    extension. Both targets must share an App Group available to your team; keep its identifier
    consistent in the entitlements, app Info.plist, and `Constants/App.swift`.
 4. Select your iPhone as the destination and build from Xcode.

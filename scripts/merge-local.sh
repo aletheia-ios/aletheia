@@ -28,8 +28,8 @@ main() {
 
     xb() {
         TEST_RUNNER_CI=true xcodebuild "$@" \
-            -project aletheia.xcodeproj \
-            -scheme aletheia \
+            -project Aletheia.xcodeproj \
+            -scheme Aletheia \
             -destination "$destination" \
             -derivedDataPath .local/dd-ci \
             -parallel-testing-enabled NO \

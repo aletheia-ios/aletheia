@@ -10,7 +10,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 RESULTS = ROOT / "perf" / "results"
 COVERAGE = ROOT / "perf" / "coverage.md"
-SIGNPOSTS = ROOT / "aletheia" / "Utilities" / "Signposts.swift"
+SIGNPOSTS = ROOT / "Aletheia" / "Utilities" / "Signposts.swift"
 
 UNTIMED = ["Search Results", "Other sheets", "Database queries"]
 

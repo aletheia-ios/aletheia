@@ -70,8 +70,8 @@ jobs:
         run: |
           set -o pipefail
           xcodebuild test \
-            -project aletheia.xcodeproj \
-            -scheme aletheia \
+            -project Aletheia.xcodeproj \
+            -scheme Aletheia \
             -destination 'platform=iOS Simulator,name=iPhone 17 Pro Max,OS=26.5' \
             -derivedDataPath build \
             -resultBundlePath results.xcresult \

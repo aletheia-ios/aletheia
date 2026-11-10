@@ -1,0 +1,1032 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		84935BA7303736E3005BAF9D /* Recommendations.appex in Embed ExtensionKit Extensions */ = {isa = PBXBuildFile; fileRef = 84935B9F303736E2005BAF9D /* Recommendations.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		84F9DC03300B5AC200679291 /* GRDB in Frameworks */ = {isa = PBXBuildFile; productRef = 84F9DC02300B5AC200679291 /* GRDB */; };
+		84F9F632304C2B17006A3CD2 /* ZIPFoundation in Frameworks */ = {isa = PBXBuildFile; productRef = 84F9F631304C2B17006A3CD2 /* ZIPFoundation */; };
+		84FA1E1A300B5B4100679291 /* Tagged in Frameworks */ = {isa = PBXBuildFile; productRef = 84FA1E15300B5B4100679291 /* Tagged */; };
+		84FA1E1B300B5B4100679291 /* SwiftSoup in Frameworks */ = {isa = PBXBuildFile; productRef = 84FA1E16300B5B4100679291 /* SwiftSoup */; };
+		84FA1E1C300B5B4100679291 /* Kingfisher in Frameworks */ = {isa = PBXBuildFile; productRef = 84FA1E17300B5B4100679291 /* Kingfisher */; };
+		84FA1E1D300B5B4100679291 /* SwiftProtobuf in Frameworks */ = {isa = PBXBuildFile; productRef = 84FA1E18300B5B4100679291 /* SwiftProtobuf */; };
+		84FA1E1E300B5B4100679291 /* SentencepieceTokenizer in Frameworks */ = {isa = PBXBuildFile; productRef = 84FA1E19300B5B4100679291 /* SentencepieceTokenizer */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		845DEC8F305E2B7B0071887C /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 84F9DBEB300B56F500679291 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 84F9DBF2300B56F500679291;
+			remoteInfo = Aletheia;
+		};
+		8469D2773069D2E70071887C /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 84F9DBEB300B56F500679291 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 84F9DBF2300B56F500679291;
+			remoteInfo = Aletheia;
+		};
+		84935BA5303736E3005BAF9D /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 84F9DBEB300B56F500679291 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 84935B9E303736E2005BAF9D;
+			remoteInfo = Recommendations;
+		};
+		84A1B2473061A4C20071887C /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 84F9DBEB300B56F500679291 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 84F9DBF2300B56F500679291;
+			remoteInfo = Aletheia;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		84935BA8303736E3005BAF9D /* Embed ExtensionKit Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "$(EXTENSIONS_FOLDER_PATH)";
+			dstSubfolderSpec = 16;
+			files = (
+				84935BA7303736E3005BAF9D /* Recommendations.appex in Embed ExtensionKit Extensions */,
+			);
+			name = "Embed ExtensionKit Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXFileReference section */
+		845DEC8B305E2B7B0071887C /* Tests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = Tests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		8469D2713069D2E70071887C /* Performance.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = Performance.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		84935B9F303736E2005BAF9D /* Recommendations.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.extensionkit-extension"; includeInIndex = 0; path = Recommendations.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		84A1B2413061A4C20071887C /* Demos.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = Demos.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		84F9DBF3300B56F500679291 /* Aletheia.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Aletheia.app; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		84935BAC303736E3005BAF9D /* Exceptions for "Recommendations" folder in "Recommendations" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = 84935B9E303736E2005BAF9D /* Recommendations */;
+		};
+		84F9DD8E3021AAD900679291 /* Exceptions for "Aletheia" folder in "Aletheia" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+				Screens/Settings/Transfer/Backup/Codec/LibraryBackup.proto,
+			);
+			target = 84F9DBF2300B56F500679291 /* Aletheia */;
+		};
+/* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
+
+/* Begin PBXFileSystemSynchronizedRootGroup section */
+		845DEC8C305E2B7B0071887C /* Tests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Tests;
+			sourceTree = "<group>";
+		};
+		8469D2723069D2E70071887C /* Performance */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Performance;
+			sourceTree = "<group>";
+		};
+		84935BA0303736E2005BAF9D /* Recommendations */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				84935BAC303736E3005BAF9D /* Exceptions for "Recommendations" folder in "Recommendations" target */,
+			);
+			path = Recommendations;
+			sourceTree = "<group>";
+		};
+		84A1B2423061A4C20071887C /* Demos */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Demos;
+			sourceTree = "<group>";
+		};
+		84F9DBF5300B56F500679291 /* Aletheia */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				84F9DD8E3021AAD900679291 /* Exceptions for "Aletheia" folder in "Aletheia" target */,
+			);
+			path = Aletheia;
+			sourceTree = "<group>";
+		};
+/* End PBXFileSystemSynchronizedRootGroup section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		845DEC88305E2B7B0071887C /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		8469D2743069D2E70071887C /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		84935B9C303736E2005BAF9D /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		84A1B2443061A4C20071887C /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		84F9DBF0300B56F500679291 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				84F9DC03300B5AC200679291 /* GRDB in Frameworks */,
+				84FA1E1A300B5B4100679291 /* Tagged in Frameworks */,
+				84FA1E1B300B5B4100679291 /* SwiftSoup in Frameworks */,
+				84FA1E1C300B5B4100679291 /* Kingfisher in Frameworks */,
+				84FA1E1D300B5B4100679291 /* SwiftProtobuf in Frameworks */,
+				84FA1E1E300B5B4100679291 /* SentencepieceTokenizer in Frameworks */,
+				84F9F632304C2B17006A3CD2 /* ZIPFoundation in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		84F9DBEA300B56F500679291 = {
+			isa = PBXGroup;
+			children = (
+				84F9DBF5300B56F500679291 /* Aletheia */,
+				84935BA0303736E2005BAF9D /* Recommendations */,
+				845DEC8C305E2B7B0071887C /* Tests */,
+				84A1B2423061A4C20071887C /* Demos */,
+				8469D2723069D2E70071887C /* Performance */,
+				84F9DBF4300B56F500679291 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		84F9DBF4300B56F500679291 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				84F9DBF3300B56F500679291 /* Aletheia.app */,
+				84935B9F303736E2005BAF9D /* Recommendations.appex */,
+				845DEC8B305E2B7B0071887C /* Tests.xctest */,
+				84A1B2413061A4C20071887C /* Demos.xctest */,
+				8469D2713069D2E70071887C /* Performance.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		845DEC8A305E2B7B0071887C /* Tests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 845DEC91305E2B7B0071887C /* Build configuration list for PBXNativeTarget "Tests" */;
+			buildPhases = (
+				845DEC87305E2B7B0071887C /* Sources */,
+				845DEC88305E2B7B0071887C /* Frameworks */,
+				845DEC89305E2B7B0071887C /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				845DEC90305E2B7B0071887C /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				845DEC8C305E2B7B0071887C /* Tests */,
+			);
+			name = Tests;
+			packageProductDependencies = (
+			);
+			productName = Tests;
+			productReference = 845DEC8B305E2B7B0071887C /* Tests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		8469D2703069D2E70071887C /* Performance */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 8469D27A3069D2E70071887C /* Build configuration list for PBXNativeTarget "Performance" */;
+			buildPhases = (
+				8469D2733069D2E70071887C /* Sources */,
+				8469D2743069D2E70071887C /* Frameworks */,
+				8469D2753069D2E70071887C /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				8469D2763069D2E70071887C /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				8469D2723069D2E70071887C /* Performance */,
+			);
+			name = Performance;
+			packageProductDependencies = (
+			);
+			productName = Performance;
+			productReference = 8469D2713069D2E70071887C /* Performance.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+		84935B9E303736E2005BAF9D /* Recommendations */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 84935BAB303736E3005BAF9D /* Build configuration list for PBXNativeTarget "Recommendations" */;
+			buildPhases = (
+				84935B9B303736E2005BAF9D /* Sources */,
+				84935B9C303736E2005BAF9D /* Frameworks */,
+				84935B9D303736E2005BAF9D /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				84935BA0303736E2005BAF9D /* Recommendations */,
+			);
+			name = Recommendations;
+			packageProductDependencies = (
+			);
+			productName = Recommendations;
+			productReference = 84935B9F303736E2005BAF9D /* Recommendations.appex */;
+			productType = "com.apple.product-type.extensionkit-extension";
+		};
+		84A1B2403061A4C20071887C /* Demos */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 84A1B24A3061A4C20071887C /* Build configuration list for PBXNativeTarget "Demos" */;
+			buildPhases = (
+				84A1B2433061A4C20071887C /* Sources */,
+				84A1B2443061A4C20071887C /* Frameworks */,
+				84A1B2453061A4C20071887C /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				84A1B2463061A4C20071887C /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				84A1B2423061A4C20071887C /* Demos */,
+			);
+			name = Demos;
+			packageProductDependencies = (
+			);
+			productName = Demos;
+			productReference = 84A1B2413061A4C20071887C /* Demos.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+		84F9DBF2300B56F500679291 /* Aletheia */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 84F9DBFE300B56F500679291 /* Build configuration list for PBXNativeTarget "Aletheia" */;
+			buildPhases = (
+				84F9DBEF300B56F500679291 /* Sources */,
+				84F9DBF0300B56F500679291 /* Frameworks */,
+				84F9DBF1300B56F500679291 /* Resources */,
+				84935BA8303736E3005BAF9D /* Embed ExtensionKit Extensions */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				84935BA6303736E3005BAF9D /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				84F9DBF5300B56F500679291 /* Aletheia */,
+			);
+			name = Aletheia;
+			packageProductDependencies = (
+				84F9DC02300B5AC200679291 /* GRDB */,
+				84FA1E15300B5B4100679291 /* Tagged */,
+				84FA1E16300B5B4100679291 /* SwiftSoup */,
+				84FA1E17300B5B4100679291 /* Kingfisher */,
+				84FA1E18300B5B4100679291 /* SwiftProtobuf */,
+				84FA1E19300B5B4100679291 /* SentencepieceTokenizer */,
+				84F9F631304C2B17006A3CD2 /* ZIPFoundation */,
+			);
+			productName = Aletheia;
+			productReference = 84F9DBF3300B56F500679291 /* Aletheia.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		84F9DBEB300B56F500679291 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 2700;
+				LastUpgradeCheck = 2700;
+				TargetAttributes = {
+					845DEC8A305E2B7B0071887C = {
+						CreatedOnToolsVersion = 27.0;
+						TestTargetID = 84F9DBF2300B56F500679291;
+					};
+					84935B9E303736E2005BAF9D = {
+						CreatedOnToolsVersion = 26.3;
+					};
+					84A1B2403061A4C20071887C = {
+						CreatedOnToolsVersion = 27.0;
+						TestTargetID = 84F9DBF2300B56F500679291;
+					};
+					8469D2703069D2E70071887C = {
+						CreatedOnToolsVersion = 27.0;
+						TestTargetID = 84F9DBF2300B56F500679291;
+					};
+					84F9DBF2300B56F500679291 = {
+						CreatedOnToolsVersion = 26.3;
+					};
+				};
+			};
+			buildConfigurationList = 84F9DBEE300B56F500679291 /* Build configuration list for PBXProject "Aletheia" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = 84F9DBEA300B56F500679291;
+			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				84F9DC01300B5AC200679291 /* XCRemoteSwiftPackageReference "GRDB.swift" */,
+				84FA1E10300B5B4100679291 /* XCRemoteSwiftPackageReference "swift-tagged" */,
+				84FA1E11300B5B4100679291 /* XCRemoteSwiftPackageReference "SwiftSoup" */,
+				84FA1E12300B5B4100679291 /* XCRemoteSwiftPackageReference "Kingfisher" */,
+				84FA1E13300B5B4100679291 /* XCRemoteSwiftPackageReference "swift-protobuf" */,
+				84FA1E14300B5B4100679291 /* XCRemoteSwiftPackageReference "swift-sentencepiece" */,
+				84F9F630304C2B17006A3CD2 /* XCRemoteSwiftPackageReference "ZIPFoundation" */,
+			);
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 84F9DBF4300B56F500679291 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				84F9DBF2300B56F500679291 /* Aletheia */,
+				84935B9E303736E2005BAF9D /* Recommendations */,
+				845DEC8A305E2B7B0071887C /* Tests */,
+				84A1B2403061A4C20071887C /* Demos */,
+				8469D2703069D2E70071887C /* Performance */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		845DEC89305E2B7B0071887C /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		8469D2753069D2E70071887C /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		84935B9D303736E2005BAF9D /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		84A1B2453061A4C20071887C /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		84F9DBF1300B56F500679291 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		845DEC87305E2B7B0071887C /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		8469D2733069D2E70071887C /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		84935B9B303736E2005BAF9D /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		84A1B2433061A4C20071887C /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		84F9DBEF300B56F500679291 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		845DEC90305E2B7B0071887C /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 84F9DBF2300B56F500679291 /* Aletheia */;
+			targetProxy = 845DEC8F305E2B7B0071887C /* PBXContainerItemProxy */;
+		};
+		8469D2763069D2E70071887C /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 84F9DBF2300B56F500679291 /* Aletheia */;
+			targetProxy = 8469D2773069D2E70071887C /* PBXContainerItemProxy */;
+		};
+		84935BA6303736E3005BAF9D /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 84935B9E303736E2005BAF9D /* Recommendations */;
+			targetProxy = 84935BA5303736E3005BAF9D /* PBXContainerItemProxy */;
+		};
+		84A1B2463061A4C20071887C /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 84F9DBF2300B56F500679291 /* Aletheia */;
+			targetProxy = 84A1B2473061A4C20071887C /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		845DEC92305E2B7B0071887C /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = V2NAC76HWU;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = moe.aletheia.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				STRING_CATALOG_GENERATE_SYMBOLS = NO;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Aletheia.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Aletheia";
+			};
+			name = Debug;
+		};
+		845DEC93305E2B7B0071887C /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = V2NAC76HWU;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = moe.aletheia.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				STRING_CATALOG_GENERATE_SYMBOLS = NO;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Aletheia.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Aletheia";
+			};
+			name = Release;
+		};
+		8469D2783069D2E70071887C /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = V2NAC76HWU;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = moe.aletheia.perf;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				STRING_CATALOG_GENERATE_SYMBOLS = NO;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_TARGET_NAME = Aletheia;
+			};
+			name = Debug;
+		};
+		8469D2793069D2E70071887C /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = V2NAC76HWU;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = moe.aletheia.perf;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				STRING_CATALOG_GENERATE_SYMBOLS = NO;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_TARGET_NAME = Aletheia;
+			};
+			name = Release;
+		};
+		84935BA9303736E3005BAF9D /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = Recommendations/RecommendationModels.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = V2NAC76HWU;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Recommendations/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = RecommendationModels;
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = moe.aletheia.RecommendationModels;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		84935BAA303736E3005BAF9D /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = Recommendations/RecommendationModels.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = V2NAC76HWU;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Recommendations/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = RecommendationModels;
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = moe.aletheia.RecommendationModels;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		84A1B2483061A4C20071887C /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = V2NAC76HWU;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = moe.aletheia.demos;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				STRING_CATALOG_GENERATE_SYMBOLS = NO;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_TARGET_NAME = Aletheia;
+			};
+			name = Debug;
+		};
+		84A1B2493061A4C20071887C /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = V2NAC76HWU;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = moe.aletheia.demos;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				STRING_CATALOG_GENERATE_SYMBOLS = NO;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_TARGET_NAME = Aletheia;
+			};
+			name = Release;
+		};
+		84F9DBFC300B56F500679291 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				DEVELOPMENT_TEAM = V2NAC76HWU;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"DEBUG=1",
+					"$(inherited)",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.2;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MARKETING_VERSION = 1.7.7;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = iphoneos;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			};
+			name = Debug;
+		};
+		84F9DBFD300B56F500679291 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				DEVELOPMENT_TEAM = V2NAC76HWU;
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.2;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MARKETING_VERSION = 1.7.7;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				SDKROOT = iphoneos;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		84F9DBFF300B56F500679291 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = Aletheia/aletheia.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = V2NAC76HWU;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Aletheia/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Aletheia;
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.books";
+				INFOPLIST_KEY_NSFaceIDUsageDescription = "Unlock collections and sources you've protected with Face ID.";
+				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Aletheia connects to source servers you run on your own network, such as a Komga library or a source list served from your computer.";
+				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "Save covers and pages to your photo library.";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UIStatusBarHidden = NO;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = moe.aletheia;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = nonisolated;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		84F9DC00300B56F500679291 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = Aletheia/aletheia.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = V2NAC76HWU;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Aletheia/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Aletheia;
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.books";
+				INFOPLIST_KEY_NSFaceIDUsageDescription = "Unlock collections and sources you've protected with Face ID.";
+				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Aletheia connects to source servers you run on your own network, such as a Komga library or a source list served from your computer.";
+				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "Save covers and pages to your photo library.";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UIStatusBarHidden = NO;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = moe.aletheia;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = nonisolated;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		845DEC91305E2B7B0071887C /* Build configuration list for PBXNativeTarget "Tests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				845DEC92305E2B7B0071887C /* Debug */,
+				845DEC93305E2B7B0071887C /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		8469D27A3069D2E70071887C /* Build configuration list for PBXNativeTarget "Performance" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				8469D2783069D2E70071887C /* Debug */,
+				8469D2793069D2E70071887C /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		84935BAB303736E3005BAF9D /* Build configuration list for PBXNativeTarget "Recommendations" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				84935BA9303736E3005BAF9D /* Debug */,
+				84935BAA303736E3005BAF9D /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		84A1B24A3061A4C20071887C /* Build configuration list for PBXNativeTarget "Demos" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				84A1B2483061A4C20071887C /* Debug */,
+				84A1B2493061A4C20071887C /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		84F9DBEE300B56F500679291 /* Build configuration list for PBXProject "Aletheia" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				84F9DBFC300B56F500679291 /* Debug */,
+				84F9DBFD300B56F500679291 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		84F9DBFE300B56F500679291 /* Build configuration list for PBXNativeTarget "Aletheia" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				84F9DBFF300B56F500679291 /* Debug */,
+				84F9DC00300B56F500679291 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		84F9DC01300B5AC200679291 /* XCRemoteSwiftPackageReference "GRDB.swift" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/groue/GRDB.swift.git";
+			requirement = {
+				kind = exactVersion;
+				version = 7.11.1;
+			};
+		};
+		84F9F630304C2B17006A3CD2 /* XCRemoteSwiftPackageReference "ZIPFoundation" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/weichsel/ZIPFoundation";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 0.9.20;
+			};
+		};
+		84FA1E10300B5B4100679291 /* XCRemoteSwiftPackageReference "swift-tagged" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/pointfreeco/swift-tagged.git";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 0.10.0;
+			};
+		};
+		84FA1E11300B5B4100679291 /* XCRemoteSwiftPackageReference "SwiftSoup" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/scinfu/SwiftSoup.git";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 2.7.0;
+			};
+		};
+		84FA1E12300B5B4100679291 /* XCRemoteSwiftPackageReference "Kingfisher" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/onevcat/Kingfisher.git";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 8.0.0;
+			};
+		};
+		84FA1E13300B5B4100679291 /* XCRemoteSwiftPackageReference "swift-protobuf" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/apple/swift-protobuf.git";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 1.20.0;
+			};
+		};
+		84FA1E14300B5B4100679291 /* XCRemoteSwiftPackageReference "swift-sentencepiece" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/jkrukowski/swift-sentencepiece.git";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 0.0.6;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		84F9DC02300B5AC200679291 /* GRDB */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 84F9DC01300B5AC200679291 /* XCRemoteSwiftPackageReference "GRDB.swift" */;
+			productName = GRDB;
+		};
+		84F9F631304C2B17006A3CD2 /* ZIPFoundation */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 84F9F630304C2B17006A3CD2 /* XCRemoteSwiftPackageReference "ZIPFoundation" */;
+			productName = ZIPFoundation;
+		};
+		84FA1E15300B5B4100679291 /* Tagged */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 84FA1E10300B5B4100679291 /* XCRemoteSwiftPackageReference "swift-tagged" */;
+			productName = Tagged;
+		};
+		84FA1E16300B5B4100679291 /* SwiftSoup */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 84FA1E11300B5B4100679291 /* XCRemoteSwiftPackageReference "SwiftSoup" */;
+			productName = SwiftSoup;
+		};
+		84FA1E17300B5B4100679291 /* Kingfisher */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 84FA1E12300B5B4100679291 /* XCRemoteSwiftPackageReference "Kingfisher" */;
+			productName = Kingfisher;
+		};
+		84FA1E18300B5B4100679291 /* SwiftProtobuf */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 84FA1E13300B5B4100679291 /* XCRemoteSwiftPackageReference "swift-protobuf" */;
+			productName = SwiftProtobuf;
+		};
+		84FA1E19300B5B4100679291 /* SentencepieceTokenizer */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 84FA1E14300B5B4100679291 /* XCRemoteSwiftPackageReference "swift-sentencepiece" */;
+			productName = SentencepieceTokenizer;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = 84F9DBEB300B56F500679291 /* Project object */;
+}

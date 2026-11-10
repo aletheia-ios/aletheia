@@ -11,13 +11,13 @@ repo=${0:A:h:h}
 scenario="${2:-}"
 [[ -n "$scenario" ]] || { print -u2 "usage: $0 build|serve|snapshot|stage|record|clips|clean <scenario>"; exit 1 }
 
-fixtures="$repo/demos/$scenario"
+fixtures="$repo/scripts/demos/$scenario"
 out="$repo/.local/demos/$scenario"
 root="$out/root"
 seed="aletheia-demo-$scenario"
 take="aletheia-take-$scenario"
 
-[[ -d "$fixtures" ]] || { print -u2 "no fixtures at demos/$scenario"; exit 1 }
+[[ -d "$fixtures" ]] || { print -u2 "no fixtures at scripts/demos/$scenario"; exit 1 }
 
 udid() {
   xcrun simctl list devices -j |
@@ -106,7 +106,7 @@ case "${1:-}" in
     mkdir -p "$out"
 
     xcodebuild build-for-testing \
-      -project "$repo/aletheia.xcodeproj" -scheme aletheiaDemos \
+      -project "$repo/Aletheia.xcodeproj" -scheme Demos \
       -destination "id=$id" -derivedDataPath "$repo/.local/dd" -quiet
     products="$repo/.local/dd/Build/Products/Debug-iphonesimulator"
     for app in "$products"/*.app(N); do xcrun simctl install "$id" "$app"; done
@@ -119,7 +119,7 @@ case "${1:-}" in
     recorder=$!
     set +e
     xcodebuild test-without-building \
-      -project "$repo/aletheia.xcodeproj" -scheme aletheiaDemos \
+      -project "$repo/Aletheia.xcodeproj" -scheme Demos \
       -destination "id=$id" -derivedDataPath "$repo/.local/dd" \
       -only-testing:"$(<"$fixtures/flow")" \
       | tee "$out/steps.log"

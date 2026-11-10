@@ -1,4 +1,4 @@
-scheme: aletheia
+scheme: Aletheia
 buildwithxcode: false
 oslogenabled: true
 beautifier: xcbeautify --disable-logging -q

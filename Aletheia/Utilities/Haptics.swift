@@ -1,0 +1,53 @@
+//
+//  Haptics.swift
+//  Aletheia
+//
+//  Created by Angelo Carasig on 8/8/2026.
+//
+
+import CoreHaptics
+
+enum CountUpHaptic {
+    private static let engine: CHHapticEngine? = {
+        guard CHHapticEngine.capabilitiesForHardware().supportsHaptics else { return nil }
+        return try? CHHapticEngine()
+    }()
+
+    static func play(duration: TimeInterval, steps: Int = 18) {
+        guard let engine, steps > 1, duration > 0 else { return }
+
+        var events = (0..<steps).map { step -> CHHapticEvent in
+            let progress = Double(step) / Double(steps - 1)
+            let eased = 1 - pow(1 - progress, 1.0 / 3.0)
+            let intensity = Float(0.45 * (1 - progress) + 0.08)
+
+            return CHHapticEvent(
+                eventType: .hapticTransient,
+                parameters: [
+                    .init(parameterID: .hapticIntensity, value: intensity),
+                    .init(parameterID: .hapticSharpness, value: 0.4),
+                ],
+                relativeTime: eased * duration
+            )
+        }
+
+        events.append(
+            CHHapticEvent(
+                eventType: .hapticTransient,
+                parameters: [
+                    .init(parameterID: .hapticIntensity, value: 1.0),
+                    .init(parameterID: .hapticSharpness, value: 0.9),
+                ],
+                relativeTime: duration
+            )
+        )
+
+        guard let pattern = try? CHHapticPattern(events: events, parameters: []),
+            let player = try? engine.makePlayer(with: pattern),
+            (try? engine.start()) != nil
+        else { return }
+
+        try? player.start(atTime: CHHapticTimeImmediate)
+        engine.notifyWhenPlayersFinished { _ in .stopEngine }
+    }
+}

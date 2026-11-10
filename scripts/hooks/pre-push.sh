@@ -23,10 +23,10 @@ while read -r local_ref local_sha remote_ref remote_sha; do
     commit=$(git rev-parse "$local_sha^{commit}")
     git merge-base --is-ancestor "$commit" main || fail "its commit is not on main"
 
-    git show "$commit:aletheia.xcodeproj/project.pbxproj" | grep -q "MARKETING_VERSION = $version;" \
+    git show "$commit:Aletheia.xcodeproj/project.pbxproj" | grep -q "MARKETING_VERSION = $version;" \
         || fail "MARKETING_VERSION in that commit is not $version"
 
-    newest=$(git show "$commit:aletheia/Screens/Settings/About/Changelog.swift" \
+    newest=$(git show "$commit:Aletheia/Screens/Settings/About/Changelog.swift" \
         | grep -m1 -o 'DatabaseVersion([0-9]*, [0-9]*, [0-9]*)' | tr -dc '0-9,' | tr ',' '.')
     [ "$newest" = "$version" ] || fail "the newest changelog entry is ${newest:-missing}, not $version"
 done

@@ -1,0 +1,266 @@
+//
+//  DisconnectedSourceMigrationScreen.swift
+//  Aletheia
+//
+//  Created by Angelo Carasig on 18/8/2026.
+//
+
+import SwiftUI
+
+extension EnvironmentValues {
+    @Entry fileprivate var disconnectedMigrationStepPressed = false
+}
+
+private struct DisconnectedMigrationStepButtonStyle: ButtonStyle {
+    func makeBody(configuration: ButtonStyleConfiguration) -> some View {
+        configuration.label
+            .environment(\.disconnectedMigrationStepPressed, configuration.isPressed)
+            .scaleEffect(configuration.isPressed ? 0.95 : 1)
+            .opacity(configuration.isPressed ? 0.8 : 1)
+            .animation(.spring(response: 0.2, dampingFraction: 0.8), value: configuration.isPressed)
+    }
+}
+
+struct DisconnectedSourceMigrationScreen: View {
+    var onFinish: () -> Void
+
+    @State private var composer: MigrationComposer<SourceMigrationEntry>?
+    @State private var disconnected: Int?
+    @State private var showingQueue = false
+    @State private var pushes = 0
+    @State private var facts: [String: MigrationSourceFacts] = [:]
+
+    @Environment(\.compositor) private var compositor
+    @Environment(\.dimensions) private var dimensions
+    @Environment(\.router) private var router
+    @Environment(\.disconnectedMigrationStepPressed) private var pressed
+
+    private enum Layout {
+        static let overlineTracking: CGFloat = 1.2
+    }
+
+    var body: some View {
+        Group {
+            if let composer {
+                ToStep(composer)
+            } else {
+                Spinner()
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+        }
+        .task {
+            guard composer == nil else { return }
+            composer = makeComposer()
+        }
+        .task { facts = await MigrationSourceFacts.load(from: compositor.database) }
+        .task {
+            disconnected = try? await DisconnectedOriginMigrationSource(
+                database: compositor.database
+            ).fetch().count
+        }
+    }
+
+    private func makeComposer() -> MigrationComposer<SourceMigrationEntry> {
+        MigrationComposer(
+            source: DisconnectedOriginMigrationSource(database: compositor.database),
+            searching: LiveMigrationSearcher(),
+            committing: OriginMigrationCommitter(
+                database: compositor.database,
+                registry: compositor.registry,
+                refresher: compositor.refresh,
+                mode: .migrate
+            ),
+            registry: compositor.registry
+        )
+    }
+
+    private func ToStep(_ composer: MigrationComposer<SourceMigrationEntry>) -> some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: dimensions.spacing.space12) {
+                Text(
+                    "Find these series on another source and link them to it. The disconnected link is replaced."
+                )
+                .font(.callout)
+                .foregroundStyle(.secondary)
+
+                if composer.availableSources.isEmpty {
+                    UnavailableView("No Sources Installed", systemImage: "square.stack.3d.up.slash") {
+                        Text("Install a source before reconnecting series to one.")
+                    } actions: {
+                        Button("Browse Sources") {
+                            onFinish()
+                            router.tab = .sources
+                        }
+                        .buttonStyle(.glassProminent)
+                    }
+                } else {
+                    ForEach(composer.availableSources, id: \.descriptor.slug) { source in
+                        ToRow(composer, source)
+                    }
+
+                    Text("Each series is searched on the sources you pick.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+
+                if let failure = composer.loadFailure {
+                    Text(failure)
+                        .font(.caption)
+                        .foregroundStyle(.dangerText)
+                }
+            }
+            .padding(.horizontal, dimensions.screenMargin)
+            .padding(.top, dimensions.spacing.space8)
+            .padding(.bottom, dimensions.spacing.space48)
+        }
+        .scrollEdgeEffectStyle(.soft, for: .bottom)
+        .modifier(
+            Chrome(
+                title: "Disconnected Sources",
+                subtitle: subtitle(composer),
+                onClose: onFinish
+            ) {
+                StartButton(composer)
+            }
+        )
+        .sensoryFeedback(.impact(weight: .light), trigger: pushes)
+        .navigationDestination(isPresented: $showingQueue) {
+            MigrationScreen(
+                composer: composer,
+                title: "Reconnecting",
+                from: "From disconnected sources",
+                action: "Reconnect",
+                unsaved: "reconnected",
+                loading: "Finding the series to reconnect.",
+                onFinish: onFinish
+            ) { row in
+                MigrationSavedLabel(
+                    label: "Reconnected",
+                    source: row.match.selected.flatMap {
+                        composer.sourcesBySlug[$0.sourceSlug]?.descriptor.name
+                    }
+                )
+            }
+        }
+    }
+
+    private func subtitle(_ composer: MigrationComposer<SourceMigrationEntry>) -> Text {
+        guard !composer.selectedSourceSlugs.isEmpty, let disconnected else {
+            return Text("Pick sources to search")
+        }
+
+        return Text("^[\(disconnected) series](inflect: true) to reconnect")
+    }
+
+    private func ToRow(_ composer: MigrationComposer<SourceMigrationEntry>, _ source: Source)
+        -> some View
+    {
+        let selected = composer.selectedSourceSlugs.contains(source.descriptor.slug)
+
+        return MigrationSourceRow(
+            source: source, facts: facts[source.descriptor.slug], selected: selected,
+            stats: true
+        )
+        .contentShape(.rect)
+        .tappable { composer.toggleSource(source.descriptor.slug) }
+        .sensoryFeedback(.selection, trigger: selected)
+    }
+
+    private func StartButton(_ composer: MigrationComposer<SourceMigrationEntry>) -> some View {
+        let canStart = !composer.selectedSourceSlugs.isEmpty && !composer.loading
+
+        return Button {
+            pushes += 1
+            Task {
+                await composer.start()
+                if !composer.rows.isEmpty { showingQueue = true }
+            }
+        } label: {
+            Step(
+                overline: composer.loading ? "Loading" : "Start",
+                title: composer.loading ? "Series" : "Reconnect",
+                glyph: "arrow.right",
+                tone: .brand,
+                loading: composer.loading
+            )
+        }
+        .buttonStyle(DisconnectedMigrationStepButtonStyle())
+        .disabled(!canStart)
+        .opacity(canStart || composer.loading ? 1 : 0.5)
+    }
+
+    // MARK: Chrome
+
+    private func Step(
+        overline: String,
+        title: String,
+        glyph: String,
+        tone: Palette.Tone,
+        loading: Bool = false
+    ) -> some View {
+        HStack(spacing: dimensions.spacing.space12) {
+            VStack(alignment: .leading, spacing: dimensions.spacing.space4) {
+                Text(overline.uppercased())
+                    .font(.caption2)
+                    .fontWeight(.semibold)
+                    .tracking(Layout.overlineTracking)
+                    .foregroundStyle(.secondary)
+
+                Text(title)
+                    .font(.subheadline)
+                    .fontWeight(.semibold)
+                    .contentTransition(.opacity)
+            }
+
+            Spacer(minLength: 0)
+
+            if loading {
+                Spinner()
+            } else {
+                Image(systemName: glyph)
+                    .font(.subheadline)
+                    .fontWeight(.semibold)
+                    .contentTransition(.symbolEffect(.replace))
+                    .scaleEffect(x: pressed ? 1.15 : 1, y: 1, anchor: .leading)
+                    .animation(.spring(response: 0.25, dampingFraction: 0.6), value: pressed)
+            }
+        }
+        .foregroundStyle(tone.text)
+        .padding(.horizontal, dimensions.spacing.space16)
+        .padding(.vertical, dimensions.spacing.space12)
+        .frame(minHeight: dimensions.touchTarget)
+        .background(
+            tone.subtle,
+            in: .rect(cornerRadius: dimensions.radius.radius12, style: .continuous)
+        )
+        .contentShape(.rect)
+        .animation(.settle, value: loading)
+    }
+
+    private struct Chrome<Footer: View>: ViewModifier {
+        let title: String
+        let subtitle: Text
+        var onClose: () -> Void
+        @ViewBuilder var footer: () -> Footer
+
+        @Environment(\.dimensions) private var dimensions
+
+        func body(content: Content) -> some View {
+            content
+                .navigationTitle(title)
+                .navigationSubtitle(subtitle)
+                .navigationBarTitleDisplayMode(.inline)
+                .safeAreaInset(edge: .bottom) {
+                    footer()
+                        .padding(.horizontal, dimensions.screenMargin)
+                        .padding(.bottom, dimensions.spacing.space8)
+                }
+                .toolbar {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button("Close", systemImage: "xmark", action: onClose)
+                            .labelStyle(.iconOnly)
+                    }
+                }
+        }
+    }
+}

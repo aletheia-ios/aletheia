@@ -1,0 +1,301 @@
+//
+//  Compositor+Assets.swift
+//  Aletheia
+//
+//  Created by Angelo Carasig on 6/8/2026.
+//
+
+import Foundation
+import GRDB
+import Tagged
+
+extension Compositor {
+    struct Assets: Sendable {
+        private let downloader: CoverDownloader
+
+        let store: any AssetStoring
+
+        init(
+            database: DatabaseClient,
+            registry: Registry,
+            network: NetworkConfiguration,
+            log: AppLog = .shared
+        ) {
+            let store = AssetStore(network: network, log: log)
+            self.store = store
+            self.downloader = CoverDownloader(
+                database: database,
+                registry: registry,
+                store: store,
+                log: log
+            )
+        }
+
+        func enqueue(series: SeriesRecord.ID) {
+            Task { await downloader.enqueue(series) }
+        }
+
+        func sweep() {
+            Task { await downloader.sweep() }
+        }
+
+        func local(for path: String?) -> URL? {
+            store.resolve(path)
+        }
+    }
+}
+
+actor CoverDownloader {
+    private let database: DatabaseClient
+    private let registry: Compositor.Registry
+    private let store: any AssetStoring
+    private let log: AppLog
+
+    private var inFlight: Set<Int64> = []
+    private var failures: [Int64: Int] = [:]
+
+    init(
+        database: DatabaseClient,
+        registry: Compositor.Registry,
+        store: any AssetStoring,
+        log: AppLog
+    ) {
+        self.database = database
+        self.registry = registry
+        self.store = store
+        self.log = log
+    }
+
+    private enum Limits {
+        static let attempts = 3
+        static let backlog = 200
+    }
+
+    func enqueue(_ series: SeriesRecord.ID) async {
+        #if !targetEnvironment(simulator)
+            let pending =
+                (try? await database.reader.read { db in
+                    try Self.pending(for: series, in: db)
+                }) ?? []
+
+            await download(pending)
+        #endif
+    }
+
+    func sweep() async {
+        do {
+            let live = try await database.reader.read { db in
+                try CoverRecord.stored(in: db)
+            }
+
+            let removed = try store.sweep(CoverRecord.storage, keeping: live)
+            log.log("swept \(removed) orphaned cover file(s)", category: .assets)
+
+            let missing = live.filter { store.resolve($0) == nil }
+            if !missing.isEmpty {
+                try await database.writer.write { db in
+                    try CoverRecord.forget(Array(missing), in: db)
+                }
+                log.log(
+                    "cleared \(missing.count) cover path(s) with no file", level: .warning,
+                    category: .assets)
+            }
+        } catch {
+            log.log("sweep aborted - \(error)", category: .assets)
+            return
+        }
+
+        #if !targetEnvironment(simulator)
+            let backlog: [Pending]
+            do {
+                backlog = try await database.reader.read { db in
+                    try Self.backlog(limit: Limits.backlog, in: db)
+                }
+            } catch {
+                log.log("backlog read failed - \(error)", level: .error, category: .assets)
+                return
+            }
+
+            if !backlog.isEmpty {
+                log.log("downloading \(backlog.count) missing cover(s)", category: .assets)
+            }
+
+            await download(backlog)
+        #endif
+    }
+
+    private func promote(from row: Pending, failureLog: AppLog.Failures) async {
+        let dead = row.id
+        let series = row.seriesId
+        let exhausted = failures
+
+        do {
+            let promoted: Int64? = try await database.writer.write { db in
+                guard let current = try SeriesRecord.fetchOne(db, key: series),
+                    current.preferredCoverId?.rawValue == dead
+                else { return nil }
+
+                let alternates =
+                    try CoverRecord
+                    .filter(CoverRecord.Columns.seriesId == series)
+                    .filter(CoverRecord.Columns.id != dead)
+                    .order(CoverRecord.Columns.id)
+                    .fetchAll(db)
+
+                let next =
+                    alternates.first { $0.path != nil }
+                    ?? alternates.first {
+                        ($0.id?.rawValue).map { !exhausted.keys.contains($0) } ?? false
+                    }
+                    ?? alternates.first
+
+                guard let next, let id = next.id else { return nil }
+
+                _ =
+                    try SeriesRecord
+                    .filter(key: series)
+                    .updateAll(db, SeriesRecord.Columns.preferredCoverId.set(to: id.rawValue))
+
+                return id.rawValue
+            }
+
+            guard let promoted else {
+                log.log("cover \(dead) dead, no alternate", level: .debug, category: .assets)
+                return
+            }
+
+            log.log(
+                "cover \(dead) dead, \(series) -> \(promoted)",
+                level: .debug, category: .assets)
+
+            await enqueue(SeriesRecord.ID(rawValue: series))
+        } catch {
+            failureLog.record(
+                "promote failed for \(dead): \(error)", category: .assets, log: log
+            )
+        }
+    }
+
+    private func download(_ rows: [Pending]) async {
+        let queued = rows.filter { row in
+            !inFlight.contains(row.id) && (failures[row.id] ?? 0) < Limits.attempts
+        }
+        guard !queued.isEmpty else { return }
+
+        queued.forEach { inFlight.insert($0.id) }
+        defer { queued.forEach { inFlight.remove($0.id) } }
+
+        var written: [Int64: String] = [:]
+        let failureLog = AppLog.Failures()
+        defer {
+            failureLog.finish(category: .assets, log: log)
+            log.log("covers done: \(written.count) ok, \(failureLog.count) failed", category: .assets)
+        }
+
+        for row in queued {
+            let headers =
+                row.sourceSlug
+                .flatMap { registry.source(slug: $0) }?
+                .coverHeaders(for: row.url)
+                ?? Constants.Network.defaultHeaders
+
+            let asset = Asset(
+                key: row.url.absoluteString,
+                parts: [row.url],
+                folder: CoverRecord.storage,
+                headers: headers
+            )
+
+            do {
+                written[row.id] = try await store.store(asset)
+            } catch {
+                if Failure.isCancellation(error) { break }
+                failures[row.id, default: 0] += 1
+                failureLog.record("cover \(row.id) failed - \(error)", category: .assets, log: log)
+
+                if Self.isGone(error) {
+                    failures[row.id] = Limits.attempts
+                    await promote(from: row, failureLog: failureLog)
+                }
+            }
+        }
+
+        guard !written.isEmpty else { return }
+
+        let paths = written
+
+        do {
+            try await database.writer.write { db in
+                for (id, path) in paths {
+                    _ =
+                        try CoverRecord
+                        .filter(key: id)
+                        .updateAll(db, CoverRecord.Columns.path.set(to: path))
+                }
+            }
+        } catch {
+            failureLog.record(
+                "could not record \(written.count) cover path(s) - \(error)", level: .error,
+                category: .assets, log: log)
+        }
+    }
+}
+
+extension CoverDownloader {
+    fileprivate static func isGone(_ error: Error) -> Bool {
+        guard case NetworkError.badResponse(let status, _) = error else { return false }
+        return status == 404 || status == 410
+    }
+
+    fileprivate struct Pending: Decodable, FetchableRecord, Sendable {
+        let id: Int64
+        let seriesId: Int64
+        let url: URL
+        let sourceSlug: String?
+    }
+
+    fileprivate static func pending(for series: SeriesRecord.ID, in db: Database) throws
+        -> [Pending]
+    {
+        let sql = """
+            SELECT
+                c.id AS id,
+                c.\(CoverRecord.Columns.seriesId.name) AS seriesId,
+                c.\(CoverRecord.Columns.url.name) AS url,
+                src.\(SourceRecord.Columns.slug.name) AS sourceSlug
+            FROM \(CoverRecord.databaseTableName) c
+            JOIN \(SeriesRecord.databaseTableName) s ON s.id = c.\(CoverRecord.Columns.seriesId.name)
+            LEFT JOIN \(MetadataRecord.databaseTableName) md ON md.id = c.\(CoverRecord.Columns.metadataId.name)
+            LEFT JOIN \(OriginRecord.databaseTableName) o ON o.id = md.\(MetadataRecord.Columns.originId.name)
+            LEFT JOIN \(SourceRecord.databaseTableName) src ON src.id = o.\(OriginRecord.Columns.sourceId.name)
+            WHERE c.\(CoverRecord.Columns.seriesId.name) = ?
+              AND c.\(CoverRecord.Columns.path.name) IS NULL
+            ORDER BY (c.id = s.\(SeriesRecord.Columns.preferredCoverId.name)) DESC, c.id ASC
+            """
+
+        return try Pending.fetchAll(db, sql: sql, arguments: [series])
+    }
+
+    fileprivate static func backlog(limit: Int, in db: Database) throws -> [Pending] {
+        let sql = """
+            SELECT
+                c.id AS id,
+                c.\(CoverRecord.Columns.seriesId.name) AS seriesId,
+                c.\(CoverRecord.Columns.url.name) AS url,
+                src.\(SourceRecord.Columns.slug.name) AS sourceSlug
+            FROM \(CoverRecord.databaseTableName) c
+            JOIN \(SeriesRecord.databaseTableName) s ON s.id = c.\(CoverRecord.Columns.seriesId.name)
+            LEFT JOIN \(MetadataRecord.databaseTableName) md ON md.id = c.\(CoverRecord.Columns.metadataId.name)
+            LEFT JOIN \(OriginRecord.databaseTableName) o ON o.id = md.\(MetadataRecord.Columns.originId.name)
+            LEFT JOIN \(SourceRecord.databaseTableName) src ON src.id = o.\(OriginRecord.Columns.sourceId.name)
+            WHERE c.\(CoverRecord.Columns.path.name) IS NULL
+            ORDER BY
+                s.\(SeriesRecord.Columns.inLibrary.name) DESC,
+                s.\(SeriesRecord.Columns.lastReadDate.name) DESC,
+                c.id ASC
+            LIMIT ?
+            """
+
+        return try Pending.fetchAll(db, sql: sql, arguments: [limit])
+    }
+}
