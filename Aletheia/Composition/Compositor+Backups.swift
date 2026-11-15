@@ -88,7 +88,7 @@ extension Compositor {
 
             do {
                 let backup = try await LibraryBackupBuilder.build(database: database)
-                let data = try LibraryBackupCodec.encode(backup)
+                let data = try await LibraryBackupCodec.encodeOffMain(backup)
 
                 try BackupLocation.withFolder { folder in
                     let url = folder.appending(

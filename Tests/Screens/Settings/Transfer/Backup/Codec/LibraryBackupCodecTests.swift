@@ -45,6 +45,21 @@ struct LibraryBackupCodecTests {
         #expect(decoded == LibraryBackup())
     }
 
+    @MainActor
+    @Test
+    func offMainMatchesEncode() async throws {
+        var series = LibraryBackup.SeriesEntry()
+        series.preferredTitle = "Title"
+
+        var backup = LibraryBackup()
+        backup.exportedByAppVersion = "1.0"
+        backup.series = [series]
+
+        let off = try await LibraryBackupCodec.encodeOffMain(backup)
+
+        #expect(off == (try LibraryBackupCodec.encode(backup)))
+    }
+
     @Test
     func unsupportedVersion() throws {
         let data = try LibraryBackupEnvelope.wrap(Data(), version: 0)

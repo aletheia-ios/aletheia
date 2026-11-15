@@ -260,7 +260,7 @@ struct BackupExportScreen: View {
             #endif
 
             let backup = try await LibraryBackupBuilder.build(database: compositor.database)
-            let data = try LibraryBackupCodec.encode(backup)
+            let data = try await LibraryBackupCodec.encodeOffMain(backup)
             let stamp = Date.now.formatted(.iso8601.year().month().day())
 
             let url = FileManager.default.temporaryDirectory

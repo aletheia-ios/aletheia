@@ -17,6 +17,11 @@ enum LibraryBackupCodec {
         try LibraryBackupEnvelope.wrap(try message.serializedData())
     }
 
+    @concurrent
+    nonisolated static func encodeOffMain(_ message: LibraryBackup) async throws -> Data {
+        try encode(message)
+    }
+
     static func decode(_ data: Data) throws -> LibraryBackup {
         let (version, payload) = try LibraryBackupEnvelope.unwrap(data)
 
