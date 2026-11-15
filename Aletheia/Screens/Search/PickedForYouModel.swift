@@ -51,7 +51,12 @@ final class PickedForYouModel {
                 return
             }
             let day = Date.now.localDayKey
+
             do {
+                #if DEBUG
+                try await DemoMode.park("picks")
+                #endif
+
                 if let cache = Self.cached(), cache.build == build, cache.day == day {
                     show(try await service.cards(cache.ids))
                     return
@@ -72,6 +77,10 @@ final class PickedForYouModel {
     }
 
     private func show(_ next: [Recommendation]) {
+        #if DEBUG
+        let next = DemoMode.holds("picks-empty") ? [] : next
+        #endif
+
         picks = next
         phase = next.isEmpty ? .empty : .content
     }

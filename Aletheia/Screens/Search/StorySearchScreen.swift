@@ -291,7 +291,15 @@ final class StorySearchModel {
 
     func run(_ text: String) async {
         phase = .searching
+
         do {
+            #if DEBUG
+            if DemoMode.holds("story-prepare") { phase = .preparing(0.4) }
+            try await DemoMode.park("story-prepare")
+            try await DemoMode.park("story-search")
+            try DemoMode.fault("story-search")
+            #endif
+
             try await service.prepareSearch { [weak self] progress in
                 Task { @MainActor [weak self] in
                     guard let self, self.phase == .searching || self.isPreparing else { return }
@@ -300,7 +308,12 @@ final class StorySearchModel {
             }
             phase = .searching
             let library = try await LibrarySeries.read(from: database, reads: false)
-            let next = try await service.search(text, library: library, limit: Self.limit)
+            var next = try await service.search(text, library: library, limit: Self.limit)
+
+            #if DEBUG
+            if DemoMode.holds("story-empty") { next = [] }
+            #endif
+
             results = next
             phase = next.isEmpty ? .empty : .content
         } catch {

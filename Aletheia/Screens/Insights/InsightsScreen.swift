@@ -17,7 +17,13 @@ struct InsightsScreen: View {
 
     @State private var vm: InsightsViewModel?
     @State private var index = 0
+
+    #if DEBUG
+    @State private var paused = DemoMode.holds("insights-paused")
+    #else
     @State private var paused = false
+    #endif
+
     @State private var elapsed: TimeInterval = 0
     @State private var resumed = Date.now
     @State private var pressed: Date?
@@ -331,6 +337,10 @@ struct InsightsScreen: View {
     private func restartClock() {
         elapsed = 0
         resumed = .now
+
+        #if DEBUG
+        if DemoMode.holds("insights-paused") { elapsed = Layout.duration * 0.6 }
+        #endif
     }
 
     private var tones: [Tone] {

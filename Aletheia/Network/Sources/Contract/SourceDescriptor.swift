@@ -192,6 +192,7 @@ extension SourceDescriptor {
         let resolvedBaseURL = try url(manifest.baseURL, "baseURL")
 
         self.slug = manifest.slug
+
         #if DEBUG
         let city = DemoSources.shared?.city(for: manifest.slug)
         self.name = city?.name ?? manifest.name
@@ -200,19 +201,24 @@ extension SourceDescriptor {
         self.name = manifest.name
         self.description = manifest.description
         #endif
+
         self.version = manifest.version
         self.contractVersion = manifest.contractVersion
+
         #if DEBUG
         self.icon = city?.icon ?? icon
         #else
         self.icon = icon
         #endif
+
         self.languages = manifest.languages
+
         #if DEBUG
-        self.baseURL = city?.baseURL ?? resolvedBaseURL
+        self.baseURL = DemoStore.shared?.mode == .replay ? city?.baseURL ?? resolvedBaseURL : resolvedBaseURL
         #else
         self.baseURL = resolvedBaseURL
         #endif
+
         let legacyReferer = try manifest.referer.map { try url($0, "referer") }
         let headers = SourceHeaderScopes(
             all: Self.resolved(manifest.headers.all, with: resolve),

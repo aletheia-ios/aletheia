@@ -222,6 +222,10 @@ enum LibraryBackupRestorer {
         failures: AppLog.Failures
     ) async {
         do {
+            #if DEBUG
+            if entry.preferredTitle == "Potion Witch" { try DemoMode.fault("backup-series") }
+            #endif
+
             let detail = seriesDetail(entry, primary)
 
             try await database.writer.write { db in

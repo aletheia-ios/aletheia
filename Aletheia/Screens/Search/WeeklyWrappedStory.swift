@@ -14,7 +14,13 @@ struct WeeklyWrappedStory: View {
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
     @Environment(\.dimensions) private var dimensions
     @State private var index = 0
+
+    #if DEBUG
+    @State private var paused = DemoMode.holds("wrapped-paused")
+    #else
     @State private var paused = false
+    #endif
+
     @State private var elapsed: TimeInterval = 0
     @State private var resumed = Date.now
     @State private var pressed: Date?

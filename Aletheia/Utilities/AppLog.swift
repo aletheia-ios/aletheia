@@ -89,10 +89,17 @@ actor AppLog {
 
     nonisolated func log(_ message: Message, level: Level? = nil, category: Category = .app) {
         guard !message.cancelled else { return }
+
+        var text = message.value
+
+        #if DEBUG
+        text = DemoSources.shared?.scrub(text) ?? text
+        #endif
+
         let entry = Entry(
             id: UUID(), date: .now,
             level: level == .debug ? .debug : message.failureLevel ?? level ?? .info,
-            category: category, message: message.value)
+            category: category, message: text)
         echo(entry)
         guard entry.level != .debug else { return }
         feed.yield(.entry(entry))

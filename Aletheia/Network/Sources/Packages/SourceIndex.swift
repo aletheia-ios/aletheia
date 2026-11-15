@@ -115,7 +115,15 @@ extension SourceIndex.Entry: Decodable {
 
         let container = try decoder.container(keyedBy: CodingKeys.self)
         slug = try SourceManifest.validated(container.decode(String.self, forKey: .slug))
-        name = try container.decode(String.self, forKey: .name)
+
+        let listed = try container.decode(String.self, forKey: .name)
+
+        #if DEBUG
+        name = DemoSources.shared?.city(for: slug)?.name ?? listed
+        #else
+        name = listed
+        #endif
+
         version = try container.decode(String.self, forKey: .version)
         minAppVersion = try container.decode(String.self, forKey: .minAppVersion)
         contractVersion = try container.decode(ContractVersion.self, forKey: .contractVersion)

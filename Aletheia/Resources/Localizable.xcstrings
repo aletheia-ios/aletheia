@@ -57,6 +57,7 @@
         }
       }
     },
+    "%@ Is On" : {},
     "%@ Last tried %@." : {
       "localizations" : {
         "en" : {
@@ -88,6 +89,16 @@
     "%@ is stored on this device once downloaded." : {},
     "%@ isn't downloaded" : {},
     "%@ later" : {},
+    "%@ of %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ of %2$@"
+          }
+        }
+      }
+    },
     "%@ of %lld" : {
       "localizations" : {
         "en" : {
@@ -380,6 +391,16 @@
         }
       }
     },
+    "%lld of ^[%lld language](inflect: true) ready" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld of ^[%2$lld language](inflect: true) ready"
+          }
+        }
+      }
+    },
     "%lld of ^[%lld page](inflect: true)" : {
       "localizations" : {
         "en" : {
@@ -451,8 +472,6 @@
     "-" : {},
     "0" : {},
     "000" : {},
-    "09:12" : {},
-    "1 finished - 12 pages - 8m" : {},
     "1 series in it stays in your library." : {},
     "1 series isn't syncing" : {},
     "1 source list ready to browse. Pick the sources you want." : {},
@@ -461,9 +480,6 @@
     "1 title on this page will be searched across your selected sources." : {},
     "16-week average" : {},
     "18+" : {},
-    "2 finished - 48 pages - 51m" : {},
-    "21:04" : {},
-    "412 MB" : {},
     "?" : {},
     "@%@" : {},
     "A collection can skip chapter updates for its series" : {},
@@ -488,7 +504,6 @@
     "Add a condition to see the rule written as a sentence." : {},
     "Add a note" : {},
     "Add as New Series" : {},
-    "Add as Source List" : {},
     "Add languages in the Settings app, under Apps > Translate > Languages." : {},
     "Add smart filters to automatically add series that fit the criteria into a collection" : {},
     "Add this to your library to track it." : {},
@@ -498,7 +513,6 @@
     "Added %@" : {},
     "Added as" : {},
     "Added as choices" : {},
-    "Added without the trust sheet, and synced on a changed checksum rather than a changed version." : {},
     "Adds %lld series" : {},
     "Adds %lld series and skips %lld series already in this collection" : {
       "localizations" : {
@@ -517,11 +531,13 @@
     "All" : {},
     "All %lld series already in this collection" : {},
     "All Caught Up" : {},
-    "All Set" : {},
     "All caught up" : {},
     "All chapters arrived at once" : {},
+    "All languages ready" : {},
     "All tags must match" : {},
+    "Already Available" : {},
     "Already Up to Date" : {},
+    "Already available on all selected sources." : {},
     "Already installed from %@" : {},
     "An afternoon habit." : {},
     "An early riser." : {},
@@ -542,7 +558,6 @@
     "Average Day, Last 16 Weeks" : {},
     "Average Hour, Last 16 Weeks" : {},
     "Back" : {},
-    "Back Up Now" : {},
     "Back in %@, this became your" : {},
     "Back to" : {},
     "Back to Chapter %@" : {},
@@ -554,19 +569,20 @@
     "Backups aren't running" : {},
     "Backups currently in the folder" : {},
     "Based on how steadily this series has been updating" : {},
+    "Blur" : {},
     "Blurred panel" : {},
     "Blurred series" : {},
     "Brightness" : {},
     "Browse Source Lists" : {},
     "Browse Sources" : {},
     "Browsing and downloads use your data plan" : {},
-    "Browsing this source needs Face ID. Series you already have from it stay in your library and open normally. Unlocking lasts until you quit the app." : {},
     "Brush Size" : {},
     "Busiest day" : {},
     "Busiest day: %@" : {},
     "Calendar" : {},
     "Can't connect" : {},
     "Cancel" : {},
+    "Cancel %@ download" : {},
     "Cancel All" : {},
     "Cancel skip" : {},
     "Capabilities" : {},
@@ -705,7 +721,6 @@
     "Continue" : {},
     "Continue Chapter %@" : {},
     "Continue Reading" : {},
-    "Contract" : {},
     "Control and group your library" : {},
     "Controls how dark the reader menu appears over the page." : {},
     "Copied" : {},
@@ -765,7 +780,6 @@
     "Deselect All" : {},
     "Detail Updates" : {},
     "Details" : {},
-    "Developer" : {},
     "Disable" : {},
     "Disconnect" : {},
     "Disconnect %@?" : {},
@@ -785,6 +799,7 @@
     "Downloads start on their own once you're on Wi-Fi" : {},
     "Drag to reorder, swipe to delete" : {},
     "Draw around a speech bubble and it will be listed here." : {},
+    "Each series is searched on the sources you pick." : {},
     "Earlier Revisions" : {},
     "Early bird" : {},
     "Early riser" : {},
@@ -819,7 +834,7 @@
     "Every chapter will be marked unread." : {},
     "Every collection's filters are working." : {},
     "Every entry gets searched on these sources." : {},
-    "Every language a series is published in is ready to translate." : {},
+    "Every series has been saved or skipped." : {},
     "Every series in your library will be checked for new chapters." : {},
     "Every source this backup used is already here." : {},
     "Everything's Working" : {},
@@ -833,10 +848,12 @@
     "Explains why these chapters are not here" : {},
     "Export All History" : {},
     "Export Visible Entries" : {},
+    "Face ID is asked for when you browse this source. Series already in your library open as usual. It stays unlocked until you quit the app." : {},
     "Face ID required" : {},
     "Failed" : {},
     "Failures" : {},
     "Field" : {},
+    "Fill these in before you use this source." : {},
     "Filled by Smart Filters" : {},
     "Filter" : {},
     "Filter Logs" : {},
@@ -846,15 +863,15 @@
     "Filters applied" : {},
     "Find a filter" : {},
     "Find a series" : {},
+    "Find these series on another source and link them to it. The disconnected link is replaced." : {},
     "Finding Recommendations" : {},
-    "Finds speech bubbles on the page" : {},
+    "Finds the panels on a page for you" : {},
     "Finish a chapter to estimate the rest" : {},
     "Finished" : {},
     "Finished chapters get sent to your lists. Nothing gets pulled back unless you ask." : {},
     "Finished in" : {},
     "First read" : {},
     "Flip Sides" : {},
-    "Flush Source Credentials" : {},
     "Folder" : {},
     "Folder Unavailable" : {},
     "Forget This Folder" : {},
@@ -896,7 +913,6 @@
     "Image Unavailable" : {},
     "In Library" : {},
     "In Search" : {},
-    "In Use" : {},
     "In step" : {},
     "In your library, this one's a favourite." : {},
     "Include" : {},
@@ -970,7 +986,6 @@
     "Loading Chapter %@" : {},
     "Loading Series" : {},
     "Loading chapter" : {},
-    "Local Index" : {},
     "Locked" : {},
     "Locked collection" : {},
     "Locked in Library until you unlock it. Unlocking lasts until you quit the app." : {},
@@ -1003,6 +1018,7 @@
     "Minutes" : {},
     "Minutes read per day" : {},
     "Mobile Data" : {},
+    "Models run on this device, and one is in use at a time." : {},
     "More" : {},
     "More Results" : {},
     "More actions" : {},
@@ -1038,7 +1054,6 @@
     "Next chapter" : {},
     "Next chapter around" : {},
     "Next chapter overdue by" : {},
-    "Next variation" : {},
     "Night owl" : {},
     "No" : {},
     "No Accounts Connected" : {},
@@ -1059,6 +1074,7 @@
     "No Matching Panels" : {},
     "No Matching Series" : {},
     "No Matching Titles" : {},
+    "No Model In Use" : {},
     "No New Chapters" : {},
     "No Obvious Match" : {},
     "No Reading Activity Yet" : {},
@@ -1129,6 +1145,7 @@
     "None of your connected trackers can share their list yet. Connect another tracker to restore from its list." : {},
     "None yet" : {},
     "None: this source works offline." : {},
+    "Not Downloaded" : {},
     "Not a Valid Address" : {},
     "Not checked yet" : {},
     "Not connected" : {},
@@ -1146,9 +1163,9 @@
     "Not supported by this source" : {},
     "Not tracked on %@" : {},
     "Note" : {},
+    "Nothing Left" : {},
     "Nothing Picked Yet" : {},
     "Nothing changes" : {},
-    "Nothing downloaded yet, so Apple can't translate bubbles you draw over." : {},
     "Nothing else in the catalogue matched closely enough." : {},
     "Nothing from %@ matched." : {},
     "Nothing in your library matches." : {},
@@ -1192,6 +1209,7 @@
     "Opens saved panel" : {},
     "Opens series details" : {},
     "Opens the Sources tab" : {},
+    "Opens the changelog" : {},
     "Opens the list of collections needing attention" : {},
     "Opens the list of failures" : {},
     "Opens the list of sources needing attention" : {},
@@ -1202,7 +1220,6 @@
     "Order" : {},
     "Overdue" : {},
     "PUBLISHED BY" : {},
-    "Package" : {},
     "Page %lld" : {},
     "Page %lld of %lld" : {
       "localizations" : {
@@ -1228,6 +1245,7 @@
     "Per-source privacy and controls" : {},
     "Performance" : {},
     "Pick one from the reader when translating." : {},
+    "Pick sources to search" : {},
     "Pick the series this one belongs with" : {},
     "Pick which ones come across" : {},
     "Picked for You" : {},
@@ -1238,6 +1256,7 @@
     "Pin, lock, or remove sources, and change each source's own options." : {},
     "Pinned" : {},
     "Possible duplicate" : {},
+    "Powers %@" : {},
     "Preload" : {},
     "Preparing" : {},
     "Preview" : {},
@@ -1335,13 +1354,10 @@
     "Removes this filter" : {},
     "Removes this model and its prepared files." : {},
     "Removes this model and its prepared files. Similar Titles stays hidden until a model is downloaded again." : {},
-    "Reopen the app if a language doesn't show up here." : {},
     "Replaced Sources" : {},
     "Replaced by %@" : {},
     "Replay Your Week" : {},
     "Require Face ID" : {},
-    "Required - half of every pair" : {},
-    "Required before this source can be used." : {},
     "Reset Series" : {},
     "Reset Series?" : {},
     "Responding" : {},
@@ -1353,13 +1369,13 @@
     "Retry all %lld failures" : {},
     "Retry download" : {},
     "Retry syncing to %@" : {},
+    "Reveal" : {},
     "Revert" : {},
     "Revert to %@" : {},
     "Revert to %@?" : {},
     "Review Merge" : {},
     "Rhythm view" : {},
     "Right away" : {},
-    "Run When iOS Next Available" : {},
     "Save" : {},
     "Save %lld Series?" : {},
     "Save 1 Series?" : {},
@@ -1426,6 +1442,7 @@
     "See All" : {},
     "See Your Picks" : {},
     "See what went wrong in backup settings" : {},
+    "See what's new in the changelog" : {},
     "Select All" : {},
     "Select None" : {},
     "Sends chapter %lld to every tracker this series is linked to. You can change their entries back on their own websites." : {},
@@ -1503,6 +1520,7 @@
     "Sign in to sync your progress" : {},
     "Signed out after a year: sign in again" : {},
     "Similar Titles" : {},
+    "Similar titles are unavailable until a recommendation model is selected." : {},
     "Size" : {},
     "Skip" : {},
     "Skip Chapter Updates" : {},
@@ -1524,7 +1542,6 @@
     "Sort By" : {},
     "Sort chapters" : {},
     "Sort panels" : {},
-    "Source Auth" : {},
     "Source List" : {},
     "Source Lists" : {},
     "Source Options" : {},
@@ -1551,6 +1568,7 @@
     "Still Ongoing" : {},
     "Stop" : {},
     "Stop Checking" : {},
+    "Stop Download" : {},
     "Stop Saving" : {},
     "Stop Verifying" : {},
     "Stop Verifying?" : {},
@@ -1565,7 +1583,6 @@
     "Switch Source" : {},
     "Switch on a source in Search Settings to see its results here." : {},
     "Switches between series with any of these tags and series with all of them" : {},
-    "Sync Now" : {},
     "Synced" : {},
     "Synced %@" : {},
     "Tap Zones" : {},
@@ -1698,8 +1715,10 @@
     "Using mobile data" : {},
     "VPN connected" : {},
     "Value" : {},
+    "Verification needed" : {},
     "Verify" : {},
     "Version" : {},
+    "Version %@ has been released" : {},
     "View on %@" : {},
     "View panel full screen" : {},
     "Visibility" : {},
@@ -1778,7 +1797,6 @@
         }
       }
     },
-    "^[%lld chapter](inflect: true) - 8%% of total" : {},
     "^[%lld chapter](inflect: true) carried over" : {},
     "^[%lld chapter](inflect: true) downloading. Opens the queue." : {},
     "^[%lld chapter](inflect: true) found" : {},
@@ -1832,16 +1850,6 @@
     "^[%lld day](inflect: true)" : {},
     "^[%lld day](inflect: true) running" : {},
     "^[%lld filter](inflect: true) set" : {},
-    "^[%lld language](inflect: true) ready, %lld to go." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "^[%1$lld language](inflect: true) ready, %2$lld to go."
-          }
-        }
-      }
-    },
     "^[%lld more match](inflect: true) not shown." : {},
     "^[%lld more match](inflect: true), narrow your search" : {},
     "^[%lld more reply](inflect: true)" : {},
@@ -1929,6 +1937,7 @@
     "^[%lld series](inflect: true) match today" : {},
     "^[%lld series](inflect: true) removed" : {},
     "^[%lld series](inflect: true) selected" : {},
+    "^[%lld series](inflect: true) to reconnect" : {},
     "^[%lld series](inflect: true) will be refreshed." : {},
     "^[%lld session](inflect: true)" : {},
     "^[%lld setting](inflect: true) left to fill in" : {},
@@ -1944,7 +1953,6 @@
     },
     "^[%lld source](inflect: true) couldn't update" : {},
     "^[%lld source](inflect: true) selected" : {},
-    "^[%lld source](inflect: true) to search" : {},
     "^[%lld title](inflect: true) · ^[%lld source](inflect: true)" : {
       "localizations" : {
         "en" : {
@@ -1974,7 +1982,6 @@
     "first chapter to last" : {},
     "first opened" : {},
     "from your first chapter to the last." : {},
-    "http://mac.local:8080/index.json" : {},
     "https://.../index.json" : {},
     "iOS chooses when this runs, usually while the device is idle or charging. If it hasn't run in a while, it runs when you open the app." : {},
     "iOS runs it when it can, or when you next open the app" : {},

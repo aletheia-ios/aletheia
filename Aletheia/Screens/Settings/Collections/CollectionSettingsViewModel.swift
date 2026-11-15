@@ -95,10 +95,15 @@ final class CollectionSettingsViewModel {
         }
 
         isLoadingMembers = true
-        defer { isLoadingMembers = false }
 
         #if DEBUG
-        do { try await DemoMode.park("settings-collection-members") } catch { return }
+        var held = false
+
+        defer { isLoadingMembers = held }
+
+        do { try await DemoMode.park("settings-collection-members") } catch { held = true; return }
+        #else
+        defer { isLoadingMembers = false }
         #endif
 
         let rows: [EntryView] =

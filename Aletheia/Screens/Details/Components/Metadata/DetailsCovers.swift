@@ -317,9 +317,15 @@ extension DetailsCovers {
 
     @ViewBuilder
     fileprivate func Actions(_ cover: Cover) -> some View {
+        #if DEBUG
+        ShareLink(item: DemoMode.shown(cover.url, slug: cover.sourceSlug)) {
+            Label("Share", systemImage: "square.and.arrow.up")
+        }
+        #else
         ShareLink(item: cover.url) {
             Label("Share", systemImage: "square.and.arrow.up")
         }
+        #endif
 
         Button {
             save(cover)
@@ -455,9 +461,15 @@ private struct CoverPreview: View {
             .gesture(magnify.simultaneously(with: pan))
             .onTapGesture(count: 2) { toggleZoom() }
             .contextMenu {
+                #if DEBUG
+                ShareLink(item: DemoMode.shown(entry.url, slug: entry.sourceSlug)) {
+                    Label("Share", systemImage: "square.and.arrow.up")
+                }
+                #else
                 ShareLink(item: entry.url) {
                     Label("Share", systemImage: "square.and.arrow.up")
                 }
+                #endif
 
                 Button {
                     onSave(entry)

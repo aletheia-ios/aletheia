@@ -97,6 +97,12 @@ extension DetailsComposer {
             try Split.diff(split, from: seriesId, in: db)
         }
 
+        var movingTags = diff.tags.map(\.displayName)
+
+        #if DEBUG
+        movingTags = DemoMode.visibleTags(movingTags)
+        #endif
+
         return Split.Preview(
             split: split,
             name: target.label,
@@ -106,7 +112,7 @@ extension DetailsComposer {
             furthest: diff.furthest,
             leaving: diff.movingTitles.map(\.value),
             shared: diff.sharedTitles.map { $0.0.value },
-            tags: diff.tags.map(\.displayName)
+            tags: movingTags
         )
     }
 

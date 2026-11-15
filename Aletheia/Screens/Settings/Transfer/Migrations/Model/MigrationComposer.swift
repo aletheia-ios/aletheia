@@ -199,6 +199,16 @@ final class MigrationComposer<Entry: MigrationEntry> {
         rows[index].outcome = nil
 
         #if DEBUG
+        if query != nil, DemoMode.holds("settings-migration-picker") {
+            switch query {
+            case "emptyqq": rows[index].match = .notFound
+            case "failqq": rows[index].match = .failed("Every source failed to respond.")
+            default: do { try await DemoMode.park("settings-migration-picker") } catch {}
+            }
+
+            return
+        }
+
         if DemoMode.faults("settings-migration-search") {
             rows[index].match = .failed("Every source failed to respond.")
             return

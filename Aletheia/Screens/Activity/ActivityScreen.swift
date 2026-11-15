@@ -118,6 +118,14 @@ extension ActivityScreen {
         .scrollIndicators(.hidden)
     }
 
+    private var demoWaiting: Bool {
+        #if DEBUG
+        DemoMode.holds("activity-wifi")
+        #else
+        false
+        #endif
+    }
+
     fileprivate func Now(_ snapshot: ActivityViewModel.Snapshot) -> some View {
         let refresh = compositor.refresh
         let downloads = compositor.downloads
@@ -148,7 +156,7 @@ extension ActivityScreen {
                 failing: snapshot.failingSources,
                 signedOut: Tracker.allCases.filter(compositor.trackers.needingSignIn.contains),
                 bookmarkedPanels: snapshot.bookmarkedPanels,
-                waitingForWiFi: downloads.waiting
+                waitingForWiFi: downloads.waiting || demoWaiting
             ),
             onCancelRefresh: { refresh.cancel() },
             onOpenUpdates: {

@@ -288,6 +288,7 @@ struct TranslationLayer: View {
             do {
                 #if DEBUG
                 try DemoMode.fault("wand-run")
+                try await DemoMode.park("wand-running")
                 #endif
 
                 strokes = try await found(in: panel)

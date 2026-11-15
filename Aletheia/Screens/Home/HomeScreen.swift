@@ -37,7 +37,55 @@ struct HomeScreen: View {
         #endif
     }
 
-    private var showsBackupBanner: Bool { !isDemo }
+    private var showsBackupBanner: Bool {
+        #if DEBUG
+        !isDemo || DemoMode.banner?.hasPrefix("backup-") == true
+        #else
+        true
+        #endif
+    }
+
+    private func shown(_ name: String, _ real: Int) -> Int {
+        #if DEBUG
+        DemoMode.shows(name) ? 2 : real
+        #else
+        real
+        #endif
+    }
+
+    private var backupFailed: Bool {
+        #if DEBUG
+        if let forced = DemoMode.banner, forced.hasPrefix("backup-") { return forced == "backup-not-running" }
+        #endif
+
+        return compositor.backups.failure != nil || backupUnreachable
+    }
+
+    private var backupOverdue: Bool {
+        #if DEBUG
+        if let forced = DemoMode.banner, forced.hasPrefix("backup-") { return forced == "backup-overdue" }
+        #endif
+
+        return compositor.backups.isOverdue
+    }
+
+    private var backupNext: Date? {
+        #if DEBUG
+        if let forced = DemoMode.banner, forced.hasPrefix("backup-") {
+            return forced == "backup-next" ? Date.now.addingTimeInterval(3 * 3600) : nil
+        }
+        #endif
+
+        return compositor.backups.nextDate
+    }
+
+    private var shownAnnouncement: String? {
+        #if DEBUG
+        DemoMode.shows("release") ? Constants.App.version : announcing
+        #else
+        announcing
+        #endif
+    }
 
     private func announceRelease() {
         guard phase == .content || phase == .empty, !isDemo else { return }
@@ -254,34 +302,37 @@ extension HomeScreen {
                 }
 
                 Group {
-                    let failing = vm.failingSources
+                    let failing = shown("failing", vm.failingSources)
+
                     if failing > 0 {
                         FailingBanner(failing)
                     }
 
-                    let unsynced = vm.failingTrackers + compositor.trackers.strandedSeries
+                    let unsynced = shown("stalled", vm.failingTrackers + compositor.trackers.strandedSeries)
+
                     if unsynced > 0 {
                         StalledBanner(unsynced)
                     }
 
-                    let frozen = compositor.rules.count
+                    let frozen = shown("frozen", compositor.rules.count)
+
                     if frozen > 0 {
                         FrozenBanner(frozen)
                     }
 
-                    let outdated = vm.sourceUpdates
+                    let outdated = shown("updates", vm.sourceUpdates)
+
                     if outdated > 0 {
                         SourceUpdatesBanner(outdated)
                     }
 
                     if showsBackupBanner,
-                        compositor.backups.failure != nil || backupUnreachable
-                            || compositor.backups.isOverdue || compositor.backups.nextDate != nil
+                        backupFailed || backupOverdue || backupNext != nil
                     {
                         BackupBanner
                     }
 
-                    if let announcing {
+                    if let announcing = shownAnnouncement {
                         ReleaseBanner(announcing)
                     }
 
@@ -440,7 +491,7 @@ extension HomeScreen {
 
     @ViewBuilder
     fileprivate var BackupBannerContent: some View {
-        if compositor.backups.failure != nil || backupUnreachable {
+        if backupFailed {
             Banner(
                 "Backups aren't running",
                 message: backupUnreachable
@@ -451,7 +502,7 @@ extension HomeScreen {
             )
             .padding(.horizontal, dimensions.screenMargin)
             .accessibilityHint("Opens automatic backup settings")
-        } else if compositor.backups.isOverdue {
+        } else if backupOverdue {
             Banner(
                 "Backup is overdue",
                 message: "iOS runs it when it can, or when you next open the app",
@@ -460,7 +511,7 @@ extension HomeScreen {
             )
             .padding(.horizontal, dimensions.screenMargin)
             .accessibilityHint("Opens automatic backup settings")
-        } else if let next = compositor.backups.nextDate {
+        } else if let next = backupNext {
             Banner(
                 title: Text("Next backup \(next.formatted(.relative(presentation: .named)))"),
                 message: Text("Saved to the backup folder"),

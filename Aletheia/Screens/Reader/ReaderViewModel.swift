@@ -76,6 +76,14 @@ final class ReaderViewModel {
         chapter.flatMap { icons[$0] }
     }
 
+    private nonisolated static func shown(_ classification: Classification?) -> Classification? {
+        #if DEBUG
+        DemoMode.visibleClassification(classification)
+        #else
+        classification
+        #endif
+    }
+
     func info() async -> Info? {
         #if DEBUG
         do { try await DemoMode.park("reader-info") } catch { return nil }
@@ -99,7 +107,7 @@ final class ReaderViewModel {
                 authors: row.authors.flatMap { $0.isEmpty ? nil : $0 },
                 synopsis: row.synopsis.flatMap { $0.isEmpty ? nil : $0 },
                 tags: row.tags.map { $0.components(separatedBy: ", ") } ?? [],
-                classification: row.classification,
+                classification: Self.shown(row.classification),
                 publication: row.publication
             )
         }
@@ -339,6 +347,8 @@ final class ReaderViewModel {
 
     func supportsComments(slug: String) -> Bool {
         #if DEBUG
+        if DemoMode.holds("comments-unsupported") { return false }
+
         if DemoComments.isOn { return true }
         #endif
 

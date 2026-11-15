@@ -58,6 +58,17 @@ struct SourcePresetRow: View {
         .onDisappear { vm?.stop() }
     }
 
+    private func shown(_ subtitle: String) -> String {
+        #if DEBUG
+        if DemoSources.shared != nil, let stem = source.descriptor.slug.split(separator: ".").last {
+            return subtitle.replacingOccurrences(
+                of: String(stem), with: source.descriptor.name, options: .caseInsensitive)
+        }
+        #endif
+
+        return subtitle
+    }
+
     private var Header: some View {
         HStack(alignment: .firstTextBaseline, spacing: dimensions.spacing.space8) {
             VStack(alignment: .leading, spacing: dimensions.spacing.space2) {
@@ -66,7 +77,7 @@ struct SourcePresetRow: View {
                     .fontWeight(.bold)
 
                 if let subtitle = preset.subtitle {
-                    Text(subtitle)
+                    Text(shown(subtitle))
                         .font(.footnote)
                         .foregroundStyle(.muted)
                 }

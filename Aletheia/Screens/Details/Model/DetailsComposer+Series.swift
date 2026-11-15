@@ -83,16 +83,37 @@ extension DetailsComposer {
 
             title = entry.title
             cover = artwork(entry.cover, path: entry.path)
+
+            #if DEBUG
+            if let shown = entry.cover, DemoMode.hidesCover(shown),
+                let clean = stored.covers.first(where: { !DemoMode.hidesCover($0.url) })
+            {
+                cover = artwork(clean.url, path: clean.path)
+            }
+            #endif
+
             synopsis = entry.synopsis?.isEmpty == false ? entry.synopsis?.toSynopsis() : nil
             authors = Self.split(entry.authors)
             classification = entry.classification
+
+            #if DEBUG
+            classification = DemoMode.visibleClassification(classification)
+            #endif
+
             publication = entry.publication
             readCount = entry.readChapterCount
             totalCount = entry.totalChapterCount
             lastReadDate = entry.lastReadDate.known
 
-            let sorted = Self.split(entry.tags)
+            var listed = Self.split(entry.tags)
+
+            #if DEBUG
+            listed = DemoMode.visibleTags(listed)
+            #endif
+
+            let sorted = listed
                 .sorted { $0.localizedStandardCompare($1) == .orderedAscending }
+
             if tags != sorted { tags = sorted }
 
             referer = stored.origins.first?.sourceReferer
@@ -128,7 +149,13 @@ extension DetailsComposer {
             }
             if titles != mappedTitles { titles = mappedTitles }
 
-            let mappedCovers = stored.covers.map { row in
+            #if DEBUG
+            let storedCovers = stored.covers.filter { !DemoMode.hidesCover($0.url) }
+            #else
+            let storedCovers = stored.covers
+            #endif
+
+            let mappedCovers = storedCovers.map { row in
                 Cover(
                     id: row.id,
                     url: row.url,

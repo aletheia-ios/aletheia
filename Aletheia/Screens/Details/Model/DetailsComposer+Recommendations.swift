@@ -84,14 +84,26 @@ extension DetailsComposer {
                     return
                 }
                 if results.isEmpty { phase = .pending }
+
                 do {
+                    #if DEBUG
+                    try await DemoMode.park("details-recs")
+                    try DemoMode.fault("details-recs")
+                    #endif
+
                     let library =
                         await service.readsLibrary
                         ? try await LibrarySeries.read(from: database, reads: false)
                         : []
-                    let next = try await service.similar(
+                    var next = try await service.similar(
                         seed, ceiling: Self.ceiling, limit: Self.limit, library: library)
+
+                    #if DEBUG
+                    if DemoMode.holds("details-recs-empty") { next = SimilarTitles(main: [], themed: []) }
+                    #endif
+
                     let mine = library.isEmpty ? [] : (try? await service.owned(library)) ?? []
+
                     guard !Task.isCancelled else { return }
                     results = next.main
                     themed = next.themed

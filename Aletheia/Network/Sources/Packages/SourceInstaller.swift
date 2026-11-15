@@ -147,6 +147,12 @@ extension SourceInstaller {
             try SourceRecord.filter(SourceRecord.Columns.slug == package.slug).fetchOne(db)
         }
 
+        var installedVersion = (existing?.installed ?? false) ? existing?.version : nil
+
+        #if DEBUG
+        if DemoMode.listed("AletheiaDemoElsewhere").contains(package.slug) { installedVersion = nil }
+        #endif
+
         return Staged(
             directory: staging,
             manifest: package.manifest,
@@ -154,7 +160,7 @@ extension SourceInstaller {
             capabilities: capabilities,
             sha256: sha,
             size: data.count,
-            installedVersion: (existing?.installed ?? false) ? existing?.version : nil,
+            installedVersion: installedVersion,
             adopting: await adopting(package.manifest)
         )
     }

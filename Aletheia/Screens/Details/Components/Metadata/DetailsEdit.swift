@@ -336,9 +336,15 @@ extension DetailsEdit {
                         Source(entry.sourceName, preferred: staged, detached: entry.detached)
 
                         if answering == .rating {
+                            #if DEBUG
+                            if let shown = DemoMode.visibleClassification(entry.classification) {
+                                Badge(text: shown.label, tone: shown.tone)
+                            }
+                            #else
                             Badge(
                                 text: entry.classification.label, tone: entry.classification.tone
                             )
+                            #endif
                         } else {
                             Badge(text: entry.publication.label, tone: entry.publication.tone)
                         }

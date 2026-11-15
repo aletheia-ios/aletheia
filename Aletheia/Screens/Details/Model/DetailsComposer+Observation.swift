@@ -279,11 +279,7 @@ extension DetailsComposer {
         held = match?.existing
 
         #if DEBUG
-        if DemoMode.holds("details-disambiguate"),
-            let ids = try? await database.reader.read({ db in
-                try Int64.fetchAll(db, sql: "SELECT id FROM series ORDER BY id LIMIT 2")
-            }).map({ SeriesRecord.ID(rawValue: $0) })
-        {
+        if let ids = await demoCandidates() {
             if await !identity.load(ids) { await settle() }
             return
         }

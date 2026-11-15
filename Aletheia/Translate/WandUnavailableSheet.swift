@@ -35,9 +35,11 @@ struct WandUnavailableSheet: View {
             }
 
             if DemoMode.faults("wand-unavailable") {
-                self = .failed("Demo fault")
+                self = .failed("Couldn't prepare the Panel Detector. Try again, or remove it and download it again.")
                 return
             }
+
+            if DemoMode.holds("wand-running") { return nil }
 
             if DemoMode.faults("wand-run") { return nil }
             #endif

@@ -71,7 +71,7 @@ final class SourceListViewModel {
 
     var entries: [SourceIndex.Entry] {
         #if DEBUG
-        if DemoMode.faults("source-list-empty") { return [] }
+        if DemoMode.faults("source-list-empty") || DemoMode.holds("source-list") { return [] }
         #endif
 
         let all = index?.sources ?? []
@@ -120,7 +120,13 @@ final class SourceListViewModel {
             await reloadRefreshedDate()
         } catch {
             AppLog.shared.log("source list load failed - \(error)", category: .sources)
+
+            #if DEBUG
+            guard index == nil || DemoMode.faults("source-list-load") else { return }
+            #else
             guard index == nil else { return }
+            #endif
+
             loadFailure = Failure(presenting: error, fallback: "Couldn't Load Source List")
         }
     }

@@ -155,7 +155,12 @@ extension DetailsComposer {
             }
 
             state = .finished(outcomes)
+
+            #if DEBUG
+            if !DemoMode.holds("details-refresh-pill") { schedule() }
+            #else
             schedule()
+            #endif
 
             return outcomes.contains { if case .added = $0.result { true } else { false } }
         }
@@ -205,7 +210,12 @@ extension DetailsComposer {
             }
 
             metadataState = .finished(rows)
+
+            #if DEBUG
+            if !DemoMode.holds("details-refresh-pill") { scheduleMetadataDismissal() }
+            #else
             scheduleMetadataDismissal()
+            #endif
         }
 
         private func scheduleMetadataDismissal() {

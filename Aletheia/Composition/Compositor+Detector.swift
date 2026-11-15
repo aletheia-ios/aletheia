@@ -75,7 +75,15 @@ extension Compositor {
         }
 
         func refresh() async {
+            #if DEBUG
+            if DemoMode.holds("translation-detector-downloading") {
+                (operation, done, total) = (.downloading, 48_000_000, 120_000_000)
+                return
+            }
+            #endif
+
             await load()
+
             do {
                 available = try await downloader.manifest(for: PanelDetector.model)
             } catch {

@@ -88,7 +88,8 @@ struct V4Catalogue: Sendable {
 
     static func displayTags(_ blob: Data?, names: [Int: TagName]) -> [String] {
         let rank = [1, 0, 2, 3, 4]
-        return tagEntries(blob).enumerated()
+
+        let shown = tagEntries(blob).enumerated()
             .compactMap { index, entry in
                 names[entry.column].map { name in
                     (key: (rank[min(entry.tier, rank.count - 1)], -name.level, index), name: name.name)
@@ -96,6 +97,12 @@ struct V4Catalogue: Sendable {
             }
             .sorted { $0.key < $1.key }
             .map(\.name)
+
+        #if DEBUG
+        return DemoMode.visibleTags(shown)
+        #else
+        return shown
+        #endif
     }
 
     static func rows(_ blob: Data) -> [Int] {

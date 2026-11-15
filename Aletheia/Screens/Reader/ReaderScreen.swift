@@ -511,6 +511,10 @@ extension ReaderScreen {
                 .frame(maxHeight: .infinity, alignment: .bottom)
                 .transition(.move(edge: .bottom).combined(with: .opacity))
                 .task {
+                    #if DEBUG
+                    if DemoMode.holds("reader-banner") { return }
+                    #endif
+
                     try? await Task.sleep(for: Notice.bookmark)
                     guard vm.bookmarkOutcome == .saved(id) else { return }
                     withAnimation(.settle) { vm.bookmarkOutcome = nil }

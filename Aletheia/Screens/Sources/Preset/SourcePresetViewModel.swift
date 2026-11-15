@@ -45,15 +45,23 @@ final class SourcePresetViewModel {
         guard case .loaded(let items) = phase else { return }
         correlator.observe(items)
     }
+
     func load() async {
         phase = .loading
+
         do {
+            #if DEBUG
+            try await DemoMode.park("source-home")
+            #endif
+
             let page = try await source.search(preset.query())
+
             #if DEBUG
             phase = .loaded(DemoMode.faults("source-preset-empty") ? [] : page.items)
             #else
             phase = .loaded(page.items)
             #endif
+
             resume()
         } catch {
             guard !Failure.isCancellation(error) else { return }

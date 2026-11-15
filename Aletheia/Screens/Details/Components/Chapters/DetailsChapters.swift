@@ -902,9 +902,15 @@ extension DetailsChapters {
 
     @ViewBuilder
     private func RowMenu(_ chapter: Chapter, in sorted: [Chapter]) -> some View {
+        #if DEBUG
+        Link(destination: DemoMode.shown(chapter.url, slug: chapter.sourceSlug)) {
+            Label("Open in Browser", systemImage: "safari")
+        }
+        #else
         Link(destination: chapter.url) {
             Label("Open in Browser", systemImage: "safari")
         }
+        #endif
 
         Button {
             UIPasteboard.general.string = chapter.url.absoluteString

@@ -196,7 +196,7 @@ extension InstallSourceSheet {
                 size: Layout.crest, cornerRadius: dimensions.radius.radius16)
 
             HStack(spacing: dimensions.spacing.space8) {
-                Text(staged.manifest.name)
+                Text(shownName(staged.manifest))
                     .font(.title3)
                     .fontWeight(.semibold)
 
@@ -205,7 +205,7 @@ extension InstallSourceSheet {
                 }
             }
 
-            Text(staged.manifest.description)
+            Text(shownDescription(staged.manifest))
                 .font(.footnote)
                 .foregroundStyle(.muted)
                 .multilineTextAlignment(.center)
@@ -436,6 +436,32 @@ extension InstallSourceSheet {
         }
     }
 
+    private func shownName(_ manifest: SourceManifest) -> String {
+        #if DEBUG
+        if let city = DemoSources.shared?.city(for: manifest.slug) { return city.name }
+        #endif
+
+        return manifest.name
+    }
+
+    private func shownDescription(_ manifest: SourceManifest) -> String {
+        #if DEBUG
+        if DemoSources.shared?.city(for: manifest.slug) != nil { return "" }
+        #endif
+
+        return manifest.description
+    }
+
+    private func shownHosts(_ manifest: SourceManifest) -> [String] {
+        #if DEBUG
+        if let host = DemoSources.shared?.city(for: manifest.slug)?.baseURL.host(), !manifest.hosts.isEmpty {
+            return [host]
+        }
+        #endif
+
+        return manifest.hosts
+    }
+
     private func Hosts(_ staged: SourceInstaller.Staged) -> some View {
         VStack(alignment: .leading, spacing: dimensions.spacing.space8) {
             Text("REQUESTS IT CAN MAKE")
@@ -444,7 +470,7 @@ extension InstallSourceSheet {
                 .tracking(Layout.overlineTracking)
                 .foregroundStyle(.secondary)
 
-            ForEach(staged.manifest.hosts, id: \.self) { host in
+            ForEach(shownHosts(staged.manifest), id: \.self) { host in
                 Label {
                     Text(host.contains("${") ? "your own server" : "*.\(host)")
                         .font(.caption)

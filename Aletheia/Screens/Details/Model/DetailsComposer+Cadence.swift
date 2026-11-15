@@ -49,7 +49,12 @@ extension DetailsComposer {
         var current: State { forced ?? state }
 
         var canForce: Bool {
+            #if DEBUG
+            if DemoMode.holds("details-estimating") { return true }
+            #endif
+
             guard forced == nil, events.count >= Limits.forcedEvents else { return false }
+
             switch current {
             case .predicted, .overdue: return false
             default: return true
@@ -67,6 +72,10 @@ extension DetailsComposer {
             guard !forcing else { return }
             forcing = true
             defer { forcing = false }
+
+            #if DEBUG
+            try? await DemoMode.park("details-estimating")
+            #endif
 
             try? await Task.sleep(for: pause)
 
