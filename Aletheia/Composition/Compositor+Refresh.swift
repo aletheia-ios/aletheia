@@ -116,6 +116,8 @@ extension Compositor {
         #endif
 
         private enum Limits {
+            static let startTimeout: Duration = .seconds(10)
+
             static let width = 6
 
             static let scale: Int64 = 1000
@@ -493,10 +495,14 @@ extension Compositor {
                     start(automatic: true)
                 }
 
-                var settling = 0
-                while !isRunning && settling < 100 {
-                    try? await Task.sleep(for: .milliseconds(100))
-                    settling += 1
+                await withTaskGroup(of: Void.self) { group in
+                    group.addTask { @MainActor in
+                        for await running in Observations({ self.isRunning }) where running { return }
+                    }
+                    group.addTask { try? await Task.sleep(for: Limits.startTimeout) }
+
+                    await group.next()
+                    group.cancelAll()
                 }
 
                 guard isRunning else {
