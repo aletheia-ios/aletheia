@@ -41,6 +41,11 @@ final class PickedForYouModel {
         self.database = database
     }
 
+    func resume() {
+        guard phase == .pending else { return }
+        load()
+    }
+
     func load() {
         guard running == nil else { return }
         running = Task(priority: .utility) { [service, database] in

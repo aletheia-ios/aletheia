@@ -35,6 +35,7 @@ actor RecommendationsService {
     private let options: [RecommendationModelOption]
     private var packs: [String: any RecommenderPack] = [:]
     private(set) var selectedPackId: String?
+    private var picking: Task<[Recommendation], Error>?
 
     init(options: [RecommendationModelOption]) {
         self.options = options
@@ -54,6 +55,7 @@ actor RecommendationsService {
     }
 
     func release(_ reason: String) {
+        picking?.cancel()
         guard !packs.isEmpty else { return }
         packs.removeAll()
         AppLog.shared.log(
@@ -105,7 +107,15 @@ actor RecommendationsService {
     }
 
     func picked(_ library: [LibrarySeries], now: Date) async throws -> [Recommendation] {
-        try await v4().picked(library, now: now)
+        let pack = try v4()
+        let task = Task { try await pack.picked(library, now: now) }
+        picking = task
+
+        return try await withTaskCancellationHandler {
+            try await task.value
+        } onCancel: {
+            task.cancel()
+        }
     }
 
     func cards(_ ids: [Int32]) async throws -> [Recommendation] {

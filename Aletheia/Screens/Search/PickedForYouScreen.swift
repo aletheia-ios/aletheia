@@ -10,6 +10,7 @@ import SwiftUI
 struct PickedForYouScreen: View {
     @Environment(\.compositor) private var compositor
     @Environment(\.dimensions) private var dimensions
+    @Environment(\.scenePhase) private var scenePhase
 
     @State private var vm: PickedForYouModel?
     @State private var available: Bool?
@@ -65,6 +66,10 @@ struct PickedForYouScreen: View {
             }
         }
         .animation(.settle, value: scrolled > Layout.rewindAfter)
+        .onAppear { vm?.resume() }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { vm?.resume() }
+        }
         .navigationTitle("Picked for You")
         .toolbarTitleDisplayMode(.automatic)
         .toolbar {
