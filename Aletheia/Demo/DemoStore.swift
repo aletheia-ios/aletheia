@@ -23,6 +23,22 @@ enum DemoMode: String, Sendable {
 
     static var offline: Bool { UserDefaults.standard.bool(forKey: offlineFlag) }
 
+    private static let sexualTagStems = [
+        "breast", "nudity", "sex", "ecchi", "lewd", "erotic", "hentai", "incest", "rape", "fetish",
+        "bdsm", "panty", "lolicon", "shotacon", "smut", "yaoi", "suggestive",
+    ]
+
+    private static let sexualTagNames: Set<String> = ["adult", "mature"]
+
+    static func visibleTags(_ tags: [String]) -> [String] {
+        guard current != nil else { return tags }
+
+        return tags.filter { tag in
+            !sexualTagNames.contains(tag.lowercased())
+                && !sexualTagStems.contains { tag.localizedCaseInsensitiveContains($0) }
+        }
+    }
+
     static let faultFlag = "AletheiaDemoFault"
 
     private static let legacyHolds: Set<String> = [
@@ -47,7 +63,37 @@ enum DemoMode: String, Sendable {
 
         if afterFirst, served.withLock({ count in defer { count += 1 }; return count }) == 0 { return }
 
-        try await Task.sleep(for: .seconds(1_000_000))
+        let gate = Gate()
+
+        try await withTaskCancellationHandler {
+            try await withCheckedThrowingContinuation { gate.hold($0) }
+        } onCancel: {
+            gate.cancel()
+        }
+    }
+
+    private final class Gate: @unchecked Sendable {
+        private let state = OSAllocatedUnfairLock<(continuation: CheckedContinuation<Void, Error>?, cancelled: Bool)>(
+            initialState: (nil, false))
+
+        func hold(_ continuation: CheckedContinuation<Void, Error>) {
+            let cancelled = state.withLock { state -> Bool in
+                if !state.cancelled { state.continuation = continuation }
+                return state.cancelled
+            }
+
+            if cancelled { continuation.resume(throwing: CancellationError()) }
+        }
+
+        func cancel() {
+            let continuation = state.withLock { state -> CheckedContinuation<Void, Error>? in
+                state.cancelled = true
+                defer { state.continuation = nil }
+                return state.continuation
+            }
+
+            continuation?.resume(throwing: CancellationError())
+        }
     }
 
     private static let served = OSAllocatedUnfairLock(initialState: 0)

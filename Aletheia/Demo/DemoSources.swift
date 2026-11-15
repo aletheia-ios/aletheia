@@ -26,7 +26,7 @@ struct DemoSources: Sendable {
     }
 
     static let shared: DemoSources? = {
-        guard let store = DemoStore.shared, store.mode == .replay,
+        guard let store = DemoStore.shared,
             let data = try? Data(contentsOf: store.root.appending(path: "cities.json")),
             let cities = try? JSONDecoder().decode([String: String].self, from: data)
         else { return nil }
@@ -40,6 +40,10 @@ struct DemoSources: Sendable {
     static func reachable(_ result: PingResult, replaying: Bool) -> PingResult {
         guard replaying, case .down = result.status else { return result }
         return PingResult(status: .healthy, latency: pingLatency)
+    }
+
+    func scrub(_ text: String) -> String {
+        cities.reduce(text) { $0.replacingOccurrences(of: $1.key, with: $1.value) }
     }
 
     func city(for slug: String) -> City? {
@@ -80,6 +84,18 @@ struct DemoSources: Sendable {
         try? FileManager.default.createDirectory(at: icons, withIntermediateDirectories: true)
         try? image.pngData()?.write(to: file, options: .atomic)
         return file
+    }
+}
+
+extension DemoMode {
+    static func shown(_ url: URL, slug: String?) -> URL {
+        guard let slug, let host = DemoSources.shared?.city(for: slug)?.baseURL.host(),
+            var parts = URLComponents(url: url, resolvingAgainstBaseURL: false)
+        else { return url }
+
+        parts.host = host
+
+        return parts.url ?? url
     }
 }
 #endif

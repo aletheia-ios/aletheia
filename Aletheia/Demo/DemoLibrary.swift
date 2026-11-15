@@ -128,27 +128,39 @@ enum DemoLibrary {
 
         do {
             let rows = try await compositor.database.writer.write { db -> [Seeded] in
-                let found = try Row.fetchAll(
-                    db,
-                    sql: """
-                        SELECT c.id, c.title FROM chapter c
-                        JOIN origin o ON o.id = c.originId
-                        JOIN title t ON t.seriesId = o.seriesId
-                        WHERE t.value = 'Potion Witch'
-                          AND o.priority = (SELECT MIN(priority) FROM origin WHERE seriesId = o.seriesId)
-                        ORDER BY c.number LIMIT 12
-                        """
-                ).map { Seeded(id: $0["id"], title: $0["title"]) }
-
-                for row in found.prefix(3) {
-                    let folder = Constants.Paths.downloads.appending(
-                        path: "demo-\(row.id)", directoryHint: .isDirectory)
-                    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-                    try Data(repeating: 0xA5, count: 2_000_000).write(to: folder.appending(path: "1.jpg"))
-                    try db.execute(
-                        sql: "UPDATE chapter SET path = ?, progress = 1 WHERE id = ?",
-                        arguments: [Constants.Paths.relative(folder), row.id])
+                func chapters(of title: String, limit: Int) throws -> [Seeded] {
+                    try Row.fetchAll(
+                        db,
+                        sql: """
+                            SELECT c.id, c.title FROM chapter c
+                            JOIN origin o ON o.id = c.originId
+                            JOIN title t ON t.seriesId = o.seriesId
+                            WHERE t.value = ?
+                              AND o.priority = (SELECT MIN(priority) FROM origin WHERE seriesId = o.seriesId)
+                            ORDER BY c.number LIMIT ?
+                            """,
+                        arguments: [title, limit]
+                    ).map { Seeded(id: $0["id"], title: $0["title"]) }
                 }
+
+                func download(_ rows: some Sequence<Seeded>) throws {
+                    for row in rows {
+                        let folder = Constants.Paths.downloads.appending(
+                            path: "demo/demo-\(row.id)", directoryHint: .isDirectory)
+                        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+                        try Data(repeating: 0xA5, count: 2_000_000).write(to: folder.appending(path: "1.jpg"))
+
+                        try db.execute(
+                            sql: "UPDATE chapter SET path = ?, progress = 1 WHERE id = ?",
+                            arguments: [Constants.Paths.relative(folder), row.id])
+                    }
+                }
+
+                let found = try chapters(of: "Potion Witch", limit: 12)
+                try download(found.prefix(3))
+
+                try download(try chapters(of: "Kaiju Girl Caramelise", limit: 2))
+
                 return found
             }
 
@@ -206,6 +218,8 @@ enum DemoLibrary {
         }
     }
 
+    private static let hiddenTitles: Set<String> = ["You\u{2019}re the Only One I Can See"]
+
     struct RestoreFailed: Error {
         let restored: Int
         let failures: Int
@@ -215,8 +229,10 @@ enum DemoLibrary {
         _ compositor: Compositor, privateIds: Set<Int64>, orientations: [Int64: Orientation],
         bare: Bool, trackers: [Tracker: TrackerState]
     ) async throws {
-        let backup = try LibraryBackupCodec.decode(
+        var backup = try LibraryBackupCodec.decode(
             Data(contentsOf: DemoStore.folder.appending(path: "library.althbackup")))
+
+        backup.series.removeAll { hiddenTitles.contains($0.preferredTitle) }
 
         let kept = Keychain.sources.accounts().compactMap { slug in
             (try? Keychain.sources.load(SourceCredential.self, account: slug)).flatMap { $0 }
@@ -226,6 +242,7 @@ enum DemoLibrary {
         let summary = await LibraryBackupRestorer.restore(
             backup, database: compositor.database, registry: compositor.registry,
             persistence: compositor.db)
+
         for (slug, credential) in kept { try? Keychain.sources.save(credential, account: slug) }
 
         for failure in summary.failures {
@@ -233,11 +250,14 @@ enum DemoLibrary {
                 "demo restore failure - \(failure.title): \(failure.reason)", level: .error,
                 category: .app)
         }
+
         for source in summary.missingSources {
             AppLog.shared.log(
                 "demo restore missing source - \(source.slug)", level: .error, category: .app)
         }
-        guard summary.restoredCount + summary.disconnectedCount > 0, summary.failures.isEmpty,
+
+        guard summary.restoredCount + summary.disconnectedCount > 0,
+            summary.failures.isEmpty || DemoMode.faults("backup-series"),
             summary.missingSources.isEmpty
         else {
             throw RestoreFailed(
@@ -251,24 +271,32 @@ enum DemoLibrary {
             try scrubScanlators(in: db, with: scrubber)
             try addPrivate(privateIds, in: db)
             try orient(orientations, in: db)
+
             if bare { try addBare(in: db) }
+
+            if DemoMode.holds("failures-tracking") { try failSync(in: db) }
+
             if UserDefaults.standard.bool(forKey: noCollectionsFlag) {
                 try CollectionRecord.deleteAll(db)
             }
+
             if UserDefaults.standard.bool(forKey: lockFlag) {
                 let ids = try SeriesTrackerRecord
                     .filter(SeriesTrackerRecord.Columns.tracker == Tracker.mangaBaka.rawValue)
-                    .limit(3).fetchAll(db).map(\.remoteId)
+                    .limit(DemoMode.holds("library-blur-all") ? Int.max : 3).fetchAll(db).map(\.remoteId)
                 try addPrivate(Set(ids), in: db)
             }
+
             for slug in DemoMode.listed(lockSourceFlag) {
                 try SourceRecord.filter(SourceRecord.Columns.slug == slug)
                     .updateAll(db, SourceRecord.Columns.requiresFaceId.set(to: true))
             }
+
             if UserDefaults.standard.bool(forKey: emptyCollectionFlag) {
                 var shelf = CollectionRecord(name: "Empty Shelf", requiresFaceId: false, order: 99)
                 try shelf.insert(db)
             }
+
             if UserDefaults.standard.bool(forKey: smartFlag) {
                 let shelves: [(String, RuleField, RuleComparator, RuleValue)] = [
                     ("Frozen Shelf", .source, .is, .reference("moe.aletheia.ghost")),
@@ -285,19 +313,70 @@ enum DemoLibrary {
                         Rule.group(RuleGroup(op: .all, children: [.condition(condition)])))
                     try collection.insert(db)
                 }
+
+                var drift = CollectionRecord(name: "Drift Shelf", requiresFaceId: false, order: 93)
+                drift.ruleEnabled = false
+                drift.rule = try JSONEncoder().encode(
+                    Rule.group(
+                        RuleGroup(
+                            op: .all,
+                            children: [
+                                .condition(
+                                    RuleCondition(
+                                        field: .status, comparator: .is,
+                                        value: .choice(Status.reading.rawValue)))
+                            ])))
+                try drift.insert(db)
+
+                let strays = try SeriesRecord
+                    .filter(SeriesRecord.Columns.inLibrary == true && SeriesRecord.Columns.status != Status.reading.rawValue)
+                    .order(SeriesRecord.Columns.id).limit(2).fetchAll(db)
+
+                for (offset, series) in strays.enumerated() {
+                    guard let seriesId = series.id, let driftId = drift.id else { continue }
+
+                    var member = SeriesCollectionRecord(
+                        id: nil, seriesId: seriesId, collectionId: driftId, order: offset)
+                    try member.insert(db)
+                }
             }
+
             if UserDefaults.standard.bool(forKey: claimFlag) {
+                let host = URL(string: "https://melbourne.example/")!
+                var successor = SourceRecord(
+                    slug: "melbourne.example", name: "Melbourne", hash: "", baseURL: host, referer: host,
+                    installed: false)
+                try successor.insert(db)
+
                 var claim = SourceClaimRecord(
-                    slug: "moe.aletheia.mangadex", claimantSlug: "moe.aletheia.mangakatana")
+                    slug: "moe.aletheia.mangadex", claimantSlug: "melbourne.example")
                 try claim.insert(db)
             }
+
             if UserDefaults.standard.bool(forKey: unreadFlag) { try clearReading(in: db) }
+
+            if DemoMode.holds("disconnect-sibling") { try disconnectSibling("Albus Changes the World", in: db) }
+
+            if DemoMode.holds("details-untracked") { try addUntracked("Strongest Romantic", in: db) }
+
+            if DemoMode.holds("details-unclaimed") { try addUntracked("Orphaned Heart", in: db) }
+
+            if DemoMode.holds("tracking-waiting") {
+                for tracker in Tracker.allCases where trackers[tracker] == .absent {
+                    try strand(tracker, in: db)
+                }
+            }
         }
+
         try scrubber.save()
 
         switch UserDefaults.standard.string(forKey: backupFolderFlag) {
         case "YES": try stageBackups(days: [1, 3, 8])
         case "EMPTY": try stageBackups(days: [])
+        case "GONE":
+            try stageBackups(days: [])
+            try FileManager.default.removeItem(
+                at: URL.documentsDirectory.appending(path: "DemoBackups", directoryHint: .isDirectory))
         case "NO": BackupLocation.clear()
         default: break
         }
@@ -318,7 +397,8 @@ enum DemoLibrary {
                     stats: nil),
                 account: tracker.rawValue)
         }
-        AppLog.shared.log("demo restore - \(summary.restoredCount) series", category: .app)
+
+        AppLog.shared.log("demo restore -\(summary.restoredCount) series", category: .app)
     }
 
     enum TrackerState: String {
@@ -418,6 +498,51 @@ enum DemoLibrary {
         try insert("Failing Origin", origin: (true, "Timed out"))
         if DemoMode.holds("failures-two") { try insert("Second Failing Origin", origin: (true, "Connection reset")) }
         try insert("Disconnected Origin", connected: false, origin: (true, nil))
+    }
+
+    static func disconnectSibling(_ title: String, in db: Database) throws {
+        try db.execute(
+            sql: """
+                UPDATE origin SET sourceId = NULL WHERE id = (
+                    SELECT o.id FROM origin o JOIN title t ON t.seriesId = o.seriesId
+                    WHERE t.value = ? ORDER BY o.priority DESC LIMIT 1)
+                """,
+            arguments: [title])
+    }
+
+    static func addUntracked(_ title: String, in db: Database) throws {
+        var series = SeriesRecord()
+        series.inLibrary = true
+        series.addedDate = .now
+        try series.insert(db)
+
+        guard let seriesId = series.id else { return }
+
+        try SeriesLanguagePriorityRecord.seedDefaults(for: seriesId, in: db)
+
+        var record = TitleRecord(id: nil, seriesId: seriesId, metadataId: nil, value: title)
+        try record.insert(db)
+    }
+
+    static func strand(_ tracker: Tracker, in db: Database) throws {
+        guard
+            var link = try SeriesTrackerRecord
+                .filter(SeriesTrackerRecord.Columns.tracker == tracker.rawValue)
+                .order(SeriesTrackerRecord.Columns.id).fetchOne(db)
+        else { return }
+
+        link.pendingProgress = link.remoteProgress + 1
+        try link.update(db)
+    }
+
+    static func failSync(in db: Database) throws {
+        let links = try SeriesTrackerRecord.order(SeriesTrackerRecord.Columns.id).limit(2).fetchAll(db)
+
+        for var link in links {
+            link.syncError = "The tracker didn't respond"
+            link.attemptedDate = .now
+            try link.update(db)
+        }
     }
 
     static func clearPending(in db: Database) throws {

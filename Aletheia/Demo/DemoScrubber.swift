@@ -70,15 +70,17 @@ final class DemoScrubber: Sendable {
     }
 
     private func name(for key: String, from pool: [String]) -> String {
-        names.withLock { names in
-            if let known = names[key] { return known }
-            let prefix = key.prefix { $0 != ":" }
-            let used = names.keys.filter { $0.hasPrefix(prefix) }.count
-            let base = pool[used % pool.count]
-            let made = used < pool.count ? base : "\(base) \(used / pool.count + 1)"
-            names[key] = made
-            return made
+        var hash: UInt64 = 0xcbf2_9ce4_8422_2325
+
+        for byte in key.utf8 {
+            hash = (hash ^ UInt64(byte)) &* 0x100_0000_01b3
         }
+
+        let count = UInt64(pool.count)
+        let made = "\(pool[Int(hash % count)]) \(hash / count % 9_999 + 1)"
+        names.withLock { $0[key] = made }
+
+        return made
     }
 
     private func walk(_ value: Any) -> Any {

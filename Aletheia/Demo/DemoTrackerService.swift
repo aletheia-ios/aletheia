@@ -14,17 +14,42 @@ struct DemoTrackerService: BulkListingTracker {
     let database: DatabaseClient
 
     static let username = "mirae"
+    static let unclaimed = TrackerCandidate(id: 990_001, title: "Orphaned Heart")
+
+    static let catalogue: [TrackerEntry] = [
+        TrackerEntry(
+            remoteId: 990_101, title: "Isshiki Wants to Know Love", totalChapters: 64, year: 2023,
+            authors: "Aoi Hoshino", synopsis: "A quiet student sets out to learn what love is.",
+            format: "Manga", publication: .Ongoing),
+        TrackerEntry(
+            remoteId: 990_102, title: "Isshiki Wants to Know Love, Side Stories", totalChapters: 12,
+            year: 2024, authors: "Aoi Hoshino", format: "One-shot", publication: .Completed),
+        TrackerEntry(
+            remoteId: 990_103, title: "Isshiki Wants to Know Love (Novel)", totalChapters: 8, year: 2024,
+            authors: "Aoi Hoshino", format: "Light Novel", publication: .Completed),
+    ]
 
     func viewer(token: String) async throws -> TrackerViewer {
         TrackerViewer(name: Self.username, stats: TrackerStats(try await list(token: token)))
     }
 
     func search(_ query: String, adult: Bool, token: String) async throws -> [TrackerCandidate] {
-        try await entries().filter { $0.title.localizedStandardContains(query) }.map(\.candidate)
+        var found = try await entries().filter { $0.title.localizedStandardContains(query) }.map(\.candidate)
+
+        if DemoMode.holds("details-unclaimed"), Self.unclaimed.title.localizedStandardContains(query) {
+            found.append(Self.unclaimed)
+        }
+
+        if DemoMode.holds("details-tracker-candidates") {
+            found = Self.catalogue.map(\.candidate) + (try await entries().prefix(1).map(\.candidate))
+        }
+
+        return found
     }
 
     func entry(remoteId: Int64, token: String) async throws -> TrackerEntry {
         try await entries().first { $0.remoteId == remoteId }
+            ?? Self.catalogue.first { $0.remoteId == remoteId }
             ?? TrackerEntry(remoteId: remoteId, title: "")
     }
 
@@ -40,7 +65,9 @@ struct DemoTrackerService: BulkListingTracker {
     func delete(_ entry: TrackerEntry, token: String) async throws {}
 
     func list(token: String) async throws -> [TrackerListEntry] {
-        try await entries().filter(\.isListed).map {
+        if DemoMode.holds("settings-tracker-empty") { return [] }
+
+        return try await entries().filter(\.isListed).map {
             TrackerListEntry(
                 remoteId: $0.remoteId, title: $0.title, cover: $0.cover,
                 totalChapters: $0.totalChapters, progress: $0.progress,

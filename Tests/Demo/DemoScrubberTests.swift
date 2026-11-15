@@ -40,6 +40,19 @@ final class DemoScrubberTests {
     }
 
     @Test
+    func orderFree() {
+        let real = (0..<30).map { "group \($0)" }
+        let first = DemoScrubber(root: root)
+        let second = DemoScrubber(root: root.appending(path: "other"))
+
+        let forward = real.map { first.group($0) }
+        let backward = real.reversed().map { second.group($0) }
+
+        #expect(forward == backward.reversed())
+        #expect(first.reader("sam") == second.reader("sam"))
+    }
+
+    @Test
     func persisted() throws {
         let first = DemoScrubber(root: root)
         let name = first.group("Real Scans")
