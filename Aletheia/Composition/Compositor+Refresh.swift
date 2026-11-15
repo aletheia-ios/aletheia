@@ -59,7 +59,7 @@ extension Compositor {
             queued.contains(series)
         }
 
-        @ObservationIgnored private var run: Task<Void, Never>?
+        private var run: Task<Void, Never>?
         @ObservationIgnored private var failureLog = AppLog.Failures()
 
         @ObservationIgnored private lazy var task = ContinuedTask(
@@ -431,9 +431,7 @@ extension Compositor {
             Task { @MainActor [weak self] in
                 guard let self else { return task.setTaskCompleted(success: false) }
 
-                while self.isRunning {
-                    try? await Task.sleep(for: .seconds(1))
-                }
+                for await running in Observations({ self.isRunning }) where !running { break }
 
                 task.setTaskCompleted(success: true)
                 self.hosted = false
