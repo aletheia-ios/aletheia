@@ -60,6 +60,19 @@ struct DropletTests {
     }
 
     @Test
+    func textFollowsLines() {
+        var droplet = Self.lasso
+        droplet.lines = ["FIRST LINE"]
+
+        droplet.lines.append("SECOND LINE")
+        let appended = droplet.text
+        droplet.lines = []
+
+        #expect(appended == "FIRST LINE SECOND LINE")
+        #expect(droplet.text == nil)
+    }
+
+    @Test
     func unreadHasNoText() {
         #expect(Self.lasso.text == nil)
     }

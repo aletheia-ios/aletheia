@@ -15,9 +15,13 @@ struct Droplet: Identifiable, Equatable {
     let origin: Origin
     var phase: Phase = .reading
     var translates = true
-    var lines: [String] = []
+    var lines: [String] = [] {
+        didSet { text = Self.joined(lines) }
+    }
 
-    var text: String? {
+    private(set) var text: String?
+
+    private static func joined(_ lines: [String]) -> String? {
         guard !lines.isEmpty else { return nil }
         let joined = lines.joined(separator: " ")
         switch NLLanguageRecognizer.dominantLanguage(for: joined) {
