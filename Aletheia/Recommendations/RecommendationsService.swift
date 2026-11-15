@@ -108,8 +108,17 @@ actor RecommendationsService {
 
     func picked(_ library: [LibrarySeries], now: Date) async throws -> [Recommendation] {
         let pack = try v4()
-        let task = Task { try await pack.picked(library, now: now) }
+
+        return try await track { try await pack.picked(library, now: now) }
+    }
+
+    func track(_ work: @escaping @Sendable () async throws -> [Recommendation]) async throws -> [Recommendation] {
+        let task = Task { try await work() }
         picking = task
+
+        defer {
+            if picking == task { picking = nil }
+        }
 
         return try await withTaskCancellationHandler {
             try await task.value

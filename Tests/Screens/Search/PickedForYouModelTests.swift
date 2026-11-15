@@ -37,4 +37,23 @@ struct PickedForYouModelTests {
 
         #expect(await service.isAvailable == false)
     }
+
+    @Test
+    func releaseCancelsBuild() async throws {
+        let service = RecommendationsService(options: [])
+        let (started, signal) = AsyncStream.makeStream(of: Void.self)
+        let build = Task {
+            try await service.track {
+                signal.yield()
+                try await Task.sleep(for: .seconds(600))
+
+                return []
+            }
+        }
+        await started.first { _ in true }
+
+        await service.release("test")
+
+        await #expect(throws: CancellationError.self) { try await build.value }
+    }
 }
