@@ -10,26 +10,31 @@ import XCTest
 final class ScreenMapHome: ScreenMapCase {
     func testPopulated() {
         launch(.populated)
+
         tap(app.tab("Home"))
         capture("home.main.populated", settledOn: app.heroStart)
     }
 
     func testEmpty() {
         launch(.empty)
+
         tap(app.tab("Home"))
         capture("home.main.empty", settledOn: app.buttons["Browse Sources"])
     }
 
     func testLoading() {
         launch(.loading)
+
         tap(app.tab("Home"))
         capture("home.main.loading", settledOn: app.navigationBars["Home"])
     }
 
     func testUpdateCardMenu() {
         launch(.populated)
+
         tap(app.tab("Home"))
         expect(app.updateCard)
+
         app.updateCard.press(forDuration: 1)
         capture("home.update-card.context-menu", settledOn: app.markNewRead)
     }
@@ -37,12 +42,15 @@ final class ScreenMapHome: ScreenMapCase {
     func testPanelMenuAndDelete() {
         openReader()
         expect(app.readerPosition)
+
         app.readerCenter.press(forDuration: 1)
         tap(app.menuItem("Save to Panels"))
         expect(app.text("Saved to Panels"))
+
         showChrome()
         tap(app.sheetClose)
         tap(app.back)
+        tap(app.tab("Home"))
         expect(app.homeContent)
 
         for _ in 0..<4 where !app.homePanel.isHittable {
@@ -61,14 +69,17 @@ final class ScreenMapHome: ScreenMapCase {
 final class ScreenMapHomeUpdates: ScreenMapCase {
     private func openUpdates() {
         launch(.populated)
+
         tap(app.tab("Home"))
         expect(app.homeContent)
+
         tap(app.seeAll)
         expect(app.navigationBars["New Chapters"])
     }
 
     func testPopulatedAndMenu() {
         openUpdates()
+
         capture("home.updates.populated", settledOn: app.text("All Updates"))
 
         app.updateCard.press(forDuration: 1)
@@ -89,6 +100,7 @@ final class ScreenMapHomeUpdates: ScreenMapCase {
 
     func testRefresh() {
         openUpdates()
+
         tap(app.refreshLibrary)
         capture("home.refresh-confirm.shown", settledOn: app.alerts["Refresh Library?"])
         tap(app.alerts.buttons["Cancel"])

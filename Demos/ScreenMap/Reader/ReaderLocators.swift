@@ -24,12 +24,20 @@ extension XCUIApplication {
         staticTexts.matching(NSPredicate(format: "label MATCHES '[0-9]+ / [0-9]+'")).firstMatch
     }
 
+    var tapZoneMark: XCUIElement {
+        images["line.3.horizontal"].firstMatch
+    }
+
     var readerCenter: XCUICoordinate {
         coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
     }
 
     func readerAction(_ label: String) -> XCUIElement {
         buttons[label].firstMatch
+    }
+
+    var savedBanner: XCUIElement {
+        descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Saved to Panels'")).firstMatch
     }
 
     func menuItem(_ title: String) -> XCUIElement {

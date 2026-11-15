@@ -10,6 +10,11 @@ import XCTest
 final class ScreenMapStateBare: ScreenMapCase {
     static let noAccounts = "anilist:absent,myanimelist:absent,mangabaka:absent"
 
+    override func setUp() {
+        super.setUp()
+        XCUIApplication(bundleIdentifier: "com.apple.mobilesafari").terminate()
+    }
+
     func openBare(_ title: String) {
         tap(app.tab("Library"))
         expect(app.libraryCard)
@@ -29,20 +34,24 @@ final class ScreenMapStateBare: ScreenMapCase {
 
     func testChecked() {
         launch(.populated, bare: true)
-        openBare("Checked Empty Origin")
+
+openBare("Checked Empty Origin")
+        reveal(app.text("No Chapters"))
         capture("details.chapters.empty-none", settledOn: app.text("No Chapters"))
     }
 
     func testUnchecked() {
         launch(.offline, bare: true)
-        openBare("Unchecked Origin")
+
+openBare("Unchecked Origin")
         capture("details.main.synopsis-empty", settledOn: app.text("No description available"))
         capture("details.main.cover-unavailable", settledOn: app.buttons["photo"].firstMatch)
     }
 
     func testFailingOrigin() {
         launch(.populated, bare: true)
-        openBare("Failing Origin")
+
+openBare("Failing Origin")
         let badge = app.text("FAILING")
         reveal(badge)
         capture("details.sources.row-failing", settledOn: badge)
@@ -50,21 +59,24 @@ final class ScreenMapStateBare: ScreenMapCase {
 
     func testNoTitles() {
         launch(.populated, bare: true)
-        openUntitled()
+
+openUntitled()
         tap(app.seriesTitle)
         capture("details.titles.empty", settledOn: app.text("No Titles"))
     }
 
     func testNoCovers() {
         launch(.populated, bare: true)
-        openUntitled()
+
+openUntitled()
         tap(app.buttons["photo"].firstMatch)
         capture("details.covers.empty", settledOn: app.text("No Covers"))
     }
 
     func testEditEmpty() {
         launch(.populated, bare: true)
-        openUntitled()
+
+openUntitled()
         tap(app.moreActions)
         tap(app.menuButton("Edit Details"))
         capture("details.edit.empty", settledOn: app.text("No alternative titles stored"))
@@ -72,7 +84,8 @@ final class ScreenMapStateBare: ScreenMapCase {
 
     func testHistoryEmpty() {
         launch(.populated, bare: true)
-        openBare("Checked Empty Origin")
+
+openBare("Checked Empty Origin")
         let stats = app.detailsStats
         reveal(stats)
         stats.swipeLeft()
@@ -82,7 +95,8 @@ final class ScreenMapStateBare: ScreenMapCase {
 
     func testSetupEmpty() {
         launch(.populated, trackers: Self.noAccounts, bare: true, arguments: ["-AletheiaDemoNoCollections", "YES"])
-        openBare("Checked Empty Origin")
+
+openBare("Checked Empty Origin")
         tap(app.libraryAction)
         expect(app.buttons["Add to Library"].firstMatch)
         tap(app.libraryAction)
@@ -94,7 +108,8 @@ final class ScreenMapStateBare: ScreenMapCase {
 
     func testTrackingEmpty() {
         launch(.populated, trackers: Self.noAccounts, bare: true)
-        openBare("Checked Empty Origin")
+
+openBare("Checked Empty Origin")
         let row = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Connect'")).firstMatch
         reveal(row)
         capture("details.tracking.empty", settledOn: row)

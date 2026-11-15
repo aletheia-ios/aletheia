@@ -10,6 +10,7 @@ import XCTest
 final class ScreenMapLibraryProof: ScreenMapCase {
     func testPopulatedSheetAndMenu() {
         launch(.populated)
+
         tap(app.tab("Library"))
         capture("library.main.populated", settledOn: app.libraryCard)
 
@@ -24,21 +25,24 @@ final class ScreenMapLibraryProof: ScreenMapCase {
 
     func testEmpty() {
         launch(.empty)
+
         tap(app.tab("Library"))
         capture("library.main.empty", settledOn: app.buttons["Browse Sources"])
     }
 
     func testLoading() {
         launch(.loading)
+
         tap(app.tab("Library"))
         capture("library.main.loading", settledOn: app.navigationBars.firstMatch)
     }
 
     func testOffline() {
         launch(.offline)
+
         tap(app.tab("Search"))
         tap(app.searchFields.firstMatch)
-        app.searchFields.firstMatch.typeText("witch\n")
+        app.searchFields.firstMatch.typeText("\(app.unrecordedQuery)\n")
         capture("search.global.section-failed", settledOn: app.buttons["Try Again"].firstMatch)
     }
 }

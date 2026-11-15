@@ -108,12 +108,9 @@ extension ScreenMapCase {
         app.searchFields.firstMatch.typeText(text)
     }
 
-    func openInstallSheet(of name: String? = nil) {
+    func openInstallSheet(of name: String) {
         addOfficialList()
         tap(app.listRow)
-
-        guard let name else { return tap(app.installGlyph) }
-
         tap(app.buttons.matching(NSPredicate(format: "label ENDSWITH %@", name)).firstMatch)
     }
 }

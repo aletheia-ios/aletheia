@@ -8,25 +8,33 @@
 import XCTest
 
 final class ScreenMapStateSystem: ScreenMapCase {
+    override func tearDown() {
+        safari.terminate()
+        super.tearDown()
+    }
+
     private var safari: XCUIApplication {
         XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")
     }
 
     func testMobileData() {
         launch(.populated, arguments: ["-AletheiaDemoAskMobileData", "YES"])
-        capture("app.mobile-data.alert", settledOn: app.alerts.firstMatch)
+
+capture("app.mobile-data.alert", settledOn: app.alerts.firstMatch)
     }
 
     func testAcknowledgementsLink() {
         launch(.populated)
-        openDoor("Acknowledgements")
+
+openDoor("Acknowledgements")
         tap(app.any("anilist.co"))
         capture("settings.acknowledgements.link.shown", settledOn: safari.windows.firstMatch)
     }
 
     func testChapterBrowser() {
         launch(.populated)
-        openFirstSeries()
+
+openFirstSeries()
         let row = app.anyChapterRow
         reveal(row)
         row.press(forDuration: 1)
@@ -36,7 +44,8 @@ final class ScreenMapStateSystem: ScreenMapCase {
 
     func testDisconnected() {
         launch(.populated, bare: true)
-        openDoor("Backup & Transfer")
+
+openDoor("Backup & Transfer")
         tap(app.text("Manage Disconnected Sources"))
         capture("settings.disconnected.populated", settledOn: app.text("Disconnected Sources"))
     }

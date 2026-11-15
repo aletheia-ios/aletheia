@@ -9,11 +9,12 @@ import XCTest
 
 extension XCUIApplication {
     func onScreen(_ query: XCUIElementQuery) -> XCUIElement {
-        _ = query.firstMatch.waitForExistence(timeout: 20)
+        XCTAssertTrue(query.firstMatch.waitForExistence(timeout: 20), "never appeared: \(query)")
+
         let screen = windows.firstMatch.frame
 
         return (0..<query.count).lazy.map { query.element(boundBy: $0) }
-            .first { screen.contains($0.frame) } ?? query.firstMatch
+            .first { screen.contains(CGPoint(x: $0.frame.midX, y: $0.frame.midY)) } ?? query.firstMatch
     }
 
     var heroStart: XCUIElement {

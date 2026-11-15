@@ -9,7 +9,7 @@ import XCTest
 
 final class ScreenMapStateBookmarks: ScreenMapCase {
     private var tile: XCUIElement {
-        app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Kunon'")).firstMatch
+        app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Isshiki'")).firstMatch
     }
 
     private func openSavedPanels() {

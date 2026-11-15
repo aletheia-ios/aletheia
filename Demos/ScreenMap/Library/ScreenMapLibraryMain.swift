@@ -10,6 +10,7 @@ import XCTest
 final class ScreenMapLibraryMain: ScreenMapCase {
     private func openLibrary(_ mode: ScreenMapMode = .populated) {
         launch(mode)
+
         tap(app.tab("Library"))
         expect(app.libraryCard)
     }
@@ -17,17 +18,20 @@ final class ScreenMapLibraryMain: ScreenMapCase {
     private func startSelecting() {
         tap(app.editButton)
         expect(app.doneButton)
+
         app.libraryCard.tap()
     }
 
     func testPopulated() {
         openLibrary()
+
         capture("library.main.populated", settledOn: app.libraryCard)
         capture("app.tabs.bar", settledOn: app.tabBars.firstMatch)
     }
 
     func testSelecting() {
         openLibrary()
+
         tap(app.editButton)
         capture("library.main.selecting", settledOn: app.doneButton)
     }
@@ -35,6 +39,7 @@ final class ScreenMapLibraryMain: ScreenMapCase {
     func testSelectionMenus() {
         openLibrary()
         startSelecting()
+
         tap(app.buttons["Collections"])
         capture("library.selection.collections-menu", settledOn: app.any("Add to Collection"))
     }
@@ -42,6 +47,7 @@ final class ScreenMapLibraryMain: ScreenMapCase {
     func testRefreshMenu() {
         openLibrary()
         startSelecting()
+
         tap(app.buttons["Refresh"])
         capture("library.selection.refresh-menu", settledOn: app.any("Refresh Details"))
     }
@@ -49,6 +55,7 @@ final class ScreenMapLibraryMain: ScreenMapCase {
     func testReadStateMenu() {
         openLibrary()
         startSelecting()
+
         tap(app.buttons["Read State"])
         capture("library.selection.read-state-menu", settledOn: app.any("Mark as Unread"))
     }
@@ -56,6 +63,7 @@ final class ScreenMapLibraryMain: ScreenMapCase {
     func testMarkReadAlert() {
         openLibrary()
         startSelecting()
+
         tap(app.buttons["Read State"])
         tap(app.any("Mark as Read"))
         capture("library.confirm-mark-read.alert", settledOn: app.firstAlert)
@@ -65,6 +73,7 @@ final class ScreenMapLibraryMain: ScreenMapCase {
     func testMarkUnreadAlert() {
         openLibrary()
         startSelecting()
+
         tap(app.buttons["Read State"])
         tap(app.any("Mark as Unread"))
         capture("library.confirm-mark-unread.alert", settledOn: app.firstAlert)
@@ -74,6 +83,7 @@ final class ScreenMapLibraryMain: ScreenMapCase {
     func testRemoveAlert() {
         openLibrary()
         startSelecting()
+
         tap(app.buttons["Remove from Library"])
         capture("library.confirm-remove.alert", settledOn: app.firstAlert)
         tap(app.alertCancel)
@@ -81,19 +91,28 @@ final class ScreenMapLibraryMain: ScreenMapCase {
 
     func testCardContextMenu() {
         openLibrary()
+
         app.libraryCard.press(forDuration: 1)
         capture("library.card.context-menu", settledOn: app.seriesMenuItem)
     }
 
     func testSearching() {
         openLibrary()
+
         tap(app.searchFields.firstMatch)
         app.searchFields.firstMatch.typeText("the")
-        capture("library.main.searching", settledOn: app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Search every source'")).firstMatch)
+
+        let handoff = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Search every source'")).firstMatch
+        expect(handoff)
+
+        app.libraryCard.swipeDown()
+        XCTAssertGreaterThan(handoff.frame.minY, app.searchFields.firstMatch.frame.maxY)
+        capture("library.main.searching", settledOn: handoff)
     }
 
     func testEmptyFiltered() {
         openLibrary()
+
         tap(app.searchFields.firstMatch)
         app.searchFields.firstMatch.typeText("zzqxj")
         capture("library.main.empty-filtered", settledOn: app.buttons["Clear Filters"])

@@ -13,27 +13,38 @@ final class ScreenMapStateMore: ScreenMapCase {
     }
 
     func testHomeBanners() {
-        launch(.populated, bare: true)
-        tap(app.tab("Home"))
-        capture("home.main.banners", settledOn: failingBanner)
+        launch(.populated, bare: true, arguments: ["-AletheiaDemoBanner", "failing,stalled,frozen,updates"])
+
+tap(app.tab("Home"))
+        let updates = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Updates ready'")).firstMatch
+        expect(updates)
+        let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.85))
+        from.press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.27)))
+        capture("home.main.banners", settledOn: updates)
     }
 
     func testActivityBanners() {
-        launch(.populated, bare: true)
-        tap(app.tab("Activity"))
-        capture("activity.main.banners", settledOn: failingBanner)
+        launch(.populated, hold: ["activity-wifi"], trackers: "anilist:expired", bare: true)
+
+tap(app.tab("Activity"))
+        capture(
+            "activity.main.banners",
+            settledOn: app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Reconnect'")).firstMatch)
     }
 
     func testFailuresBySource() {
-        launch(.populated, bare: true)
-        tap(app.tab("Activity"))
+        launch(.populated, hold: ["failures-two", "failures-tracking"], bare: true)
+
+tap(app.tab("Activity"))
         tap(failingBanner)
-        capture("activity.failures.by-source", settledOn: app.buttons["Try Again"].firstMatch)
+        expect(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Retry all'")).firstMatch)
+        capture("activity.failures.by-source", settledOn: app.text("Tracking"))
     }
 
     func testLogsPaused() {
         launch(.populated)
-        openDoor("Logs")
+
+openDoor("Logs")
         expect(app.logRow)
         app.swipeDown()
         capture("settings.logs.paused", settledOn: app.buttons.matching(NSPredicate(format: "label CONTAINS 'Latest'")).firstMatch)

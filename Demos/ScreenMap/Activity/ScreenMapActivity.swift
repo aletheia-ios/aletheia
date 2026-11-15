@@ -10,21 +10,27 @@ import XCTest
 final class ScreenMapActivity: ScreenMapCase {
     func testPopulatedAndMetricMenu() {
         launch(.populated)
+
         tap(app.tab("Activity"))
         capture("activity.main.populated", settledOn: app.activityDownloads)
 
-        app.metricButton.swipeUp()
+        app.swipeUp()
+        app.swipeUp()
         tap(app.metricButton)
         capture("activity.reading.metric-menu", settledOn: app.buttons["Pages"].firstMatch)
     }
 
     func testBucketAndSessionMenu() {
         launch(.populated)
+
         tap(app.tab("Activity"))
         expect(app.activityDownloads)
-        app.metricButton.swipeUp()
-        let bar = app.otherElements.matching(NSPredicate(format: "label BEGINSWITH 'Nov 4'")).firstMatch
-        tap(bar)
+
+        let grid = app.any("Reading activity over the last 16 weeks")
+        expect(grid)
+
+        grid.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
+        reveal(app.sessionRow)
         capture("activity.main.bucket-selected", settledOn: app.sessionRow)
 
         app.sessionRow.press(forDuration: 1)
@@ -33,26 +39,29 @@ final class ScreenMapActivity: ScreenMapCase {
 
     func testLoading() {
         launch(.loading)
+
         tap(app.tab("Activity"))
         capture("activity.main.loading", settledOn: app.navigationBars["Activity"])
     }
 
     func testReadingEmpty() {
         launch(.empty)
+
         tap(app.tab("Activity"))
         capture("activity.main.reading-empty", settledOn: app.text("No Reading Activity Yet"))
     }
 
     func testDownloadsEmpty() {
         launch(.empty)
+
         tap(app.tab("Activity"))
         tap(app.activityDownloads)
         capture("activity.downloads.empty", settledOn: app.navigationBars["Downloads"])
     }
 
-
     func testRefreshSettings() {
         launch(.populated)
+
         tap(app.tab("Home"))
         tap(app.buttons["Settings"].firstMatch)
         tap(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Chapter Updates'")).firstMatch)
@@ -64,6 +73,7 @@ final class ScreenMapActivity: ScreenMapCase {
 
     func testMetadataSettings() {
         launch(.populated)
+
         tap(app.tab("Home"))
         tap(app.buttons["Settings"].firstMatch)
         tap(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Detail Updates'")).firstMatch)

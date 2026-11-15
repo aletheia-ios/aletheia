@@ -20,13 +20,15 @@ final class ScreenMapStateLibrary: ScreenMapCase {
 
     func testHopperNoCollections() {
         launch(.populated, arguments: Self.noCollections)
-        openHopper()
+
+openHopper()
         capture("library.hopper.picker.no-collections", settledOn: app.buttons["New Collection"])
     }
 
     func testPickerAddEmpty() {
         launch(.populated, arguments: Self.noCollections)
-        tap(app.tab("Library"))
+
+tap(app.tab("Library"))
         expect(app.libraryCard)
         tap(app.editButton)
         expect(app.doneButton)
@@ -38,7 +40,8 @@ final class ScreenMapStateLibrary: ScreenMapCase {
 
     func testLockedSection() {
         launch(.populated, arguments: Self.locked)
-        tap(app.tab("Library"))
+
+tap(app.tab("Library"))
         let unlock = app.buttons["Unlock"].firstMatch
         reveal(unlock)
         capture("library.section.locked", settledOn: unlock)
@@ -46,7 +49,8 @@ final class ScreenMapStateLibrary: ScreenMapCase {
 
     func testFaceIdPrompt() {
         launch(.populated, arguments: Self.locked)
-        tap(app.tab("Library"))
+
+tap(app.tab("Library"))
         let unlock = app.buttons["Unlock"].firstMatch
         reveal(unlock)
         tap(unlock)
@@ -58,16 +62,16 @@ final class ScreenMapStateLibrary: ScreenMapCase {
     }
 
     func testBlurred() {
-        launch(.populated, arguments: Self.locked)
-        tap(app.tab("Library"))
-        let section = app.staticTexts["Non Boring MCs"].firstMatch
-        reveal(section)
-        capture("library.main.blurred", settledOn: section)
+        launch(.populated, hold: ["library-blur-all"], arguments: Self.locked)
+
+tap(app.tab("Library"))
+        capture("library.main.blurred", settledOn: app.libraryCard)
     }
 
     func testHomeNoContinue() {
         launch(.populated, arguments: ["-AletheiaDemoUnread", "YES"])
-        tap(app.tab("Home"))
+
+tap(app.tab("Home"))
         capture("home.main.no-continue", settledOn: app.text("Continue Reading"))
     }
 

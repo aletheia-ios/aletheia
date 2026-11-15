@@ -18,6 +18,7 @@ final class ScreenMapActivityRefresh: ScreenMapCase {
 
     private func openUpdates(_ mode: ScreenMapMode, hold: [String] = []) {
         launch(mode, hold: hold)
+
         tap(app.tab("Activity"))
         tap(updatesRow)
         expect(app.navigationBars["New Chapters"])
@@ -25,6 +26,7 @@ final class ScreenMapActivityRefresh: ScreenMapCase {
 
     func testMainRefreshing() {
         launch(.populated, hold: ["refresh-seed"])
+
         tap(app.tab("Activity"))
         capture(
             "activity.main.refreshing",
@@ -33,27 +35,32 @@ final class ScreenMapActivityRefresh: ScreenMapCase {
 
     func testUpdatesRefreshing() {
         openUpdates(.populated, hold: ["refresh-seed"])
+
         capture("home.updates.refreshing", settledOn: failedLink)
     }
 
     func testUpdatesQueueOnly() {
         openUpdates(.empty, hold: ["refresh-seed"])
+
         capture("home.updates.queue-only", settledOn: failedLink)
     }
 
     func testUpdatesEmpty() {
         openUpdates(.empty)
+
         capture("home.updates.empty", settledOn: app.text("No New Chapters"))
     }
 
     func testFailuresEmpty() {
         openUpdates(.populated, hold: ["refresh-seed"])
+
         tap(failedLink)
         capture("activity.failures.empty", settledOn: app.text("Everything's Working"))
     }
 
     func testFailuresBySeries() {
         launch(.populated, hold: ["refresh-seed", "failures-two"], bare: true)
+
         tap(app.tab("Activity"))
         tap(updatesRow)
         tap(failedLink)
@@ -63,6 +70,7 @@ final class ScreenMapActivityRefresh: ScreenMapCase {
 
     func testFailuresFailed() {
         launch(.populated, hold: ["refresh-seed"], fault: ["failures"])
+
         tap(app.tab("Activity"))
         tap(updatesRow)
         tap(failedLink)
@@ -71,6 +79,7 @@ final class ScreenMapActivityRefresh: ScreenMapCase {
 
     func testFailuresLoading() {
         launch(.populated, hold: ["refresh-seed", "failures"])
+
         tap(app.tab("Activity"))
         tap(updatesRow)
         tap(failedLink)
@@ -78,10 +87,13 @@ final class ScreenMapActivityRefresh: ScreenMapCase {
     }
 
     func testBackgroundRefreshOff() {
-        launch(.populated, hold: ["refresh-bg-off"])
+        launch(.populated, hold: ["refresh-bg-off"], arguments: ["-refresh.automatic", "YES"])
+
         tap(app.tab("Home"))
         tap(app.buttons["Settings"].firstMatch)
         tap(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Chapter Updates'")).firstMatch)
-        capture("activity.refresh-settings.bg-refresh-off", settledOn: app.text("Background App Refresh is off"))
+        expect(app.switches["Check Automatically"].firstMatch)
+        capture("activity.refresh-settings.bg-refresh-off", settledOn: app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Background App Refresh is off'"))
+                .firstMatch)
     }
 }

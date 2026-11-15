@@ -15,25 +15,28 @@ final class ScreenMapSourcesHome: ScreenMapCase {
 
     func testPopulated() {
         launch(.populated)
-        tap(app.tab("Sources"))
+
+tap(app.tab("Sources"))
         tap(app.sourceRow(named: "Melbourne"))
         capture("sources.home.populated", settledOn: app.card)
     }
 
     func testMoreMenu() {
         launch(.populated)
-        openHome()
+
+openHome()
         tap(app.moreMenu)
         capture("sources.home.more-menu", settledOn: app.buttons["About & Settings"].firstMatch)
     }
 
     func testRevertAlert() {
         launch(.populated)
-        openInstallSheet()
+
+openInstallSheet(of: "Tokyo")
         tap(app.installAction)
         expectAbsent(app.navigationBars["Update Source"])
         backToSources()
-        tap(app.sourceRow(named: "Melbourne"))
+        tap(app.sourceRow(named: "Tokyo"))
         tap(app.moreMenu)
         tap(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Revert to'")).firstMatch)
         capture("sources.home.revert-alert", settledOn: app.alerts.firstMatch.buttons["Revert"])
@@ -44,11 +47,12 @@ final class ScreenMapSourcesHome: ScreenMapCase {
 
     func testFailureAlert() {
         launch(.populated, fault: ["sources-revert"])
-        openInstallSheet()
+
+openInstallSheet(of: "Tokyo")
         tap(app.installAction)
         expectAbsent(app.navigationBars["Update Source"])
         backToSources()
-        tap(app.sourceRow(named: "Melbourne"))
+        tap(app.sourceRow(named: "Tokyo"))
         tap(app.moreMenu)
         tap(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Revert to'")).firstMatch)
         tap(app.alerts.firstMatch.buttons["Revert"])
@@ -57,8 +61,9 @@ final class ScreenMapSourcesHome: ScreenMapCase {
         tap(app.alerts.firstMatch.buttons["OK"])
         app.terminate()
         launch(.populated)
-        tap(app.tab("Sources"))
-        tap(app.sourceRow(named: "Melbourne"))
+
+tap(app.tab("Sources"))
+        tap(app.sourceRow(named: "Tokyo"))
         tap(app.moreMenu)
         tap(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Revert to'")).firstMatch)
         tap(app.alerts.firstMatch.buttons["Revert"])
@@ -67,15 +72,17 @@ final class ScreenMapSourcesHome: ScreenMapCase {
 
     func testLocked() {
         launch(.populated, arguments: ["-AletheiaDemoLockSource", "moe.aletheia.atsumaru"])
-        tap(app.tab("Sources"))
-        tap(app.sourceRow(named: "Melbourne"))
+
+tap(app.tab("Sources"))
+        tap(app.sourceRow(named: "Tokyo"))
         capture("sources.home.locked", settledOn: app.buttons["Unlock"].firstMatch)
     }
 
     func testUnlockPrompt() {
         launch(.populated, arguments: ["-AletheiaDemoLockSource", "moe.aletheia.atsumaru"])
-        tap(app.tab("Sources"))
-        tap(app.sourceRow(named: "Melbourne"))
+
+tap(app.tab("Sources"))
+        tap(app.sourceRow(named: "Tokyo"))
         tap(app.buttons["Unlock"].firstMatch)
         let prompt = XCUIApplication(bundleIdentifier: "com.apple.springboard")
         capture(
@@ -86,28 +93,33 @@ final class ScreenMapSourcesHome: ScreenMapCase {
 
     func testHeroEmpty() {
         launch(.populated, fault: ["source-hero-empty"])
-        tap(app.tab("Sources"))
+
+tap(app.tab("Sources"))
         tap(app.sourceRow(named: "Melbourne"))
         capture("sources.home.hero-empty", settledOn: app.moreMenu)
     }
 
     func testPresetEmpty() {
         launch(.populated, fault: ["source-preset-empty"])
-        tap(app.tab("Sources"))
+
+tap(app.tab("Sources"))
         tap(app.sourceRow(named: "Melbourne"))
         capture("sources.home.preset-empty", settledOn: app.buttons["Try Again"].firstMatch)
     }
 
     func testNotices() {
         launch(.populated, arguments: ["-AletheiaDemoMissing", "moe.aletheia.atsumaru"])
-        tap(app.tab("Sources"))
-        tap(app.sourceRow(named: "Melbourne"))
+
+tap(app.tab("Sources"))
+        tap(app.sourceRow(named: "Tokyo"))
         capture("sources.home.notices", settledOn: app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'left to fill in'")).firstMatch)
     }
 
     func testPresetFailed() {
         launch(.offline)
-        openHome()
+
+tap(app.tab("Sources"))
+        tap(app.sourceRow(named: "Tokyo"))
         capture("sources.home.preset-failed", settledOn: app.buttons["Try Again"].firstMatch)
     }
 }

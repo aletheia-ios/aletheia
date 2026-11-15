@@ -10,7 +10,8 @@ import XCTest
 final class ScreenMapSourcesLists: ScreenMapCase {
     func testPopulatedMenuAndRemove() {
         launch(.populated)
-        addOfficialList()
+
+addOfficialList()
         capture("sources.lists.populated", settledOn: app.listRow)
 
         app.listRow.press(forDuration: 1)
@@ -23,7 +24,8 @@ final class ScreenMapSourcesLists: ScreenMapCase {
 
     func testListScreen() {
         launch(.populated)
-        addOfficialList()
+
+addOfficialList()
         tap(app.listRow)
         capture("sources.list.populated", settledOn: app.installGlyph)
 
@@ -34,7 +36,8 @@ final class ScreenMapSourcesLists: ScreenMapCase {
 
     func testUpdateSheet() {
         launch(.populated)
-        addOfficialList()
+
+addOfficialList()
         tap(app.listRow)
         tap(app.installGlyph)
         capture("sources.install.update", settledOn: app.text("REQUESTS IT CAN MAKE"))
@@ -42,33 +45,38 @@ final class ScreenMapSourcesLists: ScreenMapCase {
 
     func testListLoading() {
         launch(.populated, hold: ["source-list"])
-        addOfficialList()
+
+addOfficialList()
         tap(app.listRow)
-        capture("sources.list.loading", settledOn: app.staticTexts["Sol"])
+        capture("sources.list.loading", settledOn: app.images["Loading"].firstMatch)
     }
 
     func testInstallLoading() {
         launch(.populated, hold: ["source-install"])
-        openInstallSheet()
+
+openInstallSheet(of: "Lisbon")
         capture("sources.install.loading", settledOn: app.navigationBars["Install Source"])
     }
 
     func testInstallUnreadable() {
         launch(.populated, fault: ["source-install-stage"])
-        openInstallSheet()
+
+openInstallSheet(of: "Lisbon")
         capture("sources.install.failed", settledOn: app.text("Couldn't Load Source"))
     }
 
     func testInstallRefused() {
         launch(.populated, fault: ["source-install"])
-        openInstallSheet()
+
+openInstallSheet(of: "Lisbon")
         tap(app.installAction)
         capture("sources.install.install-failed", settledOn: app.text("Couldn't Install"))
     }
 
     func testVacatedAlert() {
         launch(.populated, arguments: ["-AletheiaDemoReplaces", "moe.aletheia.mangadex"])
-        openInstallSheet(of: "Atsumaru")
+
+openInstallSheet(of: "Lisbon")
         tap(app.buttons.matching(NSPredicate(format: "label CONTAINS 'to move'")).firstMatch)
         tap(app.buttons["Select All"].firstMatch)
         tap(app.navigationBars.buttons.element(boundBy: 0))
@@ -77,17 +85,12 @@ final class ScreenMapSourcesLists: ScreenMapCase {
 
         tap(app.alerts.firstMatch.buttons["Keep"])
         expectAbsent(app.alerts.firstMatch)
-        backToSources()
-        tap(app.sourceRow(named: "Melbourne"))
-        tap(app.moreMenu)
-        tap(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Revert to'")).firstMatch)
-        tap(app.alerts.firstMatch.buttons["Revert"])
-        expectAbsent(app.alerts.firstMatch)
     }
 
     func testListRemoveAlert() {
         launch(.populated)
-        addOfficialList()
+
+addOfficialList()
         tap(app.listRow)
         tap(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Remove '")).firstMatch)
         capture("sources.list.remove-alert", settledOn: app.alertCancel)
@@ -96,14 +99,24 @@ final class ScreenMapSourcesLists: ScreenMapCase {
 
     func testListEmpty() {
         launch(.populated, fault: ["source-list-empty"])
-        addOfficialList()
+
+addOfficialList()
         tap(app.listRow)
         capture("sources.list.empty", settledOn: app.buttons["Check for Updates"].firstMatch)
     }
 
+    func testListFailed() {
+        launch(.populated, fault: ["source-list-load"])
+
+addOfficialList()
+        tap(app.listRow)
+        capture("sources.list.failed", settledOn: app.text("Couldn't Load Source List"))
+    }
+
     func testListOutcomeAlert() {
         launch(.populated)
-        addOfficialList()
+
+addOfficialList()
         tap(app.listRow)
         tap(app.refreshListButton)
         tap(app.buttons["Check"].firstMatch)
@@ -112,7 +125,8 @@ final class ScreenMapSourcesLists: ScreenMapCase {
 
     func testListFailureAlert() {
         launch(.populated, fault: ["source-list-action"])
-        addOfficialList()
+
+addOfficialList()
         tap(app.listRow)
         tap(app.refreshListButton)
         tap(app.buttons["Check"].firstMatch)
@@ -121,7 +135,8 @@ final class ScreenMapSourcesLists: ScreenMapCase {
 
     func testListsOutcomeAlert() {
         launch(.populated)
-        addOfficialList()
+
+addOfficialList()
         expect(app.listRow)
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3))
             .press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8)))
@@ -130,7 +145,8 @@ final class ScreenMapSourcesLists: ScreenMapCase {
 
     func testListsFailureAlert() {
         launch(.populated, fault: ["source-lists-remove"])
-        addOfficialList()
+
+addOfficialList()
         app.listRow.press(forDuration: 1)
         tap(app.buttons["Remove Source List"].firstMatch)
         tap(app.alerts.firstMatch.buttons["Remove"])
@@ -139,7 +155,8 @@ final class ScreenMapSourcesLists: ScreenMapCase {
 
     func testInstallElsewhere() {
         launch(.populated, arguments: ["-AletheiaDemoElsewhere", "moe.aletheia.atsumaru"])
-        openInstallSheet(of: "Atsumaru")
+
+openInstallSheet(of: "Tokyo")
         capture(
             "sources.install.elsewhere",
             settledOn: app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Already installed from'"))
@@ -148,7 +165,8 @@ final class ScreenMapSourcesLists: ScreenMapCase {
 
     func testInstallTakeover() {
         launch(.populated, arguments: ["-AletheiaDemoReplaces", "moe.aletheia.mangadex"])
-        openInstallSheet(of: "Atsumaru")
+
+openInstallSheet(of: "Lisbon")
         capture(
             "sources.install.takeover",
             settledOn: app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Takes over'")).firstMatch)
@@ -162,7 +180,8 @@ final class ScreenMapSourcesLists: ScreenMapCase {
 
     func testListNoMatches() {
         launch(.populated)
-        addOfficialList()
+
+addOfficialList()
         tap(app.listRow)
         expect(app.installGlyph)
         filterScreen("zzzz")
@@ -171,14 +190,16 @@ final class ScreenMapSourcesLists: ScreenMapCase {
 
     func testListsNoMatches() {
         launch(.populated)
-        addOfficialList()
+
+addOfficialList()
         filterScreen("zzzz")
         capture("sources.lists.no-matches", settledOn: app.noResults)
     }
 
     func testEmptyAndAddAlert() {
         launch(.populated)
-        openLists()
+
+openLists()
         capture("sources.lists.empty", settledOn: app.buttons["Add a Source List"])
 
         tap(app.navigationBars.buttons["Add Source List"].firstMatch)
@@ -187,7 +208,8 @@ final class ScreenMapSourcesLists: ScreenMapCase {
 
     func testInvalidAlert() {
         launch(.populated)
-        openLists()
+
+openLists()
         submitListAddress("not an address")
         capture("sources.lists.invalid-alert", settledOn: app.alertOK)
         tap(app.alertOK)
@@ -195,21 +217,24 @@ final class ScreenMapSourcesLists: ScreenMapCase {
 
     func testTrustSecure() {
         launch(.populated)
-        openLists()
+
+openLists()
         submitListAddress("https://sources.aletheia.moe/main/index.json")
         capture("sources.trust.secure", settledOn: app.text("PUBLISHED BY"))
     }
 
     func testTrustInsecure() {
         launch(.populated)
-        openLists()
+
+openLists()
         submitListAddress("http://example.com/index.json")
         capture("sources.trust.insecure", settledOn: app.text("Not sent securely"))
     }
 
     func testTrustFailed() {
         launch(.offline)
-        openLists()
+
+openLists()
         submitListAddress("https://sources.aletheia.moe/main/index.json")
         expect(app.text("PUBLISHED BY"))
         let adds = app.buttons.matching(NSPredicate(format: "label == 'Add Source List'"))

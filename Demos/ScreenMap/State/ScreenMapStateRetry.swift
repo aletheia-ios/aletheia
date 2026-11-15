@@ -22,19 +22,22 @@ final class ScreenMapStateRetry: ScreenMapCase {
 
     func testSourcesEmpty() {
         launch(.empty, arguments: ["-AletheiaDemoNoSources", "YES"])
-        openDoor("Manage Sources")
+
+openDoor("Manage Sources")
         capture("settings.sources.empty", settledOn: app.text("No Sources Yet"))
     }
 
     func testTranslationsNone() {
         launch(.populated, fault: ["settings-translations-empty"])
-        openDoor("Translations")
+
+openDoor("Translations")
         capture("settings.translations.no-languages", settledOn: app.text("None are available on this device."))
     }
 
     func testEmptySection() {
         launch(.populated, arguments: ["-AletheiaDemoEmptyCollection", "YES"])
-        tap(app.tab("Library"))
+
+tap(app.tab("Library"))
         let shelf = app.staticTexts["Empty Shelf"].firstMatch
         reveal(shelf)
         capture("library.section.empty", settledOn: shelf)
@@ -42,7 +45,8 @@ final class ScreenMapStateRetry: ScreenMapCase {
 
     func testDeleteLocked() {
         launch(.populated, arguments: ["-AletheiaDemoLock", "YES"])
-        tap(app.tab("Library"))
+
+tap(app.tab("Library"))
         expect(app.libraryCard)
         tap(app.hopperPicker)
         expect(app.navigationBars["Collections"])
@@ -64,7 +68,7 @@ final class ScreenMapStateRetry: ScreenMapCase {
 
     func testPreview() {
         saveAndOpenPanels()
-        tap(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Kunon'")).firstMatch)
+        tap(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Isshiki'")).firstMatch)
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4)).tap()
         capture("bookmarks.preview.populated", settledOn: app.sheetClose)
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).press(forDuration: 1)
@@ -75,7 +79,8 @@ final class ScreenMapStateRetry: ScreenMapCase {
 final class ScreenMapStateRestoreFlow: ScreenMapCase {
     func testTrackerRestore() {
         launch(.populated)
-        openDoor("Backup & Transfer")
+
+openDoor("Backup & Transfer")
         tap(app.text("From a Tracker"))
         capture("settings.tracker-restore.tracker.populated", settledOn: app.staticTexts["AniList"].firstMatch)
         tap(app.staticTexts["AniList"].firstMatch)

@@ -10,8 +10,10 @@ import XCTest
 final class ScreenMapSearchGlobal: ScreenMapCase {
     func testResults() {
         launch(.populated)
+
         tap(app.tab("Search"))
         expect(app.searchField)
+
         app.search(app.recordedQuery)
         expectAbsent(app.text("Searching"))
         capture("search.global.results", settledOn: app.searchField)
@@ -19,16 +21,20 @@ final class ScreenMapSearchGlobal: ScreenMapCase {
 
     func testSearching() {
         launch(.loading)
+
         tap(app.tab("Search"))
         expect(app.searchField)
+
         app.search(app.recordedQuery)
         capture("search.global.searching", settledOn: app.text("Searching"))
     }
 
     func testSectionEmpty() {
         launch(.populated)
+
         tap(app.tab("Search"))
         expect(app.searchField)
+
         app.search(app.emptyQuery)
         capture(
             "search.global.section-empty",
@@ -37,9 +43,12 @@ final class ScreenMapSearchGlobal: ScreenMapCase {
 
     func testSectionLocked() {
         launch(.populated, arguments: ["-AletheiaDemoLockSource", "moe.aletheia.atsumaru"])
+
         tap(app.tab("Search"))
         expect(app.searchField)
+
         app.search(app.recordedQuery)
+
         let unlock = app.buttons["Unlock"].firstMatch
         reveal(unlock)
         capture("search.global.section-locked", settledOn: unlock)
@@ -47,12 +56,17 @@ final class ScreenMapSearchGlobal: ScreenMapCase {
 
     func testUnlockPrompt() {
         launch(.populated, arguments: ["-AletheiaDemoLockSource", "moe.aletheia.atsumaru"])
+
         tap(app.tab("Search"))
         expect(app.searchField)
+
         app.search(app.recordedQuery)
+
         let unlock = app.buttons["Unlock"].firstMatch
         reveal(unlock)
         tap(unlock)
+        expectAbsent(app.keyboards.firstMatch)
+
         let prompt = XCUIApplication(bundleIdentifier: "com.apple.springboard")
         capture(
             "search.global.unlock-faceid",
@@ -62,6 +76,7 @@ final class ScreenMapSearchGlobal: ScreenMapCase {
 
     func testSettingsNoSources() {
         launch(.empty, arguments: ["-AletheiaDemoNoSources", "YES"])
+
         tap(app.tab("Search"))
         tap(app.buttons["gearshape"].firstMatch)
         capture("search.settings.no-sources", settledOn: app.buttons["Manage Sources"].firstMatch)
@@ -69,6 +84,7 @@ final class ScreenMapSearchGlobal: ScreenMapCase {
 
     func testNoSources() {
         launch(.populated)
+
         tap(app.tab("Search"))
         tap(app.buttons["gearshape"].firstMatch)
         expect(app.switches.firstMatch)
@@ -79,12 +95,14 @@ final class ScreenMapSearchGlobal: ScreenMapCase {
 
         tap(app.buttons["Close"].firstMatch)
         expect(app.searchField)
+
         app.search(app.recordedQuery)
         capture("search.global.no-sources", settledOn: app.text("No Sources in Search"))
     }
 
     func testIdleAndRecentMenu() {
         launch(.populated)
+
         tap(app.tab("Search"))
         capture("search.global.idle", settledOn: app.recentHeader)
 
@@ -94,8 +112,10 @@ final class ScreenMapSearchGlobal: ScreenMapCase {
 
     func testAdultHidden() {
         launch(.populated)
+
         tap(app.tab("Search"))
         expect(app.searchField)
+
         app.search(app.seriesQuery)
         capture(
             "search.global.adult-hidden",
