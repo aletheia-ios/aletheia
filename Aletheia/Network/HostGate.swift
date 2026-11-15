@@ -16,6 +16,10 @@ actor HostGate {
     private var warned: Set<String> = []
     private var granted: Set<UUID> = []
 
+    private enum Timing {
+        static let stall: Duration = .seconds(5)
+    }
+
     init(
         limit: Int = Constants.Network.requestsPerHost,
         overrides: [String: Int] = Constants.Network.requestsPerHostOverrides,
@@ -64,10 +68,10 @@ actor HostGate {
 
         let depth = (waiting[host]?.count ?? 0) + 1
         let watchdog = Task { [log] in
-            try? await Task.sleep(for: .seconds(5))
+            try? await Task.sleep(for: Timing.stall)
             guard !Task.isCancelled, self.warned.insert(host).inserted else { return }
             log.log(
-                "waiting on \(host) for 5s+ - \(depth) deep, \(self.limit(for: host)) slot(s)",
+                "waiting on \(host) for \(Int(Timing.stall.components.seconds))s+ - \(depth) deep, \(self.limit(for: host)) slot(s)",
                 level: .warning,
                 category: .network
             )
