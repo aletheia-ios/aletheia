@@ -26,7 +26,6 @@ actor ScriptEngine {
     private var idle: Task<Void, Never>?
 
     static let deadline: Duration = .seconds(30)
-    static let tick: Duration = .seconds(1)
     static let idleRelease: Duration = .seconds(60)
 
     init(slug: String, script: String, bridge: ScriptBridge, log: AppLog = .shared) {
@@ -86,10 +85,12 @@ extension ScriptEngine {
                 let started = ContinuousClock.now
                 let capturing = AuthInterlude.elapsed
                 while true {
-                    try await Task.sleep(for: ScriptEngine.tick)
                     let waited = ContinuousClock.now - started
                     let paused = AuthInterlude.elapsed - capturing
-                    if waited - paused > ScriptEngine.deadline { throw Overran() }
+                    let remaining = ScriptEngine.deadline - (waited - paused)
+                    if remaining <= .zero { throw Overran() }
+
+                    try await Task.sleep(for: remaining)
                 }
             }
 
