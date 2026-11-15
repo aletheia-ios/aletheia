@@ -267,22 +267,27 @@ final class SearchGridViewModel {
             var previous = state
             if entries.isEmpty, !isIdle { triggerSearch() }
 
-            while !Task.isCancelled {
-                try? await Task.sleep(for: debounce)
-                guard !Task.isCancelled else { break }
+            var pending: Task<Void, Never>?
+            defer { pending?.cancel() }
 
-                let current = state
+            for await current in Observations({ self.state }) {
                 guard current != previous else { continue }
                 previous = current
 
-                guard !isIdle else {
-                    searchTask?.cancel()
-                    resetPagination()
-                    continue
-                }
+                pending?.cancel()
+                pending = Task { @MainActor [debounce] in
+                    try? await Task.sleep(for: debounce)
+                    guard !Task.isCancelled else { return }
 
-                resetPagination()
-                triggerSearch()
+                    guard !isIdle else {
+                        searchTask?.cancel()
+                        resetPagination()
+                        return
+                    }
+
+                    resetPagination()
+                    triggerSearch()
+                }
             }
         }
     }

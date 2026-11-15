@@ -353,4 +353,19 @@ struct SearchGridViewModelTests {
         #expect(vm.failure != nil)
         #expect(vm.entries.isEmpty)
     }
+
+    @Test
+    func clearingTextEmptiesGrid() async throws {
+        var fake = source()
+        fake.stubs = [SeriesStub(slug: "moe.test.source.0", title: "0", cover: nil)]
+        let vm = try model(fake)
+        vm.startObserving()
+        await until { vm.entries.count == 1 && !vm.isLoading }
+
+        vm.searchText = ""
+        await until { vm.entries.isEmpty }
+
+        #expect(vm.entries.isEmpty)
+        vm.stopObserving()
+    }
 }
