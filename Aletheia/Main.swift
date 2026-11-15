@@ -42,6 +42,7 @@ struct AletheiaApp: App {
         CrashReports.shared.start()
         PerformanceReports.shared.start()
         KingfisherManager.shared.defaultOptions = [.cacheSerializer(DownloadedBytesSerializer())]
+        Self.configureImageCache()
         #if DEBUG
         if DemoURLProtocol.store != nil {
             let images = KingfisherManager.shared.downloader.sessionConfiguration
@@ -50,6 +51,12 @@ struct AletheiaApp: App {
         }
         #endif
         FrameMonitor.shared.start()
+    }
+
+    static let imageMemoryLimit = 160 * 1024 * 1024
+
+    static func configureImageCache() {
+        ImageCache.default.memoryStorage.config.totalCostLimit = imageMemoryLimit
     }
 
     private var selection: Binding<AppTab> {
