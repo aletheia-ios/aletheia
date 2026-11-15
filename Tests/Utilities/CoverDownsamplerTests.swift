@@ -60,6 +60,18 @@ struct CoverDownsamplerTests {
         #expect(max(result.size.width, result.size.height) <= 30)
     }
 
+    @Test(arguments: [CGSize(width: 120, height: 175), CGSize(width: 402, height: 480)])
+    func fitsHomeSlot(slot: CGSize) throws {
+        let image = try #require(UIImage(data: Self.png(width: 1600, height: 2400)))
+
+        let result = try #require(
+            CoverDownsampler(size: slot).process(item: .image(image), options: Self.options(scale: 3)))
+
+        let pixels = max(result.size.width, result.size.height) * result.scale
+        #expect(pixels <= max(slot.width, slot.height) * 3 + 1)
+        #expect(pixels < 2400)
+    }
+
     @Test
     func sharesKingfisherIdentifier() {
         let identifier = CoverDownsampler(size: target).identifier

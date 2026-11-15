@@ -668,7 +668,7 @@ extension HomeScreen {
             .padding(.horizontal, dimensions.screenMargin)
 
             ScrollView(.horizontal, showsIndicators: false) {
-                HStack(alignment: .top, spacing: dimensions.spacing.space12) {
+                LazyHStack(alignment: .top, spacing: dimensions.spacing.space12) {
                     ForEach(entries) { entry in
                         NavigationLink {
                             DetailsScreen(entry: .library(entry.id))

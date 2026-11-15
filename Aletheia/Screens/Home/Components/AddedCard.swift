@@ -20,6 +20,8 @@ struct AddedCard: View {
 
     @Environment(\.dimensions) private var dimensions
     @Environment(\.compositor) private var compositor
+    @Environment(\.displayScale) private var displayScale
+    @State private var slot: CGSize = .zero
 
     private enum Layout {
         static let coverAspect: CGFloat = 11 / 16
@@ -41,16 +43,25 @@ struct AddedCard: View {
     private var Cover: some View {
         Color.clear
             .aspectRatio(Layout.coverAspect, contentMode: .fit)
+            .onGeometryChange(for: CGSize.self) { proxy in
+                CGSize(width: proxy.size.width.rounded(), height: proxy.size.height.rounded())
+            } action: {
+                slot = $0
+            }
             .overlay {
-                if let cover {
+                if let cover, slot.width > 0 {
                     KFImage(cover)
                         .requestModifier(AnyModifier.cover(slug: nil, sourceID: sourceID, registry: compositor.registry))
+                        .setProcessor(CoverDownsampler(size: slot))
+                        .scaleFactor(displayScale)
                         .loadDiskFileSynchronously(false)
                         .backgroundDecode()
                         .resizable()
                         .placeholder { Placeholder.shimmer() }
                         .fade(duration: 0.25)
                         .scaledToFill()
+                } else if cover != nil {
+                    Placeholder.shimmer()
                 } else {
                     Placeholder
                 }

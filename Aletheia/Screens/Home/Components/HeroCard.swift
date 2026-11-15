@@ -78,11 +78,13 @@ extension HeroCard {
             let width = geometry.size.width * (1 + Layout.overscan)
             let travel = reduceMotion ? 0 : -geometry.size.width * Layout.overscan / 2
 
-            CoverImage(url: entry.cover, sourceID: entry.sourceId)
+            let sample = CGSize(width: width.rounded(), height: geometry.size.height.rounded())
+
+            CoverImage(url: entry.cover, sourceID: entry.sourceId, downsampleSize: sample)
                 .frame(width: width, height: geometry.size.height)
                 .blur(radius: Layout.backdropBlur, opaque: true)
                 .overlay(alignment: .top) {
-                    CoverImage(url: entry.cover, sourceID: entry.sourceId)
+                    CoverImage(url: entry.cover, sourceID: entry.sourceId, downsampleSize: sample)
                         .frame(width: width, height: geometry.size.height, alignment: .top)
                         .clipped()
                         .mask {
