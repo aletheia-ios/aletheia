@@ -8,9 +8,12 @@
 import XCTest
 
 final class ScreenMapSettingsTracking: ScreenMapCase {
+    private static let noAccounts = "anilist:absent,myanimelist:absent,mangabaka:absent"
+
     func testTokenSheet() {
-        launch()
-        openDoor("Tracking")
+        launch(.populated, trackers: Self.noAccounts)
+
+openDoor("Tracking")
         capture("settings.tracking.disconnected", settledOn: app.buttons["Connect MangaBaka"])
 
         tap(app.buttons["Connect MangaBaka"])
@@ -19,8 +22,9 @@ final class ScreenMapSettingsTracking: ScreenMapCase {
     }
 
     func testWebAuth() {
-        launch()
-        openDoor("Tracking")
+        launch(.populated, trackers: Self.noAccounts)
+
+openDoor("Tracking")
         tap(app.buttons["Connect AniList"])
         let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
         capture("settings.tracking.web-auth.shown", settledOn: springboard.alerts.firstMatch)

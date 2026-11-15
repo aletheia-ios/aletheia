@@ -12,7 +12,8 @@ extension ScreenMapCase {
         hold: [String] = [], fault: [String] = [], mode: ScreenMapMode = .populated
     ) {
         launch(mode, hold: hold, fault: fault)
-        openDoor("Backup & Transfer")
+
+openDoor("Backup & Transfer")
         tap(app.text("Move Series"))
         tap(app.buttons.matching(NSPredicate(format: "label CONTAINS ' Series, ' AND enabled == true")).firstMatch)
         tap(app.buttons.matching(NSPredicate(format: "label CONTAINS 'How to Move'")).firstMatch)
@@ -77,8 +78,8 @@ final class ScreenMapSettingsLeftQueue: ScreenMapCase {
         openMoveQueue(hold: ["settings-migration-found"])
         searchFirstRow()
         expect(app.buttons["Save"].firstMatch)
-        tap(labelled("CONTAINS[c] '(Remake)'"))
-        capture("settings.migration.picker.populated", settledOn: app.navigationBars.firstMatch)
+        tap(app.staticTexts.matching(NSPredicate(format: "label CONTAINS ' chapters'")).firstMatch)
+        capture("settings.migration.picker.populated", settledOn: app.navigationBars["Choose a Match"])
     }
 
     func testSaved() {
@@ -119,7 +120,8 @@ final class ScreenMapSettingsLeftQueue: ScreenMapCase {
 final class ScreenMapSettingsLeftRestore: ScreenMapCase {
     private func openRestoreQueue(hold: [String] = [], fault: [String] = []) {
         launch(.populated, hold: hold, fault: fault)
-        openDoor("Backup & Transfer")
+
+openDoor("Backup & Transfer")
         tap(app.text("From a Tracker"))
         tap(app.staticTexts["AniList"].firstMatch)
         tap(app.any("Sources"))
@@ -140,26 +142,31 @@ final class ScreenMapSettingsLeftRestore: ScreenMapCase {
 final class ScreenMapSettingsLeftSystem: ScreenMapCase {
     func testMoveNoSources() {
         launch(.empty, arguments: ["-AletheiaDemoNoSources", "YES"])
-        openDoor("Backup & Transfer")
+
+openDoor("Backup & Transfer")
         tap(app.text("Move Series"))
         capture("settings.move.no-sources", settledOn: app.text("No Sources Installed"))
     }
 
     func testDisconnectedLoading() {
         launch(.populated, hold: ["settings-disconnected"], bare: true)
-        openDoor("Backup & Transfer")
+
+openDoor("Backup & Transfer")
         tap(app.text("Manage Disconnected Sources"))
         capture("settings.disconnected.loading", settledOn: app.navigationBars.firstMatch)
     }
 
     func testExporting() {
         launch(.populated, hold: ["settings-backup-exporting"])
-        openDoor("Backup & Transfer")
+
+openDoor("Backup & Transfer")
         tap(app.text("Create Backup"))
         tap(app.text("Export Library"))
+
         for term in ["Images stay here", "History follows your library", "Restoring replaces everything"] {
             tap(app.text(term))
         }
+
         let confirm = app.buttons.matching(NSPredicate(format: "label == 'Export Library'"))
         let lowest = (0..<confirm.count).map { confirm.element(boundBy: $0) }.max { $0.frame.minY < $1.frame.minY }
         tap(lowest ?? confirm.firstMatch)
@@ -168,14 +175,16 @@ final class ScreenMapSettingsLeftSystem: ScreenMapCase {
 
     func testFrozenLoading() {
         launch(.populated, hold: ["settings-collection-failures"])
-        openDoor("Collections")
+
+openDoor("Collections")
         tap(labelled("CONTAINS 'stopped updating'"))
         capture("settings.collections.frozen.loading", settledOn: app.navigationBars.firstMatch)
     }
 
     func testLogsEmpty() {
-        launch()
-        openDoor("Logs")
+        launch(.populated)
+
+openDoor("Logs")
         tap(app.buttons["Log Actions"])
         tap(app.buttons["Clear Logs"])
         tap(app.alerts.buttons["Clear Logs"])
@@ -184,13 +193,15 @@ final class ScreenMapSettingsLeftSystem: ScreenMapCase {
 
     func testLogsStorageWarning() {
         launch(.populated, hold: ["logs-storage-warning"])
-        openDoor("Logs")
+
+openDoor("Logs")
         capture("settings.logs.storage-warning", settledOn: app.text("Some logs couldn't be saved"))
     }
 
     func testLogsExport() {
-        launch()
-        openDoor("Logs")
+        launch(.populated)
+
+openDoor("Logs")
         tap(app.buttons["Log Actions"])
         tap(app.buttons.matching(NSPredicate(format: "label CONTAINS 'Export'")).firstMatch)
         capture("settings.logs.export.shown", settledOn: app.navigationBars.firstMatch)
@@ -198,7 +209,8 @@ final class ScreenMapSettingsLeftSystem: ScreenMapCase {
 
     func testPerformance() {
         launch(.populated, hold: ["settings-performance-demo"])
-        openDoor("Performance")
+
+openDoor("Performance")
         capture("settings.performance.populated", settledOn: app.text("Peak Memory"))
         tap(app.buttons["Share Reports"])
         capture("settings.performance.share.shown", settledOn: app.otherElements["ActivityListView"])
@@ -206,21 +218,24 @@ final class ScreenMapSettingsLeftSystem: ScreenMapCase {
 
     func testPerformanceFailure() {
         launch(.populated, hold: ["settings-performance-demo"], fault: ["settings-performance"])
-        openDoor("Performance")
+
+openDoor("Performance")
         tap(app.buttons["Share Reports"])
         capture("settings.performance.failure.error", settledOn: app.alerts.firstMatch)
     }
 
     func testStoragePurge() {
         launch(.populated, hold: ["storage-browsed"])
-        openDoor("Storage")
+
+openDoor("Storage")
         tap(app.text("Clear Browsed Series"))
         capture("settings.storage.purge.confirm", settledOn: app.alerts.firstMatch)
     }
 
     func testStorageFailure() {
         launch(.populated, hold: ["storage-browsed"], fault: ["storage-purge"])
-        openDoor("Storage")
+
+openDoor("Storage")
         tap(app.text("Clear Browsed Series"))
         tap(app.alerts.buttons["Clear"])
         capture("settings.storage.failure.error", settledOn: app.alerts.firstMatch)
@@ -228,7 +243,8 @@ final class ScreenMapSettingsLeftSystem: ScreenMapCase {
 
     func testTokenError() {
         launch(.populated, fault: ["settings-tracking"], trackers: "mangabaka:absent")
-        openDoor("Tracking")
+
+openDoor("Tracking")
         tap(app.buttons["Connect MangaBaka"])
         app.typeText("mb-demotoken123")
         tap(app.buttons.matching(NSPredicate(format: "label == 'Connect'")).allElementsBoundByIndex.last ?? app.buttons["Connect"])
@@ -237,31 +253,37 @@ final class ScreenMapSettingsLeftSystem: ScreenMapCase {
 
     func testConnectFailure() {
         launch(.populated, fault: ["settings-tracking"], trackers: "anilist:absent")
-        openDoor("Tracking")
+
+openDoor("Tracking")
         tap(app.buttons["Connect AniList"])
         capture("settings.tracking.failure.error", settledOn: app.alerts.firstMatch)
     }
 
     func testTokenHelp() {
         launch(.populated, trackers: "mangabaka:absent")
-        openDoor("Tracking")
+
+openDoor("Tracking")
         tap(app.buttons["Connect MangaBaka"])
         tap(app.any("Open Account Settings"))
         capture("settings.tracking.token-help.shown", settledOn: safariWindow)
     }
 
     func testSourceWebsite() {
-        launch()
-        openDoor("Manage Sources")
-        tap(app.text("MangaDex"))
-        tap(app.any("mangadex.org"))
+        launch(.populated)
+
+openDoor("Manage Sources")
+        tap(app.text("Paris"))
+        let website = app.any("Website, paris.example")
+        expect(website)
+        website.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).tap()
         capture("settings.sources.detail.website.shown", settledOn: safariWindow)
     }
 
     func testSourcesFailure() {
         launch(.populated, fault: ["settings-sources"])
-        openDoor("Manage Sources")
-        tap(app.text("MangaDex"))
+
+openDoor("Manage Sources")
+        tap(app.text("Paris"))
         app.swipeUp()
         tap(app.buttons["Remove Source"])
         tap(app.alerts.buttons["Remove"])

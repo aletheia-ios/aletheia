@@ -8,9 +8,16 @@
 import XCTest
 
 final class ScreenMapDetailsSheets: ScreenMapCase {
+    override func setUp() {
+        super.setUp()
+
+        XCUIApplication(bundleIdentifier: "com.apple.mobilesafari").terminate()
+    }
+
     func testEdit() {
         launch(.populated)
-        openFirstSeries()
+
+openFirstSeries()
 
         tap(app.moreActions)
         tap(app.menuButton("Edit Details"))
@@ -28,7 +35,8 @@ final class ScreenMapDetailsSheets: ScreenMapCase {
 
     func testTitles() {
         launch(.populated)
-        openFirstSeries()
+
+openFirstSeries()
 
         tap(app.seriesTitle)
         capture("details.titles.populated", settledOn: app.navigationBars["Titles"])
@@ -43,9 +51,10 @@ final class ScreenMapDetailsSheets: ScreenMapCase {
 
     func testCovers() {
         launch(.populated)
-        openFirstSeries()
 
-        tap(app.buttons["photo"].firstMatch)
+openFirstSeries()
+
+        cover.tap()
         capture("details.covers.populated", settledOn: app.navigationBars["Covers"])
 
         hero.press(forDuration: 1)
@@ -57,15 +66,21 @@ final class ScreenMapDetailsSheets: ScreenMapCase {
 
     func testCoverPreview() {
         launch(.populated)
-        openFirstSeries()
 
-        tap(app.buttons["photo"].firstMatch)
+openFirstSeries()
+
+        cover.tap()
         expect(app.navigationBars["Covers"])
+
         hero.tap()
         capture("details.covers.preview", settledOn: app.buttons["Close"].firstMatch)
 
         app.images.firstMatch.press(forDuration: 1)
         capture("details.covers.preview-context-menu", settledOn: app.menuItem("Save to Photos"))
+    }
+
+    private var cover: XCUICoordinate {
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.47))
     }
 
     private var hero: XCUICoordinate {
@@ -74,7 +89,8 @@ final class ScreenMapDetailsSheets: ScreenMapCase {
 
     func testMerge() {
         launch(.populated)
-        openFirstSeries()
+
+openFirstSeries()
 
         tap(app.moreActions)
         tap(app.menuButton("Merge Into"))
@@ -83,6 +99,7 @@ final class ScreenMapDetailsSheets: ScreenMapCase {
 
         tap(app.searchFields.firstMatch)
         app.searchFields.firstMatch.typeText("Regressor")
+
         let candidate = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Regressor'")).firstMatch
         capture("details.merge.populated", settledOn: candidate)
 
@@ -96,11 +113,13 @@ final class ScreenMapDetailsSheets: ScreenMapCase {
 
     func testMergeSearchEmpty() {
         launch(.populated)
-        openFirstSeries()
+
+openFirstSeries()
 
         tap(app.moreActions)
         tap(app.menuButton("Merge Into"))
         expect(app.navigationBars["Merge Into"])
+
         let field = app.searchFields.firstMatch
         tap(field)
         field.typeText("zzqxjvkwq")
@@ -110,12 +129,14 @@ final class ScreenMapDetailsSheets: ScreenMapCase {
 
     func testSources() {
         launch(.populated)
-        openFirstSeries()
+
+openFirstSeries()
 
         let row = app.buttons.matching(NSPredicate(format: "label CONTAINS 'PRIMARY'")).firstMatch
         reveal(row)
         tap(row)
         capture("details.sources.origin-detail", settledOn: app.navigationBars.buttons["Close"].firstMatch)
+
         tap(app.navigationBars.buttons["Close"].firstMatch)
         expectAbsent(app.navigationBars.buttons["Close"].firstMatch)
 
@@ -125,10 +146,12 @@ final class ScreenMapDetailsSheets: ScreenMapCase {
 
     func testSetup() {
         launch(.populated)
-        openFirstSeries()
+
+openFirstSeries()
 
         tap(app.libraryAction)
         expect(app.buttons["Add to Library"].firstMatch)
+
         tap(app.libraryAction)
         capture("details.setup.trackers", settledOn: app.setupClose)
 
@@ -141,7 +164,8 @@ final class ScreenMapDetailsSheets: ScreenMapCase {
 
     func testNotInLibrary() {
         launch(.populated)
-        openFirstSeries()
+
+openFirstSeries()
 
         tap(app.libraryAction)
         capture("details.main.not-in-library", settledOn: app.buttons["Add to Library"].firstMatch)

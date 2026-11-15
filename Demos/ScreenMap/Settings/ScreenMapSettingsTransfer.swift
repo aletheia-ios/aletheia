@@ -9,8 +9,9 @@ import XCTest
 
 final class ScreenMapSettingsTransfer: ScreenMapCase {
     func testMove() {
-        launch()
-        openDoor("Backup & Transfer")
+        launch(.populated)
+
+openDoor("Backup & Transfer")
         tap(app.text("Move Series"))
         capture("settings.move.from.populated", settledOn: app.text("Which source to move series off"))
 
@@ -24,8 +25,9 @@ final class ScreenMapSettingsTransfer: ScreenMapCase {
     }
 
     func testTrackerRestore() {
-        launch()
-        openDoor("Backup & Transfer")
+        launch(.populated, trackers: "anilist:absent,myanimelist:absent,mangabaka:absent")
+
+openDoor("Backup & Transfer")
         tap(app.text("From a Tracker"))
         capture("settings.tracker-restore.no-accounts", settledOn: app.text("No Accounts Connected"))
     }

@@ -9,15 +9,17 @@ import XCTest
 
 final class ScreenMapSettingsCollections: ScreenMapCase {
     func testNew() {
-        launch()
-        openDoor("Collections")
+        launch(.populated)
+
+openDoor("Collections")
         tap(app.buttons["New Collection"])
         capture("settings.collections.new.empty", settledOn: app.textFields["Name"])
     }
 
     func testList() {
-        launch()
-        createCollection("Weekend")
+        launch(.populated)
+
+createCollection("Weekend")
         addCollection("Commute")
         capture("settings.collections.populated", settledOn: app.text("Commute"))
 
@@ -32,8 +34,9 @@ final class ScreenMapSettingsCollections: ScreenMapCase {
     }
 
     func testDetailAndForm() {
-        launch()
-        createCollection()
+        launch(.populated)
+
+createCollection()
         tap(app.text("Weekend"))
         capture("settings.collections.detail.populated", settledOn: app.text("Edit Filters"))
 
@@ -42,24 +45,27 @@ final class ScreenMapSettingsCollections: ScreenMapCase {
     }
 
     func testMembersEmpty() {
-        launch()
-        createCollection()
+        launch(.populated)
+
+createCollection()
         tap(app.text("Weekend"))
         tap(app.text("Series"))
         capture("settings.collections.members.empty", settledOn: app.text("No Series"))
     }
 
     func testRulesEmpty() {
-        launch()
-        createCollection()
+        launch(.populated)
+
+createCollection()
         tap(app.text("Weekend"))
         tap(app.text("Edit Filters"))
         capture("settings.collections.rules.empty", settledOn: app.navigationBars.firstMatch)
     }
 
     func testRuleMenus() {
-        launch()
-        createCollection()
+        launch(.populated)
+
+createCollection()
         tap(app.text("Weekend"))
         tap(app.text("Edit Filters"))
         tap(app.buttons["How these conditions combine"])

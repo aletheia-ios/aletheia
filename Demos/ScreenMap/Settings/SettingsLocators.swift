@@ -52,8 +52,8 @@ extension ScreenMapCase {
     }
 
     func addCollection(_ name: String) {
-        expect(app.buttons["New Collection"])
-        guard !app.staticTexts[name].firstMatch.waitForExistence(timeout: 3) else { return }
+        expect(app.buttons.matching(NSPredicate(format: "label IN {'Edit', 'Create Collection'}")).firstMatch)
+        guard !app.staticTexts[name].firstMatch.exists else { return }
 
         tap(app.buttons["New Collection"])
         tap(app.textFields["Name"])

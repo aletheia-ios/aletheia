@@ -9,8 +9,9 @@ import XCTest
 
 final class ScreenMapSettingsMain: ScreenMapCase {
     func testMain() {
-        launch()
-        openSettings()
+        launch(.populated)
+
+openSettings()
         capture("settings.main.populated", settledOn: app.door("Reader"))
 
         tap(app.settingsSearch)
@@ -22,21 +23,17 @@ final class ScreenMapSettingsMain: ScreenMapCase {
     }
 
     func testReader() {
-        launch()
-        openDoor("Reader")
+        launch(.populated)
+
+openDoor("Reader")
         capture("settings.reader.populated", settledOn: app.navigationBars["Reader"])
     }
 
     func testChangelog() {
-        launch()
-        openDoor("Changelog")
-        capture("settings.changelog.populated", settledOn: app.navigationBars["Changelog"])
-    }
+        launch(.populated)
 
-    func testDeveloper() {
-        launch()
-        openDoor("Developer")
-        capture("settings.developer.populated", settledOn: app.navigationBars["Developer"])
+openDoor("Changelog")
+        capture("settings.changelog.populated", settledOn: app.navigationBars["Changelog"])
     }
 }
 

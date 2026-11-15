@@ -8,9 +8,15 @@
 import XCTest
 
 final class ScreenMapSettingsSourceStates: ScreenMapCase {
+    override func tearDown() {
+        XCUIApplication(bundleIdentifier: "com.apple.Preferences").terminate()
+        super.tearDown()
+    }
+
     func testDetailFailure() {
         launch(.populated, fault: ["settings-sources"])
-        openDoor("Manage Sources")
+
+openDoor("Manage Sources")
         tap(app.text("Sydney"))
         app.swipeUp()
         tap(app.buttons["Remove Source"])
@@ -20,7 +26,8 @@ final class ScreenMapSettingsSourceStates: ScreenMapCase {
 
     func testImportLeaveConfirm() {
         launch(.populated, hold: ["backup-ghost"])
-        openDoor("Backup & Transfer")
+
+openDoor("Backup & Transfer")
         tap(app.text("Restore from Backup"))
         tap(app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'demo-library'")).firstMatch)
         tap(app.buttons.matching(NSPredicate(format: "label CONTAINS 'Restore'")).firstMatch)
@@ -32,8 +39,9 @@ final class ScreenMapSettingsSourceStates: ScreenMapCase {
     }
 
     func testIosSettings() {
-        launch(.populated, hold: ["refresh-bg-off"])
-        tap(app.tab("Home"))
+        launch(.populated, hold: ["refresh-bg-off"], arguments: ["-refresh.automatic", "YES"])
+
+tap(app.tab("Home"))
         tap(app.buttons["Settings"].firstMatch)
         tap(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Chapter Updates'")).firstMatch)
         tap(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Background App Refresh is off'")).firstMatch)

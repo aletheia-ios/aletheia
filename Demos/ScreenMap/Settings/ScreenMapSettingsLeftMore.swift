@@ -10,7 +10,8 @@ import XCTest
 final class ScreenMapSettingsLeftReplaced: ScreenMapCase {
     private func openReplaced(hold: [String] = ["settings-transfer-open"], claim: Bool = false) {
         launch(.populated, hold: hold, arguments: claim ? ["-AletheiaDemoClaim", "YES"] : [])
-        openDoor("Backup & Transfer")
+
+openDoor("Backup & Transfer")
         tap(app.text("Move Off a Replaced Source"))
     }
 
@@ -31,7 +32,8 @@ final class ScreenMapSettingsLeftReplaced: ScreenMapCase {
 
     func testDisconnectedNoSources() {
         launch(.empty, hold: ["settings-transfer-open"], arguments: ["-AletheiaDemoNoSources", "YES"])
-        openDoor("Backup & Transfer")
+
+openDoor("Backup & Transfer")
         tap(app.text("Manage Disconnected Sources"))
         capture("settings.disconnected.no-sources", settledOn: app.text("No Sources Installed"))
     }
@@ -44,7 +46,8 @@ final class ScreenMapSettingsLeftBackup: ScreenMapCase {
 
     private func restoreWithGhost(_ hold: String) {
         launch(.populated, hold: [hold])
-        openDoor("Backup & Transfer")
+
+openDoor("Backup & Transfer")
         tap(app.text("Restore from Backup"))
         tap(picked("demo-library"))
         tap(app.buttons.matching(NSPredicate(format: "label CONTAINS 'Restore'")).firstMatch)
@@ -70,7 +73,8 @@ final class ScreenMapSettingsLeftBackup: ScreenMapCase {
 
     func testAutoFailure() {
         launch(.populated, fault: ["settings-backup-folder"])
-        openDoor("Backup & Transfer")
+
+openDoor("Backup & Transfer")
         tap(app.text("Auto Backup"))
         tap(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Folder'")).firstMatch)
         capture("settings.backup.auto.failure.error", settledOn: app.alerts.firstMatch)
@@ -80,14 +84,15 @@ final class ScreenMapSettingsLeftBackup: ScreenMapCase {
 final class ScreenMapSettingsLeftRules: ScreenMapCase {
     private func openSmart(_ name: String, then row: String? = nil) {
         launch(.populated, arguments: ["-AletheiaDemoSmart", "YES"])
-        openDoor("Collections")
+
+openDoor("Collections")
         tap(app.text(name))
 
         if let row { tap(app.text(row)) }
     }
 
     func testRebuildPopulated() {
-        openSmart("Rebuild Shelf", then: "Rebuild Collection")
+        openSmart("Drift Shelf", then: "Rebuild Collection")
         capture("settings.collections.rebuild.populated", settledOn: app.buttons["Rebuild"].firstMatch)
     }
 
@@ -98,14 +103,16 @@ final class ScreenMapSettingsLeftRules: ScreenMapCase {
 
     func testFrozen() {
         launch(.populated, arguments: ["-AletheiaDemoSmart", "YES"])
-        openDoor("Collections")
+
+openDoor("Collections")
         tap(labelled("CONTAINS 'stopped updating'"))
         capture("settings.collections.frozen.populated", settledOn: app.navigationBars["Filters Needing Attention"])
     }
 
     func testFrozenEmpty() {
         launch(.populated, hold: ["settings-collection-banner"])
-        openDoor("Collections")
+
+openDoor("Collections")
         tap(labelled("CONTAINS 'stopped updating'"))
         capture("settings.collections.frozen.empty", settledOn: app.text("Nothing to Fix"))
     }
@@ -114,7 +121,8 @@ final class ScreenMapSettingsLeftRules: ScreenMapCase {
 final class ScreenMapSettingsLeftTranslations: ScreenMapCase {
     func testRemoveDetector() {
         launch(.populated, hold: ["translation-detector"])
-        openDoor("Translations")
+
+openDoor("Translations")
         tap(app.buttons["Remove Panel Detector"].firstMatch)
         capture("settings.translations.remove-detector.confirm", settledOn: app.alerts.firstMatch)
     }

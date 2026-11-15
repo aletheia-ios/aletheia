@@ -10,7 +10,8 @@ import XCTest
 final class ScreenMapSettingsLeftCollections: ScreenMapCase {
     private func openMembers() {
         launch(.populated)
-        openDoor("Collections")
+
+openDoor("Collections")
         tap(app.collectionViews.buttons.firstMatch)
         tap(app.text("Series"))
     }
@@ -35,22 +36,25 @@ final class ScreenMapSettingsLeftCollections: ScreenMapCase {
     }
 
     func testRebuild() {
-        launch(.populated)
-        openDoor("Collections")
-        tap(app.collectionViews.buttons.firstMatch)
+        launch(.populated, arguments: ["-AletheiaDemoSmart", "YES"])
+
+openDoor("Collections")
+        tap(app.text("Rebuild Shelf"))
         tap(app.text("Rebuild Collection"))
-        capture("settings.collections.rebuild.up-to-date", settledOn: app.navigationBars.firstMatch)
+        capture("settings.collections.rebuild.up-to-date", settledOn: app.text("Already Up to Date"))
     }
 
     func testRuleValue() {
         launch(.populated)
-        openDoor("Collections")
+
+openDoor("Collections")
         tap(app.collectionViews.buttons.firstMatch)
         tap(app.text("Edit Filters"))
         tap(app.buttons["Group actions"])
         tap(app.buttons["Condition"])
         tap(app.buttons["Reading Status"].firstMatch)
-        tap(app.buttons["Tag"].firstMatch)
-        capture("settings.collections.rules.value.shown", settledOn: app.windows.firstMatch)
+        tap(app.buttons["Publication Status"].firstMatch)
+        tap(app.buttons.matching(NSPredicate(format: "label IN {'Unknown', 'Ongoing', 'Completed', 'Hiatus', 'Cancelled'}")).firstMatch)
+        capture("settings.collections.rules.value.shown", settledOn: app.buttons["Hiatus"].firstMatch)
     }
 }

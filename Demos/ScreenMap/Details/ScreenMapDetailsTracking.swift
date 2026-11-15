@@ -10,13 +10,16 @@ import XCTest
 final class ScreenMapDetailsTracking: ScreenMapCase {
     private func openManage() {
         launch(.populated)
-        openFirstSeries()
+
+openFirstSeries()
+
         tapRevealed(app.buttons["tracking.anilist"].firstMatch)
         expect(app.navigationBars["AniList"])
     }
 
     func testManage() {
         openManage()
+
         capture("details.tracker-manage.populated", settledOn: app.buttons["Chapters read"].firstMatch)
 
         tap(app.buttons["Increase"].firstMatch)
@@ -47,26 +50,45 @@ final class ScreenMapDetailsTracking: ScreenMapCase {
         tap(app.cancelButton)
     }
 
-    func testLink() {
-        launch(.populated)
-        openFirstSeries()
+    private func openCandidates() -> XCUIElement {
+        launch(.populated, hold: ["details-tracker-candidates"])
+
+openFirstSeries()
 
         tapRevealed(app.buttons["Link to MyAnimeList"].firstMatch)
-        let sheet = app.navigationBars["Link to MyAnimeList"]
-        expect(sheet)
-        let result = app.buttons.matching(NSPredicate(format: "label CONTAINS 'chapter'")).firstMatch
+        expect(app.navigationBars["Link to MyAnimeList"])
+
+        return app.buttons.matching(NSPredicate(format: "label CONTAINS 'chapter'")).firstMatch
+    }
+
+    func testLink() {
+        let result = openCandidates()
         capture("details.tracker-link.populated", settledOn: result)
 
         tap(result)
-        capture("details.tracker-candidate.new", settledOn: app.buttons["Link to MyAnimeList"].firstMatch)
+        capture("details.tracker-candidate.new", settledOn: app.text("Your Entry"))
+    }
+
+    func testLinked() {
+        let result = openCandidates()
+        expect(result)
+
+        tap(result)
+        expect(app.text("Your Entry"))
+
+        let primaries = app.buttons.matching(NSPredicate(format: "label == 'Link to MyAnimeList'")).allElementsBoundByIndex
+        tap(primaries.max { $0.frame.minY < $1.frame.minY } ?? app.buttons["Link to MyAnimeList"])
+        capture("details.tracker-candidate.synced", settledOn: app.buttons.matching(NSPredicate(format: "label CONTAINS 'Synced'")).firstMatch)
     }
 
     func testLinkEmpty() {
         launch(.populated)
-        openFirstSeries()
+
+openFirstSeries()
 
         tapRevealed(app.buttons["Link to MyAnimeList"].firstMatch)
         expect(app.navigationBars["Link to MyAnimeList"])
+
         let field = app.searchFields.firstMatch
         tap(field)
         field.buttons["Clear text"].firstMatch.tap()
@@ -77,9 +99,10 @@ final class ScreenMapDetailsTracking: ScreenMapCase {
 
     private func saveTracker(_ step: String) {
         openManage()
+
         tap(app.buttons[step].firstMatch)
         tap(app.buttons["Save to AniList"].firstMatch)
-        expect(app.buttons["Saved"].firstMatch)
+        expect(app.element("Synced now"))
         tap(app.buttons["Close"].firstMatch)
     }
 
@@ -90,7 +113,9 @@ final class ScreenMapDetailsTracking: ScreenMapCase {
 
     func testPull() {
         saveTracker("Increase")
+
         capture("details.tracking.banner-pull", settledOn: banner)
+
         tap(banner)
         capture("details.alert.reconcile-pull", settledOn: app.alerts.firstMatch)
         tap(app.cancelButton)

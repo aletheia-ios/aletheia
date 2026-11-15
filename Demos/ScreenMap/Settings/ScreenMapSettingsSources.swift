@@ -9,9 +9,10 @@ import XCTest
 
 final class ScreenMapSettingsSources: ScreenMapCase {
     func testList() {
-        launch()
-        openDoor("Manage Sources")
-        capture("settings.sources.populated", settledOn: app.text("MangaDex"))
+        launch(.populated)
+
+openDoor("Manage Sources")
+        capture("settings.sources.populated", settledOn: app.text("Paris"))
 
         app.scrollViews.firstMatch.swipeDown()
         tap(app.searchFields.firstMatch)
@@ -20,10 +21,11 @@ final class ScreenMapSettingsSources: ScreenMapCase {
     }
 
     func testDetail() {
-        launch()
-        openDoor("Manage Sources")
-        tap(app.text("MangaDex"))
-        capture("settings.sources.detail.populated", settledOn: app.navigationBars["MangaDex"])
+        launch(.populated)
+
+openDoor("Manage Sources")
+        tap(app.text("Paris"))
+        capture("settings.sources.detail.populated", settledOn: app.navigationBars["Paris"])
 
         app.swipeUp()
         tap(app.buttons["Remove Source"])

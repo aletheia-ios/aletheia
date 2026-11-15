@@ -10,7 +10,8 @@ import XCTest
 final class ScreenMapDetailsChapters: ScreenMapCase {
     private func openChapters() {
         launch(.populated)
-        openFirstSeries()
+
+openFirstSeries()
         reveal(app.sortChapters)
     }
 
@@ -27,6 +28,7 @@ final class ScreenMapDetailsChapters: ScreenMapCase {
 
     func testCadenceBanner() {
         openChapters()
+
         capture(
             "details.chapters.next-banner",
             settledOn: app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Chapters arrive'")).firstMatch)
@@ -85,17 +87,14 @@ final class ScreenMapDetailsChapters: ScreenMapCase {
         capture("details.chapters.swipe-trailing-download", settledOn: button("Download"))
     }
 
-    private var secondChapterRow: XCUIElement {
-        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Chapter ' AND label CONTAINS ', •,'"))
-            .element(boundBy: 1)
-    }
-
     func testFailedDownload() {
-        openChapters()
+        launch(.offline)
 
-        let row = secondChapterRow
+openFirstSeries()
+
+        let row = app.anyChapterRow
         reveal(row)
-        tap(app.buttons.matching(NSPredicate(format: "label == 'Download'")).element(boundBy: 1))
+        tap(app.buttons["Download"].firstMatch)
         expect(app.buttons["Download failed, tap to retry"].firstMatch)
         peek(row, by: -160)
         capture("details.chapters.swipe-trailing-failed", settledOn: button("Retry"))
@@ -103,7 +102,8 @@ final class ScreenMapDetailsChapters: ScreenMapCase {
 
     func testRowFailedOffline() {
         launch(.offline)
-        openFirstSeries()
+
+openFirstSeries()
 
         let row = app.anyChapterRow
         reveal(row)

@@ -10,14 +10,17 @@ import XCTest
 final class ScreenMapDetailsMain: ScreenMapCase {
     func testPopulated() {
         launch(.populated)
-        openFirstSeries()
+
+openFirstSeries()
+
         capture("details.main.populated", settledOn: app.moreActions)
         capture("details.continue.resume", settledOn: app.element("details.continue"))
     }
 
     func testExpandedText() {
         launch(.populated)
-        openFirstSeries()
+
+openFirstSeries()
 
         tap(app.buttons["Show More"].firstMatch)
         capture("details.main.synopsis-expanded", settledOn: app.buttons["Show Less"].firstMatch)
@@ -28,7 +31,8 @@ final class ScreenMapDetailsMain: ScreenMapCase {
 
     func testToolbar() {
         launch(.populated)
-        openFirstSeries()
+
+openFirstSeries()
 
         reveal(app.element("details.stats"))
         capture("details.main.scrolled-toolbar", settledOn: app.toolbarMoreActions)
@@ -39,14 +43,17 @@ final class ScreenMapDetailsMain: ScreenMapCase {
 
     func testTitleMenu() {
         launch(.populated)
-        openFirstSeries()
+
+openFirstSeries()
+
         app.seriesTitle.press(forDuration: 1)
         capture("details.header.title-menu", settledOn: app.menuItem("Copy Title"))
     }
 
     func testActionMenus() {
         launch(.populated)
-        openFirstSeries()
+
+openFirstSeries()
 
         tap(app.statusAction)
         capture("details.actions.status-menu", settledOn: app.menuItem("Want to Read"))
@@ -62,7 +69,8 @@ final class ScreenMapDetailsMain: ScreenMapCase {
 
     func testOverflowSubmenus() {
         launch(.populated)
-        openFirstSeries()
+
+openFirstSeries()
 
         tap(app.moreActions)
         tap(app.menuButton("Downloads"))
@@ -74,7 +82,8 @@ final class ScreenMapDetailsMain: ScreenMapCase {
 
     func testProgressMenu() {
         launch(.populated)
-        openFirstSeries()
+
+openFirstSeries()
 
         tap(app.moreActions)
         tap(app.menuButton("Progress"))
@@ -82,8 +91,9 @@ final class ScreenMapDetailsMain: ScreenMapCase {
     }
 
     func testRefreshPills() {
-        launch(.populated)
-        openFirstSeries()
+        launch(.populated, hold: ["details-refresh-pill"])
+
+openFirstSeries()
 
         tap(app.moreActions)
         tap(app.menuButton("Refresh Chapters"))
@@ -91,8 +101,9 @@ final class ScreenMapDetailsMain: ScreenMapCase {
     }
 
     func testMetadataRefreshPill() {
-        launch(.populated)
-        openFirstSeries()
+        launch(.populated, hold: ["details-refresh-pill"])
+
+openFirstSeries()
 
         tap(app.moreActions)
         tap(app.menuButton("Refresh Details"))
@@ -105,7 +116,8 @@ final class ScreenMapDetailsMain: ScreenMapCase {
 
     func testRecommendationsNoModel() {
         launch(.populated)
-        openFirstSeries()
+
+openFirstSeries()
 
         reveal(app.buttons["Choose a Model"])
         capture("details.recommendations.no-model", settledOn: app.buttons["Choose a Model"])
@@ -113,10 +125,12 @@ final class ScreenMapDetailsMain: ScreenMapCase {
 
     func testStatsPane() {
         launch(.populated)
-        openFirstSeries()
+
+openFirstSeries()
 
         reveal(app.element("details.stats"))
         app.element("details.stats").swipeLeft()
+
         let locked = app.staticTexts["Keep reading"]
         capture("details.stats.history-pane", settledOn: locked)
         capture("details.stats.insights-locked", settledOn: locked)
