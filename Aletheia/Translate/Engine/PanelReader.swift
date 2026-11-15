@@ -23,6 +23,7 @@ enum PanelReader {
         return request
     }
 
+    @concurrent
     static func read(
         _ panel: UIImage,
         strokes: [[CGPoint]],
