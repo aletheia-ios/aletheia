@@ -32,4 +32,20 @@ struct DownloadStorageViewModelTests {
         #expect(vm.snapshot == [])
         #expect(vm.failure == nil)
     }
+
+    @Test
+    func releaseEndsObservation() async throws {
+        let client = try DatabaseClient(inMemory: ())
+        var vm: DownloadStorageViewModel? = DownloadStorageViewModel(
+            database: client,
+            assets: Compositor.Assets(
+                database: client, registry: Seed.registry(client), network: NetworkService()))
+        vm?.observe()
+        let stream = try #require(vm?.stream)
+        await until { [weak vm] in vm?.snapshot != nil }
+
+        vm = nil
+
+        await stream.value
+    }
 }

@@ -18,7 +18,7 @@ final class StatsViewModel {
     private(set) var snapshot: Snapshot?
     private(set) var failure: Failure?
 
-    @ObservationIgnored private var stream: Task<Void, Never>?
+    @ObservationIgnored private(set) var stream: Task<Void, Never>?
 
     private enum Rule {
         static let heatWeeks = 16
@@ -28,6 +28,10 @@ final class StatsViewModel {
 
     init(database: DatabaseClient) {
         self.database = database
+    }
+
+    deinit {
+        stream?.cancel()
     }
 
     func observe(asOf: Date = .now) {

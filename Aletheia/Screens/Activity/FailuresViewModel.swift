@@ -44,7 +44,7 @@ final class FailuresViewModel {
     private(set) var failure: Failure?
     private(set) var retrying: Set<Int64> = []
 
-    @ObservationIgnored private var stream: Task<Void, Never>?
+    @ObservationIgnored private(set) var stream: Task<Void, Never>?
 
     init(
         database: DatabaseClient,
@@ -56,6 +56,10 @@ final class FailuresViewModel {
         self.registry = registry
         self.refresher = refresher
         self.trackers = trackers
+    }
+
+    deinit {
+        stream?.cancel()
     }
 
     var isEmpty: Bool {

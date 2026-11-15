@@ -19,11 +19,15 @@ final class DownloadStorageViewModel {
     private(set) var snapshot: [SeriesStorage]?
     private(set) var failure: Failure?
 
-    @ObservationIgnored private var stream: Task<Void, Never>?
+    @ObservationIgnored private(set) var stream: Task<Void, Never>?
 
     init(database: DatabaseClient, assets: Compositor.Assets) {
         self.database = database
         self.assets = assets
+    }
+
+    deinit {
+        stream?.cancel()
     }
 
     func observe() {

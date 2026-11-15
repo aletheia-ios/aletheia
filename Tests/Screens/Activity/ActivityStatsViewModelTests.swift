@@ -161,4 +161,16 @@ struct ActivityStatsViewModelTests {
         #expect(snapshot.heat(for: .chapters) == [20_260_105: 2])
         #expect(snapshot.isEmpty)
     }
+
+    @Test
+    func releaseEndsObservation() async throws {
+        var vm: StatsViewModel? = StatsViewModel(database: try DatabaseClient(inMemory: ()))
+        vm?.observe()
+        let stream = try #require(vm?.stream)
+        await until { [weak vm] in vm?.snapshot != nil }
+
+        vm = nil
+
+        await stream.value
+    }
 }

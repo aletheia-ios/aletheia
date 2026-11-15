@@ -174,4 +174,16 @@ struct FailuresViewModelTests {
         #expect(vm.links?.map(\.remoteTitle) == ["Alpha"])
         #expect(vm.outstanding?.first { $0.remoteTitle == "Beta" }?.isWaiting == true)
     }
+
+    @Test
+    func releaseEndsObservation() async throws {
+        var vm: FailuresViewModel? = model(try DatabaseClient(inMemory: ()))
+        vm?.observe()
+        let stream = try #require(vm?.stream)
+        await until { [weak vm] in vm?.outstanding != nil }
+
+        vm = nil
+
+        await stream.value
+    }
 }
