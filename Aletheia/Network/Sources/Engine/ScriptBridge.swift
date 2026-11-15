@@ -80,8 +80,8 @@ final class ScriptBridge: @unchecked Sendable {
 
 extension ScriptBridge {
     private func fetch(in context: JSContext, queue: DispatchQueue) -> JSValue {
-        let block: @convention(block) (JSValue) -> JSValue? = { [self] descriptor in
-            guard let deferred = Deferred(in: context) else { return nil }
+        let block: @convention(block) (JSValue) -> JSValue? = { [self, weak context] descriptor in
+            guard let context, let deferred = Deferred(in: context) else { return nil }
 
             let request: HostRequest
             do {
