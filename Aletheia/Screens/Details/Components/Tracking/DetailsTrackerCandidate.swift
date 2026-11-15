@@ -72,6 +72,7 @@ struct DetailsTrackerCandidate: View {
         static let restingBlur: Double = 0.1
         static let savingOpacity: Double = 0.5
         static let progressCeiling = 9999
+        static let savedLinger: Duration = .seconds(2)
         static let coverWidth: CGFloat = 120
         static let coverAspect: CGFloat = 11 / 16
         static var coverTarget: CGSize { CGSize(width: coverWidth, height: coverWidth / coverAspect) }
@@ -789,7 +790,7 @@ struct DetailsTrackerCandidate: View {
                 baseline = current
                 savedDate = .now
                 saving = .saved
-                try? await Task.sleep(for: .seconds(2))
+                try? await Task.sleep(for: Layout.savedLinger)
                 if saving == .saved { saving = .idle }
             } catch {
                 if !linked { AppLog.shared.log("tracker save failed - \(error)", category: .trackers) }
