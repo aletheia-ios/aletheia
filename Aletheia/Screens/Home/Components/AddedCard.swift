@@ -14,6 +14,7 @@ struct AddedCard: View {
     let sourceID: Int64?
     let unreadCount: Int
     let addedDate: Date?
+    let slot: CGSize
     var obscured: Bool = false
 
     var zoom: ZoomSource?
@@ -21,7 +22,6 @@ struct AddedCard: View {
     @Environment(\.dimensions) private var dimensions
     @Environment(\.compositor) private var compositor
     @Environment(\.displayScale) private var displayScale
-    @State private var slot: CGSize = .zero
 
     private enum Layout {
         static let coverAspect: CGFloat = 11 / 16
@@ -30,6 +30,10 @@ struct AddedCard: View {
         static let titleHeight: CGFloat = 12
         static let subtitleHeight: CGFloat = 10
         static let subtitleWidthFactor: CGFloat = 0.6
+    }
+
+    static func slot(width: CGFloat) -> CGSize {
+        CGSize(width: width.rounded(), height: (width / Layout.coverAspect).rounded())
     }
 
     var body: some View {
@@ -43,11 +47,6 @@ struct AddedCard: View {
     private var Cover: some View {
         Color.clear
             .aspectRatio(Layout.coverAspect, contentMode: .fit)
-            .onGeometryChange(for: CGSize.self) { proxy in
-                CGSize(width: proxy.size.width.rounded(), height: proxy.size.height.rounded())
-            } action: {
-                slot = $0
-            }
             .overlay {
                 if let cover, slot.width > 0 {
                     KFImage(cover)

@@ -26,6 +26,7 @@ struct HomeScreen: View {
     @State private var openedFromLaunch = false
     @State private var backupUnreachable = false
     @State private var addedPosition = ScrollPosition(idType: SeriesRecord.ID.self)
+    @State private var addedWidth: CGFloat = 0
 
     @State private var announcing: String?
 
@@ -653,6 +654,13 @@ extension HomeScreen {
             .fill(.primary.opacity(Layout.emptyFillOpacity))
     }
 
+    fileprivate var addedSlot: CGSize {
+        guard addedWidth > 0 else { return .zero }
+        let columns = CGFloat(Layout.addedColumns)
+
+        return AddedCard.slot(width: (addedWidth - dimensions.spacing.space12 * (columns - 1)) / columns)
+    }
+
     fileprivate func AddedSection(entries: [HomeViewModel.AddedEntry]) -> some View {
         VStack(alignment: .leading, spacing: dimensions.spacing.space16) {
             SectionHeader(title: "Recently Added") {
@@ -681,6 +689,7 @@ extension HomeScreen {
                                 sourceID: entry.sourceId,
                                 unreadCount: entry.unreadCount,
                                 addedDate: entry.addedDate,
+                                slot: addedSlot,
                                 zoom: ZoomSource(id: "added-\(entry.id)", namespace: zoom)
                             )
                             .containerRelativeFrame(
@@ -697,6 +706,7 @@ extension HomeScreen {
                 }
                 .scrollTargetLayout()
             }
+            .onGeometryChange(for: CGFloat.self) { $0.size.width.rounded() } action: { addedWidth = $0 }
             .padding(.horizontal, dimensions.screenMargin)
             .scrollTargetBehavior(.viewAligned)
             .scrollPosition($addedPosition)
