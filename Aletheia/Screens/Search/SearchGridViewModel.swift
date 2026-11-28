@@ -44,6 +44,8 @@ final class SearchGridViewModel {
 
     @ObservationIgnored private var searchTask: Task<Void, Never>?
     @ObservationIgnored private var observationTask: Task<Void, Never>?
+    @ObservationIgnored private var pendingChange: Task<Void, Never>?
+    @ObservationIgnored private var searched: SearchState?
 
     var title: String { preset?.name ?? "Search" }
     var isAdultSource: Bool { source.descriptor.adultOnly }
@@ -262,22 +264,18 @@ final class SearchGridViewModel {
 
     func startObserving() {
         observationTask?.cancel()
+        pendingChange?.cancel()
         correlator.observe(entries.map(\.stub))
+        searched = state
         observationTask = Task { @MainActor in
-            var previous = state
             if entries.isEmpty, !isIdle { triggerSearch() }
 
-            var pending: Task<Void, Never>?
-            defer { pending?.cancel() }
-
-            for await current in Observations({ self.state }) {
-                guard current != previous else { continue }
-                previous = current
-
-                pending?.cancel()
-                pending = Task { @MainActor [debounce] in
+            for await _ in Observations({ self.state }) {
+                pendingChange?.cancel()
+                pendingChange = Task { @MainActor [debounce] in
                     try? await Task.sleep(for: debounce)
-                    guard !Task.isCancelled else { return }
+                    guard !Task.isCancelled, state != searched else { return }
+                    searched = state
 
                     guard !isIdle else {
                         searchTask?.cancel()
@@ -294,8 +292,10 @@ final class SearchGridViewModel {
 
     func stopObserving() {
         observationTask?.cancel()
+        pendingChange?.cancel()
         searchTask?.cancel()
         observationTask = nil
+        pendingChange = nil
         searchTask = nil
         correlator.stop()
     }
