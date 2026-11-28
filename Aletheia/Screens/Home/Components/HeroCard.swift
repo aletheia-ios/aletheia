@@ -80,11 +80,14 @@ extension HeroCard {
 
             let sample = CGSize(width: width.rounded(), height: geometry.size.height.rounded())
 
-            CoverImage(url: entry.cover, sourceID: entry.sourceId, downsampleSize: sample)
+            CoverImage(
+                url: entry.cover, sourceID: entry.sourceId, downsampleSize: sample, downsampleMode: .fill)
                 .frame(width: width, height: geometry.size.height)
                 .blur(radius: Layout.backdropBlur, opaque: true)
                 .overlay(alignment: .top) {
-                    CoverImage(url: entry.cover, sourceID: entry.sourceId, downsampleSize: sample)
+                    CoverImage(
+                        url: entry.cover, sourceID: entry.sourceId, downsampleSize: sample,
+                        downsampleMode: .fill)
                         .frame(width: width, height: geometry.size.height, alignment: .top)
                         .clipped()
                         .mask {

@@ -60,16 +60,50 @@ struct CoverDownsamplerTests {
         #expect(max(result.size.width, result.size.height) <= 30)
     }
 
-    @Test(arguments: [CGSize(width: 120, height: 175), CGSize(width: 402, height: 480)])
-    func fitsHomeSlot(slot: CGSize) throws {
-        let image = try #require(UIImage(data: Self.png(width: 1600, height: 2400)))
+    @Test(arguments: [CGSize(width: 120, height: 175), CGSize(width: 563, height: 700)])
+    func fillsHomeSlot(slot: CGSize) throws {
+        let image = try #require(UIImage(data: Self.png(width: 2400, height: 3600)))
+        let needed = CGSize(width: slot.width * 3, height: slot.height * 3)
 
         let result = try #require(
-            CoverDownsampler(size: slot).process(item: .image(image), options: Self.options(scale: 3)))
+            CoverDownsampler(size: slot, mode: .fill).process(item: .image(image), options: Self.options(scale: 3)))
 
-        let pixels = max(result.size.width, result.size.height) * result.scale
-        #expect(pixels <= max(slot.width, slot.height) * 3 + 1)
-        #expect(pixels < 2400)
+        let pixels = CGSize(width: result.size.width * result.scale, height: result.size.height * result.scale)
+        #expect(pixels.width >= needed.width - 1)
+        #expect(pixels.height >= needed.height - 1)
+        #expect(min(pixels.width - needed.width, pixels.height - needed.height) <= 1)
+    }
+
+    @Test
+    func fillsHeroSlotFromBytes() throws {
+        let data = Self.png(width: 2400, height: 3600)
+
+        let result = try #require(
+            CoverDownsampler(size: CGSize(width: 563, height: 700), mode: .fill)
+                .process(item: .data(data), options: Self.options(scale: 3)))
+
+        let pixels = CGSize(width: result.size.width * result.scale, height: result.size.height * result.scale)
+        #expect(pixels.width >= 563 * 3 - 1)
+        #expect(pixels.height >= 700 * 3 - 1)
+        #expect(pixels.width < 2400)
+    }
+
+    @Test
+    func fillLeavesCoverWithinSlot() throws {
+        let image = try #require(UIImage(data: Self.png(width: 1600, height: 2400)))
+
+        let result = CoverDownsampler(size: CGSize(width: 563, height: 700), mode: .fill)
+            .process(item: .image(image), options: Self.options(scale: 3))
+
+        #expect(result === image)
+    }
+
+    @Test
+    func fillHasItsOwnKey() {
+        let fit = CoverDownsampler(size: target).identifier
+        let fill = CoverDownsampler(size: target, mode: .fill).identifier
+
+        #expect(fit != fill)
     }
 
     @Test

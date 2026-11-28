@@ -52,7 +52,7 @@ struct AddedCard: View {
                 if let cover, slot.width > 0 {
                     KFImage(cover)
                         .requestModifier(AnyModifier.cover(slug: nil, sourceID: sourceID, registry: compositor.registry))
-                        .setProcessor(CoverDownsampler(size: slot))
+                        .setProcessor(CoverDownsampler(size: slot, mode: .fill))
                         .scaleFactor(displayScale)
                         .loadDiskFileSynchronously(false)
                         .backgroundDecode()

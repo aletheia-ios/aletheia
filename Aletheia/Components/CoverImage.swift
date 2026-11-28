@@ -15,6 +15,7 @@ struct CoverImage: View {
     var sourceID: Int64? = nil
     var contentMode: SwiftUI.ContentMode = .fill
     var downsampleSize: CGSize? = nil
+    var downsampleMode: CoverDownsampler.Mode = .fit
 
     @Environment(\.dimensions) private var dimensions
     @Environment(\.compositor) private var compositor
@@ -30,7 +31,7 @@ struct CoverImage: View {
     var body: some View {
         let processor: any ImageProcessor =
             if let downsampleSize {
-                CoverDownsampler(size: downsampleSize)
+                CoverDownsampler(size: downsampleSize, mode: downsampleMode)
             } else {
                 DefaultImageProcessor.default
             }
