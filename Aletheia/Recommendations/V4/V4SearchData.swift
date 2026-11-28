@@ -272,8 +272,10 @@ struct V4SearchData: Sendable {
 
     static func entries(_ blob: Data) -> [(col: Int, tier: Int, spoiler: Bool)] {
         let bytes = [UInt8](blob)
-        return stride(from: 0, to: bytes.count - bytes.count % 3, by: 3).map { i in
-            (Int(bytes[i]) | Int(bytes[i + 1]) << 8, Int(bytes[i + 2] & 7), bytes[i + 2] & 8 != 0)
+        return stride(from: 0, to: bytes.count - bytes.count % 3, by: 3).map { i -> (col: Int, tier: Int, spoiler: Bool) in
+            let flags = bytes[i + 2]
+            let col = Int(bytes[i]) | Int(bytes[i + 1]) << 8
+            return (col, Int(flags & 7), flags & 8 != 0)
         }
     }
 

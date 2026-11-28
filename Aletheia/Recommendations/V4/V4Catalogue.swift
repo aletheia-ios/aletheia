@@ -80,9 +80,12 @@ struct V4Catalogue: Sendable {
     static func tagEntries(_ blob: Data?) -> [(column: Int, tier: Int)] {
         guard let blob else { return [] }
         let bytes = [UInt8](blob)
-        return stride(from: 0, to: bytes.count - bytes.count % 3, by: 3).compactMap { i in
-            bytes[i + 2] & 8 == 0
-                ? (Int(bytes[i]) | Int(bytes[i + 1]) << 8, Int(bytes[i + 2])) : nil
+        return stride(from: 0, to: bytes.count - bytes.count % 3, by: 3).compactMap { i -> (column: Int, tier: Int)? in
+            let flags = bytes[i + 2]
+            guard flags & 8 == 0 else { return nil }
+
+            let column = Int(bytes[i]) | Int(bytes[i + 1]) << 8
+            return (column, Int(flags))
         }
     }
 
@@ -107,8 +110,10 @@ struct V4Catalogue: Sendable {
 
     static func rows(_ blob: Data) -> [Int] {
         let bytes = [UInt8](blob)
-        return stride(from: 0, to: bytes.count - bytes.count % 4, by: 4).map { i in
-            Int(bytes[i]) | Int(bytes[i + 1]) << 8 | Int(bytes[i + 2]) << 16 | Int(bytes[i + 3]) << 24
+        return stride(from: 0, to: bytes.count - bytes.count % 4, by: 4).map { i -> Int in
+            let low = Int(bytes[i]) | Int(bytes[i + 1]) << 8
+            let high = Int(bytes[i + 2]) << 16 | Int(bytes[i + 3]) << 24
+            return low | high
         }
     }
 }
