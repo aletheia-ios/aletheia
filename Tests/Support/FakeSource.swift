@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import Synchronization
 @testable import Aletheia
 
 struct FakeSource: SourceService {
@@ -20,6 +21,7 @@ struct FakeSource: SourceService {
     var pages: [PageURL] = []
     var failure: (any Error)?
     var revalidation: ChapterRevalidation = .unchanged
+    let searches = SearchLog()
 
     init(
         slug: String = "moe.test.source",
@@ -43,6 +45,7 @@ struct FakeSource: SourceService {
     }
 
     func search(_ query: SearchQuery) async throws -> SearchPage<SeriesStub> {
+        searches.record(query)
         if let failure { throw failure }
         return SearchPage(items: stubs, next: nil)
     }
@@ -71,5 +74,15 @@ extension FakeSource: RevalidatingSource {
     func chapters(seriesSlug: String, stored: Int) async throws -> ChapterRevalidation {
         if let failure { throw failure }
         return revalidation
+    }
+}
+
+final class SearchLog: Sendable {
+    private let log = Mutex<[SearchQuery]>([])
+
+    var queries: [SearchQuery] { log.withLock { $0 } }
+
+    func record(_ query: SearchQuery) {
+        log.withLock { $0.append(query) }
     }
 }

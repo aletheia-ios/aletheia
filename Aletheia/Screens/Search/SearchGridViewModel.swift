@@ -39,7 +39,9 @@ final class SearchGridViewModel {
 
     private var cursor: String?
     private var batch = 1
-    private let debounce: Duration = .milliseconds(300)
+    @ObservationIgnored var debounce: @MainActor @Sendable () async -> Void = {
+        try? await Task.sleep(for: .milliseconds(300))
+    }
     private let prefetchDistance = 10
 
     @ObservationIgnored private var searchTask: Task<Void, Never>?
@@ -273,7 +275,7 @@ final class SearchGridViewModel {
             for await _ in Observations({ self.state }) {
                 pendingChange?.cancel()
                 pendingChange = Task { @MainActor [debounce] in
-                    try? await Task.sleep(for: debounce)
+                    await debounce()
                     guard !Task.isCancelled, state != searched else { return }
                     searched = state
 

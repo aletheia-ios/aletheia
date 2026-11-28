@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import Observation
 import Testing
 @testable import Aletheia
 
@@ -367,5 +368,90 @@ struct SearchGridViewModelTests {
 
         #expect(vm.entries.isEmpty)
         vm.stopObserving()
+    }
+
+    private func observing(_ fake: FakeSource, through gate: Gate) async throws -> SearchGridViewModel {
+        let vm = try model(fake)
+        vm.debounce = { await gate.wait() }
+        vm.startObserving()
+        await until { gate.waiting == 1 && vm.entries.count == 1 && !vm.isLoading }
+        gate.open()
+        await until { gate.waiting == 0 }
+        return vm
+    }
+
+    @Test
+    func quickChangesSearchOnce() async throws {
+        var fake = source()
+        fake.stubs = [SeriesStub(slug: "moe.test.source.0", title: "0", cover: nil)]
+        let gate = Gate()
+        let vm = try await observing(fake, through: gate)
+
+        vm.searchText = "a"
+        await until { gate.waiting == 1 }
+        vm.searchText = "ab"
+        await until { gate.waiting == 2 }
+        vm.searchText = "abc"
+        await until { gate.waiting == 3 }
+        gate.open()
+        await until { gate.waiting == 0 && vm.entries.count == 1 && !vm.isLoading }
+
+        #expect(fake.searches.queries.map(\.text) == ["solo", "abc"])
+        vm.stopObserving()
+    }
+
+    @Test
+    func revertedChangeKeepsGrid() async throws {
+        var fake = source()
+        fake.stubs = [SeriesStub(slug: "moe.test.source.0", title: "0", cover: nil)]
+        let gate = Gate()
+        let vm = try await observing(fake, through: gate)
+
+        vm.searchText = "solox"
+        await until { gate.waiting == 1 }
+        vm.searchText = "solo"
+        await until { gate.waiting == 2 }
+        gate.open()
+        await until { gate.waiting == 0 }
+
+        #expect(vm.entries.count == 1)
+        #expect(fake.searches.queries.count == 1)
+        vm.stopObserving()
+    }
+
+    @Test
+    func stoppingDropsPendingChange() async throws {
+        var fake = source()
+        fake.stubs = [SeriesStub(slug: "moe.test.source.0", title: "0", cover: nil)]
+        let gate = Gate()
+        let vm = try await observing(fake, through: gate)
+        vm.searchText = "other"
+        await until { gate.waiting == 1 }
+
+        vm.stopObserving()
+        gate.open()
+        await until { gate.waiting == 0 }
+
+        #expect(vm.entries.count == 1)
+        #expect(fake.searches.queries.count == 1)
+    }
+}
+
+@MainActor
+@Observable
+private final class Gate {
+    private(set) var waiting = 0
+    @ObservationIgnored private var parked: [CheckedContinuation<Void, Never>] = []
+
+    func wait() async {
+        waiting += 1
+        await withCheckedContinuation { parked.append($0) }
+        waiting -= 1
+    }
+
+    func open() {
+        let released = parked
+        parked = []
+        released.forEach { $0.resume() }
     }
 }
