@@ -21,6 +21,7 @@ struct PickedForYouScreen: View {
     @State private var wrapped: WeeklyWrapped?
     @State private var showingWrapped = false
     @State private var waiting = true
+    @State private var appeared = false
     @AppStorage(Preferences.Key.wrappedShownDay) private var wrappedShownDay = 0
 
     private enum Layout {
@@ -66,9 +67,18 @@ struct PickedForYouScreen: View {
             }
         }
         .animation(.settle, value: scrolled > Layout.rewindAfter)
-        .onAppear { vm?.resume() }
+        .onAppear {
+            appeared = true
+            vm?.showing = scenePhase == .active
+            vm?.resume()
+        }
+        .onDisappear {
+            appeared = false
+            vm?.showing = false
+        }
         .onChange(of: scenePhase) { _, phase in
-            if phase == .active { vm?.resume() }
+            vm?.showing = appeared && phase == .active
+            if appeared, phase == .active { vm?.resume() }
         }
         .navigationTitle("Picked for You")
         .toolbarTitleDisplayMode(.automatic)
@@ -89,6 +99,7 @@ struct PickedForYouScreen: View {
             let model = PickedForYouModel(
                 service: compositor.recommendations.service, database: compositor.database)
             vm = model
+            model.showing = appeared && scenePhase == .active
             model.load()
 
             let today = Date.now.localDayKey

@@ -8,6 +8,15 @@
 import Foundation
 import Observation
 
+protocol PicksSource: Actor {
+    var readsLibrary: Bool { get }
+    var selectedBuild: String? { get }
+    func cards(_ ids: [Int32]) async throws -> [Recommendation]
+    func picked(_ library: [LibrarySeries], now: Date) async throws -> [Recommendation]
+}
+
+extension RecommendationsService: PicksSource {}
+
 @MainActor
 @Observable
 final class PickedForYouModel {
@@ -21,8 +30,8 @@ final class PickedForYouModel {
     private(set) var phase: Phase = .hidden
     private(set) var picks: [Recommendation] = []
 
-    @ObservationIgnored private var running: Task<Void, Never>?
-    @ObservationIgnored private let service: RecommendationsService
+    @ObservationIgnored private(set) var running: Task<Void, Never>?
+    @ObservationIgnored private let service: any PicksSource
     @ObservationIgnored private let database: DatabaseClient
 
     private enum Rule {
@@ -36,7 +45,9 @@ final class PickedForYouModel {
         let ids: [Int32]
     }
 
-    init(service: RecommendationsService, database: DatabaseClient) {
+    @ObservationIgnored var showing = false
+
+    init(service: any PicksSource, database: DatabaseClient) {
         self.service = service
         self.database = database
     }
@@ -49,7 +60,11 @@ final class PickedForYouModel {
     func load() {
         guard running == nil else { return }
         running = Task(priority: .utility) { [service, database] in
-            defer { running = nil }
+            var cut = false
+            defer {
+                running = nil
+                if cut, showing, phase == .pending { load() }
+            }
             guard await service.readsLibrary, let build = await service.selectedBuild else {
                 phase = .hidden
                 picks = []
@@ -73,7 +88,10 @@ final class PickedForYouModel {
                 Self.store(Cache(build: build, day: day, ids: next.map(\.id)))
                 show(next)
             } catch {
-                guard !Failure.isCancellation(error) else { return }
+                guard !Failure.isCancellation(error) else {
+                    cut = !Task.isCancelled
+                    return
+                }
                 AppLog.shared.log(
                     "picked for you failed - \(error)", level: .error, category: .recommendations)
                 if picks.isEmpty { phase = .hidden }
