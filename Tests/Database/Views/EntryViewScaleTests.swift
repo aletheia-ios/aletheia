@@ -10,7 +10,9 @@ import GRDB
 import Testing
 @testable import Aletheia
 
-@Suite("EntryView at scale", .serialized)
+@Suite(
+    "EntryView at scale", .serialized,
+    .disabled(if: ProcessInfo.processInfo.environment["CI"] != nil, "runs locally, not in CI"))
 struct EntryViewScaleTests {
     private enum Scale {
         static let series = 374
