@@ -69,9 +69,12 @@ struct SourceHeroMotionTests {
     }
 
     @Test func copiesCoverTheWidth() {
-        for (strip, width) in [(100.0, 400.0), (400, 400), (1000, 400), (150, 400)] {
+        for (strip, width) in [(100.0, 400.0), (400, 400), (1000, 400), (150, 400), (133, 400)] {
             let n = SourceHeroMotion.copies(strip: CGFloat(strip), width: CGFloat(width))
-            #expect(CGFloat(n) * CGFloat(strip) - 2 * CGFloat(strip) >= CGFloat(width))
+            #expect(
+                CGFloat(n) * CGFloat(strip)
+                    - (2 + CGFloat(SourceHeroMotion.breatheAmplitude)) * CGFloat(strip)
+                    >= CGFloat(width))
         }
     }
 

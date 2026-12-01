@@ -296,7 +296,7 @@ private final class CoverWallView: UIView {
 enum SourceHeroMotion {
     private static let easing: Double = 0.3
     private static let breatheRate: Double = 0.3
-    private static let breatheAmplitude: Double = 0.015
+    static let breatheAmplitude: Double = 0.015
     private static let linearFactor: Double = 0.7
     static let frameRate = CAFrameRateRange(minimum: 15, maximum: 30, preferred: 30)
     static let keyframes = 60
@@ -357,7 +357,7 @@ enum SourceHeroMotion {
 
     static func copies(strip: CGFloat, width: CGFloat) -> Int {
         guard strip > 0 else { return 0 }
-        return Int((width / strip).rounded(.up)) + 2
+        return Int((width / strip + breatheAmplitude).rounded(.up)) + 2
     }
 
     struct Clock: Equatable {
