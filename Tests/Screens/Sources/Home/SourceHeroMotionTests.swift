@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import QuartzCore
 import Testing
 @testable import Aletheia
 
@@ -107,6 +108,47 @@ struct SourceHeroMotionTests {
             let breathe = -300 * CGFloat(SourceHeroMotion.breathe(played: played))
             #expect(abs(offset - drift - breathe) < 1e-9)
         }
+    }
+
+    @Test func keyPathIsTranslationX() {
+        #expect(SourceHeroMotion.keyPath == "transform.translation.x")
+    }
+
+    @Test func animationsAreDriftAndBreathe() {
+        #expect(Set(SourceHeroMotion.animations(strip: 300, cycle: 15, played: 7).keys) == ["drift", "breathe"])
+    }
+
+    @Test func driftAnimation() throws {
+        let drift = try #require(SourceHeroMotion.animations(strip: 300, cycle: 15, played: 7)["drift"])
+        #expect(drift.keyPath == SourceHeroMotion.keyPath)
+        #expect(drift.duration == 15)
+        #expect(drift.timeOffset == 7)
+        #expect(drift.isAdditive == false)
+        #expect(drift.repeatCount == .infinity)
+        #expect(drift.isRemovedOnCompletion == false)
+        #expect(drift.values as? [CGFloat] == SourceHeroMotion.driftValues(strip: 300))
+        #expect(drift.preferredFrameRateRange.maximum == SourceHeroMotion.frameRate.maximum)
+        #expect(drift.preferredFrameRateRange.minimum == SourceHeroMotion.frameRate.minimum)
+        #expect(drift.preferredFrameRateRange.preferred == SourceHeroMotion.frameRate.preferred)
+    }
+
+    @Test func breatheAnimation() throws {
+        let breathe = try #require(SourceHeroMotion.animations(strip: 300, cycle: 15, played: 7)["breathe"])
+        #expect(breathe.keyPath == SourceHeroMotion.keyPath)
+        #expect(breathe.duration == SourceHeroMotion.breathePeriod)
+        #expect(breathe.timeOffset == 7)
+        #expect(breathe.isAdditive == true)
+        #expect(breathe.repeatCount == .infinity)
+        #expect(breathe.isRemovedOnCompletion == false)
+        #expect(breathe.values as? [CGFloat] == SourceHeroMotion.breatheValues(strip: 300))
+        #expect(breathe.preferredFrameRateRange.maximum == SourceHeroMotion.frameRate.maximum)
+        #expect(breathe.preferredFrameRateRange.minimum == SourceHeroMotion.frameRate.minimum)
+        #expect(breathe.preferredFrameRateRange.preferred == SourceHeroMotion.frameRate.preferred)
+    }
+
+    @Test func frameRateIsCappedAt30() {
+        #expect(SourceHeroMotion.frameRate.maximum == 30)
+        #expect(SourceHeroMotion.frameRate.preferred == 30)
     }
 
     @Test func breatheKeyframesFollowBreathe() {

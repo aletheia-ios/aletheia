@@ -281,26 +281,13 @@ private final class CoverWallView: UIView {
         strip.layer.removeAllAnimations()
         strip.layer.setValue(
             SourceHeroMotion.offset(played: played, cycle: cycle, strip: stripWidth),
-            forKeyPath: "transform.translation.x")
+            forKeyPath: SourceHeroMotion.keyPath)
         if running, stripWidth > 0 {
-            let drift = CAKeyframeAnimation(keyPath: "transform.translation.x")
-            drift.values = SourceHeroMotion.driftValues(strip: stripWidth)
-            drift.duration = cycle
-            drift.repeatCount = .infinity
-            drift.timeOffset = played
-            drift.isRemovedOnCompletion = false
-            drift.preferredFrameRateRange = SourceHeroMotion.frameRate
-            strip.layer.add(drift, forKey: "drift")
-
-            let breathe = CAKeyframeAnimation(keyPath: "transform.translation.x")
-            breathe.values = SourceHeroMotion.breatheValues(strip: stripWidth)
-            breathe.duration = SourceHeroMotion.breathePeriod
-            breathe.repeatCount = .infinity
-            breathe.timeOffset = played
-            breathe.isAdditive = true
-            breathe.isRemovedOnCompletion = false
-            breathe.preferredFrameRateRange = SourceHeroMotion.frameRate
-            strip.layer.add(breathe, forKey: "breathe")
+            for (key, animation) in SourceHeroMotion.animations(
+                strip: stripWidth, cycle: cycle, played: played)
+            {
+                strip.layer.add(animation, forKey: key)
+            }
         }
         CATransaction.commit()
     }
@@ -313,6 +300,7 @@ enum SourceHeroMotion {
     private static let linearFactor: Double = 0.7
     static let frameRate = CAFrameRateRange(minimum: 15, maximum: 30, preferred: 30)
     static let keyframes = 60
+    static let keyPath = "transform.translation.x"
 
     static func drift(_ linear: Double) -> Double {
         linear * linearFactor + (1 - cos(linear * .pi)) / 2 * easing
@@ -342,6 +330,29 @@ enum SourceHeroMotion {
         (0...keyframes).map { k in
             -strip * CGFloat(breathe(played: breathePeriod * Double(k) / Double(keyframes)))
         }
+    }
+
+    static func animations(
+        strip: CGFloat, cycle: TimeInterval, played: TimeInterval
+    ) -> [String: CAKeyframeAnimation] {
+        let drift = CAKeyframeAnimation(keyPath: keyPath)
+        drift.values = driftValues(strip: strip)
+        drift.duration = cycle
+        drift.repeatCount = .infinity
+        drift.timeOffset = played
+        drift.isRemovedOnCompletion = false
+        drift.preferredFrameRateRange = frameRate
+
+        let breathe = CAKeyframeAnimation(keyPath: keyPath)
+        breathe.values = breatheValues(strip: strip)
+        breathe.duration = breathePeriod
+        breathe.repeatCount = .infinity
+        breathe.timeOffset = played
+        breathe.isAdditive = true
+        breathe.isRemovedOnCompletion = false
+        breathe.preferredFrameRateRange = frameRate
+
+        return ["drift": drift, "breathe": breathe]
     }
 
     static func copies(strip: CGFloat, width: CGFloat) -> Int {
