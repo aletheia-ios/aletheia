@@ -1,0 +1,57 @@
+//
+//  FakeCanvas.swift
+//  Tests
+//
+//  Created by Angelo Carasig on 1/12/2026.
+//
+
+import Foundation
+@testable import Aletheia
+
+@MainActor
+final class FakeCanvas: ReaderCanvas {
+    private(set) var applied: [ReaderChapter.ID] = []
+    private(set) var removed: [ReaderChapter.ID] = []
+    private(set) var scrolled: [String] = []
+    private var counts: [ReaderChapter.ID: Int] = [:]
+
+    var visiblePages: Set<ReaderPage> { [] }
+
+    func setOrder(_ value: [ReaderChapter.ID]) {}
+
+    func bypassCache(for chapterPages: [ReaderPage]) {}
+
+    func apply(_ chapterPages: [ReaderPage], for chapter: ReaderChapter.ID) async {
+        applied.append(chapter)
+        counts[chapter] = chapterPages.count
+    }
+
+    func remove(_ chapter: ReaderChapter.ID) async {
+        removed.append(chapter)
+        counts[chapter] = nil
+    }
+
+    func clear() async {
+        counts = [:]
+    }
+
+    func scroll(to chapter: ReaderChapter.ID, page index: Int, animated: Bool) {
+        scrolled.append("\(chapter):\(index)")
+    }
+
+    func advance(by pages: Int) -> Bool { false }
+
+    func update(_ value: ReaderConfiguration) {}
+
+    func startAutoScroll() {}
+
+    func stopAutoScroll() {}
+
+    func resetAutoAdvance() {}
+
+    func reloadSeparators() {}
+
+    func pageCount(for chapter: ReaderChapter.ID) -> Int {
+        counts[chapter] ?? 0
+    }
+}

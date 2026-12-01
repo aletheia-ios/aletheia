@@ -255,4 +255,29 @@ struct ReaderEngineTests {
 
         #expect(engine.current == nil)
     }
+
+    @Test
+    func canvasPreloadsAndTrims() async {
+        let engine = engine([1, 2, 3, 4])
+        let canvas = FakeCanvas()
+        engine.attach(canvas: canvas)
+
+        await engine.open(2, progress: nil)
+        await engine.drainPreloads()
+
+        #expect(canvas.applied.first == 2)
+        #expect(Set(canvas.applied) == [1, 2, 3])
+        #expect(canvas.scrolled == ["2:0"])
+
+        let page = ReaderPage(chapter: 3, index: 0, url: Seed.url)
+        engine.visiblePageChanged(page, index: 0, total: 5, origin: .reading)
+        engine.needsChapter(at: .end)
+        await engine.drainPreloads()
+
+        #expect(engine.current?.id == 3)
+        #expect(canvas.applied.last == 4)
+        #expect(canvas.removed == [1])
+        #expect(canvas.pageCount(for: 1) == 0)
+        #expect(canvas.pageCount(for: 4) == 5)
+    }
 }
