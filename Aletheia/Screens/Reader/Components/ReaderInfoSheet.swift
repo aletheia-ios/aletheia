@@ -16,7 +16,6 @@ struct ReaderInfoSheet: View {
     @State private var info: ReaderViewModel.Info?
 
     private enum Layout {
-        static let fade: TimeInterval = 0.25
         static let coverWidth: CGFloat = 120
         static let coverAspect: CGFloat = 11 / 16
         static let fillOpacity: Double = 0.08
