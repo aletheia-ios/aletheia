@@ -58,7 +58,6 @@ struct DetailsCovers: View {
         static let backdropScale: CGFloat = 1.4
         static let backdropDim: Double = 0.62
         static let backdropSaturation: Double = 1.3
-        static let fillOpacity: Double = 0.1
         static let heroShadow: CGFloat = 24
         static let heroInset: CGFloat = 0.82
         static let savingOpacity: Double = 0.6
