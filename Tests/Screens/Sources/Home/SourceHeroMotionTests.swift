@@ -93,12 +93,50 @@ struct SourceHeroMotionTests {
     @Test func copiesCoverTheWidth() {
         for (strip, width) in [(100.0, 400.0), (400, 400), (1000, 400), (150, 400)] {
             let n = SourceHeroMotion.copies(strip: CGFloat(strip), width: CGFloat(width))
-            #expect(CGFloat(n) * CGFloat(strip) - CGFloat(strip) >= CGFloat(width))
+            #expect(CGFloat(n) * CGFloat(strip) - 2 * CGFloat(strip) >= CGFloat(width))
         }
     }
 
     @Test func noCopiesWithoutStrip() {
         #expect(SourceHeroMotion.copies(strip: 0, width: 400) == 0)
-        #expect(SourceHeroMotion.shift(progress: 0.5, strip: 0) == 0)
+    }
+
+    @Test func driftRunsOneStrip() {
+        let values = SourceHeroMotion.driftValues(strip: 300)
+        #expect(values.count == SourceHeroMotion.keyframes + 1)
+        #expect(values.first == 0)
+        #expect(abs(values.last! + 300) < 1e-9)
+    }
+
+    @Test func driftOnlyMovesLeft() {
+        let values = SourceHeroMotion.driftValues(strip: 300)
+        for (previous, next) in zip(values, values.dropFirst()) {
+            #expect(next < previous)
+        }
+    }
+
+    @Test func breatheLoops() {
+        let values = SourceHeroMotion.breatheValues(strip: 300)
+        #expect(values.first == 0)
+        #expect(abs(values.last!) < 1e-9)
+    }
+
+    @Test func keyframesFollowOffset() {
+        let cycle = 15.0
+        for k in [0, 15, 30, 59] {
+            let played = cycle * Double(k) / Double(SourceHeroMotion.keyframes)
+            let offset = SourceHeroMotion.offset(played: played, cycle: cycle, strip: 300)
+            let drift = SourceHeroMotion.driftValues(strip: 300)[k]
+            let breathe = -300 * CGFloat(SourceHeroMotion.breathe(played: played))
+            #expect(abs(offset - drift - breathe) < 1e-9)
+        }
+    }
+
+    @Test func breatheKeyframesFollowBreathe() {
+        for k in [0, 10, 30, 45] {
+            let played = SourceHeroMotion.breathePeriod * Double(k) / Double(SourceHeroMotion.keyframes)
+            let value = SourceHeroMotion.breatheValues(strip: 300)[k]
+            #expect(abs(value - (-300 * CGFloat(SourceHeroMotion.breathe(played: played)))) < 1e-9)
+        }
     }
 }

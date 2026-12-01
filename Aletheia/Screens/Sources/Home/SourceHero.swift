@@ -248,12 +248,37 @@ enum SourceHeroMotion {
     private static let breatheAmplitude: Double = 0.015
     private static let linearFactor: Double = 0.7
     static let frame: TimeInterval = 1.0 / 30
+    static let frameRate = CAFrameRateRange(minimum: 15, maximum: 30, preferred: 30)
+    static let keyframes = 60
+
+    static func drift(_ linear: Double) -> Double {
+        linear * linearFactor + (1 - cos(linear * .pi)) / 2 * easing
+    }
+
+    static func breathe(played: TimeInterval) -> Double {
+        sin(played * breatheRate) * breatheAmplitude
+    }
+
+    static var breathePeriod: TimeInterval { 2 * .pi / breatheRate }
 
     static func progress(played: TimeInterval, cycle: TimeInterval) -> Double {
-        let linear = played.truncatingRemainder(dividingBy: cycle) / cycle
-        let eased = (1 - cos(linear * .pi)) / 2 * easing
-        let breathe = sin(played * breatheRate) * breatheAmplitude
-        return linear * linearFactor + eased + breathe
+        drift(played.truncatingRemainder(dividingBy: cycle) / cycle) + breathe(played: played)
+    }
+
+    static func offset(played: TimeInterval, cycle: TimeInterval, strip: CGFloat) -> CGFloat {
+        -strip * CGFloat(progress(played: played, cycle: cycle))
+    }
+
+    static func driftValues(strip: CGFloat) -> [CGFloat] {
+        (0...keyframes).map { k in
+            -strip * CGFloat(drift(Double(k) / Double(keyframes)))
+        }
+    }
+
+    static func breatheValues(strip: CGFloat) -> [CGFloat] {
+        (0...keyframes).map { k in
+            -strip * CGFloat(breathe(played: breathePeriod * Double(k) / Double(keyframes)))
+        }
     }
 
     static func shift(progress: Double, strip: CGFloat) -> CGFloat {
@@ -264,7 +289,7 @@ enum SourceHeroMotion {
 
     static func copies(strip: CGFloat, width: CGFloat) -> Int {
         guard strip > 0 else { return 0 }
-        return Int((width / strip).rounded(.up)) + 1
+        return Int((width / strip).rounded(.up)) + 2
     }
 
     struct Clock: Equatable {
