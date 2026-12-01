@@ -58,6 +58,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Reader encapsulation
+        run: scripts/hooks/check-reader-encapsulation.sh
+
       - name: Select Xcode
         run: sudo xcode-select -s /Applications/Xcode_26.6.app
 

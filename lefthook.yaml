@@ -2,6 +2,8 @@ pre-commit:
   jobs:
     - name: main via pull request
       run: scripts/hooks/protect-main.sh commit
+    - name: reader encapsulation
+      run: scripts/hooks/check-reader-encapsulation.sh
 
 commit-msg:
   jobs:
