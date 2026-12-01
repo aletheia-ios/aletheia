@@ -7,6 +7,7 @@
 
 import Kingfisher
 import SwiftUI
+import UIKit
 
 struct SourceHero: View {
     let source: Source
@@ -193,6 +194,129 @@ struct SourceHero: View {
             facts.append("All languages")
         }
         return facts
+    }
+}
+
+private struct CoverWall: UIViewRepresentable {
+    let covers: [URL?]
+    let source: Source
+    let coverWidth: CGFloat
+    let width: CGFloat
+    let height: CGFloat
+    let cycle: TimeInterval
+    let running: Bool
+
+    func makeUIView(context: Context) -> CoverWallView {
+        CoverWallView(frame: .zero)
+    }
+
+    func updateUIView(_ view: CoverWallView, context: Context) {
+        view.configure(
+            covers: covers, source: source, coverWidth: coverWidth, width: width, height: height,
+            cycle: cycle, scale: context.environment.displayScale)
+        view.setRunning(running)
+    }
+}
+
+private final class CoverWallView: UIView {
+    private let strip = UIView()
+    private var covers: [URL?] = []
+    private var coverWidth: CGFloat = 0
+    private var width: CGFloat = 0
+    private var cycle: TimeInterval = 1
+    private var clock = SourceHeroMotion.Clock()
+    private var running = false
+
+    private var stripWidth: CGFloat { coverWidth * CGFloat(covers.count) }
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        clipsToBounds = true
+        isUserInteractionEnabled = false
+        addSubview(strip)
+    }
+
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    func configure(
+        covers: [URL?], source: Source, coverWidth: CGFloat, width: CGFloat, height: CGFloat,
+        cycle: TimeInterval, scale: CGFloat
+    ) {
+        if covers == self.covers, coverWidth == self.coverWidth, width == self.width,
+            cycle == self.cycle
+        {
+            return
+        }
+        self.covers = covers
+        self.coverWidth = coverWidth
+        self.width = width
+        self.cycle = cycle
+
+        strip.subviews.forEach { $0.removeFromSuperview() }
+        let sets = SourceHeroMotion.copies(strip: stripWidth, width: width)
+        strip.frame = CGRect(x: -stripWidth, y: 0, width: stripWidth * CGFloat(sets), height: height)
+        for slot in 0..<(covers.count * sets) {
+            let imageView = UIImageView(
+                frame: CGRect(x: CGFloat(slot) * coverWidth, y: 0, width: coverWidth, height: height))
+            imageView.contentMode = .scaleAspectFill
+            imageView.clipsToBounds = true
+            imageView.kf.setImage(
+                with: covers[slot % covers.count],
+                options: [
+                    .requestModifier(AnyModifier.cover(source)),
+                    .processor(
+                        CoverDownsampler(
+                            size: CGSize(width: coverWidth, height: height), mode: .fill)),
+                    .scaleFactor(scale),
+                    .backgroundDecode,
+                ])
+            strip.addSubview(imageView)
+        }
+        restart()
+    }
+
+    func setRunning(_ running: Bool) {
+        guard running != self.running else { return }
+        self.running = running
+        if running {
+            clock.resume(at: .now)
+        } else {
+            clock.pause(at: .now)
+        }
+        restart()
+    }
+
+    private func restart() {
+        let played = clock.elapsed(at: .now)
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        strip.layer.removeAllAnimations()
+        strip.layer.setValue(
+            SourceHeroMotion.offset(played: played, cycle: cycle, strip: stripWidth),
+            forKeyPath: "transform.translation.x")
+        if running, stripWidth > 0 {
+            let drift = CAKeyframeAnimation(keyPath: "transform.translation.x")
+            drift.values = SourceHeroMotion.driftValues(strip: stripWidth)
+            drift.duration = cycle
+            drift.repeatCount = .infinity
+            drift.timeOffset = played
+            drift.isRemovedOnCompletion = false
+            drift.preferredFrameRateRange = SourceHeroMotion.frameRate
+            strip.layer.add(drift, forKey: "drift")
+
+            let breathe = CAKeyframeAnimation(keyPath: "transform.translation.x")
+            breathe.values = SourceHeroMotion.breatheValues(strip: stripWidth)
+            breathe.duration = SourceHeroMotion.breathePeriod
+            breathe.repeatCount = .infinity
+            breathe.timeOffset = played
+            breathe.isAdditive = true
+            breathe.isRemovedOnCompletion = false
+            breathe.preferredFrameRateRange = SourceHeroMotion.frameRate
+            strip.layer.add(breathe, forKey: "breathe")
+        }
+        CATransaction.commit()
     }
 }
 
