@@ -158,16 +158,6 @@ final class ReaderViewModel {
         }
     }
 
-    func info() async -> Info? {
-        #if DEBUG
-        do { try await DemoMode.park("reader-info") } catch { return nil }
-        #endif
-
-        return try? await database.reader.read { [seriesId, assets] db in
-            try ReaderQueries.info(for: seriesId, assets: assets, in: db)
-        }
-    }
-
     func close() async {
         closed = true
         tapZones.cancel()
@@ -185,6 +175,18 @@ final class ReaderViewModel {
     }
 
     func drainWork() async { await work.drain() }
+
+    // MARK: Info
+
+    func info() async -> Info? {
+        #if DEBUG
+        do { try await DemoMode.park("reader-info") } catch { return nil }
+        #endif
+
+        return try? await database.reader.read { [seriesId, assets] db in
+            try ReaderQueries.info(for: seriesId, assets: assets, in: db)
+        }
+    }
 
     // MARK: Scene lifecycle
 

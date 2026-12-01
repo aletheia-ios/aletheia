@@ -186,11 +186,13 @@ enum ReaderQueries {
         #endif
     }
 
-    // MARK: Chapters
+    // MARK: Trackers
 
     static func trackerLinks(series seriesId: SeriesRecord.ID) -> QueryInterfaceRequest<SeriesTrackerRecord> {
         SeriesTrackerRecord.filter(SeriesTrackerRecord.Columns.seriesId == seriesId.rawValue)
     }
+
+    // MARK: Chapters
 
     static func chapterJoins(ranked: Bool, enabledSources: Bool = false) -> String {
         var lines = ["FROM \(ChapterRecord.databaseTableName) c"]
