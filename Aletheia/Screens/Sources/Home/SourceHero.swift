@@ -16,12 +16,10 @@ struct SourceHero: View {
     var onTitleVisibility: (Bool) -> Void = { _ in }
 
     @Environment(\.dimensions) private var dimensions
-    @Environment(\.scenePhase) private var scenePhase
     @Environment(\.displayScale) private var displayScale
     @State private var width: CGFloat = 0
-    @State private var appeared = false
-    @State private var scrolledOn = true
-    @State private var clock = Motion.Clock()
+    @State private var clock = SourceHeroMotion.Clock()
+    @State private var running = false
 
     private enum Layout {
         static let heroHeight: CGFloat = 400
@@ -35,42 +33,6 @@ struct SourceHero: View {
         static let shadowY: CGFloat = 4
         static let pillFill: Double = 0.15
         static let pillText: Double = 0.85
-        static let visibleThreshold: Double = 0.01
-    }
-
-    enum Motion {
-        static let easing: Double = 0.3
-        static let breatheRate: Double = 0.3
-        static let breatheAmplitude: Double = 0.015
-        static let linearFactor: Double = 0.7
-        static let frame: TimeInterval = 1.0 / 30
-
-        static func progress(played: TimeInterval, cycle: TimeInterval) -> Double {
-            let linear = played.truncatingRemainder(dividingBy: cycle) / cycle
-            let eased = (1 - cos(linear * .pi)) / 2 * easing
-            let breathe = sin(played * breatheRate) * breatheAmplitude
-            return linear * linearFactor + eased + breathe
-        }
-
-        struct Clock: Equatable {
-            var played: TimeInterval = 0
-            var resumedAt: Date? = nil
-
-            func elapsed(at date: Date) -> TimeInterval {
-                guard let resumedAt else { return played }
-                return played + max(0, date.timeIntervalSince(resumedAt))
-            }
-
-            mutating func resume(at date: Date) {
-                guard resumedAt == nil else { return }
-                resumedAt = date
-            }
-
-            mutating func pause(at date: Date) {
-                played = elapsed(at: date)
-                resumedAt = nil
-            }
-        }
     }
 
     private var coverWidth: CGFloat { max(width, 1) / Layout.coverWidthDivisor }
@@ -105,20 +67,14 @@ struct SourceHero: View {
         } action: {
             width = $0
         }
-        .onAppear { appeared = true }
-        .onDisappear { appeared = false }
-        .onScrollVisibilityChange(threshold: Layout.visibleThreshold) { scrolledOn = $0 }
-        .onChange(of: running, initial: true) { _, isRunning in
-            if isRunning {
+        .onScreenChange { onScreen in
+            if onScreen {
                 clock.resume(at: .now)
             } else {
                 clock.pause(at: .now)
             }
+            running = onScreen
         }
-    }
-
-    private var running: Bool {
-        appeared && scrolledOn && scenePhase == .active
     }
 
     private var phase: LoadPhase {
@@ -128,9 +84,9 @@ struct SourceHero: View {
     @ViewBuilder
     private var Background: some View {
         if !entries.isEmpty, width > 0 {
-            TimelineView(.animation(minimumInterval: Motion.frame, paused: !running)) { timeline in
+            TimelineView(.animation(minimumInterval: SourceHeroMotion.frame, paused: !running)) { timeline in
                 let totalWidth = coverWidth * CGFloat(entries.count)
-                let progress = Motion.progress(
+                let progress = SourceHeroMotion.progress(
                     played: clock.elapsed(at: timeline.date), cycle: cycleDuration)
                 let offset = -totalWidth * progress
 
@@ -265,5 +221,40 @@ struct SourceHero: View {
             facts.append("All languages")
         }
         return facts
+    }
+}
+
+enum SourceHeroMotion {
+    private static let easing: Double = 0.3
+    private static let breatheRate: Double = 0.3
+    private static let breatheAmplitude: Double = 0.015
+    private static let linearFactor: Double = 0.7
+    static let frame: TimeInterval = 1.0 / 30
+
+    static func progress(played: TimeInterval, cycle: TimeInterval) -> Double {
+        let linear = played.truncatingRemainder(dividingBy: cycle) / cycle
+        let eased = (1 - cos(linear * .pi)) / 2 * easing
+        let breathe = sin(played * breatheRate) * breatheAmplitude
+        return linear * linearFactor + eased + breathe
+    }
+
+    struct Clock: Equatable {
+        var played: TimeInterval = 0
+        var resumedAt: Date? = nil
+
+        func elapsed(at date: Date) -> TimeInterval {
+            guard let resumedAt else { return played }
+            return played + max(0, date.timeIntervalSince(resumedAt))
+        }
+
+        mutating func resume(at date: Date) {
+            guard resumedAt == nil else { return }
+            resumedAt = date
+        }
+
+        mutating func pause(at date: Date) {
+            played = elapsed(at: date)
+            resumedAt = nil
+        }
     }
 }
