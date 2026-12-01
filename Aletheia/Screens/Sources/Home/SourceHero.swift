@@ -16,7 +16,6 @@ struct SourceHero: View {
     var onTitleVisibility: (Bool) -> Void = { _ in }
 
     @Environment(\.dimensions) private var dimensions
-    @Environment(\.displayScale) private var displayScale
     @State private var width: CGFloat = 0
     @State private var clock = SourceHeroMotion.Clock()
     @State private var running = false
@@ -84,45 +83,23 @@ struct SourceHero: View {
     @ViewBuilder
     private var Background: some View {
         if !entries.isEmpty, width > 0 {
+            let strip = coverWidth * CGFloat(entries.count)
+
             TimelineView(.animation(minimumInterval: SourceHeroMotion.frame, paused: !running)) { timeline in
-                let totalWidth = coverWidth * CGFloat(entries.count)
                 let progress = SourceHeroMotion.progress(
                     played: clock.elapsed(at: timeline.date), cycle: cycleDuration)
-                let offset = -totalWidth * progress
 
-                Canvas { context, size in
-                    for index in 0..<(entries.count * 2) {
-                        let x = CGFloat(index) * coverWidth + offset
-                        let wrapped = x < -coverWidth ? x + totalWidth * 2 : x
-                        guard wrapped > -coverWidth, wrapped < size.width + coverWidth else {
-                            continue
-                        }
-                        if let symbol = context.resolveSymbol(id: index % entries.count) {
-                            context.draw(
-                                symbol, at: CGPoint(x: wrapped + coverWidth / 2, y: size.height / 2)
-                            )
-                        }
-                    }
-                } symbols: {
-                    ForEach(entries.indices, id: \.self) { index in
-                        KFImage(entries[index].cover)
-                            .requestModifier(AnyModifier.cover(source))
-                            .setProcessor(
-                                CoverDownsampler(
-                                    size: CGSize(width: coverWidth, height: Layout.heroHeight),
-                                    mode: .fill))
-                            .scaleFactor(displayScale)
-                            .loadDiskFileSynchronously(false)
-                            .backgroundDecode()
-                            .resizable()
-                            .scaledToFill()
-                            .frame(width: coverWidth, height: Layout.heroHeight)
-                            .clipped()
-                            .tag(index)
-                    }
-                }
-                .overlay(Color.black.opacity(Layout.overlayDim))
+                CoverStrip(
+                    entries: entries, source: source, coverWidth: coverWidth,
+                    height: Layout.heroHeight,
+                    copies: SourceHeroMotion.copies(strip: strip, width: width)
+                )
+                .fixedSize()
+                .offset(x: SourceHeroMotion.shift(progress: progress, strip: strip))
             }
+            .frame(width: width, height: Layout.heroHeight, alignment: .leading)
+            .clipped()
+            .overlay(Color.black.opacity(Layout.overlayDim))
             .allowsHitTesting(false)
             .transition(.opacity)
         } else if isLoading {
@@ -221,6 +198,36 @@ struct SourceHero: View {
             facts.append("All languages")
         }
         return facts
+    }
+}
+
+private struct CoverStrip: View {
+    let entries: [SeriesStub]
+    let source: Source
+    let coverWidth: CGFloat
+    let height: CGFloat
+    let copies: Int
+
+    @Environment(\.displayScale) private var displayScale
+
+    var body: some View {
+        HStack(spacing: 0) {
+            ForEach(0..<(entries.count * copies), id: \.self) { slot in
+                KFImage(entries[slot % entries.count].cover)
+                    .requestModifier(AnyModifier.cover(source))
+                    .setProcessor(
+                        CoverDownsampler(
+                            size: CGSize(width: coverWidth, height: height),
+                            mode: .fill))
+                    .scaleFactor(displayScale)
+                    .loadDiskFileSynchronously(false)
+                    .backgroundDecode()
+                    .resizable()
+                    .scaledToFill()
+                    .frame(width: coverWidth, height: height)
+                    .clipped()
+            }
+        }
     }
 }
 
