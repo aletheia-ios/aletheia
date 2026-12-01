@@ -5,7 +5,6 @@
 //  Created by Angelo Carasig on 6/8/2026.
 //
 
-import Kingfisher
 import SwiftUI
 
 struct LibraryCard: View {
@@ -24,10 +23,7 @@ struct LibraryCard: View {
     }
 
     @Environment(\.dimensions) private var dimensions
-    @Environment(\.compositor) private var compositor
-    @Environment(\.displayScale) private var displayScale
 
-    @State private var unavailable = false
     @State private var slot: CGSize = .zero
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -63,20 +59,7 @@ struct LibraryCard: View {
             .overlay {
                 if let cover {
                     if slot.width > 0 {
-                        KFImage(cover)
-                            .requestModifier(AnyModifier.cover(slug: nil, sourceID: sourceID, registry: compositor.registry))
-                            .setProcessor(CoverDownsampler(size: slot))
-                            .scaleFactor(displayScale)
-                            .loadDiskFileSynchronously(false)
-                            .backgroundDecode()
-                            .resizable()
-                            .placeholder { Placeholder.shimmer() }
-                            .onFailure { _ in unavailable = true }
-                            .fade(duration: 0.25)
-                            .scaledToFill()
-                            .opacity(unavailable ? 0 : 1)
-                            .overlay { if unavailable { Missing } }
-                            .onChange(of: cover) { unavailable = false }
+                        CoverImage(url: cover, sourceID: sourceID, downsampleSize: slot)
                     } else {
                         Placeholder.shimmer()
                     }
@@ -187,14 +170,6 @@ struct LibraryCard: View {
     private var Placeholder: some View {
         Rectangle()
             .fill(.primary.opacity(Layout.placeholderOpacity))
-    }
-
-    private var Missing: some View {
-        Placeholder.overlay {
-            Image(systemName: "photo")
-                .font(.title3)
-                .foregroundStyle(.tertiary)
-        }
     }
 
     private func Bar(height: CGFloat) -> some View {
