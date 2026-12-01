@@ -26,9 +26,9 @@ final class ReaderViewModel {
 
     private let progress: ReadingProgress
     private let session: ReadingSession
-    let trackers: ReaderTrackers
+    private let trackers: ReaderTrackers
     private let bookmarks: ReaderBookmarks
-    let work = ReaderWork()
+    private let work = ReaderWriteQueue()
 
     let translation = TranslationStore()
     let sources: ReaderSources
@@ -39,9 +39,9 @@ final class ReaderViewModel {
 
     var isOverlayVisible = true
     var isShowingTapZones = false
+    @ObservationIgnored var surfaceFrame: CGRect = .zero
 
     @ObservationIgnored private var titles: [ChapterRecord.ID: String] = [:]
-
     @ObservationIgnored private(set) var seriesTitle = ""
 
     var explainingGap: ReaderSeparatorModel.Gap?
@@ -205,7 +205,6 @@ final class ReaderViewModel {
     // MARK: Sources
 
     func slot(for number: Double?) -> ChapterSlot? { sources.slot(for: number) }
-
     func activeRow(for chapter: ReaderChapter.ID) -> ChapterRecord.ID { sources.activeRow(for: chapter) }
 
     func swap(to option: ChapterSlot.Option, for chapter: ReaderChapter.ID) async {
@@ -352,8 +351,6 @@ final class ReaderViewModel {
         }
     }
 
-    @ObservationIgnored var surfaceFrame: CGRect = .zero
-
     // MARK: Engine callbacks
 
     func track(chapter: ReaderChapter, page: Int, total: Int) {
@@ -387,7 +384,7 @@ final class ReaderViewModel {
         trackers.mark(chapter, links: links)
     }
 
-    func bookmarkPanel(_ page: ReaderPage, snapshot: UIImage?) async {
+    private func bookmarkPanel(_ page: ReaderPage, snapshot: UIImage?) async {
         let id = ChapterRecord.ID(rawValue: page.chapter)
         bookmarkOutcome = await bookmarks.save(
             page,
@@ -430,7 +427,7 @@ final class ReaderViewModel {
         await progress.save(id, throttled: throttled, mode: incognitoMode)
     }
 
-    func flush() async {
+    private func flush() async {
         for id in progress.chapters {
             await save(id, throttled: false)
         }
@@ -438,5 +435,66 @@ final class ReaderViewModel {
 
     private func endSession() async {
         await session.end(pages: progress.pages, title: seriesTitle, mode: incognitoMode)
+    }
+}
+
+// MARK: - Engine events
+
+extension ReaderViewModel: ReaderEngineEvents {
+    func pageChanged(_ chapter: ReaderChapter, page: Int, total: Int) {
+        track(chapter: chapter, page: page, total: total)
+    }
+
+    func chapterChanged(_ chapter: ReaderChapter, explicit: Bool) {
+        work.enqueue { [weak self] in await self?.flush() }
+
+        translation.clear()
+
+        AccessibilityNotification.Announcement(
+            String(localized: "Chapter \(ReadingFormat.number(chapter.number))")
+        ).post()
+    }
+
+    func chapterFinished(_ chapter: ReaderChapter, pages: Int) {
+        work.enqueue { [weak self] in await self?.complete(chapter, pages: pages) }
+    }
+
+    func tapped(at point: CGPoint) {
+        handleTap(at: point)
+    }
+
+    func completeRequested() {
+        work.enqueue { [weak self] in await self?.markCompleted() }
+    }
+
+    func gapExplained(_ gap: ReaderSeparatorModel.Gap) {
+        explainingGap = .init(
+            from: gap.from,
+            to: gap.to,
+            count: gap.count,
+            sources: sources.names
+        )
+    }
+
+    func pageSaved(_ result: Result<Void, Error>) {
+        switch result {
+        case .success:
+            pageSave = .saved
+
+        case .failure(let error):
+            pageSave = .failed(Failure(error, fallback: "Couldn't Save Page"))
+        }
+    }
+
+    func trackerRetried(_ service: String, on chapter: ReaderChapter.ID) {
+        trackers.retry(service, on: chapter, mode: incognitoMode)
+    }
+
+    func panelBookmarked(_ page: ReaderPage, snapshot: UIImage?) {
+        work.enqueue { [weak self] in await self?.bookmarkPanel(page, snapshot: snapshot) }
+    }
+
+    func textFindRequested(on page: ReaderPage) {
+        onFindText?(page)
     }
 }
