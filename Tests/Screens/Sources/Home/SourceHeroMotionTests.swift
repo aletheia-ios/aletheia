@@ -8,10 +8,52 @@
 import Foundation
 import QuartzCore
 import Testing
+import UIKit
 @testable import Aletheia
 
+@MainActor
 @Suite("SourceHero motion")
 struct SourceHeroMotionTests {
+
+    private func configure(_ view: CoverWallView, covers: [URL?], scale: CGFloat = 3) {
+        view.configure(
+            covers: covers, source: FakeSource(), coverWidth: 160, width: 400, height: 400,
+            cycle: 15, scale: scale)
+    }
+
+    @Test func reconfigureKeepsStripOrigin() {
+        let view = CoverWallView(frame: CGRect(x: 0, y: 0, width: 400, height: 400))
+        configure(view, covers: [nil, nil, nil])
+        view.strip.layer.setValue(-120, forKeyPath: SourceHeroMotion.keyPath)
+        configure(view, covers: [nil, nil])
+        #expect(abs(view.strip.center.x - view.strip.bounds.width / 2 - (-320)) < 1e-6)
+    }
+
+    @Test func sameSetupKeepsViews() {
+        let view = CoverWallView(frame: .zero)
+        configure(view, covers: [nil, nil])
+        let before = view.strip.subviews
+        configure(view, covers: [nil, nil])
+        let after = view.strip.subviews
+        #expect(before.count == after.count)
+        #expect(zip(before, after).allSatisfy { $0 === $1 })
+    }
+
+    @Test func scaleChangeRebuilds() {
+        let view = CoverWallView(frame: .zero)
+        configure(view, covers: [nil, nil], scale: 2)
+        let before = view.strip.subviews
+        configure(view, covers: [nil, nil], scale: 3)
+        let after = view.strip.subviews
+        #expect(!(before.first! === after.first!))
+    }
+
+    @Test func oneImageViewPerSlot() {
+        let view = CoverWallView(frame: .zero)
+        configure(view, covers: [nil, nil])
+        #expect(view.strip.subviews.count == 2 * SourceHeroMotion.copies(strip: 320, width: 400))
+    }
+
 
     private let start = Date(timeIntervalSinceReferenceDate: 1000)
 

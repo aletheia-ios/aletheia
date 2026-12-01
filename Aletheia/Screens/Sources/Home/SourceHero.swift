@@ -202,18 +202,33 @@ private struct CoverWall: UIViewRepresentable {
             cycle: cycle, scale: context.environment.displayScale)
         view.setRunning(running)
     }
+
+    static func dismantleUIView(_ view: CoverWallView, coordinator: ()) {
+        view.stop()
+    }
 }
 
-private final class CoverWallView: UIView {
-    private let strip = UIView()
-    private var covers: [URL?] = []
-    private var coverWidth: CGFloat = 0
-    private var width: CGFloat = 0
-    private var cycle: TimeInterval = 1
+final class CoverWallView: UIView {
+    struct Setup: Equatable {
+        let covers: [URL?]
+        let sourceSlug: String
+        let coverWidth: CGFloat
+        let width: CGFloat
+        let height: CGFloat
+        let scale: CGFloat
+        let cycle: TimeInterval
+    }
+
+    let strip = UIView()
+    private var setup: Setup?
+    private var tasks: [DownloadTask] = []
     private var clock = SourceHeroMotion.Clock()
     private var running = false
 
-    private var stripWidth: CGFloat { coverWidth * CGFloat(covers.count) }
+    private var stripWidth: CGFloat {
+        guard let setup else { return 0 }
+        return setup.coverWidth * CGFloat(setup.covers.count)
+    }
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -222,6 +237,7 @@ private final class CoverWallView: UIView {
         addSubview(strip)
     }
 
+    @available(*, unavailable)
     required init?(coder: NSCoder) {
         fatalError("init(coder:) has not been implemented")
     }
@@ -230,26 +246,36 @@ private final class CoverWallView: UIView {
         covers: [URL?], source: Source, coverWidth: CGFloat, width: CGFloat, height: CGFloat,
         cycle: TimeInterval, scale: CGFloat
     ) {
-        if covers == self.covers, coverWidth == self.coverWidth, width == self.width,
-            cycle == self.cycle
-        {
-            return
-        }
-        self.covers = covers
-        self.coverWidth = coverWidth
-        self.width = width
-        self.cycle = cycle
+        let next = Setup(
+            covers: covers, sourceSlug: source.descriptor.slug, coverWidth: coverWidth,
+            width: width, height: height, scale: scale, cycle: cycle)
+        guard next != setup else { return }
+        setup = next
 
+        stop()
         strip.subviews.forEach { $0.removeFromSuperview() }
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        strip.layer.removeAllAnimations()
+        strip.layer.transform = CATransform3DIdentity
         let sets = SourceHeroMotion.copies(strip: stripWidth, width: width)
         strip.frame = CGRect(x: -stripWidth, y: 0, width: stripWidth * CGFloat(sets), height: height)
+        CATransaction.commit()
+
+        var slots: [[UIImageView]] = Array(repeating: [], count: covers.count)
         for slot in 0..<(covers.count * sets) {
             let imageView = UIImageView(
                 frame: CGRect(x: CGFloat(slot) * coverWidth, y: 0, width: coverWidth, height: height))
             imageView.contentMode = .scaleAspectFill
             imageView.clipsToBounds = true
-            imageView.kf.setImage(
-                with: covers[slot % covers.count],
+            slots[slot % covers.count].append(imageView)
+            strip.addSubview(imageView)
+        }
+        for index in covers.indices {
+            guard let url = covers[index] else { continue }
+            let views = slots[index]
+            let task = KingfisherManager.shared.retrieveImage(
+                with: url,
                 options: [
                     .requestModifier(AnyModifier.cover(source)),
                     .processor(
@@ -257,10 +283,23 @@ private final class CoverWallView: UIView {
                             size: CGSize(width: coverWidth, height: height), mode: .fill)),
                     .scaleFactor(scale),
                     .backgroundDecode,
-                ])
-            strip.addSubview(imageView)
+                ]
+            ) { result in
+                Task { @MainActor in
+                    guard case .success(let value) = result else { return }
+                    views.forEach { $0.image = value.image }
+                }
+            }
+            if let task {
+                tasks.append(task)
+            }
         }
         restart()
+    }
+
+    func stop() {
+        tasks.forEach { $0.cancel() }
+        tasks.removeAll()
     }
 
     func setRunning(_ running: Bool) {
@@ -280,11 +319,11 @@ private final class CoverWallView: UIView {
         CATransaction.setDisableActions(true)
         strip.layer.removeAllAnimations()
         strip.layer.setValue(
-            SourceHeroMotion.offset(played: played, cycle: cycle, strip: stripWidth),
+            SourceHeroMotion.offset(played: played, cycle: setup?.cycle ?? 1, strip: stripWidth),
             forKeyPath: SourceHeroMotion.keyPath)
         if running, stripWidth > 0 {
             for (key, animation) in SourceHeroMotion.animations(
-                strip: stripWidth, cycle: cycle, played: played)
+                strip: stripWidth, cycle: setup?.cycle ?? 1, played: played)
             {
                 strip.layer.add(animation, forKey: key)
             }
