@@ -111,7 +111,7 @@ struct ReaderControllerTests {
         let stage = try ReaderStage()
         await stage.open(3, page: 5)
         var finished: [String] = []
-        stage.engine.onChapterFinished = { chapter, pages in
+        stage.events.onChapterFinished = { chapter, pages in
             finished.append("\(chapter.id):\(pages)")
         }
         let path = IndexPath(item: stage.controller.pageCount(for: 3), section: 1)

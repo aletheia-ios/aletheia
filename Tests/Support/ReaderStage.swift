@@ -15,6 +15,7 @@ struct ReaderStage {
     let controller: ReaderController
     let window: UIWindow
     let collection: UICollectionView
+    let events = RecordingEngineEvents()
 
     init(
         chapters ids: [ReaderChapter.ID] = [1, 2, 3, 4, 5],
@@ -32,6 +33,7 @@ struct ReaderStage {
         window.rootViewController = controller
         window.makeKeyAndVisible()
         engine.attach(controller)
+        engine.host = events
         controller.view.layoutIfNeeded()
         collection = try #require(controller.view.subviews.first as? UICollectionView)
     }

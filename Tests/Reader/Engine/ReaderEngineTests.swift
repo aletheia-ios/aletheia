@@ -11,6 +11,7 @@ import Testing
 @MainActor
 @Suite("ReaderEngine")
 struct ReaderEngineTests {
+    private let events = RecordingEngineEvents()
 
     @Test(arguments: [(7, 7), (-2, 0), (40, 19)])
     func requestedPage(requested: Int, expected: Int) {
@@ -41,10 +42,12 @@ struct ReaderEngineTests {
     }
 
     private func engine(_ ids: [ReaderChapter.ID], pages: Int = 5) -> ReaderEngine {
-        ReaderEngine(
+        let engine = ReaderEngine(
             chapters: ids.map { ReaderChapter(id: $0, number: Double($0), title: "") },
             source: FakePages(count: pages),
             configuration: ReaderConfiguration())
+        engine.host = events
+        return engine
     }
 
     @Test
@@ -74,7 +77,7 @@ struct ReaderEngineTests {
     func openReportsLanding() async {
         let engine = engine([1, 2], pages: 10)
         var reports: [(ReaderChapter.ID, Int, Int)] = []
-        engine.onPageChanged = { chapter, page, total in reports.append((chapter.id, page, total)) }
+        events.onPageChanged = { chapter, page, total in reports.append((chapter.id, page, total)) }
 
         await engine.open(2, progress: 0.5)
 
@@ -88,7 +91,7 @@ struct ReaderEngineTests {
         let engine = engine([1, 2, 3])
         await engine.open(1, progress: 0.8)
         var reports: [(ReaderChapter.ID, Int)] = []
-        engine.onPageChanged = { chapter, page, _ in reports.append((chapter.id, page)) }
+        events.onPageChanged = { chapter, page, _ in reports.append((chapter.id, page)) }
 
         await engine.jump(to: 3)
 
@@ -100,7 +103,7 @@ struct ReaderEngineTests {
     func openMissingReportsNothing() async {
         let engine = engine([1, 2])
         var reports = 0
-        engine.onPageChanged = { _, _, _ in reports += 1 }
+        events.onPageChanged = { _, _, _ in reports += 1 }
 
         await engine.open(9, progress: nil)
 
@@ -140,7 +143,7 @@ struct ReaderEngineTests {
         let engine = engine([1, 2, 3])
         await engine.open(2, progress: 0.8)
         var changes: [(ReaderChapter.ID, Bool)] = []
-        engine.onChapterChanged = { chapter, explicit in changes.append((chapter.id, explicit)) }
+        events.onChapterChanged = { chapter, explicit in changes.append((chapter.id, explicit)) }
 
         await engine.nextChapter()
 
@@ -165,7 +168,7 @@ struct ReaderEngineTests {
         let engine = engine([1, 2])
         await engine.open(2, progress: nil)
         var changed = false
-        engine.onChapterChanged = { _, _ in changed = true }
+        events.onChapterChanged = { _, _ in changed = true }
 
         await engine.nextChapter()
 
@@ -178,7 +181,7 @@ struct ReaderEngineTests {
         let engine = engine([1, 2])
         await engine.open(1, progress: nil)
         var changed = false
-        engine.onChapterChanged = { _, _ in changed = true }
+        events.onChapterChanged = { _, _ in changed = true }
 
         await engine.jump(to: 1)
 
@@ -221,7 +224,8 @@ struct ReaderEngineTests {
         await engine.open(1, progress: 0.8)
         await engine.jump(to: 3)
         var changes: [(ReaderChapter.ID, Bool)] = []
-        engine.onChapterChanged = { chapter, explicit in changes.append((chapter.id, explicit)) }
+        engine.host = events
+        events.onChapterChanged = { chapter, explicit in changes.append((chapter.id, explicit)) }
 
         await engine.retry()
 

@@ -1,5 +1,5 @@
 //
-//  ReaderWork.swift
+//  ReaderWriteQueue.swift
 //  Aletheia
 //
 //  Created by Angelo Carasig on 1/12/2026.
@@ -9,7 +9,7 @@ import Foundation
 import UIKit
 
 @MainActor
-final class ReaderWork {
+final class ReaderWriteQueue {
     private var work: Task<Void, Never>?
     private var committing: Task<Void, Never>?
     private var assertion: UIBackgroundTaskIdentifier = .invalid

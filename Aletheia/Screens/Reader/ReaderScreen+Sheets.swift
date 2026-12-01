@@ -45,8 +45,8 @@ extension ReaderScreen {
             .sheet(isPresented: $presentation.showingSources) {
                 if let vm, let engine = vm.engine, let chapter = engine.current?.id {
                     ReaderSourceSwitcher(
-                        slot: vm.slot(for: engine.current?.number),
-                        active: vm.activeRow(for: chapter),
+                        slot: vm.sources.slot(for: engine.current?.number),
+                        active: vm.sources.activeRow(for: chapter),
                         isLoading: vm.sources.isLoadingSlots,
                         onSelect: { option in
                             Task { await vm.swap(to: option, for: chapter) }
@@ -58,7 +58,7 @@ extension ReaderScreen {
             .sheet(isPresented: $presentation.showingComments) {
                 if let vm {
                     ReaderCommentsSheet(
-                        slot: vm.slot(for: vm.engine?.current?.number),
+                        slot: vm.sources.slot(for: vm.engine?.current?.number),
                         isLoading: vm.sources.isLoadingSlots,
                         supportsComments: { vm.sources.supportsComments(slug: $0) },
                         fetch: { option, next in
