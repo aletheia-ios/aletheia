@@ -5,7 +5,6 @@
 //  Created by Angelo Carasig on 5/8/2026.
 //
 
-import Kingfisher
 import SwiftUI
 import Tagged
 
@@ -614,13 +613,7 @@ extension HomeScreen {
                 .aspectRatio(Layout.panelAspect, contentMode: .fit)
                 .overlay {
                     if let cover {
-                        KFImage(cover)
-                            .loadDiskFileSynchronously(false)
-                            .backgroundDecode()
-                            .resizable()
-                            .placeholder { Panel.shimmer() }
-                            .fade(duration: 0.25)
-                            .scaledToFill()
+                        CoverImage(url: cover)
                     } else {
                         Panel
                     }
