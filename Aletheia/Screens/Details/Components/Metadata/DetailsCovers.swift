@@ -183,12 +183,7 @@ extension DetailsCovers {
     }
 
     fileprivate func Artwork(_ cover: Cover) -> some View {
-        KFImage(cover.artwork)
-            .requestModifier(cover.modifier(in: compositor.registry))
-            .resizable()
-            .placeholder { Placeholder.shimmer() }
-            .fade(duration: 0.25)
-            .scaledToFit()
+        CoverImage(url: cover.artwork, contentMode: .fit, modifier: cover.modifier(in: compositor.registry))
             .clipShape(.rect(cornerRadius: dimensions.radius.radius16, style: .continuous))
             .shadow(
                 color: .black.opacity(0.5),
@@ -266,12 +261,7 @@ extension DetailsCovers {
     fileprivate func Thumb(_ cover: Cover) -> some View {
         let selected = staged == cover.id
 
-        return KFImage(cover.artwork)
-            .requestModifier(cover.modifier(in: compositor.registry))
-            .resizable()
-            .placeholder { Placeholder.shimmer() }
-            .fade(duration: 0.25)
-            .scaledToFill()
+        return CoverImage(url: cover.artwork, modifier: cover.modifier(in: compositor.registry))
             .frame(
                 width: Layout.thumbHeight * Layout.thumbRatio,
                 height: Layout.thumbHeight
@@ -371,10 +361,6 @@ extension DetailsCovers {
             startPoint: .top,
             endPoint: .bottom
         )
-    }
-
-    fileprivate var Placeholder: some View {
-        Rectangle().fill(.primary.opacity(Layout.fillOpacity))
     }
 
     fileprivate var EmptyState: some View {
