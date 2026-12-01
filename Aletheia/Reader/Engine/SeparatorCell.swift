@@ -5,16 +5,22 @@
 //  Created by Angelo Carasig on 7/8/2026.
 //
 
-import SwiftUI
 import UIKit
 
 final class SeparatorCell: UICollectionViewCell {
     static let reuseIdentifier = "SeparatorCell"
 
-    var onRetry: (() -> Void)?
-    var onRetryTracker: ((String) -> Void)?
-    var onComplete: (() -> Void)?
-    var onExplainGap: ((ReaderSeparatorModel.Gap) -> Void)?
+    typealias Content = @MainActor (ReaderSeparatorModel, Actions) -> any UIContentConfiguration
+
+    struct Actions {
+        var retry: () -> Void = {}
+        var retryTracker: (String) -> Void = { _ in }
+        var complete: () -> Void = {}
+        var explainGap: (ReaderSeparatorModel.Gap) -> Void = { _ in }
+    }
+
+    var content: Content?
+    var actions = Actions()
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -29,22 +35,19 @@ final class SeparatorCell: UICollectionViewCell {
     override func prepareForReuse() {
         super.prepareForReuse()
         contentConfiguration = nil
-        onRetry = nil
-        onRetryTracker = nil
-        onComplete = nil
-        onExplainGap = nil
+        actions = Actions()
     }
 
     func configure(with model: ReaderSeparatorModel) {
-        contentConfiguration = UIHostingConfiguration {
-            ReaderSeparatorView(
-                model: model,
-                onRetry: { [weak self] in self?.onRetry?() },
-                onRetryTracker: { [weak self] service in self?.onRetryTracker?(service) },
-                onComplete: { [weak self] in self?.onComplete?() },
-                onExplainGap: { [weak self] gap in self?.onExplainGap?(gap) }
+        guard let content else { return }
+        contentConfiguration = content(
+            model,
+            Actions(
+                retry: { [weak self] in self?.actions.retry() },
+                retryTracker: { [weak self] service in self?.actions.retryTracker(service) },
+                complete: { [weak self] in self?.actions.complete() },
+                explainGap: { [weak self] gap in self?.actions.explainGap(gap) }
             )
-        }
-        .margins(.all, 0)
+        )
     }
 }

@@ -117,8 +117,6 @@ extension ReaderSeparatorModel {
         }
     }
 
-    var height: CGFloat { height(for: .large) }
-
     func height(for category: UIContentSizeCategory) -> CGFloat {
         var slots: [CGFloat] = []
 
