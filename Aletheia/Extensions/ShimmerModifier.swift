@@ -14,11 +14,9 @@ extension View {
     }
 }
 
-struct Shimmer: ViewModifier {
+private struct Shimmer: ViewModifier {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.scenePhase) private var scenePhase
-    @State private var appeared = false
-    @State private var scrolledAway = false
+    @State private var onScreen = false
 
     private enum Timing {
         static let rest: TimeInterval = 0.25
@@ -33,24 +31,14 @@ struct Shimmer: ViewModifier {
         } else {
             content
                 .mask {
-                    TimelineView(
-                        .animation(
-                            minimumInterval: Timing.frame,
-                            paused: Self.paused(
-                                appeared: appeared, scrolledAway: scrolledAway, scene: scenePhase))
-                    ) { context in
+                    TimelineView(.animation(minimumInterval: Timing.frame, paused: !onScreen)) {
+                        context in
                         Rectangle()
                             .modifier(Sweep(progress: progress(at: context.date)))
                     }
                 }
-                .onAppear { appeared = true }
-                .onDisappear { appeared = false }
-                .onScrollVisibilityChange(threshold: 0.01) { visible in scrolledAway = !visible }
+                .onScreenChange { onScreen = $0 }
         }
-    }
-
-    static func paused(appeared: Bool, scrolledAway: Bool, scene: ScenePhase) -> Bool {
-        !appeared || scrolledAway || scene != .active
     }
 
     private func progress(at date: Date) -> CGFloat {
