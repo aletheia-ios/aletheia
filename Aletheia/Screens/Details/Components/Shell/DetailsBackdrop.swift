@@ -34,6 +34,7 @@ struct DetailsBackdrop: View {
     var fadeEnd: CGFloat = Layout.fadeEnd
 
     @Environment(\.colorScheme) private var colorScheme
+    @State private var failed = false
 
     fileprivate enum Layout {
         static let height: CGFloat = 700
@@ -86,25 +87,30 @@ struct DetailsBackdrop: View {
         Color.clear
             .frame(width: size.width, height: Layout.height)
             .overlay {
-                KFImage(cover)
-                    .requestModifier(AnyModifier.cover(source, referer: referer))
-                    .setProcessor(processor ?? DefaultImageProcessor.default)
-                    .backgroundDecode()
-                    .resizable()
-                    .placeholder { Placeholder }
-                    .fade(duration: Layout.fadeDuration)
-                    .scaledToFill()
-                    .id(cover)
-                    .transition(.opacity)
+                if cover != nil, !failed {
+                    KFImage(cover)
+                        .requestModifier(AnyModifier.cover(source, referer: referer))
+                        .setProcessor(processor ?? DefaultImageProcessor.default)
+                        .backgroundDecode()
+                        .resizable()
+                        .placeholder { Fill.shimmer() }
+                        .onFailure { _ in failed = true }
+                        .fade(duration: Layout.fadeDuration)
+                        .scaledToFill()
+                        .id(cover)
+                        .transition(.opacity)
+                } else {
+                    Fill
+                }
             }
             .clipped()
             .animation(.settle, value: cover)
+            .onChange(of: cover) { failed = false }
     }
 
-    private var Placeholder: some View {
+    private var Fill: some View {
         Rectangle()
             .fill(.primary.opacity(Layout.placeholderOpacity))
-            .shimmer()
     }
 
     private var Fade: some View {
