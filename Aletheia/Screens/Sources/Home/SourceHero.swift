@@ -85,18 +85,13 @@ struct SourceHero: View {
         if !entries.isEmpty, width > 0 {
             let strip = coverWidth * CGFloat(entries.count)
 
-            TimelineView(.animation(minimumInterval: SourceHeroMotion.frame, paused: !running)) { timeline in
-                let progress = SourceHeroMotion.progress(
-                    played: clock.elapsed(at: timeline.date), cycle: cycleDuration)
-
-                CoverStrip(
-                    entries: entries, source: source, coverWidth: coverWidth,
-                    height: Layout.heroHeight,
-                    copies: SourceHeroMotion.copies(strip: strip, width: width)
-                )
-                .fixedSize()
-                .offset(x: SourceHeroMotion.shift(progress: progress, strip: strip))
-            }
+            CoverStrip(
+                entries: entries, source: source, coverWidth: coverWidth,
+                height: Layout.heroHeight,
+                copies: SourceHeroMotion.copies(strip: strip, width: width)
+            )
+            .fixedSize()
+            .modifier(Drift(clock: clock, cycle: cycleDuration, strip: strip, running: running))
             .frame(width: width, height: Layout.heroHeight, alignment: .leading)
             .clipped()
             .overlay(Color.black.opacity(Layout.overlayDim))
@@ -227,6 +222,22 @@ private struct CoverStrip: View {
                     .frame(width: coverWidth, height: height)
                     .clipped()
             }
+        }
+    }
+}
+
+private struct Drift: ViewModifier {
+    let clock: SourceHeroMotion.Clock
+    let cycle: Double
+    let strip: CGFloat
+    let running: Bool
+
+    func body(content: Content) -> some View {
+        TimelineView(.animation(minimumInterval: SourceHeroMotion.frame, paused: !running)) { timeline in
+            let progress = SourceHeroMotion.progress(
+                played: clock.elapsed(at: timeline.date), cycle: cycle)
+
+            content.offset(x: SourceHeroMotion.shift(progress: progress, strip: strip))
         }
     }
 }
