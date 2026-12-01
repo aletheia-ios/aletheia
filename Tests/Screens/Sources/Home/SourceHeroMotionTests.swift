@@ -66,4 +66,39 @@ struct SourceHeroMotionTests {
         clock.resume(at: start)
         #expect(clock.elapsed(at: start.addingTimeInterval(-2)) == 0)
     }
+
+    @Test func shiftStaysWithinOneStrip() {
+        for progress in [-0.02, 0, 0.25, 0.999, 1, 1.02, 3.5] {
+            let shift = SourceHeroMotion.shift(progress: progress, strip: 300)
+            #expect(shift <= 0)
+            #expect(shift > -300)
+        }
+    }
+
+    @Test func shiftMatchesProgressModuloStrip() {
+        for progress in [0.25, 1.25, -0.75] {
+            #expect(abs(SourceHeroMotion.shift(progress: progress, strip: 300) - (-75)) < 1e-9)
+        }
+    }
+
+    @Test func shiftIsSeamlessAcrossLoop() {
+        let cycle = 15.0
+        let before = SourceHeroMotion.shift(
+            progress: SourceHeroMotion.progress(played: cycle - 1e-6, cycle: cycle), strip: 300)
+        let after = SourceHeroMotion.shift(
+            progress: SourceHeroMotion.progress(played: cycle, cycle: cycle), strip: 300)
+        #expect(abs(before - after) < 1e-2 || abs(abs(before - after) - 300) < 1e-2)
+    }
+
+    @Test func copiesCoverTheWidth() {
+        for (strip, width) in [(100.0, 400.0), (400, 400), (1000, 400), (150, 400)] {
+            let n = SourceHeroMotion.copies(strip: CGFloat(strip), width: CGFloat(width))
+            #expect(CGFloat(n) * CGFloat(strip) - CGFloat(strip) >= CGFloat(width))
+        }
+    }
+
+    @Test func noCopiesWithoutStrip() {
+        #expect(SourceHeroMotion.copies(strip: 0, width: 400) == 0)
+        #expect(SourceHeroMotion.shift(progress: 0.5, strip: 0) == 0)
+    }
 }

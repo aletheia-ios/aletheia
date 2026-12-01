@@ -238,6 +238,17 @@ enum SourceHeroMotion {
         return linear * linearFactor + eased + breathe
     }
 
+    static func shift(progress: Double, strip: CGFloat) -> CGFloat {
+        guard strip > 0 else { return 0 }
+        let fraction = progress - floor(progress)
+        return -strip * CGFloat(fraction)
+    }
+
+    static func copies(strip: CGFloat, width: CGFloat) -> Int {
+        guard strip > 0 else { return 0 }
+        return Int((width / strip).rounded(.up)) + 1
+    }
+
     struct Clock: Equatable {
         var played: TimeInterval = 0
         var resumedAt: Date? = nil
