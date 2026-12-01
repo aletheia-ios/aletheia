@@ -18,7 +18,6 @@ struct SourceHero: View {
 
     @Environment(\.dimensions) private var dimensions
     @State private var width: CGFloat = 0
-    @State private var clock = SourceHeroMotion.Clock()
     @State private var running = false
 
     private enum Layout {
@@ -67,14 +66,7 @@ struct SourceHero: View {
         } action: {
             width = $0
         }
-        .onScreenChange { onScreen in
-            if onScreen {
-                clock.resume(at: .now)
-            } else {
-                clock.pause(at: .now)
-            }
-            running = onScreen
-        }
+        .onScreenChange { running = $0 }
     }
 
     private var phase: LoadPhase {
@@ -84,17 +76,11 @@ struct SourceHero: View {
     @ViewBuilder
     private var Background: some View {
         if !entries.isEmpty, width > 0 {
-            let strip = coverWidth * CGFloat(entries.count)
-
-            CoverStrip(
-                entries: entries, source: source, coverWidth: coverWidth,
-                height: Layout.heroHeight,
-                copies: SourceHeroMotion.copies(strip: strip, width: width)
+            CoverWall(
+                covers: entries.map(\.cover), source: source, coverWidth: coverWidth,
+                width: width, height: Layout.heroHeight, cycle: cycleDuration, running: running
             )
-            .fixedSize()
-            .modifier(Drift(clock: clock, cycle: cycleDuration, strip: strip, running: running))
-            .frame(width: width, height: Layout.heroHeight, alignment: .leading)
-            .clipped()
+            .frame(width: width, height: Layout.heroHeight)
             .overlay(Color.black.opacity(Layout.overlayDim))
             .allowsHitTesting(false)
             .transition(.opacity)
@@ -320,58 +306,11 @@ private final class CoverWallView: UIView {
     }
 }
 
-private struct CoverStrip: View {
-    let entries: [SeriesStub]
-    let source: Source
-    let coverWidth: CGFloat
-    let height: CGFloat
-    let copies: Int
-
-    @Environment(\.displayScale) private var displayScale
-
-    var body: some View {
-        HStack(spacing: 0) {
-            ForEach(0..<(entries.count * copies), id: \.self) { slot in
-                KFImage(entries[slot % entries.count].cover)
-                    .requestModifier(AnyModifier.cover(source))
-                    .setProcessor(
-                        CoverDownsampler(
-                            size: CGSize(width: coverWidth, height: height),
-                            mode: .fill))
-                    .scaleFactor(displayScale)
-                    .loadDiskFileSynchronously(false)
-                    .backgroundDecode()
-                    .resizable()
-                    .scaledToFill()
-                    .frame(width: coverWidth, height: height)
-                    .clipped()
-            }
-        }
-    }
-}
-
-private struct Drift: ViewModifier {
-    let clock: SourceHeroMotion.Clock
-    let cycle: Double
-    let strip: CGFloat
-    let running: Bool
-
-    func body(content: Content) -> some View {
-        TimelineView(.animation(minimumInterval: SourceHeroMotion.frame, paused: !running)) { timeline in
-            let progress = SourceHeroMotion.progress(
-                played: clock.elapsed(at: timeline.date), cycle: cycle)
-
-            content.offset(x: SourceHeroMotion.shift(progress: progress, strip: strip))
-        }
-    }
-}
-
 enum SourceHeroMotion {
     private static let easing: Double = 0.3
     private static let breatheRate: Double = 0.3
     private static let breatheAmplitude: Double = 0.015
     private static let linearFactor: Double = 0.7
-    static let frame: TimeInterval = 1.0 / 30
     static let frameRate = CAFrameRateRange(minimum: 15, maximum: 30, preferred: 30)
     static let keyframes = 60
 
@@ -403,12 +342,6 @@ enum SourceHeroMotion {
         (0...keyframes).map { k in
             -strip * CGFloat(breathe(played: breathePeriod * Double(k) / Double(keyframes)))
         }
-    }
-
-    static func shift(progress: Double, strip: CGFloat) -> CGFloat {
-        guard strip > 0 else { return 0 }
-        let fraction = progress - floor(progress)
-        return -strip * CGFloat(fraction)
     }
 
     static func copies(strip: CGFloat, width: CGFloat) -> Int {
