@@ -16,7 +16,12 @@ struct SourceHero: View {
     var onTitleVisibility: (Bool) -> Void = { _ in }
 
     @Environment(\.dimensions) private var dimensions
+    @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.displayScale) private var displayScale
     @State private var width: CGFloat = 0
+    @State private var appeared = false
+    @State private var scrolledOn = true
+    @State private var clock = Motion.Clock()
 
     private enum Layout {
         static let heroHeight: CGFloat = 400
@@ -30,6 +35,7 @@ struct SourceHero: View {
         static let shadowY: CGFloat = 4
         static let pillFill: Double = 0.15
         static let pillText: Double = 0.85
+        static let visibleThreshold: Double = 0.01
     }
 
     enum Motion {
@@ -99,6 +105,20 @@ struct SourceHero: View {
         } action: {
             width = $0
         }
+        .onAppear { appeared = true }
+        .onDisappear { appeared = false }
+        .onScrollVisibilityChange(threshold: Layout.visibleThreshold) { scrolledOn = $0 }
+        .onChange(of: running, initial: true) { _, isRunning in
+            if isRunning {
+                clock.resume(at: .now)
+            } else {
+                clock.pause(at: .now)
+            }
+        }
+    }
+
+    private var running: Bool {
+        appeared && scrolledOn && scenePhase == .active
     }
 
     private var phase: LoadPhase {
@@ -108,38 +128,41 @@ struct SourceHero: View {
     @ViewBuilder
     private var Background: some View {
         if !entries.isEmpty, width > 0 {
-            TimelineView(.animation) { timeline in
-                let doubled = entries + entries
+            TimelineView(.animation(minimumInterval: Motion.frame, paused: !running)) { timeline in
                 let totalWidth = coverWidth * CGFloat(entries.count)
-                let elapsed = timeline.date.timeIntervalSinceReferenceDate
-                let linear = elapsed.truncatingRemainder(dividingBy: cycleDuration) / cycleDuration
-                let eased = (1 - cos(linear * .pi * 2)) / 2 * Motion.easing
-                let breathe = sin(elapsed * Motion.breatheRate) * Motion.breatheAmplitude
-                let progress = linear * Motion.linearFactor + eased + breathe
+                let progress = Motion.progress(
+                    played: clock.elapsed(at: timeline.date), cycle: cycleDuration)
                 let offset = -totalWidth * progress
 
                 Canvas { context, size in
-                    for (index, entry) in doubled.enumerated() {
+                    for index in 0..<(entries.count * 2) {
                         let x = CGFloat(index) * coverWidth + offset
                         let wrapped = x < -coverWidth ? x + totalWidth * 2 : x
                         guard wrapped > -coverWidth, wrapped < size.width + coverWidth else {
                             continue
                         }
-                        if let symbol = context.resolveSymbol(id: entry.slug + String(index)) {
+                        if let symbol = context.resolveSymbol(id: index % entries.count) {
                             context.draw(
                                 symbol, at: CGPoint(x: wrapped + coverWidth / 2, y: size.height / 2)
                             )
                         }
                     }
                 } symbols: {
-                    ForEach(Array(doubled.enumerated()), id: \.offset) { index, entry in
-                        KFImage(entry.cover)
+                    ForEach(entries.indices, id: \.self) { index in
+                        KFImage(entries[index].cover)
                             .requestModifier(AnyModifier.cover(source))
+                            .setProcessor(
+                                CoverDownsampler(
+                                    size: CGSize(width: coverWidth, height: Layout.heroHeight),
+                                    mode: .fill))
+                            .scaleFactor(displayScale)
+                            .loadDiskFileSynchronously(false)
+                            .backgroundDecode()
                             .resizable()
                             .scaledToFill()
                             .frame(width: coverWidth, height: Layout.heroHeight)
                             .clipped()
-                            .tag(entry.slug + String(index))
+                            .tag(index)
                     }
                 }
                 .overlay(Color.black.opacity(Layout.overlayDim))
