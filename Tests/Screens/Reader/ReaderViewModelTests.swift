@@ -363,7 +363,10 @@ struct ReaderViewModelProgressTests {
         }
     }
 
-    private func reader(tracked: Bool = false, now: @escaping () -> Date = { .now }) async throws -> Reader {
+    private func reader(
+        tracked: Bool = false, incognito: IncognitoMode = .off, pages: [String: Int] = [:],
+        now: @escaping () -> Date = { .now }
+    ) async throws -> Reader {
         let client = try DatabaseClient(inMemory: ())
         let seeded = try await client.writer.write { db -> (SeriesRecord, [String: ChapterRecord]) in
             let series = try Seed.series(title: "Test Series", in: db)
@@ -388,9 +391,10 @@ struct ReaderViewModelProgressTests {
 
         let suite = "moe.aletheia.tests.\(UUID())"
         let defaults = UserDefaults(suiteName: suite)!
+        ReaderSettings(defaults: defaults).incognitoMode = incognito
         let sources = ["moe.test.a", "moe.test.b"].map { slug -> FakeSource in
             var source = FakeSource(slug: slug)
-            source.pages = (0..<5).map { PageURL(index: $0, url: Seed.url.appending(path: "\($0)")) }
+            source.pages = (0..<(pages[slug] ?? 5)).map { PageURL(index: $0, url: Seed.url.appending(path: "\($0)")) }
             return source
         }
         let registry = Compositor.Registry(sources: sources, database: client)
@@ -534,6 +538,119 @@ struct ReaderViewModelProgressTests {
         await reader.model.close()
 
         #expect(try reader.progress("1a") == 0.8)
+    }
+
+    @Test
+    func swapKeepsPage() async throws {
+        let reader = try await reader(pages: ["moe.test.b": 7])
+        defer { reader.discard() }
+        let engine = try #require(reader.model.engine)
+        let chapter = reader.chapter.id
+        engine.goToPage(3)
+        await reader.model.loadSlots()
+        let options = try #require(reader.model.slot(for: 1)?.options)
+        let other = try #require(options.first { $0.id == reader.rows["1b"]!.id! })
+        let own = try #require(options.first { $0.id == reader.rows["1a"]!.id! })
+
+        await reader.model.swap(to: other, for: chapter)
+
+        #expect(reader.model.activeRow(for: chapter) == other.id)
+        #expect(engine.pageCount == 7)
+        #expect(engine.page == 3)
+
+        await reader.model.swap(to: own, for: chapter)
+
+        #expect(reader.model.activeRow(for: chapter) == ChapterRecord.ID(rawValue: chapter))
+        #expect(engine.pageCount == 5)
+        #expect(engine.page == 3)
+    }
+
+    @Test
+    func settersPersist() async throws {
+        let reader = try await reader()
+        defer { reader.discard() }
+        let settings = ReaderSettings(defaults: reader.defaults)
+
+        reader.model.setDim(0.3)
+        reader.model.setGrayscale(true)
+        reader.model.setWarmth(0.2)
+        reader.model.setKeepScreenOn(true)
+        reader.model.setChromeTint(0.5)
+        reader.model.setPrefetchCount(6)
+        reader.model.setHorizontalPadding(12)
+        reader.model.setAutoScrollSpeed(400)
+        reader.model.setAutoAdvanceInterval(7)
+
+        let configuration = try #require(reader.model.engine?.configuration)
+        #expect(settings.dim == 0.3)
+        #expect(configuration.dim == 0.3)
+        #expect(settings.grayscale)
+        #expect(configuration.grayscale)
+        #expect(settings.warmth == 0.2)
+        #expect(configuration.warmth == 0.2)
+        #expect(settings.keepScreenOn)
+        #expect(configuration.keepScreenOn)
+        #expect(settings.chromeTint == 0.5)
+        #expect(configuration.chromeTint == 0.5)
+        #expect(settings.prefetchCount == 6)
+        #expect(configuration.prefetchCount == 6)
+        #expect(settings.horizontalPadding == 12)
+        #expect(configuration.horizontalPadding == 12)
+        #expect(settings.autoScrollSpeed == 400)
+        #expect(configuration.autoScrollSpeed == 400)
+        #expect(settings.autoAdvanceInterval == 7)
+        #expect(configuration.autoAdvanceInterval == 7)
+    }
+
+    @Test(.timeLimit(.minutes(1)))
+    func setModePersistsPerSeries() async throws {
+        let reader = try await reader()
+        defer { reader.discard() }
+        let id = reader.series.id!.rawValue
+
+        reader.model.setMode(.rightToLeft)
+
+        #expect(reader.model.engine?.configuration.mode == .rightToLeft)
+        let orientations = ValueObservation.tracking { db in
+            try SeriesRecord.fetchOne(db, key: id)?.orientation
+        }
+        .values(in: reader.client.reader)
+        for try await orientation in orientations where orientation == .rightToLeft { break }
+    }
+
+    @Test
+    func strictSavesNothing() async throws {
+        let reader = try await reader(tracked: true, incognito: .strict)
+        defer { reader.discard() }
+
+        reader.model.track(chapter: reader.chapter, page: 2, total: 5)
+        await reader.model.complete(reader.chapter, pages: 5)
+        await reader.model.background()
+
+        #expect(try reader.progress("1a") == 0)
+        let events = try await reader.client.reader.read { db in try ReadingEventRecord.fetchCount(db) }
+        let sessions = try await reader.client.reader.read { db in try ReadingSessionRecord.fetchCount(db) }
+        #expect(events == 0)
+        #expect(sessions == 0)
+        let engine = try #require(reader.model.engine)
+        let trackers = engine.separator(for: .after(reader.chapter.id), direction: .forward).trackers
+        #expect(trackers.map(\.state) == [.paused])
+    }
+
+    @Test
+    func keepingProgressSavesProgressOnly() async throws {
+        let reader = try await reader(incognito: .keepingProgress)
+        defer { reader.discard() }
+
+        reader.model.track(chapter: reader.chapter, page: 2, total: 5)
+        await reader.model.complete(reader.chapter, pages: 5)
+        await reader.model.background()
+
+        #expect(try reader.progress("1a") == 1)
+        let events = try await reader.client.reader.read { db in try ReadingEventRecord.fetchCount(db) }
+        let sessions = try await reader.client.reader.read { db in try ReadingSessionRecord.fetchCount(db) }
+        #expect(events == 0)
+        #expect(sessions == 0)
     }
 }
 

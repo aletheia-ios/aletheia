@@ -67,15 +67,13 @@ final class AutoAdvancer {
         reset()
     }
 
-    // MARK: Private
-
-    @objc private func step(_ link: UIUpdateLink, _ info: UIUpdateInfo) {
+    func advance(to time: TimeInterval) {
         guard isRunning else { return }
 
-        defer { lastTime = info.modelTime }
+        defer { lastTime = time }
         guard lastTime > 0 else { return }
 
-        let delta = info.modelTime - lastTime
+        let delta = time - lastTime
         guard delta > 0 else { return }
 
         elapsed += delta
@@ -90,6 +88,12 @@ final class AutoAdvancer {
 
         guard onFire?() == false else { return }
         onReachedEnd?()
+    }
+
+    // MARK: Private
+
+    @objc private func step(_ link: UIUpdateLink, _ info: UIUpdateInfo) {
+        advance(to: info.modelTime)
     }
 
     private func publish(_ value: Double) {

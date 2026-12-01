@@ -13,15 +13,18 @@ actor FakePages: ReaderPageSource {
     private let count: Int
     private let empty: Set<ReaderChapter.ID>
     private var failing: [ReaderChapter.ID: Int]
+    private let sizes: [ReaderChapter.ID: CGSize]
 
     init(
         count: Int = 3,
         empty: Set<ReaderChapter.ID> = [],
-        failing: [ReaderChapter.ID: Int] = [:]
+        failing: [ReaderChapter.ID: Int] = [:],
+        sizes: [ReaderChapter.ID: CGSize] = [:]
     ) {
         self.count = count
         self.empty = empty
         self.failing = failing
+        self.sizes = sizes
     }
 
     func pages(for chapter: ReaderChapter.ID) async throws -> [ReaderPage] {
@@ -32,7 +35,7 @@ actor FakePages: ReaderPageSource {
         }
         guard !empty.contains(chapter) else { return [] }
         return (0..<count).map { index in
-            ReaderPage(chapter: chapter, index: index, url: Seed.url.appending(path: "\(chapter)/\(index)"))
+            ReaderPage(chapter: chapter, index: index, url: Seed.url.appending(path: "\(chapter)/\(index)"), size: sizes[chapter])
         }
     }
 }
