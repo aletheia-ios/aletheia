@@ -41,8 +41,8 @@ struct ReaderViewModelTests {
     private func stored(
         _ id: Int64, number: Double, source: String? = "A", scanlator: String = "Group",
         language: LanguageCode = .english
-    ) -> ReaderViewModel.StoredChapter {
-        ReaderViewModel.StoredChapter(
+    ) -> ReaderQueries.StoredChapter {
+        ReaderQueries.StoredChapter(
             id: id, number: number, title: "", progress: 0, language: language, scanlator: scanlator,
             sourceSlug: source, sourceName: source)
     }
@@ -63,7 +63,7 @@ struct ReaderViewModelTests {
         let client = try DatabaseClient(inMemory: ())
         let library = try library(in: client)
 
-        let chapters = try client.reader.read { db in try ReaderViewModel.chapters(for: library.series.id!, in: db) }
+        let chapters = try client.reader.read { db in try ReaderQueries.chapters(for: library.series.id!, in: db) }
 
         #expect(chapters.map(\.number) == [1, 2, 3])
         #expect(chapters.map(\.id) == [library.chapters["1a"]!.id!.rawValue, library.chapters["2b"]!.id!.rawValue, library.chapters["3a"]!.id!.rawValue])
@@ -81,7 +81,7 @@ struct ReaderViewModelTests {
                 .updateAll(db, SourceRecord.Columns.disabled.set(to: true))
         }
 
-        let chapters = try client.reader.read { db in try ReaderViewModel.chapters(for: library.series.id!, in: db) }
+        let chapters = try client.reader.read { db in try ReaderQueries.chapters(for: library.series.id!, in: db) }
 
         #expect(chapters.map(\.number) == [1, 2])
         #expect(chapters.allSatisfy { $0.sourceSlug == "moe.test.b" })
@@ -98,7 +98,7 @@ struct ReaderViewModelTests {
             return series
         }
 
-        let chapters = try client.reader.read { db in try ReaderViewModel.chapters(for: series.id!, in: db) }
+        let chapters = try client.reader.read { db in try ReaderQueries.chapters(for: series.id!, in: db) }
 
         #expect(chapters.map(\.number) == [1])
     }
@@ -115,7 +115,7 @@ struct ReaderViewModelTests {
             return series
         }
 
-        let chapters = try client.reader.read { db in try ReaderViewModel.chapters(for: series.id!, in: db) }
+        let chapters = try client.reader.read { db in try ReaderQueries.chapters(for: series.id!, in: db) }
 
         #expect(chapters.map(\.number) == [1, 2])
     }
@@ -127,7 +127,7 @@ struct ReaderViewModelTests {
         let tapped = library.chapters["1a"]!.id!
 
         let opening = try client.reader.read { db in
-            try ReaderViewModel.resolve(tapped, among: ReaderViewModel.chapters(for: library.series.id!, in: db), in: db)
+            try ReaderQueries.resolve(tapped, among: ReaderQueries.chapters(for: library.series.id!, in: db), in: db)
         }
 
         #expect(opening == tapped.rawValue)
@@ -139,8 +139,8 @@ struct ReaderViewModelTests {
         let library = try library(in: client)
 
         let opening = try client.reader.read { db in
-            try ReaderViewModel.resolve(
-                library.chapters["1b"]!.id!, among: ReaderViewModel.chapters(for: library.series.id!, in: db), in: db)
+            try ReaderQueries.resolve(
+                library.chapters["1b"]!.id!, among: ReaderQueries.chapters(for: library.series.id!, in: db), in: db)
         }
 
         #expect(opening == library.chapters["1a"]!.id!.rawValue)
@@ -152,8 +152,8 @@ struct ReaderViewModelTests {
         let library = try library(in: client)
 
         let opening = try client.reader.read { db in
-            try ReaderViewModel.resolve(
-                ChapterRecord.ID(rawValue: 9_999), among: ReaderViewModel.chapters(for: library.series.id!, in: db),
+            try ReaderQueries.resolve(
+                ChapterRecord.ID(rawValue: 9_999), among: ReaderQueries.chapters(for: library.series.id!, in: db),
                 in: db)
         }
 
@@ -162,7 +162,7 @@ struct ReaderViewModelTests {
 
     @Test
     func boundariesQuiet() {
-        let boundaries = ReaderViewModel.boundaries(across: [stored(1, number: 1), stored(2, number: 2)])
+        let boundaries = ReaderQueries.boundaries(across: [stored(1, number: 1), stored(2, number: 2)])
 
         #expect(boundaries.isEmpty)
     }
@@ -171,7 +171,7 @@ struct ReaderViewModelTests {
     func boundariesContinuity() {
         let chapters = [stored(1, number: 1), stored(2, number: 2, source: "B", scanlator: "Other", language: .japanese)]
 
-        let boundaries = ReaderViewModel.boundaries(across: chapters)
+        let boundaries = ReaderQueries.boundaries(across: chapters)
 
         #expect(boundaries.keys.sorted() == [1])
         #expect(boundaries[1]?.continuity?.source == "B")
@@ -182,7 +182,7 @@ struct ReaderViewModelTests {
 
     @Test
     func boundariesScanlatorOnly() {
-        let boundaries = ReaderViewModel.boundaries(
+        let boundaries = ReaderQueries.boundaries(
             across: [stored(1, number: 1), stored(2, number: 2, scanlator: "Other")])
 
         #expect(boundaries[1]?.continuity == ReaderSeparatorModel.Continuity(scanlator: "Other"))
@@ -190,7 +190,7 @@ struct ReaderViewModelTests {
 
     @Test
     func boundariesGap() {
-        let boundaries = ReaderViewModel.boundaries(
+        let boundaries = ReaderQueries.boundaries(
             across: [stored(1, number: 1), stored(2, number: 4), stored(3, number: 5)])
 
         #expect(boundaries.keys.sorted() == [1])
@@ -200,7 +200,7 @@ struct ReaderViewModelTests {
 
     @Test
     func boundariesSingle() {
-        let boundaries = ReaderViewModel.boundaries(across: [stored(1, number: 1)])
+        let boundaries = ReaderQueries.boundaries(across: [stored(1, number: 1)])
 
         #expect(boundaries.isEmpty)
     }
@@ -210,7 +210,7 @@ struct ReaderViewModelTests {
         let client = try DatabaseClient(inMemory: ())
         let library = try library(in: client)
 
-        let rows = try client.reader.read { db in try ReaderViewModel.slotRows(for: library.series.id!, in: db) }
+        let rows = try client.reader.read { db in try ReaderQueries.slotRows(for: library.series.id!, in: db) }
 
         #expect(rows.map(\.number) == [1, 1, 2, 3])
         #expect(rows.map(\.originSlug) == ["first", "second", "second", "first"])
@@ -221,7 +221,7 @@ struct ReaderViewModelTests {
     func slotRowsGrouped() throws {
         let client = try DatabaseClient(inMemory: ())
         let library = try library(in: client)
-        let rows = try client.reader.read { db in try ReaderViewModel.slotRows(for: library.series.id!, in: db) }
+        let rows = try client.reader.read { db in try ReaderQueries.slotRows(for: library.series.id!, in: db) }
 
         let slots = ChapterSlot.group(rows) { _ in nil }
 
@@ -234,7 +234,7 @@ struct ReaderViewModelTests {
     func completableMissing() throws {
         let client = try DatabaseClient(inMemory: ())
 
-        let completable = try client.reader.read { db in try ReaderViewModel.completable(nil, in: db) }
+        let completable = try client.reader.read { db in try ReaderQueries.completable(nil, in: db) }
 
         #expect(!completable)
     }
@@ -275,7 +275,7 @@ struct ReaderViewModelTests {
             }
             return series
         }
-        return try client.reader.read { db in try ReaderViewModel.completable(series, in: db) }
+        return try client.reader.read { db in try ReaderQueries.completable(series, in: db) }
     }
 
     @Test
@@ -310,14 +310,14 @@ struct ReaderViewModelTests {
             (nil, nil, false, .skipped),
         ])
     func initialState(error: String?, pending: Int?, stalled: Bool, expected: ReaderSeparatorModel.Tracker.State) {
-        let state = ReaderViewModel.initialState(of: link(pending: pending, error: error), stalled: stalled)
+        let state = ReaderTrackers.initialState(of: link(pending: pending, error: error), stalled: stalled)
 
         #expect(state == expected)
     }
 
     @Test(arguments: [(44, 44.0, true), (44, 44.5, true), (43, 44.0, false), (45, 44.0, true)])
     func settledState(remote: Int, chapter: Double, tracked: Bool) {
-        let state = ReaderViewModel.state(of: link(progress: remote), forChapter: chapter, stalled: false)
+        let state = ReaderTrackers.state(of: link(progress: remote), forChapter: chapter, stalled: false)
 
         #expect(state == (tracked ? .tracked : .skipped))
     }
@@ -328,9 +328,9 @@ struct ReaderViewModelTests {
         let failed = link(progress: 50, pending: 51, error: "rate limited")
 
         let states = [
-            ReaderViewModel.state(of: queued, forChapter: 10, stalled: false),
-            ReaderViewModel.state(of: queued, forChapter: 10, stalled: true),
-            ReaderViewModel.state(of: failed, forChapter: 10, stalled: true),
+            ReaderTrackers.state(of: queued, forChapter: 10, stalled: false),
+            ReaderTrackers.state(of: queued, forChapter: 10, stalled: true),
+            ReaderTrackers.state(of: failed, forChapter: 10, stalled: true),
         ]
 
         #expect(states == [.loading, .signedOut, .errored("rate limited")])
