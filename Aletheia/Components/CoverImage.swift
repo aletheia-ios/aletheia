@@ -16,7 +16,6 @@ struct CoverImage: View {
     var contentMode: SwiftUI.ContentMode = .fill
     var downsampleSize: CGSize? = nil
     var downsampleMode: CoverDownsampler.Mode = .fit
-    var modifier: AnyModifier? = nil
 
     @Environment(\.dimensions) private var dimensions
     @Environment(\.compositor) private var compositor
@@ -41,10 +40,9 @@ struct CoverImage: View {
             if let url, !failed {
                 KFImage(url)
                     .requestModifier(
-                        modifier
-                            ?? AnyModifier.cover(
-                                slug: slug, sourceID: sourceID, registry: compositor.registry,
-                                referer: referer))
+                        AnyModifier.cover(
+                            slug: slug, sourceID: sourceID, registry: compositor.registry,
+                            referer: referer))
                     .setProcessor(processor)
                     .scaleFactor(displayScale)
                     .loadDiskFileSynchronously(false)

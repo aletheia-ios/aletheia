@@ -5,7 +5,6 @@
 //  Created by Angelo Carasig on 5/8/2026.
 //
 
-import Kingfisher
 import SwiftUI
 
 struct SourceCard: View {
@@ -47,7 +46,7 @@ struct SourceCard: View {
             .overlay {
                 if let cover = stub?.cover {
                     if slot.width > 0 {
-                        CoverImage(url: cover, downsampleSize: slot, modifier: AnyModifier.cover(source))
+                        CoverImage(url: cover, slug: source?.descriptor.slug, downsampleSize: slot)
                     } else {
                         Placeholder.shimmer()
                     }
