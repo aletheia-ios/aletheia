@@ -51,4 +51,41 @@ final class PageLog {
             return "chapter \(chapter) pages - \(listed.joined(separator: ", "))\(tail)"
         }
     }
+
+    func flushToLog() {
+        for line in flush() {
+            AppLog.shared.log("\(line)", category: .reader)
+        }
+    }
+
+    func report(_ event: PageCell.Event, for page: ReaderPage) {
+        let subject = Self.subject(of: page)
+        switch event {
+        case .failed(let error):
+            guard record(.failed, in: page.chapter) else { return }
+            AppLog.shared.log("\(subject) failed - \(error)", category: .reader)
+        case .oversized(let pixels):
+            guard record(.oversized, in: page.chapter) else { return }
+            AppLog.shared.log(
+                "\(subject) decoded \(Int(pixels.width))x\(Int(pixels.height)), past the \(Int(PageDownsampler.texture)) texture limit",
+                level: .warning, category: .reader)
+        case .reloaded:
+            _ = record(.reloaded, in: page.chapter)
+        }
+    }
+
+    func abandoned(_ page: ReaderPage, shown: (seconds: TimeInterval, outcome: PageCell.Outcome)) {
+        guard shown.seconds >= Self.abandonFloor,
+            shown.outcome != .loaded, shown.outcome != .failed,
+            record(.abandoned, in: page.chapter)
+        else { return }
+
+        AppLog.shared.log(
+            "\(Self.subject(of: page)) left the screen without loading - on screen \(String(format: "%.1f", shown.seconds))s, last state \(shown.outcome.rawValue)",
+            level: .warning, category: .reader)
+    }
+
+    private static func subject(of page: ReaderPage) -> String {
+        "chapter \(page.chapter) page \(page.index + 1)"
+    }
 }

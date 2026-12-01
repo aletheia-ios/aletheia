@@ -5,11 +5,8 @@
 //  Created by Angelo Carasig on 7/8/2026.
 //
 
-import AVFoundation
 import Kingfisher
-import SwiftUI
 import UIKit
-import VisionKit
 
 final class PageCell: UICollectionViewCell {
     static let reuseIdentifier = "PageCell"
@@ -19,12 +16,12 @@ final class PageCell: UICollectionViewCell {
     private let progress = PageProgressView()
     private let failure = PageFailureView()
 
-    private var token: URL?
     private(set) var page: ReaderPage?
     private var width: CGFloat = .zero
     private var reportedZoom = false
-    private(set) var outcome = Outcome.idle
     private var shownSince: Date?
+
+    var outcome: Outcome { loader.outcome }
 
     enum Outcome: String {
         case idle
@@ -39,8 +36,6 @@ final class PageCell: UICollectionViewCell {
         case oversized(CGSize)
         case reloaded
     }
-    private var contextSnapshot: UIImage?
-    private var contextAnchor: CGPoint?
 
     var onZoomChanged: ((Bool) -> Void)?
     var onSized: ((ReaderPage, CGSize) -> Void)?
@@ -50,15 +45,18 @@ final class PageCell: UICollectionViewCell {
     var onBookmark: ((ReaderPage, UIImage?) -> Void)?
     var onFindText: ((ReaderPage) -> Void)?
     var onEvent: ((ReaderPage, Event) -> Void)?
+    var onToggleMode: (() -> Void)?
 
-    var translation: TranslationStore?
-    weak var container: UIViewController?
+    private(set) lazy var translationHost = PageTranslationHost(imageView: imageView)
+    private(set) lazy var liveText = PageLiveText(imageView: imageView)
+    private lazy var loader = PageImageLoader(cell: self, imageView: imageView, progress: progress)
+    private lazy var menu = PageContextMenu(cell: self, imageView: imageView)
 
     var isTranslating = false {
         didSet {
             guard isTranslating != oldValue, isTranslating else { return }
 
-            endSelectingText()
+            liveText.end()
             if let page { attachTranslation(for: page) }
             resetZoom()
             reportedZoom = false
@@ -66,20 +64,10 @@ final class PageCell: UICollectionViewCell {
         }
     }
 
-    var onToggleMode: (() -> Void)?
-
-    private var translationHost: UIHostingController<TranslationLayer>?
-
-    private static let analyzer = ImageAnalyzer()
-    private var liveText: ImageAnalysisInteraction?
-    private var analysis: Task<Void, Never>?
-    private lazy var leaveText = UITapGestureRecognizer(target: self, action: #selector(handleLeaveText))
-
     private enum Layout {
         static let minimumZoom: CGFloat = 1
         static let maximumZoom: CGFloat = 4
         static let doubleTapZoom: CGFloat = 2.5
-        static let emptyPreview: CGFloat = 240
     }
 
     override init(frame: CGRect) {
@@ -94,16 +82,12 @@ final class PageCell: UICollectionViewCell {
     override func prepareForReuse() {
         super.prepareForReuse()
 
-        imageView.kf.cancelDownloadTask()
-        imageView.image = nil
-        token = nil
+        loader.reset()
         page = nil
-        outcome = .idle
         shownSince = nil
         reportedZoom = false
-        contextSnapshot = nil
-        contextAnchor = nil
-        endSelectingText()
+        menu.reset()
+        liveText.end()
         resetZoom()
         setFailure(nil)
         progress.end()
@@ -113,7 +97,7 @@ final class PageCell: UICollectionViewCell {
         super.layoutSubviews()
         scrollView.frame = contentView.bounds
 
-        defer { translationHost?.view.frame = fittedImageRect() }
+        defer { translationHost.layout() }
 
         guard !scrollView.isZooming, !scrollView.isZoomBouncing else { return }
         guard scrollView.zoomScale <= Layout.minimumZoom else { return }
@@ -123,84 +107,49 @@ final class PageCell: UICollectionViewCell {
     func configure(with page: ReaderPage, width: CGFloat, refresh: Bool = false) {
         self.page = page
         self.width = width
-        self.token = page.url
-        outcome = .loading
 
-        imageView.isAccessibilityElement = true
-        imageView.accessibilityTraits = .image
-        imageView.accessibilityLabel = String(localized: "Page \(page.index + 1)")
-        imageView.accessibilityIdentifier = "reader.page"
-
+        loader.begin(page)
         attachTranslation(for: page)
+        loader.load(page, width: width, refresh: refresh)
+    }
 
-        setFailure(nil)
-        progress.begin()
+    var isZoomed: Bool {
+        scrollView.zoomScale > Layout.minimumZoom
+    }
 
-        #if DEBUG
-        if DemoMode.holds("reader-page") { return }
+    func zoomOut() {
+        resetZoom()
+    }
 
-        if DemoMode.faults("reader-page") {
-            progress.end()
-            outcome = .failed
-            setFailure(.failed)
-            return
-        }
-        #endif
+    func reload() {
+        guard let page else { return }
+        onEvent?(page, .reloaded)
+        imageView.image = nil
+        configure(with: page, width: width, refresh: true)
+    }
 
-        imageView.kf.setImage(
-            with: page.url,
-            options: ReaderImage.options(
-                headers: page.headers,
-                width: width,
-                scale: traitCollection.displayScale,
-                refresh: refresh
-            ),
-            progressBlock: { [weak self] received, total in
-                guard let self, self.token == page.url else { return }
-                self.progress.update(received: received, total: total)
-            }
-        ) { [weak self] result in
-            guard let self, self.token == page.url else { return }
+    func appeared() {
+        shownSince = .now
+    }
 
-            self.progress.end()
+    func disappeared() -> (seconds: TimeInterval, outcome: Outcome)? {
+        defer { shownSince = nil }
+        return shownSince.map { (Date.now.timeIntervalSince($0), outcome) }
+    }
 
-            switch result {
-            case .success(let value):
-                let pixels = CGSize(
-                    width: value.image.size.width * value.image.scale,
-                    height: value.image.size.height * value.image.scale)
-                if max(pixels.width, pixels.height) > PageDownsampler.texture {
-                    self.onEvent?(page, .oversized(pixels))
-                    self.imageView.image = nil
-                    guard !refresh else {
-                        self.outcome = .failed
-                        self.setFailure(.tooLarge)
-                        return
-                    }
-                    self.configure(with: page, width: width, refresh: true)
-                    return
-                }
-                Signposts.end(.readerFirstPage)
-                self.imageView.accessibilityIdentifier = "reader.page.loaded"
-                self.outcome = .loaded
-                self.setFailure(nil)
-                self.onSized?(page, value.image.size)
-                self.setNeedsLayout()
-            case .failure(let error):
-                switch Self.response(to: error, refreshed: refresh) {
-                case .cancelled:
-                    self.outcome = .cancelled
-                case .superseded:
-                    return
-                case .refetch:
-                    self.configure(with: page, width: width, refresh: true)
-                case .fail:
-                    self.outcome = .failed
-                    self.onEvent?(page, .failed(error))
-                    self.setFailure(ReaderPageError(error))
-                }
-            }
-        }
+    func setFailure(_ error: ReaderPageError?) {
+        if let error { failure.configure(with: error) }
+        failure.isHidden = error == nil
+        imageView.isHidden = error != nil
+    }
+
+    func attachTranslation(for page: ReaderPage, force: Bool = false) {
+        guard translationHost.attach(for: page, translating: isTranslating, force: force) else { return }
+        setNeedsLayout()
+    }
+
+    func selectText(on page: ReaderPage) {
+        liveText.select(on: page) { [weak self] in self?.page }
     }
 
     // MARK: Private
@@ -238,7 +187,7 @@ final class PageCell: UICollectionViewCell {
         doubleTap.numberOfTapsRequired = 2
         imageView.addGestureRecognizer(doubleTap)
 
-        imageView.addInteraction(UIContextMenuInteraction(delegate: self))
+        imageView.addInteraction(UIContextMenuInteraction(delegate: menu))
 
         NSLayoutConstraint.activate([
             progress.centerXAnchor.constraint(equalTo: contentView.centerXAnchor),
@@ -250,129 +199,12 @@ final class PageCell: UICollectionViewCell {
         ])
     }
 
-    private func attachTranslation(for page: ReaderPage, force: Bool = false) {
-        guard let translation else { return }
-        guard force || translationHost != nil || isTranslating
-            || !translation.droplets(for: page).isEmpty
-        else { return }
-
-        let layer = TranslationLayer(page: page, store: translation) { [weak self] in
-            self?.imageView.image
-        }
-
-        if let translationHost {
-            translationHost.rootView = layer
-        } else {
-            let host = UIHostingController(rootView: layer)
-            host.view.backgroundColor = .clear
-            host.safeAreaRegions = []
-
-            container?.addChild(host)
-            imageView.addSubview(host.view)
-            host.didMove(toParent: container)
-
-            translationHost = host
-        }
-
-        setNeedsLayout()
-    }
-
-    private func selectText(on page: ReaderPage) {
-        guard let image = imageView.image else { return }
-
-        analysis?.cancel()
-        analysis = Task { [weak self] in
-            let configuration = ImageAnalyzer.Configuration([.text])
-            guard let result = try? await Self.analyzer.analyze(image, configuration: configuration),
-                !Task.isCancelled, let self, self.page == page
-            else { return }
-
-            let interaction = liveText ?? ImageAnalysisInteraction()
-            interaction.delegate = self
-            interaction.preferredInteractionTypes = .textSelection
-            interaction.isSupplementaryInterfaceHidden = true
-            interaction.analysis = result
-            if liveText == nil {
-                imageView.addInteraction(interaction)
-                imageView.addGestureRecognizer(leaveText)
-            }
-            liveText = interaction
-            interaction.selectableItemsHighlighted = true
-        }
-    }
-
-    private func endSelectingText() {
-        analysis?.cancel()
-        analysis = nil
-        guard let liveText else { return }
-        imageView.removeInteraction(liveText)
-        imageView.removeGestureRecognizer(leaveText)
-        self.liveText = nil
-    }
-
-    @objc private func handleLeaveText(_ gesture: UITapGestureRecognizer) {
-        guard liveText?.hasInteractiveItem(at: gesture.location(in: imageView)) == false else { return }
-        endSelectingText()
-    }
-
-    private func fittedImageRect() -> CGRect {
-        guard let size = imageView.image?.size, size.width > 0, size.height > 0 else {
-            return imageView.bounds
-        }
-
-        return AVMakeRect(aspectRatio: size, insideRect: imageView.bounds)
-    }
-
-    private func setFailure(_ error: ReaderPageError?) {
-        if let error { failure.configure(with: error) }
-        failure.isHidden = error == nil
-        imageView.isHidden = error != nil
-    }
-
     private func resetZoom() {
         scrollView.setZoomScale(Layout.minimumZoom, animated: false)
         imageView.frame = CGRect(origin: .zero, size: scrollView.bounds.size)
         scrollView.contentSize = scrollView.bounds.size
         scrollView.contentOffset = .zero
         scrollView.isScrollEnabled = false
-    }
-
-    var isZoomed: Bool {
-        scrollView.zoomScale > Layout.minimumZoom
-    }
-
-    func zoomOut() {
-        resetZoom()
-    }
-
-    enum FailureResponse: Equatable {
-        case cancelled
-        case superseded
-        case refetch
-        case fail
-    }
-
-    static func response(to error: KingfisherError, refreshed: Bool) -> FailureResponse {
-        if error.isTaskCancelled { return .cancelled }
-        if error.isNotCurrentTask { return .superseded }
-        if case .cacheError(reason: .imageNotExisting) = error, !refreshed { return .refetch }
-        return .fail
-    }
-
-    private func reload() {
-        guard let page else { return }
-        onEvent?(page, .reloaded)
-        imageView.image = nil
-        configure(with: page, width: width, refresh: true)
-    }
-
-    func appeared() {
-        shownSince = .now
-    }
-
-    func disappeared() -> (seconds: TimeInterval, outcome: Outcome)? {
-        defer { shownSince = nil }
-        return shownSince.map { (Date.now.timeIntervalSince($0), outcome) }
     }
 
     @objc private func handleDoubleTap(_ gesture: UITapGestureRecognizer) {
@@ -383,7 +215,7 @@ final class PageCell: UICollectionViewCell {
             return
         }
 
-        if scrollView.zoomScale > Layout.minimumZoom {
+        if isZoomed {
             scrollView.setZoomScale(Layout.minimumZoom, animated: true)
             return
         }
@@ -413,7 +245,7 @@ extension PageCell: UIScrollViewDelegate {
     }
 
     func scrollViewDidZoom(_ scrollView: UIScrollView) {
-        let zoomed = scrollView.zoomScale > Layout.minimumZoom
+        let zoomed = isZoomed
         scrollView.isScrollEnabled = zoomed && !isTranslating
 
         guard zoomed != reportedZoom else { return }
@@ -426,181 +258,5 @@ extension PageCell: UIScrollViewDelegate {
     ) {
         guard scale <= Layout.minimumZoom else { return }
         resetZoom()
-    }
-}
-
-// MARK: - UIContextMenuInteractionDelegate
-
-extension PageCell: UIContextMenuInteractionDelegate {
-    func contextMenuInteraction(
-        _ interaction: UIContextMenuInteraction,
-        configurationForMenuAtLocation location: CGPoint
-    ) -> UIContextMenuConfiguration? {
-        guard !isTranslating, let page else { return nil }
-        guard liveText?.hasInteractiveItem(at: location) != true else { return nil }
-
-        let reload = UIAction(title: "Reload Page", image: UIImage(systemName: "arrow.clockwise")) {
-            [weak self] _ in self?.reload()
-        }
-
-        guard !imageView.isHidden, let image = imageView.image else {
-            contextSnapshot = nil
-            contextAnchor = imageView.convert(location, to: contentView)
-            return UIContextMenuConfiguration(identifier: nil, previewProvider: nil) { _ in
-                UIMenu(children: [reload])
-            }
-        }
-
-        let snapshot = onCaptureSnapshot?()
-        contextSnapshot = snapshot
-        contextAnchor = imageView.convert(location, to: contentView)
-
-        let payload = snapshot ?? image
-
-        return UIContextMenuConfiguration(
-            identifier: nil,
-            previewProvider: { SnapshotPreviewController(image: payload) }
-        ) { [weak self] _ in
-            let image = UIMenu(
-                options: .displayInline,
-                preferredElementSize: .medium,
-                children: [
-                    UIAction(title: "Copy", image: UIImage(systemName: "doc.on.doc")) { _ in
-                        UIPasteboard.general.image = payload
-                    },
-                    UIAction(title: "Save", image: UIImage(systemName: "square.and.arrow.down")) { _ in
-                        self?.onSave?(payload)
-                    },
-                    UIAction(title: "Share", image: UIImage(systemName: "square.and.arrow.up")) { _ in
-                        self?.onShare?(payload, page)
-                    },
-                ])
-
-            let keep = UIMenu(
-                options: .displayInline,
-                children: [
-                    UIAction(title: "Save to Panels", image: UIImage(systemName: "bookmark")) { _ in
-                        self?.onBookmark?(page, payload)
-                    }
-                ])
-
-            let found = self?.translation?.droplets(for: page).isEmpty == false
-            let select = UIAction(title: "Select Text", image: UIImage(systemName: "character.cursor.ibeam")) { _ in
-                self?.selectText(on: page)
-            }
-            let text = UIMenu(
-                options: .displayInline,
-                children: (ImageAnalyzer.isSupported ? [select] : []) + [
-                    found
-                        ? UIAction(title: "Clear Text", image: UIImage(systemName: "text.badge.xmark")) { _ in
-                            self?.translation?.remove(from: page)
-                        }
-                        : UIAction(title: "Find Text", image: UIImage(systemName: "text.viewfinder")) { _ in
-                            self?.attachTranslation(for: page, force: true)
-                            self?.onFindText?(page)
-                        }
-                ])
-
-            return UIMenu(
-                title: "Page \(page.index + 1)",
-                children: [image, text, keep, UIMenu(options: .displayInline, children: [reload])])
-        }
-    }
-
-    func contextMenuInteraction(
-        _ interaction: UIContextMenuInteraction,
-        previewForHighlightingMenuWithConfiguration configuration: UIContextMenuConfiguration
-    ) -> UITargetedPreview? {
-        preview()
-    }
-
-    func contextMenuInteraction(
-        _ interaction: UIContextMenuInteraction,
-        previewForDismissingMenuWithConfiguration configuration: UIContextMenuConfiguration
-    ) -> UITargetedPreview? {
-        preview()
-    }
-
-    private func preview() -> UITargetedPreview {
-        let parameters = UIPreviewParameters()
-        parameters.backgroundColor = .clear
-
-        guard let contextSnapshot else {
-            parameters.visiblePath = UIBezierPath(rect: imageView.image == nil ? pressed : drawn)
-            return UITargetedPreview(view: imageView, parameters: parameters)
-        }
-
-        let previewView = UIImageView(image: contextSnapshot)
-        previewView.contentMode = .scaleAspectFit
-        previewView.frame = CGRect(origin: .zero, size: contextSnapshot.size)
-
-        let target = UIPreviewTarget(
-            container: contentView, center: contextAnchor ?? contentView.center)
-        return UITargetedPreview(view: previewView, parameters: parameters, target: target)
-    }
-
-    private var pressed: CGRect {
-        let bounds = imageView.bounds
-        let center = contextAnchor.map { contentView.convert($0, to: imageView) }
-            ?? CGPoint(x: bounds.midX, y: bounds.midY)
-        let size = CGSize(
-            width: min(bounds.width, Layout.emptyPreview),
-            height: min(bounds.height, Layout.emptyPreview))
-        return CGRect(
-            x: center.x - size.width / 2, y: center.y - size.height / 2,
-            width: size.width, height: size.height
-        ).intersection(bounds)
-    }
-
-    private var drawn: CGRect {
-        let bounds = imageView.bounds
-        guard let size = imageView.image?.size, size.width > 0, size.height > 0 else {
-            return bounds
-        }
-
-        let scale = min(bounds.width / size.width, bounds.height / size.height)
-        let fitted = CGSize(width: size.width * scale, height: size.height * scale)
-
-        return CGRect(
-            x: bounds.midX - fitted.width / 2,
-            y: bounds.midY - fitted.height / 2,
-            width: fitted.width,
-            height: fitted.height
-        )
-    }
-}
-
-extension PageCell: ImageAnalysisInteractionDelegate {
-    func interaction(
-        _ interaction: ImageAnalysisInteraction, highlightSelectedItemsDidChange highlightSelectedItems: Bool
-    ) {
-        guard !highlightSelectedItems, !interaction.hasActiveTextSelection else { return }
-        endSelectingText()
-    }
-
-    func textSelectionDidChange(_ interaction: ImageAnalysisInteraction) {
-        guard !interaction.selectableItemsHighlighted, !interaction.hasActiveTextSelection else { return }
-        endSelectingText()
-    }
-}
-
-private final class SnapshotPreviewController: UIViewController {
-    private let image: UIImage
-
-    init(image: UIImage) {
-        self.image = image
-        super.init(nibName: nil, bundle: nil)
-        preferredContentSize = image.size
-    }
-
-    @available(*, unavailable)
-    required init?(coder: NSCoder) {
-        fatalError("init(coder:) has not been implemented")
-    }
-
-    override func loadView() {
-        let imageView = UIImageView(image: image)
-        imageView.contentMode = .scaleAspectFit
-        view = imageView
     }
 }

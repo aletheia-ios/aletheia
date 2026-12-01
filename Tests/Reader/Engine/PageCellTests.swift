@@ -34,7 +34,7 @@ struct PageCellTests {
         let error = KingfisherError.imageSettingError(
             reason: .notCurrentSourceTask(result: nil, error: nil, source: .network(url)))
 
-        let response = PageCell.response(to: error, refreshed: false)
+        let response = PageImageLoader.response(to: error, refreshed: false)
 
         #expect(response == .superseded)
     }
@@ -43,8 +43,8 @@ struct PageCellTests {
     func missingCacheRefetches() {
         let error = KingfisherError.cacheError(reason: .imageNotExisting(key: "7"))
 
-        let first = PageCell.response(to: error, refreshed: false)
-        let second = PageCell.response(to: error, refreshed: true)
+        let first = PageImageLoader.response(to: error, refreshed: false)
+        let second = PageImageLoader.response(to: error, refreshed: true)
 
         #expect(first == .refetch)
         #expect(second == .fail)
@@ -52,7 +52,7 @@ struct PageCellTests {
 
     @Test
     func otherFails() {
-        let response = PageCell.response(
+        let response = PageImageLoader.response(
             to: .imageSettingError(reason: .emptySource), refreshed: false)
 
         #expect(response == .fail)
