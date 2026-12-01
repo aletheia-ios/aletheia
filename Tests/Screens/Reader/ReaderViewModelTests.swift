@@ -363,7 +363,10 @@ struct ReaderViewModelProgressTests {
         }
     }
 
-    private func reader(tracked: Bool = false, now: @escaping () -> Date = { .now }) async throws -> Reader {
+    private func reader(
+        tracked: Bool = false, incognito: IncognitoMode = .off, pages: [String: Int] = [:],
+        now: @escaping () -> Date = { .now }
+    ) async throws -> Reader {
         let client = try DatabaseClient(inMemory: ())
         let seeded = try await client.writer.write { db -> (SeriesRecord, [String: ChapterRecord]) in
             let series = try Seed.series(title: "Test Series", in: db)
@@ -388,9 +391,10 @@ struct ReaderViewModelProgressTests {
 
         let suite = "moe.aletheia.tests.\(UUID())"
         let defaults = UserDefaults(suiteName: suite)!
+        ReaderSettings(defaults: defaults).incognitoMode = incognito
         let sources = ["moe.test.a", "moe.test.b"].map { slug -> FakeSource in
             var source = FakeSource(slug: slug)
-            source.pages = (0..<5).map { PageURL(index: $0, url: Seed.url.appending(path: "\($0)")) }
+            source.pages = (0..<(pages[slug] ?? 5)).map { PageURL(index: $0, url: Seed.url.appending(path: "\($0)")) }
             return source
         }
         let registry = Compositor.Registry(sources: sources, database: client)
