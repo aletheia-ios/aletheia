@@ -10,13 +10,12 @@ import UIKit
 @MainActor
 final class AutoAdvancer {
     private weak var view: UIView?
-    private var link: UIUpdateLink?
-    private var lastTime: TimeInterval = 0
+    private lazy var clock = FrameClock { [weak self] time in self?.advance(to: time) }
     private var elapsed: TimeInterval = 0
     private var published: Double = 1
 
     private(set) var isRunning = false
-    private(set) var interval: TimeInterval
+    private var interval: TimeInterval
 
     var onFire: (() -> Bool)?
     var onProgress: ((Double) -> Void)?
@@ -35,29 +34,22 @@ final class AutoAdvancer {
         guard !isRunning, let view else { return }
 
         isRunning = true
-        lastTime = 0
         elapsed = 0
         publish(1)
-
-        let link = UIUpdateLink(view: view, actionTarget: self, selector: #selector(step))
-        link.requiresContinuousUpdates = true
-        link.isEnabled = true
-        self.link = link
+        clock.start(in: view)
     }
 
     func stop() {
         guard isRunning else { return }
-        link?.isEnabled = false
-        link = nil
+        clock.stop()
         isRunning = false
-        lastTime = 0
         elapsed = 0
         publish(1)
     }
 
     func reset() {
         guard isRunning else { return }
-        lastTime = 0
+        clock.reset()
         elapsed = 0
         publish(1)
     }
@@ -69,12 +61,7 @@ final class AutoAdvancer {
 
     func advance(to time: TimeInterval) {
         guard isRunning else { return }
-
-        defer { lastTime = time }
-        guard lastTime > 0 else { return }
-
-        let delta = time - lastTime
-        guard delta > 0 else { return }
+        guard let delta = clock.delta(to: time) else { return }
 
         elapsed += delta
 
@@ -91,10 +78,6 @@ final class AutoAdvancer {
     }
 
     // MARK: Private
-
-    @objc private func step(_ link: UIUpdateLink, _ info: UIUpdateInfo) {
-        advance(to: info.modelTime)
-    }
 
     private func publish(_ value: Double) {
         let clamped = min(max(0, value), 1)
