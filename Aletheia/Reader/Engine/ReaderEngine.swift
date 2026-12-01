@@ -364,6 +364,12 @@ final class ReaderEngine {
         }
     }
 
+    func drainPreloads() async {
+        while let pending = preloads.values.first {
+            await pending.task.value
+        }
+    }
+
     // MARK: Configuration
 
     func update(_ value: ReaderConfiguration) {
@@ -480,7 +486,7 @@ final class ReaderEngine {
 
     // MARK: Boundaries
 
-    private func separator(
+    func separator(
         for boundary: ReaderBoundary,
         direction: ReadingDirection
     ) -> ReaderSeparatorModel {
@@ -585,7 +591,7 @@ final class ReaderEngine {
         preload(direction == .forward ? .end : .start)
     }
 
-    private func retryNext(after id: ReaderChapter.ID) {
+    func retryNext(after id: ReaderChapter.ID) {
         guard let slot = positions[id], slot < chapters.count - 1 else { return }
 
         failures[chapters[slot + 1].id] = nil
