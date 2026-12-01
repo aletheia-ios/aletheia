@@ -155,6 +155,49 @@ struct SourceHeroMotionTests {
         }
     }
 
+    @Test func noAnimationOutsideWindow() {
+        let view = CoverWallView(frame: CGRect(x: 0, y: 0, width: 400, height: 400))
+        configure(view, covers: [nil, nil])
+        view.setRunning(true)
+        #expect(Set(view.strip.layer.animationKeys() ?? []).isEmpty)
+    }
+
+    @Test func animatesInWindow() {
+        let window = UIWindow()
+        window.frame = CGRect(x: 0, y: 0, width: 400, height: 800)
+        let view = CoverWallView(frame: CGRect(x: 0, y: 0, width: 400, height: 400))
+        configure(view, covers: [nil, nil])
+        window.addSubview(view)
+        view.setRunning(true)
+        #expect(Set(view.strip.layer.animationKeys() ?? []) == ["drift", "breathe"])
+    }
+
+    @Test func pausesWhenLeavingWindow() {
+        let window = UIWindow()
+        window.frame = CGRect(x: 0, y: 0, width: 400, height: 800)
+        let view = CoverWallView(frame: CGRect(x: 0, y: 0, width: 400, height: 400))
+        configure(view, covers: [nil, nil])
+        window.addSubview(view)
+        view.setRunning(true)
+        view.removeFromSuperview()
+        #expect(Set(view.strip.layer.animationKeys() ?? []).isEmpty)
+        window.addSubview(view)
+        #expect(Set(view.strip.layer.animationKeys() ?? []) == ["drift", "breathe"])
+    }
+
+    @Test func windowDoesNotOverrideAPause() {
+        let window = UIWindow()
+        window.frame = CGRect(x: 0, y: 0, width: 400, height: 800)
+        let view = CoverWallView(frame: CGRect(x: 0, y: 0, width: 400, height: 400))
+        configure(view, covers: [nil, nil])
+        window.addSubview(view)
+        view.setRunning(true)
+        view.setRunning(false)
+        view.removeFromSuperview()
+        window.addSubview(view)
+        #expect(Set(view.strip.layer.animationKeys() ?? []).isEmpty)
+    }
+
     @Test func keyPathIsTranslationX() {
         #expect(SourceHeroMotion.keyPath == "transform.translation.x")
     }

@@ -223,6 +223,7 @@ final class CoverWallView: UIView {
     private var setup: Setup?
     private var tasks: [DownloadTask] = []
     private var clock = SourceHeroMotion.Clock()
+    private var requested = false
     private var running = false
 
     private var stripWidth: CGFloat {
@@ -302,10 +303,21 @@ final class CoverWallView: UIView {
         tasks.removeAll()
     }
 
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        apply()
+    }
+
     func setRunning(_ running: Bool) {
-        guard running != self.running else { return }
-        self.running = running
-        if running {
+        requested = running
+        apply()
+    }
+
+    private func apply() {
+        let next = requested && window != nil
+        guard next != running else { return }
+        running = next
+        if next {
             clock.resume(at: .now)
         } else {
             clock.pause(at: .now)
