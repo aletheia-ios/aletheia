@@ -15,7 +15,7 @@ final class NeighbourPreloader {
     }
 
     weak var canvas: (any ReaderCanvas)?
-    var residency = ChapterResidency()
+    private(set) var residency = ChapterResidency()
 
     private let window: ChapterWindow
     private let order: ChapterOrder
@@ -33,6 +33,18 @@ final class NeighbourPreloader {
     func cancel() {
         preloads.values.forEach { $0.task.cancel() }
         preloads.removeAll()
+    }
+
+    func admit(_ chapter: ReaderChapter.ID) {
+        residency.insert(chapter)
+    }
+
+    func evict(_ chapter: ReaderChapter.ID) {
+        residency.remove(chapter)
+    }
+
+    func reset() {
+        residency.removeAll()
     }
 
     func drain() async {

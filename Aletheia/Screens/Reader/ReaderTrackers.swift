@@ -16,7 +16,7 @@ final class ReaderTrackers {
     private let service: Compositor.Trackers
     private let progress: ReadingProgress
 
-    var engine: ReaderEngine?
+    private weak var status: (any SeparatorStatus)?
 
     private var rows: [ReaderSeparatorModel.Tracker] = []
     private var awaiting: Set<ReaderChapter.ID> = []
@@ -32,6 +32,10 @@ final class ReaderTrackers {
         self.seriesId = seriesId
         self.service = service
         self.progress = progress
+    }
+
+    func attach(_ status: any SeparatorStatus) {
+        self.status = status
     }
 
     func load(_ links: [SeriesTrackerRecord]) {
@@ -74,7 +78,7 @@ final class ReaderTrackers {
 
     func applyDefaults(mode: IncognitoMode) {
         let state: ReaderSeparatorModel.Tracker.State = mode.updatesTrackers ? .queued : .paused
-        engine?.setTrackers(rows.map { row in
+        status?.setTrackers(rows.map { row in
             var row = row
             row.state = state
             return row
@@ -91,7 +95,7 @@ final class ReaderTrackers {
             let link = tracker.flatMap { value in links.first { $0.tracker == value } }
 
             guard let link, let tracker else {
-                engine?.setTrackerState(.skipped, for: chapter.id, service: row.id)
+                status?.setTrackerState(.skipped, for: chapter.id, service: row.id)
                 continue
             }
 
@@ -107,7 +111,7 @@ final class ReaderTrackers {
 
     func pause(on chapter: ReaderChapter.ID) {
         for row in rows {
-            engine?.setTrackerState(.paused, for: chapter, service: row.id)
+            status?.setTrackerState(.paused, for: chapter, service: row.id)
         }
         awaiting.remove(chapter)
     }
@@ -122,7 +126,7 @@ final class ReaderTrackers {
             rows.contains(where: { $0.id == name })
         else { return }
 
-        engine?.setTrackerState(.loading, for: chapter, service: name)
+        status?.setTrackerState(.loading, for: chapter, service: name)
         awaiting.insert(chapter)
 
         Task { [seriesId, database, service] in
@@ -164,7 +168,7 @@ final class ReaderTrackers {
         for chapter: ReaderChapter.ID,
         service name: String
     ) -> Bool {
-        engine?.setTrackerState(state, for: chapter, service: name)
+        status?.setTrackerState(state, for: chapter, service: name)
         return state == .loading
     }
 

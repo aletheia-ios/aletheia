@@ -26,9 +26,9 @@ final class ReaderViewModel {
 
     private let progress: ReadingProgress
     private let session: ReadingSession
-    private let trackers: ReaderTrackers
+    let trackers: ReaderTrackers
     private let bookmarks: ReaderBookmarks
-    private let work = ReaderWork()
+    let work = ReaderWork()
 
     let translation = TranslationStore()
     let sources: ReaderSources
@@ -45,6 +45,8 @@ final class ReaderViewModel {
     @ObservationIgnored private(set) var seriesTitle = ""
 
     var explainingGap: ReaderSeparatorModel.Gap?
+
+    @ObservationIgnored var onFindText: ((ReaderPage) -> Void)?
 
     var pageSave: PageSave?
     var bookmarkOutcome: BookmarkOutcome?
@@ -140,9 +142,9 @@ final class ReaderViewModel {
                     mode: snapshot.orientation.resolved(tags: snapshot.tags)
                 )
             )
-            bind(engine)
+            engine.host = self
             self.engine = engine
-            trackers.engine = engine
+            trackers.attach(engine)
             engine.setCompletable(completable)
             trackers.applyDefaults(mode: incognitoMode)
             trackers.watch()
@@ -354,62 +356,6 @@ final class ReaderViewModel {
 
     // MARK: Engine callbacks
 
-    private func bind(_ engine: ReaderEngine) {
-        engine.onPageChanged = { [weak self] chapter, index, total in
-            self?.track(chapter: chapter, page: index, total: total)
-        }
-
-        engine.onChapterChanged = { [weak self] chapter, explicit in
-            guard let self else { return }
-            work.enqueue { [weak self] in await self?.flush() }
-
-            self.translation.clear()
-
-            AccessibilityNotification.Announcement(
-                String(localized: "Chapter \(ReadingFormat.number(chapter.number))")
-            ).post()
-        }
-
-        engine.onChapterFinished = { [weak self] chapter, pages in
-            self?.work.enqueue { [weak self] in await self?.complete(chapter, pages: pages) }
-        }
-
-        engine.onSingleTap = { [weak self] point in
-            self?.handleTap(at: point)
-        }
-
-        engine.onMarkCompleted = { [weak self] in
-            self?.work.enqueue { [weak self] in await self?.markCompleted() }
-        }
-
-        engine.onRetryTracker = { [weak self] chapter, service in
-            guard let self else { return }
-            trackers.retry(service, on: chapter, mode: incognitoMode)
-        }
-        engine.onPageSaved = { [weak self] result in
-            guard let self else { return }
-            switch result {
-            case .success:
-                pageSave = .saved
-
-            case .failure(let error):
-                pageSave = .failed(Failure(error, fallback: "Couldn't Save Page"))
-            }
-        }
-        engine.onBookmarkPanel = { [weak self] page, snapshot in
-            self?.work.enqueue { [weak self] in await self?.bookmarkPanel(page, snapshot: snapshot) }
-        }
-        engine.onExplainGap = { [weak self] gap in
-            guard let self else { return }
-            explainingGap = .init(
-                from: gap.from,
-                to: gap.to,
-                count: gap.count,
-                sources: sources.names
-            )
-        }
-    }
-
     func track(chapter: ReaderChapter, page: Int, total: Int) {
         let id = ChapterRecord.ID(rawValue: chapter.id)
         session.enter(id, page: page)
@@ -432,14 +378,16 @@ final class ReaderViewModel {
             return
         }
 
-        guard
-            let links = await session.record(
-                chapter, title: seriesTitle, mode: incognitoMode, engine: engine)
-        else { return }
+        let recordsActivity = incognitoMode.recordsActivity
+        engine?.setEvent(recordsActivity ? .recording : nil, for: chapter.id)
+        let links = await session.record(chapter, title: seriesTitle, mode: incognitoMode)
+        engine?.setEvent(links != nil && recordsActivity ? .recorded : nil, for: chapter.id)
+
+        guard let links else { return }
         trackers.mark(chapter, links: links)
     }
 
-    private func bookmarkPanel(_ page: ReaderPage, snapshot: UIImage?) async {
+    func bookmarkPanel(_ page: ReaderPage, snapshot: UIImage?) async {
         let id = ChapterRecord.ID(rawValue: page.chapter)
         bookmarkOutcome = await bookmarks.save(
             page,
@@ -482,7 +430,7 @@ final class ReaderViewModel {
         await progress.save(id, throttled: throttled, mode: incognitoMode)
     }
 
-    private func flush() async {
+    func flush() async {
         for id in progress.chapters {
             await save(id, throttled: false)
         }

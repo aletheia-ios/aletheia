@@ -41,17 +41,6 @@ struct ChapterResidency {
     }
 
     mutating func fail(_ chapter: ReaderChapter.ID, _ error: Error) {
-        failures[chapter] = Self.failure(error, loading: chapter, as: "preload")
-    }
-
-    static func failure(_ error: Error, loading chapter: ReaderChapter.ID, as stage: String) -> ReaderError {
-        AppLog.shared.log("chapter \(chapter) \(stage) failed - \(error)", category: .reader)
-        return reason(from: error, chapter: chapter)
-    }
-
-    private static func reason(from error: Error, chapter: ReaderChapter.ID) -> ReaderError {
-        if let error = error as? ReaderError { return error }
-        if let error = error as? NetworkError, case .offline = error { return .offline(chapter) }
-        return .fetchFailed(chapter, reason: Failure(error, fallback: "Something went wrong loading this chapter.").sentence)
+        failures[chapter] = .loading(chapter, stage: "preload", error: error)
     }
 }

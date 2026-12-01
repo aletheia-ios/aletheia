@@ -7,6 +7,14 @@
 
 import Foundation
 
+@MainActor
+protocol SeparatorStatus: AnyObject {
+    func setEvent(_ status: ReaderSeparatorModel.EventStatus?, for chapter: ReaderChapter.ID)
+    func setTrackers(_ value: [ReaderSeparatorModel.Tracker])
+    func setTrackerState(
+        _ state: ReaderSeparatorModel.Tracker.State, for chapter: ReaderChapter.ID, service: String)
+}
+
 struct SeparatorBoard {
     private let order: ChapterOrder
     private let boundaries: [ReaderChapter.ID: ReaderBoundaryInfo]

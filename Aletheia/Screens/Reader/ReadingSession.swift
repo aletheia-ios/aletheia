@@ -44,11 +44,9 @@ final class ReadingSession {
     func record(
         _ chapter: ReaderChapter,
         title: String,
-        mode: IncognitoMode,
-        engine: ReaderEngine?
+        mode: IncognitoMode
     ) async -> [SeriesTrackerRecord]? {
         let recordsActivity = mode.recordsActivity
-        engine?.setEvent(recordsActivity ? .recording : nil, for: chapter.id)
         let date = now()
 
         do {
@@ -69,10 +67,8 @@ final class ReadingSession {
                 return try ReaderQueries.trackerLinks(series: seriesId).fetchAll(db)
             }
             chaptersRead += 1
-            engine?.setEvent(recordsActivity ? .recorded : nil, for: chapter.id)
             return links
         } catch {
-            engine?.setEvent(nil, for: chapter.id)
             AppLog.shared.log(
                 "couldn't mark chapter \(chapter.id) read: \(error)", category: .reader)
             return nil

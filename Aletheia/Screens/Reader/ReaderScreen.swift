@@ -39,7 +39,7 @@ struct ReaderScreen: View {
 
     func load(_ model: ReaderViewModel) async {
         await model.load()
-        model.engine?.onFindText = { page in
+        model.onFindText = { page in
             presentation.startWand(
                 pages: [page], translates: false, translation: model.translation, detector: detector)
         }
