@@ -8,6 +8,15 @@
 import Foundation
 
 @MainActor
+protocol NavigationHost: AnyObject {
+    func navigationBegan()
+    func navigationSucceeded()
+    func navigationFailed(_ reason: ReaderError)
+    func navigationEnded(failed: Bool)
+    func replay(_ request: NavigationRunner.Request) async
+}
+
+@MainActor
 final class NavigationRunner {
     enum Request {
         case open(ReaderChapter.ID, progress: Double?, page: Int?)
@@ -21,7 +30,7 @@ final class NavigationRunner {
         }
     }
 
-    weak var engine: ReaderEngine?
+    weak var host: (any NavigationHost)?
 
     private(set) var navigating = false
     private(set) var generation = 0
@@ -58,19 +67,18 @@ final class NavigationRunner {
 
         destination = chapter
         navigating = true
-        engine?.navigationBegan()
+        host?.navigationBegan()
 
         let task = Task { @MainActor [self] in
             do {
                 try await body(mine)
                 if generation == mine {
-                    engine?.navigationSucceeded()
+                    host?.navigationSucceeded()
                     failed = nil
                 }
             } catch {
                 if !closed, generation == mine, !Failure.isCancellation(error) {
-                    engine?.navigationFailed(
-                        ChapterResidency.failure(error, loading: chapter, as: "load"))
+                    host?.navigationFailed(.loading(chapter, stage: "load", error: error))
                     failed = request
                 }
             }
@@ -78,7 +86,7 @@ final class NavigationRunner {
             guard !closed, generation == mine else { return }
             navigating = false
             destination = nil
-            engine?.navigationEnded(failed: failed != nil)
+            host?.navigationEnded(failed: failed != nil)
         }
         navigation = task
         await task.value
@@ -95,16 +103,8 @@ final class NavigationRunner {
     }
 
     func retry() async {
-        guard let engine, let request = failed else { return }
+        guard let host, let request = failed else { return }
         failed = nil
-
-        switch request {
-        case .open(let chapter, let progress, let page):
-            await engine.open(chapter, progress: progress, page: page)
-        case .jump(let chapter):
-            await engine.jump(to: chapter)
-        case .reload(let chapter, let discardingNeighbours):
-            await engine.reload(chapter, discardingNeighbours: discardingNeighbours)
-        }
+        await host.replay(request)
     }
 }

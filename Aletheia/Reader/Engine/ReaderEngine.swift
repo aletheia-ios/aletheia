@@ -12,35 +12,25 @@ import UIKit
 @MainActor
 @Observable
 final class ReaderEngine {
-    let order: ChapterOrder
-    let series: String
-    let runner: NavigationRunner
-    let preloader: NeighbourPreloader
-    var board: SeparatorBoard
+    private let order: ChapterOrder
+    private let series: String
     private let window: ChapterWindow
+    private let runner: NavigationRunner
+    private let preloader: NeighbourPreloader
+    private var board: SeparatorBoard
 
-    @ObservationIgnored private(set) weak var canvas: (any ReaderCanvas)?
+    @ObservationIgnored private weak var canvas: (any ReaderCanvas)?
+    @ObservationIgnored weak var host: (any ReaderEngineEvents)?
 
     private(set) var configuration: ReaderConfiguration
     private(set) var current: ReaderChapter?
     private(set) var page = 0
     private(set) var pageCount = 0
-    var isLoading = false
-    var isZoomed = false
-    var isAutoScrolling = false
-    var autoAdvanceProgress: Double = 1
-    var error: ReaderError?
-
-    var onChapterChanged: ((ReaderChapter, Bool) -> Void)?
-    var onPageChanged: ((ReaderChapter, Int, Int) -> Void)?
-    var onChapterFinished: ((ReaderChapter, Int) -> Void)?
-    var onSingleTap: ((CGPoint) -> Void)?
-    var onMarkCompleted: (() -> Void)?
-    var onExplainGap: ((ReaderSeparatorModel.Gap) -> Void)?
-    var onPageSaved: ((Result<Void, Error>) -> Void)?
-    var onRetryTracker: ((ReaderChapter.ID, String) -> Void)?
-    var onBookmarkPanel: ((ReaderPage, UIImage?) -> Void)?
-    var onFindText: ((ReaderPage) -> Void)?
+    private(set) var isLoading = false
+    private(set) var isZoomed = false
+    private(set) var isAutoScrolling = false
+    private(set) var autoAdvanceProgress: Double = 1
+    private(set) var error: ReaderError?
 
     var chapterList: [ReaderChapter] { order.chapters }
 
@@ -60,12 +50,12 @@ final class ReaderEngine {
         let runner = NavigationRunner()
         self.order = order
         self.series = series
+        self.window = window
         self.runner = runner
         self.preloader = NeighbourPreloader(window: window, order: order, runner: runner)
         self.board = SeparatorBoard(order: order, boundaries: boundaries)
-        self.window = window
         self.configuration = configuration
-        runner.engine = self
+        runner.host = self
     }
 
     // MARK: Lifecycle
@@ -87,22 +77,9 @@ final class ReaderEngine {
         guard !runner.closed else { return }
         runner.close()
         preloader.cancel()
+        host = nil
 
-        onChapterChanged = nil
-        onPageChanged = nil
-        onChapterFinished = nil
-        onSingleTap = nil
-        onMarkCompleted = nil
-        onExplainGap = nil
-        onPageSaved = nil
-        onRetryTracker = nil
-        onBookmarkPanel = nil
-        onFindText = nil
-
-        if isAutoScrolling {
-            canvas?.stopAutoScroll()
-            isAutoScrolling = false
-        }
+        if isAutoScrolling { endAutoScroll() }
     }
 
     func open(_ chapter: ReaderChapter.ID, progress: Double?, page requestedPage: Int? = nil) async {
@@ -125,7 +102,7 @@ final class ReaderEngine {
                     requested: requestedPage, progress: progress, of: load.pages.count)
 
                 await canvas?.apply(load.pages, for: chapter)
-                preloader.residency.insert(chapter)
+                preloader.admit(chapter)
 
                 canvas?.scroll(to: chapter, page: page, animated: false)
             }
@@ -154,14 +131,14 @@ final class ReaderEngine {
                 page = 0
 
                 await canvas?.clear()
-                preloader.residency.removeAll()
+                preloader.reset()
                 await canvas?.apply(load.pages, for: chapter)
-                preloader.residency.insert(chapter)
+                preloader.admit(chapter)
 
                 canvas?.scroll(to: chapter, page: 0, animated: false)
 
                 if previous != nil {
-                    onChapterChanged?(target, true)
+                    host?.chapterChanged(target, explicit: true)
                 }
             }
         }
@@ -182,11 +159,11 @@ final class ReaderEngine {
                 if discardingNeighbours {
                     await window.clear()
                     await canvas?.clear()
-                    preloader.residency.removeAll()
+                    preloader.reset()
                 } else {
                     await window.evict(chapter)
                     await canvas?.remove(chapter)
-                    preloader.residency.remove(chapter)
+                    preloader.evict(chapter)
                 }
             }
 
@@ -236,13 +213,9 @@ final class ReaderEngine {
         await runner.retry()
     }
 
-    func drainPreloads() async {
-        await preloader.drain()
-    }
+    func drainPreloads() async { await preloader.drain() }
 
-    func retryNext(after id: ReaderChapter.ID) {
-        preloader.retryNext(after: id, from: current)
-    }
+    func retryNext(after id: ReaderChapter.ID) { preloader.retryNext(after: id, from: current) }
 
     // MARK: Configuration
 
@@ -255,13 +228,17 @@ final class ReaderEngine {
 
     func toggleAutoScroll() {
         if isAutoScrolling {
-            canvas?.stopAutoScroll()
-            isAutoScrolling = false
-            autoAdvanceProgress = 1
+            endAutoScroll()
         } else {
             canvas?.startAutoScroll()
             isAutoScrolling = true
         }
+    }
+
+    private func endAutoScroll() {
+        canvas?.stopAutoScroll()
+        isAutoScrolling = false
+        autoAdvanceProgress = 1
     }
 
     // MARK: Boundaries
@@ -274,6 +251,21 @@ final class ReaderEngine {
         if board.setCompletable(value) { canvas?.reloadSeparators() }
     }
 
+    static func startingPage(progress: Double?, of total: Int) -> Int {
+        guard let progress, progress > 0, progress < 1, total > 0 else { return 0 }
+        let page = Int((progress * Double(total)).rounded(.down)) - 1
+        return ChapterOrder.clamp(page, count: total)
+    }
+
+    static func startingPage(requested: Int?, progress: Double?, of total: Int) -> Int {
+        guard let requested else { return startingPage(progress: progress, of: total) }
+        return ChapterOrder.clamp(requested, count: total)
+    }
+}
+
+// MARK: - SeparatorStatus
+
+extension ReaderEngine: SeparatorStatus {
     func setEvent(_ status: ReaderSeparatorModel.EventStatus?, for chapter: ReaderChapter.ID) {
         if board.setEvent(status, for: chapter) { canvas?.reloadSeparators() }
     }
@@ -287,20 +279,44 @@ final class ReaderEngine {
     ) {
         if board.setTrackerState(state, for: chapter, service: service) { canvas?.reloadSeparators() }
     }
+}
 
-    static func startingPage(progress: Double?, of total: Int) -> Int {
-        guard let progress, progress > 0, progress < 1, total > 0 else { return 0 }
-        let page = Int((progress * Double(total)).rounded(.down)) - 1
-        return ChapterOrder.clamp(page, count: total)
+// MARK: - NavigationHost
+
+extension ReaderEngine: NavigationHost {
+    func navigationBegan() {
+        preloader.cancel()
+        isLoading = true
     }
 
-    static func startingPage(requested: Int?, progress: Double?, of total: Int) -> Int {
-        guard let requested else { return startingPage(progress: progress, of: total) }
-        return ChapterOrder.clamp(requested, count: total)
+    func navigationSucceeded() { error = nil }
+
+    func navigationFailed(_ reason: ReaderError) { error = reason }
+
+    func navigationEnded(failed: Bool) {
+        isLoading = false
+
+        if !failed, let current { host?.pageChanged(current, page: page, total: pageCount) }
+
+        preloader.request(.end, from: current)
+        preloader.request(.start, from: current)
     }
 
-    // MARK: Canvas events
+    func replay(_ request: NavigationRunner.Request) async {
+        switch request {
+        case .open(let chapter, let progress, let page):
+            await open(chapter, progress: progress, page: page)
+        case .jump(let chapter):
+            await jump(to: chapter)
+        case .reload(let chapter, let discardingNeighbours):
+            await reload(chapter, discardingNeighbours: discardingNeighbours)
+        }
+    }
+}
 
+// MARK: - ReaderControllerEvents
+
+extension ReaderEngine: ReaderControllerEvents {
     func visiblePageChanged(
         _ visible: ReaderPage, index: Int, total: Int, origin: ReaderController.Origin
     ) {
@@ -310,7 +326,7 @@ final class ReaderEngine {
         pageCount = total
 
         guard let chapter = order.chapter(visible.chapter) else { return }
-        onPageChanged?(chapter, index, total)
+        host?.pageChanged(chapter, page: index, total: total)
 
         guard chapter.id != current?.id else { return }
         guard origin == .reading else { return }
@@ -321,7 +337,62 @@ final class ReaderEngine {
         Task { await window.touch(chapter.id) }
 
         if hadChapter {
-            onChapterChanged?(chapter, false)
+            host?.chapterChanged(chapter, explicit: false)
         }
     }
+
+    func needsChapter(at position: ReaderController.Position) { preloader.request(position, from: current) }
+
+    func singleTap(at point: CGPoint) { host?.tapped(at: point) }
+
+    func zoomChanged(_ zoomed: Bool) { isZoomed = zoomed }
+
+    func autoScrollEnded() {
+        isAutoScrolling = false
+        autoAdvanceProgress = 1
+    }
+
+    func autoAdvanceProgressed(_ progress: Double) { autoAdvanceProgress = progress }
+
+    func canContinue() -> Bool { canGoNext }
+
+    func shareCaption(for id: ReaderChapter.ID) -> (title: String, subtitle: String)? {
+        let number = order.chapter(id)?.number
+        return (series, number.map { "Chapter \($0.formatted())" } ?? "")
+    }
+
+    func pageSaved(_ result: Result<Void, Error>) { host?.pageSaved(result) }
+
+    func bookmark(_ page: ReaderPage, snapshot: UIImage?) { host?.panelBookmarked(page, snapshot: snapshot) }
+
+    func findText(on page: ReaderPage) { host?.textFindRequested(on: page) }
+
+    func separatorReached(_ boundary: ReaderBoundary, direction: ReadingDirection) {
+        guard !runner.closed else { return }
+
+        if case .after(let id) = boundary,
+            direction == .forward,
+            board.cross(id),
+            let chapter = order.chapter(id)
+        {
+            canvas?.reloadSeparators()
+            host?.chapterFinished(chapter, pages: canvas?.pageCount(for: id) ?? 0)
+        }
+
+        preloader.request(direction == .forward ? .end : .start, from: current)
+    }
+
+    func separatorRetry(_ boundary: ReaderBoundary) {
+        guard case .after(let chapter) = boundary else { return }
+        retryNext(after: chapter)
+    }
+
+    func separatorRetryTracker(_ boundary: ReaderBoundary, service: String) {
+        guard case .after(let chapter) = boundary else { return }
+        host?.trackerRetried(service, on: chapter)
+    }
+
+    func separatorComplete() { host?.completeRequested() }
+
+    func separatorGap(_ gap: ReaderSeparatorModel.Gap) { host?.gapExplained(gap) }
 }
