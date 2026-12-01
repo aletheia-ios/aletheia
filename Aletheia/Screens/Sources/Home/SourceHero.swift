@@ -32,11 +32,39 @@ struct SourceHero: View {
         static let pillText: Double = 0.85
     }
 
-    private enum Motion {
+    enum Motion {
         static let easing: Double = 0.3
         static let breatheRate: Double = 0.3
         static let breatheAmplitude: Double = 0.015
         static let linearFactor: Double = 0.7
+        static let frame: TimeInterval = 1.0 / 30
+
+        static func progress(played: TimeInterval, cycle: TimeInterval) -> Double {
+            let linear = played.truncatingRemainder(dividingBy: cycle) / cycle
+            let eased = (1 - cos(linear * .pi)) / 2 * easing
+            let breathe = sin(played * breatheRate) * breatheAmplitude
+            return linear * linearFactor + eased + breathe
+        }
+
+        struct Clock: Equatable {
+            var played: TimeInterval = 0
+            var resumedAt: Date? = nil
+
+            func elapsed(at date: Date) -> TimeInterval {
+                guard let resumedAt else { return played }
+                return played + max(0, date.timeIntervalSince(resumedAt))
+            }
+
+            mutating func resume(at date: Date) {
+                guard resumedAt == nil else { return }
+                resumedAt = date
+            }
+
+            mutating func pause(at date: Date) {
+                played = elapsed(at: date)
+                resumedAt = nil
+            }
+        }
     }
 
     private var coverWidth: CGFloat { max(width, 1) / Layout.coverWidthDivisor }
