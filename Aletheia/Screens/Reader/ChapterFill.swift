@@ -12,10 +12,18 @@ actor ChapterFill {
     private var rows: [ReaderChapter.ID: ChapterRecord.ID] = [:]
 
     func row(for chapter: ReaderChapter.ID) -> ChapterRecord.ID {
-        rows[chapter] ?? ChapterRecord.ID(rawValue: chapter)
+        Self.row(rows[chapter], for: chapter)
     }
 
     func set(_ row: ChapterRecord.ID, for chapter: ReaderChapter.ID) {
-        rows[chapter] = row.rawValue == chapter ? nil : row
+        rows[chapter] = Self.normalised(row, for: chapter)
+    }
+
+    static func row(_ filled: ChapterRecord.ID?, for chapter: ReaderChapter.ID) -> ChapterRecord.ID {
+        filled ?? ChapterRecord.ID(rawValue: chapter)
+    }
+
+    static func normalised(_ row: ChapterRecord.ID, for chapter: ReaderChapter.ID) -> ChapterRecord.ID? {
+        row.rawValue == chapter ? nil : row
     }
 }
