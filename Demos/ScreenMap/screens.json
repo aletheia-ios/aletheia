@@ -1,4 +1,5 @@
 {
+  "start": "app.launch.loading",
   "app": {
     "version": "1.8.0",
     "commit": "b09cb31"
