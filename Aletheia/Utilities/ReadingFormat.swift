@@ -73,6 +73,19 @@ enum ReadingFormat {
             : String(format: "%g", number)
     }
 
+    static func title(_ title: String, chapter number: Double) -> String? {
+        let trimmed = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return nil }
+
+        if let match = trimmed.wholeMatch(of: #/^(?:chapter|ch\.?)?\s*0*(\d+(?:\.\d+)?)[\s:.\-–—]*$/#.ignoresCase()),
+            let captured = Double(match.1),
+            abs(captured - number) < 0.001
+        {
+            return nil
+        }
+        return trimmed
+    }
+
     static func dayLabel(
         for key: Int, asOf now: Date = .now, calendar: Calendar = .current
     ) -> String {
