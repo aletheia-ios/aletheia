@@ -38,7 +38,8 @@ struct ReadingFormatTests {
         #expect(ReadingFormat.chapter(0) == "Chapter 0")
     }
 
-    @Test(arguments: [
+    @Test(
+        arguments: [
             ("", 12.0, nil),
             ("   ", 12.0, nil),
             ("12", 12.0, nil),
@@ -68,24 +69,34 @@ struct ReadingFormatTests {
     }
 
     @Test(arguments: [
-            (12.0, "12"),
-            (12.5, "12.5"),
-            (12.345, "12.345"),
-            (0.0, "0"),
-            (1000.0, "1000"),
-            (1234.5, "1234.5"),
-            (12.0001, "12"),
-            (1234.567, "1234.57"),
-        ])
+        (12.0, "12"),
+        (12.5, "12.5"),
+        (12.345, "12.345"),
+        (0.0, "0"),
+        (1000.0, "1000"),
+        (1234.5, "1234.5"),
+        (12.0001, "12"),
+        (1234.567, "1234.57"),
+    ])
     func number(value: Double, expected: String) {
         #expect(ReadingFormat.number(value) == expected)
     }
 
     @Test(arguments: [
-            (ReaderSeparatorModel.Gap(from: 12, to: 12, count: 1), "Chapter 12 Unavailable", "12 unavailable", "Chapter 12 unavailable"),
-            (ReaderSeparatorModel.Gap(from: 12, to: 14, count: 3), "Chapters 12-14 Unavailable", "12-14 unavailable", "Chapters 12 to 14 unavailable"),
-            (ReaderSeparatorModel.Gap(from: 1000, to: 1099, count: 100), "Chapters 1000-1099 Unavailable", "1000-1099 unavailable", "Chapters 1000 to 1099 unavailable"),
-        ])
+        (
+            ReaderSeparatorModel.Gap(from: 12, to: 12, count: 1), "Chapter 12 Unavailable",
+            "12 unavailable", "Chapter 12 unavailable"
+        ),
+        (
+            ReaderSeparatorModel.Gap(from: 12, to: 14, count: 3), "Chapters 12-14 Unavailable",
+            "12-14 unavailable", "Chapters 12 to 14 unavailable"
+        ),
+        (
+            ReaderSeparatorModel.Gap(from: 1000, to: 1099, count: 100),
+            "Chapters 1000-1099 Unavailable", "1000-1099 unavailable",
+            "Chapters 1000 to 1099 unavailable"
+        ),
+    ])
     func gapCopy(gap: ReaderSeparatorModel.Gap, title: String, summary: String, spoken: String) {
         #expect(gap.title == title)
         #expect(gap.summary == summary)
