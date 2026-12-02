@@ -18,7 +18,7 @@ extension XCUIApplication {
 }
 
 extension ScreenMapCase {
-    func openSeriesStats() {
+    func openInsightsStory() {
         tap(app.tab("Library"))
         expect(app.libraryCard)
 
@@ -30,10 +30,6 @@ extension ScreenMapCase {
         let stats = app.detailsStats
         reveal(stats)
         stats.swipeLeft()
-    }
-
-    func openInsightsStory() {
-        openSeriesStats()
         tap(app.insightsCell)
     }
 }
