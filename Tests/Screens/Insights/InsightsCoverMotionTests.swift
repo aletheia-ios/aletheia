@@ -222,4 +222,75 @@ struct InsightsCoverMotionTests {
         view.configure(url: nil, modifier: .referer(nil), scale: 2)
         #expect(view.image.image == nil)
     }
+
+    private func loadingCover() -> InsightsCoverView {
+        let view = InsightsCoverView(frame: CGRect(origin: .zero, size: InsightsCoverMotion.size))
+        view.configure(
+            url: URL(string: "https://example.invalid/cover.jpg"), modifier: .referer(nil), scale: 3)
+        return view
+    }
+
+    private func shimmerKeys(_ view: InsightsCoverView) -> Set<String> {
+        Set(view.shimmerMask.animationKeys() ?? [])
+    }
+
+    @Test func shimmersWhileLoading() {
+        let view = loadingCover()
+        let window = host(view)
+        view.setRunning(true)
+        #expect(view.loading)
+        #expect(shimmerKeys(view) == ["shimmerStart", "shimmerEnd"])
+        #expect(view.placeholder.layer.mask === view.shimmerMask)
+        withExtendedLifetime(window) {}
+    }
+
+    @Test func shimmerStopsOnLoad() {
+        let view = loadingCover()
+        let window = host(view)
+        view.setRunning(true)
+        view.finishLoading(UIGraphicsImageRenderer(size: CGSize(width: 1, height: 1)).image { _ in })
+        #expect(shimmerKeys(view).isEmpty)
+        #expect(view.placeholder.layer.mask == nil)
+        #expect(view.image.image != nil)
+        withExtendedLifetime(window) {}
+    }
+
+    @Test func shimmerStopsOnFailure() {
+        let view = loadingCover()
+        let window = host(view)
+        view.setRunning(true)
+        view.finishLoading(nil)
+        #expect(shimmerKeys(view).isEmpty)
+        #expect(view.missing.isHidden == false)
+        withExtendedLifetime(window) {}
+    }
+
+    @Test func noShimmerWithReduceMotion() {
+        let view = loadingCover()
+        let window = host(view)
+        view.setReduceMotion(true)
+        view.setRunning(InsightsCoverMotion.isRunning(shown: true, reduceMotion: true, onScreen: true))
+        #expect(shimmerKeys(view).isEmpty)
+        #expect(view.placeholder.layer.mask == nil)
+        #expect(abs(view.placeholder.alpha - 0.55) < 1e-6)
+        withExtendedLifetime(window) {}
+    }
+
+    @Test func shimmerPausesOffWindow() {
+        let view = loadingCover()
+        let window = host(view)
+        view.setRunning(true)
+        view.removeFromSuperview()
+        #expect(shimmerKeys(view).isEmpty)
+        #expect(view.placeholder.layer.mask === view.shimmerMask)
+        withExtendedLifetime(window) {}
+    }
+
+    @Test func noShimmerWithoutURL() {
+        let view = cover()
+        let window = host(view)
+        view.setRunning(true)
+        #expect(shimmerKeys(view).isEmpty)
+        withExtendedLifetime(window) {}
+    }
 }
