@@ -86,6 +86,22 @@ final class ScreenMapReader: ScreenMapCase {
         capture("reader.mode-menu.shown", settledOn: app.menuItem("Vertical"))
     }
 
+    func testModeSelection() {
+        openReader()
+        expect(app.readerPosition)
+
+        showChrome()
+        tap(app.readerAction("Reading Mode"))
+        tap(app.menuItem("Vertical"))
+        XCTAssertEqual(app.buttons["Reading Mode"].firstMatch.value as? String, "Vertical")
+
+        showChrome()
+        tap(app.readerAction("Reading Mode"))
+        expect(app.menuItem("Vertical"))
+        XCTAssertTrue(app.menuItem("Vertical").isSelected)
+        XCTAssertFalse(app.menuItem("Left to Right").isSelected)
+    }
+
     func testReloadConfirm() {
         openReader()
         expect(app.readerPosition)
@@ -132,7 +148,7 @@ final class ScreenMapReaderIncognito: ScreenMapCase {
         try app.performAccessibilityAudit(for: .sufficientElementDescription)
         expectSingleMenu("Incognito")
         expectSingleMenu("Reading Mode")
-        XCTAssertFalse((app.buttons["Incognito"].firstMatch.value as? String ?? "").isEmpty)
+        XCTAssertEqual(app.buttons["Incognito"].firstMatch.value as? String, "Not counting your stats")
     }
 }
 
