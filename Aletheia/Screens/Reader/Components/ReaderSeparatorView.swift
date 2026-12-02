@@ -387,17 +387,3 @@ extension ReaderSeparatorModel.Tracker.State {
         if case .errored = self { true } else { false }
     }
 }
-
-extension ReaderSeparatorModel.Gap {
-    fileprivate var summary: String {
-        count == 1
-            ? "\(from.formatted()) unavailable"
-            : "\(from.formatted())-\(to.formatted()) unavailable"
-    }
-
-    fileprivate var spoken: String {
-        count == 1
-            ? "Chapter \(from.formatted()) unavailable"
-            : "Chapters \(from.formatted()) to \(to.formatted()) unavailable"
-    }
-}

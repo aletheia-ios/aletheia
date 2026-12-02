@@ -15,7 +15,7 @@ struct ReaderGapSheet: View {
 
     var body: some View {
         NavigationStack {
-            UnavailableView(title, systemImage: "arrow.trianglehead.branch") {
+            UnavailableView(gap.title, systemImage: "arrow.trianglehead.branch") {
                 VStack(spacing: dimensions.spacing.space12) {
                     Text(
                         gap.count == 1
@@ -43,10 +43,24 @@ struct ReaderGapSheet: View {
         .presentationDragIndicator(.visible)
         .environment(\.colorScheme, .dark)
     }
+}
 
-    private var title: String {
-        gap.count == 1
-            ? "Chapter \(gap.from.formatted()) Unavailable"
-            : "Chapters \(gap.from.formatted())-\(gap.to.formatted()) Unavailable"
+extension ReaderSeparatorModel.Gap {
+    var title: String {
+        count == 1
+            ? "Chapter \(ReadingFormat.number(from)) Unavailable"
+            : "Chapters \(ReadingFormat.number(from))-\(ReadingFormat.number(to)) Unavailable"
+    }
+
+    var summary: String {
+        count == 1
+            ? "\(ReadingFormat.number(from)) unavailable"
+            : "\(ReadingFormat.number(from))-\(ReadingFormat.number(to)) unavailable"
+    }
+
+    var spoken: String {
+        count == 1
+            ? "Chapter \(ReadingFormat.number(from)) unavailable"
+            : "Chapters \(ReadingFormat.number(from)) to \(ReadingFormat.number(to)) unavailable"
     }
 }
