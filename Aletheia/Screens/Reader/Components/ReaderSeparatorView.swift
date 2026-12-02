@@ -23,7 +23,6 @@ struct ReaderSeparatorView: View {
         static let ruleWidth: CGFloat = 64
         static let ruleHeight: CGFloat = 1
         static let ruleHeightContrast: CGFloat = 2
-        static let gapTarget: CGFloat = 44
         static let dotSize: CGFloat = 5
         static let eventBadge: CGFloat = 18
         static let trackerIcon: CGFloat = 18
@@ -240,7 +239,7 @@ extension ReaderSeparatorView {
                     .lineLimit(1)
                     .fixedSize()
                     .padding(.horizontal, dimensions.spacing.space8)
-                    .frame(minHeight: Layout.gapTarget)
+                    .frame(minHeight: dimensions.touchTarget)
                     .contentShape(.rect)
                     .tappable { onExplainGap(gap) }
                     .accessibilityLabel(gap.spoken)
