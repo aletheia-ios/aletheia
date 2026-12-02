@@ -68,7 +68,7 @@ extension ReaderChapterList {
     fileprivate var subtitle: Text {
         guard !slots.isEmpty else { return Text("") }
         guard let current else { return Text("^[\(slots.count) chapter](inflect: true)") }
-        return Text("Reading Chapter \(number(current)) of \(slots.count)")
+        return Text("Reading Chapter \(ReadingFormat.number(current)) of \(slots.count)")
     }
 
     @ViewBuilder
@@ -80,7 +80,7 @@ extension ReaderChapterList {
                 }
             } label: {
                 Label(
-                    "Back to Chapter \(number(current))",
+                    "Back to Chapter \(ReadingFormat.number(current))",
                     systemImage: currentIsAbove ? "chevron.up" : "chevron.down"
                 )
                 .font(.subheadline)
@@ -221,9 +221,8 @@ extension ReaderChapterList {
     }
 
     fileprivate func title(_ slot: ChapterSlot) -> String {
-        let label = "Chapter \(number(slot.number))"
-        let title = slot.best.title.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !title.isEmpty, title.lowercased() != label.lowercased() else { return label }
+        let label = "Chapter \(ReadingFormat.number(slot.number))"
+        guard let title = ReadingFormat.title(slot.best.title, chapter: slot.number) else { return label }
         return "\(label) · \(title)"
     }
 
@@ -235,10 +234,6 @@ extension ReaderChapterList {
         ]
         .filter { !$0.isEmpty }
         .joined(separator: " • ")
-    }
-
-    fileprivate func number(_ value: Double) -> String {
-        value.formatted(.number.precision(.fractionLength(0...2)))
     }
 }
 
