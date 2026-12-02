@@ -43,7 +43,7 @@ enum InsightsCoverMotion {
     static let glareWidth: CGFloat = size.width * 0.4
     static let glareHeight: CGFloat = size.height * 1.6
     static let glareAngle: CGFloat = 20 * .pi / 180
-    static let glareOpacity: Float = 0.45
+    static let glareOpacity: CGFloat = 0.45
     static let glareStart: CGFloat = -glareWidth
     static let glareEnd: CGFloat = size.width + glareWidth * 2
 
