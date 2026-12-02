@@ -202,7 +202,10 @@ final class StoryProgressBarsView: UIView {
         let played = StoryProgressMotion.played(
             elapsed: state.elapsed, resumed: state.resumed, playing: state.playing, at: .now)
         let progress = StoryProgressMotion.progress(played: played, duration: state.duration)
-        let previous = fills.map { $0.value(forKeyPath: StoryProgressMotion.keyPath) as? Double ?? 0 }
+        let previous = fills.map { fill in
+            let shown = fill.presentation() ?? fill
+            return shown.value(forKeyPath: StoryProgressMotion.keyPath) as? Double ?? 0
+        }
 
         CATransaction.begin()
         CATransaction.setDisableActions(true)

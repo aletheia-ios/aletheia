@@ -145,6 +145,7 @@ struct StoryProgressBarsTests {
         hosted(in: window, view)
         view.setRunning(true)
         view.removeFromSuperview()
+        #expect(keys(view.fills[0]).isEmpty)
         window.addSubview(view)
         let animation = view.fills[0].animation(forKey: "fill") as? CABasicAnimation
         let from = animation?.fromValue as? Double ?? -1
