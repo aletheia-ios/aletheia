@@ -79,14 +79,14 @@ struct ChromeCircular: View {
 }
 
 struct ChromeMenu: View {
-    let label: String
+    let label: LocalizedStringResource
     let value: String
     let symbol: String
     let menu: UIMenu
 
     @Environment(\.dimensions) private var dimensions
 
-    init(_ label: String, value: String, symbol: String, menu: UIMenu) {
+    init(_ label: LocalizedStringResource, value: String, symbol: String, menu: UIMenu) {
         self.label = label
         self.value = value
         self.symbol = symbol
@@ -95,7 +95,7 @@ struct ChromeMenu: View {
 
     var body: some View {
         ChromeMenuButton(
-            label: label,
+            label: String(localized: label),
             value: value,
             symbol: symbol,
             pointSize: dimensions.size.icon16,
