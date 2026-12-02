@@ -6,6 +6,7 @@
 //
 
 import SwiftUI
+import UIKit
 
 struct ReaderOverlay: View {
     let engine: ReaderEngine
@@ -300,18 +301,16 @@ extension ReaderOverlay {
     }
 
     fileprivate var ModeMenu: some View {
-        ChromeMenu("Reading Mode", value: engine.configuration.mode.resolved.label) {
-            Picker("Reading Mode", selection: modeBinding) {
-                ForEach(modes, id: \.self) { mode in
-                    Label(mode.label, systemImage: icon(for: mode)).tag(mode)
-                }
-            }
-        } glyph: {
-            ChromeIcon(icon(for: engine.configuration.mode.resolved))
-                .frame(width: dimensions.size.icon40, height: dimensions.size.icon40)
-                .frame(width: dimensions.touchTarget, height: dimensions.touchTarget)
-                .contentShape(.circle)
-        }
+        ChromeMenuButton(
+            label: "Reading Mode",
+            value: engine.configuration.mode.resolved.label,
+            symbol: icon(for: engine.configuration.mode.resolved),
+            pointSize: dimensions.size.icon16,
+            menu: modeMenu
+        )
+        .frame(width: dimensions.size.icon40, height: dimensions.size.icon40)
+        .frame(width: dimensions.touchTarget, height: dimensions.touchTarget)
+        .contentShape(.circle)
         .disabled(engine.error != nil)
         .opacity(engine.error != nil ? ChromeMetrics.disabledOpacity : 1)
     }
@@ -345,6 +344,20 @@ extension ReaderOverlay {
 
     fileprivate var modes: [Orientation] {
         [.infinite, .vertical, .leftToRight, .rightToLeft]
+    }
+
+    fileprivate var modeMenu: UIMenu {
+        UIMenu(
+            options: .singleSelection,
+            children: modes.map { mode in
+                UIAction(
+                    title: mode.label,
+                    image: UIImage(systemName: icon(for: mode)),
+                    state: mode == engine.configuration.mode.resolved ? .on : .off
+                ) { _ in
+                    modeBinding.wrappedValue = mode
+                }
+            })
     }
 
     fileprivate func icon(for mode: Orientation) -> String {

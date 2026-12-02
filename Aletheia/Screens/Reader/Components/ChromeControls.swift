@@ -6,6 +6,7 @@
 //
 
 import SwiftUI
+import UIKit
 
 extension Glass {
     static func chrome(tint: Double) -> Glass {
@@ -106,6 +107,31 @@ struct ChromeMenu<Content: View, Glyph: View>: View {
         .buttonStyle(.plain)
         .accessibilityLabel(label)
         .accessibilityValue(value)
+    }
+}
+
+struct ChromeMenuButton: UIViewRepresentable {
+    let label: String
+    let value: String
+    let symbol: String
+    let pointSize: CGFloat
+    let menu: UIMenu
+
+    func makeUIView(context: Context) -> UIButton {
+        let button = UIButton(type: .system)
+        button.showsMenuAsPrimaryAction = true
+        button.tintColor = .white
+        return button
+    }
+
+    func updateUIView(_ button: UIButton, context: Context) {
+        button.setImage(
+            UIImage(systemName: symbol, withConfiguration: UIImage.SymbolConfiguration(pointSize: pointSize, weight: .semibold)),
+            for: .normal)
+        button.menu = menu
+        button.accessibilityLabel = label
+        button.accessibilityValue = value
+        button.isEnabled = context.environment.isEnabled
     }
 }
 
