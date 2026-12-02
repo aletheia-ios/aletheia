@@ -179,3 +179,19 @@ struct ReaderSettings: Sendable {
         nonmutating set { defaults.set(newValue.rawValue, forKey: Key.incognitoMode) }
     }
 }
+
+extension ReaderConfiguration {
+    init(settings: ReaderSettings, mode: Orientation) {
+        self.init()
+        self.mode = mode
+        dim = settings.dim
+        grayscale = settings.grayscale
+        warmth = settings.warmth
+        keepScreenOn = settings.keepScreenOn
+        chromeTint = settings.chromeTint
+        prefetchCount = settings.prefetchCount
+        horizontalPadding = settings.horizontalPadding
+        autoScrollSpeed = settings.autoScrollSpeed
+        autoAdvanceInterval = settings.autoAdvanceInterval
+    }
+}

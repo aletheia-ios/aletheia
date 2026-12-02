@@ -10,11 +10,10 @@ import UIKit
 @MainActor
 final class AutoScroller {
     private weak var scrollView: UIScrollView?
-    private var link: UIUpdateLink?
-    private var lastTime: TimeInterval = 0
+    private lazy var clock = FrameClock { [weak self] time in self?.advance(to: time) }
 
     private(set) var isRunning = false
-    private(set) var speed: CGFloat
+    private var speed: CGFloat
 
     var onReachedEnd: (() -> Void)?
 
@@ -27,18 +26,12 @@ final class AutoScroller {
         guard !isRunning, let scrollView else { return }
 
         isRunning = true
-        lastTime = 0
-
-        let link = UIUpdateLink(view: scrollView, actionTarget: self, selector: #selector(step))
-        link.requiresContinuousUpdates = true
-        link.isEnabled = true
-        self.link = link
+        clock.start(in: scrollView)
     }
 
     func stop() {
         guard isRunning else { return }
-        link?.isEnabled = false
-        link = nil
+        clock.stop()
         isRunning = false
     }
 
@@ -48,12 +41,7 @@ final class AutoScroller {
 
     func advance(to time: TimeInterval) {
         guard let scrollView, isRunning else { return }
-
-        defer { lastTime = time }
-        guard lastTime > 0 else { return }
-
-        let delta = time - lastTime
-        guard delta > 0 else { return }
+        guard let delta = clock.delta(to: time) else { return }
 
         var offset = scrollView.contentOffset
         offset.y += speed * delta
@@ -66,10 +54,6 @@ final class AutoScroller {
         }
 
         scrollView.setContentOffset(clamped, animated: false)
-    }
-
-    @objc private func step(_ link: UIUpdateLink, _ info: UIUpdateInfo) {
-        advance(to: info.modelTime)
     }
 
     private func clamp(_ offset: CGPoint, in scrollView: UIScrollView) -> CGPoint {

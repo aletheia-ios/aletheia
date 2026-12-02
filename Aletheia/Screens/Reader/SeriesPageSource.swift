@@ -83,11 +83,7 @@ struct SeriesPageSource: ReaderPageSource {
                 c.\(ChapterRecord.Columns.path.name) AS path,
                 o.\(OriginRecord.Columns.slug.name) AS originSlug,
                 src.\(SourceRecord.Columns.slug.name) AS sourceSlug
-            FROM \(ChapterRecord.databaseTableName) c
-            JOIN \(OriginRecord.databaseTableName) o ON o.id = c.\(ChapterRecord.Columns.originId.name)
-            LEFT JOIN \(SourceRecord.databaseTableName) src
-                ON src.id = o.\(OriginRecord.Columns.sourceId.name)
-                AND src.\(SourceRecord.Columns.disabled.name) = 0
+            \(ReaderQueries.chapterJoins(ranked: false, enabledSources: true))
             WHERE c.id = ?
             """
 
