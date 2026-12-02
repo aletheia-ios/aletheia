@@ -7,6 +7,7 @@
 
 import Foundation
 import QuartzCore
+import UIKit
 
 enum InsightsCoverMotion {
     static let size = CGSize(width: 170, height: 244)
@@ -88,5 +89,44 @@ enum InsightsCoverMotion {
         glare.timeOffset = now.truncatingRemainder(dividingBy: glarePeriod)
         glare.preferredFrameRateRange = frameRate
         return glare
+    }
+
+    static let shimmerRest: TimeInterval = 0.25
+    static let shimmerSweep: TimeInterval = 1.5
+    static let shimmerPeriod: TimeInterval = shimmerRest + shimmerSweep
+    static let shimmerBand: CGFloat = 0.3
+    static let shimmerFloor: CGFloat = 0.4
+    static let shimmerDim: CGFloat = 0.55
+    static let fillOpacity: CGFloat = 0.1
+    static let shimmerKeyTimes: [NSNumber] = [
+        NSNumber(value: 0), NSNumber(value: shimmerRest / shimmerPeriod), NSNumber(value: 1),
+    ]
+    static let shimmerStarts: [CGPoint] = [
+        CGPoint(x: -0.3, y: -0.3), CGPoint(x: -0.3, y: -0.3), CGPoint(x: 1, y: 1),
+    ]
+    static let shimmerEnds: [CGPoint] = shimmerStarts.map {
+        CGPoint(x: $0.x + shimmerBand, y: $0.y + shimmerBand)
+    }
+
+    static func shimmerAnimations(now: TimeInterval) -> [String: CAKeyframeAnimation] {
+        let start = shimmerAnimation(
+            keyPath: "startPoint", values: shimmerStarts, now: now)
+        let end = shimmerAnimation(keyPath: "endPoint", values: shimmerEnds, now: now)
+        return ["shimmerStart": start, "shimmerEnd": end]
+    }
+
+    private static func shimmerAnimation(
+        keyPath: String, values: [CGPoint], now: TimeInterval
+    ) -> CAKeyframeAnimation {
+        let animation = CAKeyframeAnimation(keyPath: keyPath)
+        animation.values = values.map { NSValue(cgPoint: $0) }
+        animation.keyTimes = shimmerKeyTimes
+        animation.calculationMode = .linear
+        animation.duration = shimmerPeriod
+        animation.repeatCount = .infinity
+        animation.isRemovedOnCompletion = false
+        animation.timeOffset = now.truncatingRemainder(dividingBy: shimmerPeriod)
+        animation.preferredFrameRateRange = frameRate
+        return animation
     }
 }

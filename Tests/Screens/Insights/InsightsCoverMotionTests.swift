@@ -72,9 +72,38 @@ struct InsightsCoverMotionTests {
         let expected = CAFrameRateRange(minimum: 15, maximum: 30, preferred: 30)
         var animations: [CAKeyframeAnimation] = [InsightsCoverMotion.glareAnimation(now: 0)]
         animations += InsightsCoverMotion.swayAnimations(now: 0).values
+        animations += InsightsCoverMotion.shimmerAnimations(now: 0).values
         for animation in animations {
             #expect(animation.preferredFrameRateRange == expected)
         }
+    }
+
+    @Test func shimmerRestsThenSweeps() throws {
+        let animations = InsightsCoverMotion.shimmerAnimations(now: 0)
+        let start = try #require(animations["shimmerStart"])
+        let end = try #require(animations["shimmerEnd"])
+        #expect(start.keyPath == "startPoint")
+        #expect(end.keyPath == "endPoint")
+        #expect(start.duration == 1.75)
+        #expect(start.keyTimes?.map(\.doubleValue) == [0, 0.25 / 1.75, 1])
+        #expect(end.keyTimes?.map(\.doubleValue) == [0, 0.25 / 1.75, 1])
+
+        let starts = (start.values as? [NSValue])?.map(\.cgPointValue) ?? []
+        let ends = (end.values as? [NSValue])?.map(\.cgPointValue) ?? []
+        let expectedStarts = [CGPoint(x: -0.3, y: -0.3), CGPoint(x: -0.3, y: -0.3), CGPoint(x: 1, y: 1)]
+        let expectedEnds = [CGPoint(x: 0, y: 0), CGPoint(x: 0, y: 0), CGPoint(x: 1.3, y: 1.3)]
+        #expect(starts.count == 3 && ends.count == 3)
+        for (value, expected) in zip(starts + ends, expectedStarts + expectedEnds) {
+            #expect(abs(value.x - expected.x) < 1e-9 && abs(value.y - expected.y) < 1e-9)
+        }
+        #expect(abs(-0.3 + 1 * 1.3 - 1) < 1e-9)
+    }
+
+    @Test func shimmerPhaseFollowsWallClock() {
+        let animations = InsightsCoverMotion.shimmerAnimations(now: 1000)
+        let expected = 1000.truncatingRemainder(dividingBy: 1.75)
+        #expect(abs((animations["shimmerStart"]?.timeOffset ?? -1) - expected) < 1e-9)
+        #expect(abs((animations["shimmerEnd"]?.timeOffset ?? -1) - expected) < 1e-9)
     }
 
     @Test func runningNeedsShownMotionAndScreen() {
