@@ -97,7 +97,7 @@ extension ReaderOverlay {
     }
 
     fileprivate var IncognitoMenu: some View {
-        ChromeMenu("Incognito", value: incognitoMode.status, symbol: incognitoMode.symbol, menu: incognitoMenu)
+        ChromeMenu("Incognito", value: incognitoMode.status, symbol: incognitoMode.symbol, menu: incognitoMenuItems)
             .frame(width: dimensions.size.control, height: dimensions.size.control)
             .glassEffect(surface, in: .circle)
             .contentShape(.circle)
@@ -294,7 +294,7 @@ extension ReaderOverlay {
             "Reading Mode",
             value: engine.configuration.mode.resolved.label,
             symbol: icon(for: engine.configuration.mode.resolved),
-            menu: modeMenu
+            menu: modeMenuItems
         )
         .frame(width: dimensions.touchTarget, height: dimensions.touchTarget)
         .contentShape(.circle)
@@ -333,36 +333,21 @@ extension ReaderOverlay {
         [.infinite, .vertical, .leftToRight, .rightToLeft]
     }
 
-    fileprivate var modeMenu: UIMenu {
-        UIMenu(
-            options: .singleSelection,
-            children: modes.map { mode in
-                UIAction(
-                    title: mode.label,
-                    image: UIImage(systemName: icon(for: mode)),
-                    state: mode == engine.configuration.mode.resolved ? .on : .off
-                ) { _ in
-                    modeBinding.wrappedValue = mode
-                }
-            })
+    fileprivate var modeMenuItems: UIMenu {
+        UIMenu.picker(modes, selection: modeBinding, title: { $0.label }, image: icon(for:))
     }
 
-    fileprivate var incognitoMenu: UIMenu {
+    fileprivate var incognitoMenuItems: UIMenu {
         UIMenu(
             children: [
                 UIMenu(
                     title: incognitoMode.status,
                     options: .displayInline,
                     children: [
-                        UIAction(
-                            title: "Keep Progress and Trackers",
-                            state: incognitoMode.keepsProgress ? .on : .off
-                        ) { _ in
-                            var mode = incognitoMode
-                            mode.keepsProgress.toggle()
-                            pick(onIncognitoMode)(mode)
-                        },
-                        UIAction(title: "Turn Off Incognito") { _ in
+                        UIAction.toggle(
+                            "Keep Progress and Trackers",
+                            isOn: Binding(get: { incognitoMode }, set: pick(onIncognitoMode)).keepsProgress),
+                        UIAction(title: String(localized: "Turn Off Incognito")) { _ in
                             pick(onIncognitoMode)(.off)
                         },
                     ])

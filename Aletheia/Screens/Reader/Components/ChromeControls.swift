@@ -104,6 +104,39 @@ struct ChromeMenu: View {
     }
 }
 
+extension UIMenu {
+    static func picker<Option: Equatable>(
+        _ options: [Option],
+        selection: Binding<Option>,
+        title: (Option) -> String,
+        image: (Option) -> String
+    ) -> UIMenu {
+        UIMenu(
+            options: .singleSelection,
+            children: options.map { option in
+                UIAction(
+                    title: title(option),
+                    image: UIImage(systemName: image(option)),
+                    state: option == selection.wrappedValue ? .on : .off
+                ) { _ in
+                    guard option != selection.wrappedValue else { return }
+                    selection.wrappedValue = option
+                }
+            })
+    }
+}
+
+extension UIAction {
+    static func toggle(_ title: LocalizedStringResource, isOn: Binding<Bool>) -> UIAction {
+        UIAction(
+            title: String(localized: title),
+            state: isOn.wrappedValue ? .on : .off
+        ) { _ in
+            isOn.wrappedValue = !isOn.wrappedValue
+        }
+    }
+}
+
 private struct ChromeMenuButton: UIViewRepresentable {
     let label: String
     let value: String
