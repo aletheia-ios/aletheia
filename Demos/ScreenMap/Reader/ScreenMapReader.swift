@@ -23,6 +23,12 @@ openFirstSeries()
         tap(row)
     }
 
+    func expectSingleMenu(_ label: String) {
+        let menu = app.buttons[label].firstMatch
+        expect(menu)
+        XCTAssertEqual(menu.descendants(matching: .button).count, 0, "\(label) has a nested button")
+    }
+
     func showChrome() {
         guard !app.readerSettings.isHittable else { return }
 
@@ -48,6 +54,19 @@ final class ScreenMapReader: ScreenMapCase {
         app.readerCenter.tap()
         expectAbsent(app.readerSettings)
         capture("reader.main.overlay-hidden", settledOn: app.windows.firstMatch)
+    }
+
+    func testOverlayAudit() throws {
+        openReader()
+        expect(app.readerPosition)
+
+        showChrome()
+        let slider = app.sliders["Page"]
+        expect(slider)
+        XCTAssertEqual(slider.value as? String, app.readerPosition.label.replacingOccurrences(of: " / ", with: " of "))
+        expectSingleMenu("Reading Mode")
+        XCTAssertEqual(app.buttons["Reading Mode"].firstMatch.value as? String, "Left to Right")
+        try app.performAccessibilityAudit(for: .sufficientElementDescription)
     }
 
     func testChapterError() {
@@ -96,6 +115,24 @@ final class ScreenMapReader: ScreenMapCase {
         tap(app.savedBanner)
         capture("reader.panel-note.shown", settledOn: app.alerts["Add a Note"])
         tap(app.alerts.buttons["Cancel"])
+    }
+}
+
+final class ScreenMapReaderIncognito: ScreenMapCase {
+    override func launch() {
+        app.launchArguments += ["-reader.incognitoMode", "activityOnly", "-reader.tapZone", "off"]
+        super.launch()
+    }
+
+    func testOverlayAudit() throws {
+        openReader()
+        expect(app.readerPosition)
+
+        showChrome()
+        expectSingleMenu("Incognito")
+        expectSingleMenu("Reading Mode")
+        XCTAssertFalse((app.buttons["Incognito"].firstMatch.value as? String ?? "").isEmpty)
+        try app.performAccessibilityAudit(for: .sufficientElementDescription)
     }
 }
 
