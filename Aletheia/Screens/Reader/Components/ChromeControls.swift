@@ -128,3 +128,127 @@ enum ChromeMetrics {
     static let placeholderHeight: CGFloat = 12
     static let track: CGFloat = 6
 }
+
+struct ChromeSatellite: View {
+    let name: String
+    let label: LocalizedStringKey
+    let tint: Double
+    let action: () -> Void
+
+    @Environment(\.dimensions) private var dimensions
+
+    init(_ name: String, label: LocalizedStringKey, tint: Double, action: @escaping () -> Void) {
+        self.name = name
+        self.label = label
+        self.tint = tint
+        self.action = action
+    }
+
+    var body: some View {
+        GlassEffectContainer {
+            ChromeIcon(name)
+                .frame(width: dimensions.size.icon40, height: dimensions.size.icon40)
+                .glassEffect(.chrome(tint: tint), in: .circle)
+                .frame(width: dimensions.touchTarget, height: dimensions.touchTarget)
+                .contentShape(.circle)
+                .chromeTappable(action: action)
+                .accessibilityLabel(label)
+        }
+    }
+}
+
+struct ChromeSatellites: View {
+    let tint: Double
+    let onInfo: () -> Void
+    let onComments: () -> Void
+
+    var body: some View {
+        HStack(spacing: 0) {
+            ChromeSatellite("info", label: "Series info", tint: tint, action: onInfo)
+            Spacer(minLength: 0)
+            ChromeSatellite("bubble", label: "Comments", tint: tint, action: onComments)
+        }
+    }
+}
+
+struct ChromeStep: View {
+    let name: String
+    let label: LocalizedStringKey
+    let enabled: Bool
+    let action: () -> Void
+
+    @Environment(\.dimensions) private var dimensions
+
+    init(
+        _ name: String,
+        label: LocalizedStringKey,
+        enabled: Bool,
+        action: @escaping () -> Void
+    ) {
+        self.name = name
+        self.label = label
+        self.enabled = enabled
+        self.action = action
+    }
+
+    var body: some View {
+        ChromeIcon(name)
+            .frame(width: dimensions.size.icon32, height: dimensions.size.icon32)
+            .frame(width: dimensions.touchTarget, height: dimensions.touchTarget)
+            .contentShape(.circle)
+            .chromeTappable(action: action)
+            .accessibilityLabel(label)
+            .disabled(!enabled)
+            .opacity(enabled ? 1 : ChromeMetrics.disabledOpacity)
+    }
+}
+
+struct ChromePlaceholder: View {
+    let width: CGFloat?
+    let height: CGFloat
+
+    init(
+        width: CGFloat? = ChromeMetrics.placeholderWidth,
+        height: CGFloat = ChromeMetrics.placeholderHeight
+    ) {
+        self.width = width
+        self.height = height
+    }
+
+    var body: some View {
+        Capsule()
+            .fill(.white.opacity(ChromeMetrics.placeholderFill))
+            .frame(width: width, height: height)
+            .shimmer()
+    }
+}
+
+struct ChromePanel<Seek: View, Bottom: View>: View {
+    let tint: Double
+    let seek: Seek
+    let bottom: Bottom
+
+    @Environment(\.dimensions) private var dimensions
+
+    init(
+        tint: Double,
+        @ViewBuilder seek: () -> Seek,
+        @ViewBuilder bottom: () -> Bottom
+    ) {
+        self.tint = tint
+        self.seek = seek()
+        self.bottom = bottom()
+    }
+
+    var body: some View {
+        GlassEffectContainer(spacing: dimensions.spacing.space8) {
+            VStack(spacing: dimensions.spacing.space12) {
+                seek
+                bottom
+            }
+            .frame(maxWidth: .infinity)
+            .padding(dimensions.spacing.space16)
+            .glassEffect(.chrome(tint: tint), in: .rect(cornerRadius: dimensions.radius.radius28))
+        }
+    }
+}
