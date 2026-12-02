@@ -6,7 +6,6 @@
 //
 
 import SwiftUI
-import UIKit
 
 struct ReaderOverlay: View {
     let engine: ReaderEngine
@@ -98,20 +97,10 @@ extension ReaderOverlay {
     }
 
     fileprivate var IncognitoMenu: some View {
-        ChromeMenu("Incognito", value: incognitoMode.status) {
-            Section(incognitoMode.status) {
-                Toggle(
-                    "Keep Progress and Trackers",
-                    isOn: Binding(get: { incognitoMode }, set: pick(onIncognitoMode)).keepsProgress)
-
-                Button("Turn Off Incognito") { pick(onIncognitoMode)(.off) }
-            }
-        } glyph: {
-            ChromeIcon(incognitoMode.symbol)
-                .frame(width: dimensions.size.control, height: dimensions.size.control)
-                .glassEffect(surface, in: .circle)
-                .contentShape(.circle)
-        }
+        ChromeMenu("Incognito", value: incognitoMode.status, symbol: incognitoMode.symbol, menu: incognitoMenu)
+            .frame(width: dimensions.size.control, height: dimensions.size.control)
+            .glassEffect(surface, in: .circle)
+            .contentShape(.circle)
     }
 
     @ViewBuilder
@@ -301,14 +290,12 @@ extension ReaderOverlay {
     }
 
     fileprivate var ModeMenu: some View {
-        ChromeMenuButton(
-            label: "Reading Mode",
+        ChromeMenu(
+            "Reading Mode",
             value: engine.configuration.mode.resolved.label,
             symbol: icon(for: engine.configuration.mode.resolved),
-            pointSize: dimensions.size.icon16,
             menu: modeMenu
         )
-        .frame(width: dimensions.size.icon40, height: dimensions.size.icon40)
         .frame(width: dimensions.touchTarget, height: dimensions.touchTarget)
         .contentShape(.circle)
         .disabled(engine.error != nil)
@@ -358,6 +345,28 @@ extension ReaderOverlay {
                     modeBinding.wrappedValue = mode
                 }
             })
+    }
+
+    fileprivate var incognitoMenu: UIMenu {
+        UIMenu(
+            children: [
+                UIMenu(
+                    title: incognitoMode.status,
+                    options: .displayInline,
+                    children: [
+                        UIAction(
+                            title: "Keep Progress and Trackers",
+                            state: incognitoMode.keepsProgress ? .on : .off
+                        ) { _ in
+                            var mode = incognitoMode
+                            mode.keepsProgress.toggle()
+                            pick(onIncognitoMode)(mode)
+                        },
+                        UIAction(title: "Turn Off Incognito") { _ in
+                            pick(onIncognitoMode)(.off)
+                        },
+                    ])
+            ])
     }
 
     fileprivate func icon(for mode: Orientation) -> String {

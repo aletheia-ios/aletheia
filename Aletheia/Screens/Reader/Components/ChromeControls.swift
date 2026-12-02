@@ -6,7 +6,6 @@
 //
 
 import SwiftUI
-import UIKit
 
 extension Glass {
     static func chrome(tint: Double) -> Glass {
@@ -79,38 +78,33 @@ struct ChromeCircular: View {
     }
 }
 
-struct ChromeMenu<Content: View, Glyph: View>: View {
-    let label: LocalizedStringKey
+struct ChromeMenu: View {
+    let label: String
     let value: String
-    let content: Content
-    let glyph: Glyph
+    let symbol: String
+    let menu: UIMenu
 
-    init(
-        _ label: LocalizedStringKey,
-        value: String,
-        @ViewBuilder content: () -> Content,
-        @ViewBuilder glyph: () -> Glyph
-    ) {
+    @Environment(\.dimensions) private var dimensions
+
+    init(_ label: String, value: String, symbol: String, menu: UIMenu) {
         self.label = label
         self.value = value
-        self.content = content()
-        self.glyph = glyph()
+        self.symbol = symbol
+        self.menu = menu
     }
 
     var body: some View {
-        Menu {
-            content
-        } label: {
-            glyph
-        }
-        .menuStyle(.button)
-        .buttonStyle(.plain)
-        .accessibilityLabel(label)
-        .accessibilityValue(value)
+        ChromeMenuButton(
+            label: label,
+            value: value,
+            symbol: symbol,
+            pointSize: dimensions.size.icon16,
+            menu: menu
+        )
     }
 }
 
-struct ChromeMenuButton: UIViewRepresentable {
+private struct ChromeMenuButton: UIViewRepresentable {
     let label: String
     let value: String
     let symbol: String
@@ -126,7 +120,9 @@ struct ChromeMenuButton: UIViewRepresentable {
 
     func updateUIView(_ button: UIButton, context: Context) {
         button.setImage(
-            UIImage(systemName: symbol, withConfiguration: UIImage.SymbolConfiguration(pointSize: pointSize, weight: .semibold)),
+            UIImage(
+                systemName: symbol,
+                withConfiguration: UIImage.SymbolConfiguration(pointSize: pointSize, weight: .semibold, scale: .medium)),
             for: .normal)
         button.menu = menu
         button.accessibilityLabel = label
