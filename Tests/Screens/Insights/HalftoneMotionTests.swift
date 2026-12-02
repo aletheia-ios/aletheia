@@ -40,7 +40,7 @@ struct HalftoneMotionTests {
         }
         let e = HalftoneMotion.edges(radius: r)
         #expect(e.first == 0)
-        #expect(abs(e.last! - 3 * r) < 1e-6)
+        #expect(e.count == HalftoneMotion.nearBands + 1)
         for (previous, next) in zip(e, e.dropFirst()) {
             #expect(next > previous)
         }
@@ -48,7 +48,7 @@ struct HalftoneMotionTests {
 
     @Test func masksCrossfadeTheirNeighbours() {
         let r: CGFloat = 184.8
-        let masks = (0..<HalftoneMotion.bands).map { HalftoneMotion.mask(band: $0, radius: r) }
+        let masks = (0..<HalftoneMotion.nearBands).map { HalftoneMotion.mask(band: $0, radius: r) }
         for mask in masks {
             let locations = mask.stops.map(\.location)
             for (previous, next) in zip(locations, locations.dropFirst()) {
@@ -57,7 +57,7 @@ struct HalftoneMotionTests {
             #expect(locations.allSatisfy { $0 >= 0 && $0 <= 1 })
             #expect(mask.stops.last?.alpha == 0)
         }
-        for j in 0..<(HalftoneMotion.bands - 1) {
+        for j in 0..<(HalftoneMotion.nearBands - 1) {
             let outer = masks[j].stops.suffix(2)
             let inner = masks[j + 1].stops[1...2]
             for (a, b) in zip(outer, inner) {
@@ -170,6 +170,39 @@ struct HalftoneMotionTests {
         withExtendedLifetime(window) {}
     }
 
+    @Test func farBandIsDrawnOnce() {
+        let view = halftone(colors: [.systemRed, .systemBlue, .systemGreen])
+        let window = host(view)
+        view.setRunning(true)
+        let far = try? #require(view.far)
+        #expect(far != nil)
+        #expect(view.layer.sublayers?.filter { $0.opacity == Float(HalftoneMotion.faint) }.count == 1)
+        #expect(far?.mask == nil)
+        #expect(far?.frame == view.bounds)
+        #expect(far.map { ($0.animationKeys() ?? []).isEmpty } == true)
+        #expect(view.patterns.allSatisfy { $0.mask != nil && $0.opacity == 1 })
+        withExtendedLifetime(window) {}
+    }
+
+    @Test func bandFieldsAreMidpoints() {
+        let expected = [0.875, 0.625, 0.39, 0.14]
+        for (value, midpoint) in zip(HalftoneMotion.bandFields, expected) {
+            #expect(abs(value - midpoint) < 1e-9)
+        }
+    }
+
+    @Test func masksWorkForAnyBandCount() {
+        for band in 0..<HalftoneMotion.nearBands {
+            let mask = HalftoneMotion.mask(band: band, radius: 184.8)
+            let locations = mask.stops.map(\.location)
+            for (previous, next) in zip(locations, locations.dropFirst()) {
+                #expect(next >= previous)
+            }
+            #expect(locations.allSatisfy { $0 >= 0 && $0 <= 1 })
+            #expect(mask.stops.last?.alpha == 0)
+        }
+    }
+
     @Test func runningNeedsMotionAndScreen() {
         for reduceMotion in [false, true] {
             for onScreen in [false, true] {
@@ -200,6 +233,12 @@ struct HalftoneMotionTests {
         layers.map { Set($0.animationKeys() ?? []) }
     }
 
+    private func drifting(_ view: HalftoneView) -> [[CALayer]] {
+        view.glows.indices.map { index -> [CALayer] in
+            view.masks[index] + [view.glows[index]]
+        }
+    }
+
     private func isStill(_ view: HalftoneView) -> Bool {
         let layers = view.layer.sublayers ?? []
         let masks = view.patterns.compactMap(\.mask)
@@ -207,8 +246,14 @@ struct HalftoneMotionTests {
     }
 
     @Test func layerCountIsBounded() {
-        #expect(halftone().layer.sublayers?.count == 2 * 4 + 2)
-        #expect(halftone(colors: [.systemRed, .systemBlue, .systemGreen, .systemTeal, .systemPink]).layer.sublayers?.count == 3 * 4 + 3)
+        let two = halftone().layer.sublayers?.count ?? 0
+        let three = halftone(colors: [.systemRed, .systemBlue, .systemGreen, .systemTeal, .systemPink])
+            .layer.sublayers?.count ?? 0
+        let twoExpected = 2 * HalftoneMotion.nearBands + 2 + 1
+        let threeExpected = 3 * HalftoneMotion.nearBands + 3 + 1
+        #expect(two == twoExpected)
+        #expect(three == threeExpected)
+        #expect(three <= 3 * 4 + 3)
     }
 
     @Test func patternLayersShareGridOrigin() {
@@ -223,7 +268,7 @@ struct HalftoneMotionTests {
         let window = host(view)
         view.setRunning(true)
         view.setOffset(100)
-        for layers in view.moving {
+        for layers in drifting(view) {
             for layer in layers {
                 let y = layer.value(forKeyPath: "transform.translation.y") as? NSNumber
                 #expect(abs((y?.doubleValue ?? 0) + 30) < 1e-6)
@@ -238,7 +283,7 @@ struct HalftoneMotionTests {
         let view = halftone()
         let window = host(view)
         view.setRunning(true)
-        for layers in view.moving {
+        for layers in drifting(view) {
             #expect(animationKeys(layers).allSatisfy { $0 == ["driftX", "driftY"] })
         }
         withExtendedLifetime(window) {}
@@ -257,7 +302,7 @@ struct HalftoneMotionTests {
         view.removeFromSuperview()
         #expect(isStill(view))
         window.addSubview(view)
-        #expect(animationKeys(view.moving[0]).allSatisfy { $0 == ["driftX", "driftY"] })
+        #expect(animationKeys(drifting(view)[0]).allSatisfy { $0 == ["driftX", "driftY"] })
     }
 
     @Test func pausesOffScreen() {
@@ -284,7 +329,7 @@ struct HalftoneMotionTests {
         let window = host(view)
         view.setRunning(HalftoneMotion.isRunning(reduceMotion: true, onScreen: true))
         #expect(isStill(view))
-        let x = view.moving[0][0].value(forKeyPath: "transform.translation.x") as? NSNumber
+        let x = drifting(view)[0][0].value(forKeyPath: "transform.translation.x") as? NSNumber
         let expected = HalftoneMotion.driftX(index: 0, seed: 0, size: size, time: 0)
         #expect(abs(CGFloat(x?.doubleValue ?? 0) - expected) < 1e-6)
         withExtendedLifetime(window) {}
@@ -303,9 +348,9 @@ struct HalftoneMotionTests {
         #expect(zip(same, changed).allSatisfy { $0 !== $1 })
     }
 
-    @Test func masksFollowTheirBand() throws {
+    @Test func masksFollowTheirBand() {
         let view = halftone()
-        let mask = try #require(view.moving[0][0] as? CAGradientLayer)
+        let mask = view.masks[0][0]
         let spec = HalftoneMotion.mask(band: 0, radius: HalftoneMotion.lightRadius(size: size))
         #expect(abs(mask.bounds.width / 2 - spec.radius) < 1e-6)
         let locations = mask.locations?.map(\.doubleValue) ?? []

@@ -58,12 +58,14 @@ final class HalftoneView: UIView {
         let scale: CGFloat
     }
 
+    private(set) var glows: [CAGradientLayer] = []
+    private(set) var masks: [[CAGradientLayer]] = []
     private(set) var patterns: [CALayer] = []
-    private(set) var moving: [[CALayer]] = []
+    private(set) var far: CALayer?
+    private(set) var resolvedTints: [HalftoneTint] = []
     private var setup: Setup?
     private var colors: [UIColor] = []
     private var style: UIUserInterfaceStyle = .unspecified
-    private(set) var resolvedTints: [HalftoneTint] = []
     private var seed = 0
     private var strength = 1.0
     private var scale: CGFloat = 1
@@ -114,18 +116,20 @@ final class HalftoneView: UIView {
         guard next != setup, next.size.width > 0, next.size.height > 0 else { return }
         setup = next
 
+        glows.forEach { $0.removeFromSuperlayer() }
+        far?.removeFromSuperlayer()
         patterns.forEach { $0.removeFromSuperlayer() }
-        moving.forEach { $0.last?.removeFromSuperlayer() }
+        glows = []
+        masks = []
         patterns = []
-        moving = []
+        far = nil
 
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         let r = HalftoneMotion.lightRadius(size: next.size)
+        let count = resolvedTints.count
         for (index, tint) in resolvedTints.enumerated() {
-            let center = HalftoneMotion.base(
-                index: index, count: resolvedTints.count, seed: seed, size: next.size)
-
+            let center = HalftoneMotion.base(index: index, count: count, seed: seed, size: next.size)
             let reach = r * HalftoneMotion.glowReach
             let glow = CAGradientLayer()
             glow.type = .radial
@@ -138,9 +142,26 @@ final class HalftoneView: UIView {
             glow.bounds = CGRect(x: 0, y: 0, width: reach * 2, height: reach * 2)
             glow.position = center
             layer.addSublayer(glow)
+            glows.append(glow)
+        }
 
-            var movers: [CALayer] = []
-            for band in 0..<HalftoneMotion.bands {
+        if let tint = resolvedTints.first {
+            let far = CALayer()
+            far.frame = bounds
+            far.backgroundColor = UIColor(
+                patternImage: HalftoneTiles.tile(
+                    radius: HalftoneMotion.dotRadius(field: HalftoneMotion.farField),
+                    tint: tint, scale: scale)
+            ).cgColor
+            far.opacity = Float(HalftoneMotion.faint * strength)
+            layer.addSublayer(far)
+            self.far = far
+        }
+
+        for (index, tint) in resolvedTints.enumerated() {
+            let center = HalftoneMotion.base(index: index, count: count, seed: seed, size: next.size)
+            var lightMasks: [CAGradientLayer] = []
+            for band in 0..<HalftoneMotion.nearBands {
                 let pattern = CALayer()
                 pattern.frame = bounds
                 pattern.backgroundColor = UIColor(
@@ -148,7 +169,7 @@ final class HalftoneView: UIView {
                         radius: HalftoneMotion.dotRadius(field: HalftoneMotion.bandFields[band]),
                         tint: tint, scale: scale)
                 ).cgColor
-                pattern.opacity = Float(HalftoneMotion.bandOpacity(band: band) * strength)
+                pattern.opacity = Float(strength)
 
                 let spec = HalftoneMotion.mask(band: band, radius: r)
                 let mask = CAGradientLayer()
@@ -163,10 +184,9 @@ final class HalftoneView: UIView {
 
                 layer.addSublayer(pattern)
                 patterns.append(pattern)
-                movers.append(mask)
+                lightMasks.append(mask)
             }
-            movers.append(glow)
-            moving.append(movers)
+            masks.append(lightMasks)
         }
         CATransaction.commit()
         restart()
@@ -177,8 +197,8 @@ final class HalftoneView: UIView {
         self.offset = offset
         CATransaction.begin()
         CATransaction.setDisableActions(true)
-        for (index, layers) in moving.enumerated() {
-            layers.forEach { settle($0, index: index) }
+        for index in glows.indices {
+            (masks[index] + [glows[index]]).forEach { settle($0, index: index) }
         }
         CATransaction.commit()
     }
@@ -214,8 +234,8 @@ final class HalftoneView: UIView {
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         let now = Date.timeIntervalSinceReferenceDate
-        for (index, layers) in moving.enumerated() {
-            for layer in layers {
+        for index in glows.indices {
+            for layer in masks[index] + [glows[index]] {
                 layer.removeAllAnimations()
                 settle(layer, index: index)
                 if running {

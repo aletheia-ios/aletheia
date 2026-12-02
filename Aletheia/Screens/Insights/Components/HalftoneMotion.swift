@@ -22,21 +22,23 @@ enum HalftoneMotion {
     static let drift: CGFloat = 0.18
     static let driftXRate: Double = 0.35
     static let driftYRate: Double = 0.28
-    static let reach: CGFloat = 3
     static let soft: CGFloat = 0.5
     static let keyframes = 60
     static let frameRate = CAFrameRateRange(minimum: 15, maximum: 30, preferred: 30)
 
     static let fields: [Double] = [1, 0.75, 0.5, 0.28, 0]
-    static let bandFields: [Double] = [0.875, 0.625, 0.39, 0.14]
-    static var bands: Int { bandFields.count }
+    static let lightPhaseStep = 2.1
+    static let seedPhaseStep = 1.7
+    static var bandFields: [Double] { zip(fields, fields.dropFirst()).map { ($0 + $1) / 2 } }
+    static var nearBands: Int { bandFields.count - 1 }
+    static var farField: Double { bandFields[nearBands] }
 
     static func isRunning(reduceMotion: Bool, onScreen: Bool) -> Bool {
         !reduceMotion && onScreen
     }
 
     static func phase(index: Int, seed: Int) -> Double {
-        Double(index) * 2.1 + Double(seed) * 1.7
+        Double(index) * lightPhaseStep + Double(seed) * seedPhaseStep
     }
 
     static func lightRadius(size: CGSize) -> CGFloat {
@@ -72,23 +74,21 @@ enum HalftoneMotion {
     static var driftYPeriod: TimeInterval { 2 * .pi / driftYRate }
 
     static func distance(field: Double, radius: CGFloat) -> CGFloat {
-        field > 0 ? radius * CGFloat(sqrt(-log(field))) : radius * reach
+        radius * CGFloat(sqrt(-log(field)))
     }
 
     static func edges(radius: CGFloat) -> [CGFloat] {
-        fields.map { distance(field: $0, radius: radius) }
+        fields.dropLast().map { distance(field: $0, radius: radius) }
     }
 
-    static func ramp(boundary i: Int, edges e: [CGFloat]) -> CGFloat {
-        soft * min(e[i] - e[i - 1], e[i + 1] - e[i])
+    static func ramp(boundary i: Int, edges: [CGFloat]) -> CGFloat {
+        let inner = edges[i] - edges[i - 1]
+        guard i + 1 < edges.count else { return soft * inner }
+        return soft * min(inner, edges[i + 1] - edges[i])
     }
 
     static func dotRadius(field: Double) -> CGFloat {
         spacing * 0.5 * (floor + swell * CGFloat(field))
-    }
-
-    static func bandOpacity(band: Int) -> Double {
-        band == bands - 1 ? faint : 1
     }
 
     struct Stop: Equatable {
@@ -101,44 +101,27 @@ enum HalftoneMotion {
         let stops: [Stop]
     }
 
-    static func mask(band j: Int, radius r: CGFloat) -> BandMask {
-        let e = edges(radius: r)
-        switch j {
-        case 0:
-            let s = ramp(boundary: 1, edges: e)
-            let R = e[1] + s
-            return BandMask(
-                radius: R,
-                stops: [
-                    Stop(location: 0, alpha: 1),
-                    Stop(location: (e[1] - s) / R, alpha: 1),
-                    Stop(location: 1, alpha: 0),
-                ])
-        case 1, 2:
-            let a = ramp(boundary: j, edges: e)
-            let b = ramp(boundary: j + 1, edges: e)
-            let R = e[j + 1] + b
-            return BandMask(
-                radius: R,
-                stops: [
-                    Stop(location: 0, alpha: 0),
-                    Stop(location: (e[j] - a) / R, alpha: 0),
-                    Stop(location: (e[j] + a) / R, alpha: 1),
-                    Stop(location: (e[j + 1] - b) / R, alpha: 1),
-                    Stop(location: 1, alpha: 0),
-                ])
-        default:
-            let a = ramp(boundary: 3, edges: e)
-            let R = e[4]
-            return BandMask(
-                radius: R,
-                stops: [
-                    Stop(location: 0, alpha: 0),
-                    Stop(location: (e[3] - a) / R, alpha: 0),
-                    Stop(location: (e[3] + a) / R, alpha: 1),
-                    Stop(location: 1, alpha: 0),
-                ])
+    static func mask(band: Int, radius: CGFloat) -> BandMask {
+        precondition(band < nearBands)
+        let edges = edges(radius: radius)
+        let outer = ramp(boundary: band + 1, edges: edges)
+        let size = edges[band + 1] + outer
+        var stops: [Stop] = []
+        if band == 0 {
+            stops.append(Stop(location: 0, alpha: 1))
+        } else {
+            let inner = ramp(boundary: band, edges: edges)
+            stops += [
+                Stop(location: 0, alpha: 0),
+                Stop(location: (edges[band] - inner) / size, alpha: 0),
+                Stop(location: (edges[band] + inner) / size, alpha: 1),
+            ]
         }
+        stops += [
+            Stop(location: (edges[band + 1] - outer) / size, alpha: 1),
+            Stop(location: 1, alpha: 0),
+        ]
+        return BandMask(radius: size, stops: stops)
     }
 
     static func driftAnimations(
