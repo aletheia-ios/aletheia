@@ -140,4 +140,139 @@ struct HalftoneMotionTests {
             }
         }
     }
+
+    private func halftone(
+        seed: Int = 0, colors: [UIColor] = [.systemRed, .systemBlue]
+    ) -> HalftoneView {
+        let view = HalftoneView(frame: CGRect(origin: .zero, size: size))
+        view.configure(tints: colors, seed: seed, strength: 1, scale: 3)
+        view.layoutIfNeeded()
+        return view
+    }
+
+    private func host(_ view: UIView) -> UIWindow {
+        let window = UIWindow()
+        window.frame = CGRect(x: 0, y: 0, width: 440, height: 956)
+        window.addSubview(view)
+        return window
+    }
+
+    private func animationKeys(_ layers: [CALayer]) -> [Set<String>] {
+        layers.map { Set($0.animationKeys() ?? []) }
+    }
+
+    private func isStill(_ view: HalftoneView) -> Bool {
+        let layers = view.layer.sublayers ?? []
+        let masks = view.patterns.compactMap(\.mask)
+        return (layers + masks).allSatisfy { ($0.animationKeys() ?? []).isEmpty }
+    }
+
+    @Test func layerCountIsBounded() {
+        #expect(halftone().layer.sublayers?.count == 2 * 4 + 2)
+        #expect(halftone(colors: [.systemRed, .systemBlue, .systemGreen, .systemTeal, .systemPink]).layer.sublayers?.count == 3 * 4 + 3)
+    }
+
+    @Test func patternLayersShareGridOrigin() {
+        let view = halftone()
+        #expect(view.patterns.allSatisfy { $0.frame == view.bounds })
+        view.setOffset(240)
+        #expect(view.patterns.allSatisfy { $0.frame == view.bounds })
+    }
+
+    @Test func parallaxSetsModelOffset() {
+        let view = halftone()
+        let window = host(view)
+        view.setRunning(true)
+        view.setOffset(100)
+        for layers in view.moving {
+            for layer in layers {
+                let y = layer.value(forKeyPath: "transform.translation.y") as? NSNumber
+                #expect(abs((y?.doubleValue ?? 0) + 30) < 1e-6)
+                #expect(Set(layer.animationKeys() ?? []) == ["driftX", "driftY"])
+            }
+        }
+        #expect(view.patterns.allSatisfy { ($0.animationKeys() ?? []).isEmpty })
+        withExtendedLifetime(window) {}
+    }
+
+    @Test func animatesInWindowWhenRunning() {
+        let view = halftone()
+        let window = host(view)
+        view.setRunning(true)
+        for layers in view.moving {
+            #expect(animationKeys(layers).allSatisfy { $0 == ["driftX", "driftY"] })
+        }
+        withExtendedLifetime(window) {}
+    }
+
+    @Test func noAnimationOutsideWindow() {
+        let view = halftone()
+        view.setRunning(true)
+        #expect(isStill(view))
+    }
+
+    @Test func pausesWhenLeavingWindow() {
+        let view = halftone()
+        let window = host(view)
+        view.setRunning(true)
+        view.removeFromSuperview()
+        #expect(isStill(view))
+        window.addSubview(view)
+        #expect(animationKeys(view.moving[0]).allSatisfy { $0 == ["driftX", "driftY"] })
+    }
+
+    @Test func pausesOffScreen() {
+        let view = halftone()
+        let window = host(view)
+        view.setRunning(true)
+        view.setRunning(HalftoneMotion.isRunning(reduceMotion: false, onScreen: false))
+        #expect(isStill(view))
+        withExtendedLifetime(window) {}
+    }
+
+    @Test func windowDoesNotOverrideAPause() {
+        let view = halftone()
+        let window = host(view)
+        view.setRunning(true)
+        view.setRunning(false)
+        view.removeFromSuperview()
+        window.addSubview(view)
+        #expect(isStill(view))
+    }
+
+    @Test func reduceMotionAddsNoAnimations() {
+        let view = halftone()
+        let window = host(view)
+        view.setRunning(HalftoneMotion.isRunning(reduceMotion: true, onScreen: true))
+        #expect(isStill(view))
+        let x = view.moving[0][0].value(forKeyPath: "transform.translation.x") as? NSNumber
+        let expected = HalftoneMotion.driftX(index: 0, seed: 0, size: size, time: 0)
+        #expect(abs(CGFloat(x?.doubleValue ?? 0) - expected) < 1e-6)
+        withExtendedLifetime(window) {}
+    }
+
+    @Test func sameSetupKeepsLayers() {
+        let view = halftone()
+        let before = view.layer.sublayers ?? []
+        view.configure(tints: [.systemRed, .systemBlue], seed: 0, strength: 1, scale: 3)
+        view.setOffset(80)
+        let same = view.layer.sublayers ?? []
+        #expect(zip(before, same).allSatisfy { $0 === $1 })
+
+        view.configure(tints: [.systemRed, .systemBlue], seed: 1, strength: 1, scale: 3)
+        let changed = view.layer.sublayers ?? []
+        #expect(zip(same, changed).allSatisfy { $0 !== $1 })
+    }
+
+    @Test func masksFollowTheirBand() throws {
+        let view = halftone()
+        let mask = try #require(view.moving[0][0] as? CAGradientLayer)
+        let spec = HalftoneMotion.mask(band: 0, radius: HalftoneMotion.lightRadius(size: size))
+        #expect(abs(mask.bounds.width / 2 - spec.radius) < 1e-6)
+        let locations = mask.locations?.map(\.doubleValue) ?? []
+        #expect(locations.count == spec.stops.count)
+        for (location, stop) in zip(locations, spec.stops) {
+            #expect(abs(location - Double(stop.location)) < 1e-6)
+        }
+    }
 }
