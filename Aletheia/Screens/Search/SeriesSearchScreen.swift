@@ -187,7 +187,7 @@ struct SeriesSearchScreen: View {
             CoverImage(
                 url: hit.stub.cover, referer: source.descriptor.referer,
                 slug: source.descriptor.slug,
-                downsampleSize: CGSize(width: Layout.coverWidth, height: Layout.rowHeight)
+                decode: .fit(CGSize(width: Layout.coverWidth, height: Layout.rowHeight))
             )
             .frame(width: Layout.coverWidth)
             .frame(maxHeight: .infinity)

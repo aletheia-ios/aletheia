@@ -613,7 +613,7 @@ extension HomeScreen {
                 .aspectRatio(Layout.panelAspect, contentMode: .fit)
                 .overlay {
                     if let cover {
-                        CoverImage(url: cover)
+                        CoverImage(url: cover, decode: .original)
                     } else {
                         Panel
                     }

@@ -87,7 +87,7 @@ struct LibrarySeriesRow<Trailing: View>: View {
             referer: referer,
             slug: slug,
             sourceID: sourceID,
-            downsampleSize: CGSize(width: Layout.coverWidth, height: Layout.minHeight)
+            decode: .fit(CGSize(width: Layout.coverWidth, height: Layout.minHeight))
         )
         .frame(width: Layout.coverWidth)
         .frame(maxHeight: .infinity)

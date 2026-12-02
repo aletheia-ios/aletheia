@@ -249,10 +249,11 @@ struct PanelBookmarkDetailScreen: View {
             CoverImage(
                 url: compositor.assets.local(for: path) ?? cover,
                 sourceID: sourceID,
-                downsampleSize: CGSize(
-                    width: Layout.seriesCoverWidth,
-                    height: Layout.provenanceHeight
-                )
+                decode: .fit(
+                    CGSize(
+                        width: Layout.seriesCoverWidth,
+                        height: Layout.provenanceHeight
+                    ))
             )
             .frame(width: Layout.seriesCoverWidth)
             .frame(maxHeight: .infinity)

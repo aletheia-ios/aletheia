@@ -106,7 +106,7 @@ struct ReaderInfoSheet: View {
 
     private func Header(_ info: ReaderViewModel.Info) -> some View {
         HStack(alignment: .top, spacing: dimensions.spacing.space16) {
-            CoverImage(url: info.cover, referer: info.referer, slug: info.sourceSlug)
+            CoverImage(url: info.cover, referer: info.referer, slug: info.sourceSlug, decode: .fill(CGSize(width: Layout.coverWidth, height: Layout.coverWidth / Layout.coverAspect)))
                 .frame(
                     width: Layout.coverWidth,
                     height: Layout.coverWidth / Layout.coverAspect

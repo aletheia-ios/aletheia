@@ -34,7 +34,7 @@ struct SeriesCard<Caption: View, Footer: View>: View {
 
     var body: some View {
         HStack(spacing: 0) {
-            CoverImage(url: cover, sourceID: sourceID, downsampleSize: Layout.cover)
+            CoverImage(url: cover, sourceID: sourceID, decode: .fit(Layout.cover))
                 .frame(width: Layout.coverWidth, height: height)
                 .clipped()
                 .obscured(obscured)

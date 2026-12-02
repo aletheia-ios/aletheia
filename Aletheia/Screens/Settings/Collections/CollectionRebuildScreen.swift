@@ -145,7 +145,9 @@ extension CollectionRebuildScreen {
 
     fileprivate func Row(_ row: CollectionSettingsViewModel.Preview) -> some View {
         HStack(spacing: dimensions.spacing.space12) {
-            CoverImage(url: row.member.cover, sourceID: row.member.sourceId)
+            CoverImage(
+                url: row.member.cover, sourceID: row.member.sourceId,
+                decode: .fill(CGSize(width: Layout.coverWidth, height: Layout.coverWidth / Layout.coverAspect)))
                 .frame(width: Layout.coverWidth)
                 .aspectRatio(Layout.coverAspect, contentMode: .fit)
                 .clipped()

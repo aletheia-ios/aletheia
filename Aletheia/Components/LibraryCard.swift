@@ -59,7 +59,7 @@ struct LibraryCard: View {
             .overlay {
                 if let cover {
                     if slot.width > 0 {
-                        CoverImage(url: cover, sourceID: sourceID, downsampleSize: slot)
+                        CoverImage(url: cover, sourceID: sourceID, decode: .fit(slot))
                     } else {
                         Placeholder.shimmer()
                     }

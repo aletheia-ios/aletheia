@@ -182,7 +182,7 @@ extension DetailsCovers {
     }
 
     fileprivate func Artwork(_ cover: Cover) -> some View {
-        CoverImage(url: cover.artwork, slug: cover.sourceSlug, contentMode: .fit)
+        CoverImage(url: cover.artwork, slug: cover.sourceSlug, contentMode: .fit, decode: .original)
             .clipShape(.rect(cornerRadius: dimensions.radius.radius16, style: .continuous))
             .shadow(
                 color: .black.opacity(0.5),
@@ -260,7 +260,9 @@ extension DetailsCovers {
     fileprivate func Thumb(_ cover: Cover) -> some View {
         let selected = staged == cover.id
 
-        return CoverImage(url: cover.artwork, slug: cover.sourceSlug)
+        return CoverImage(
+            url: cover.artwork, slug: cover.sourceSlug,
+            decode: .fill(CGSize(width: Layout.thumbHeight * Layout.thumbRatio * Layout.selectedLift, height: Layout.thumbHeight * Layout.selectedLift)))
             .frame(
                 width: Layout.thumbHeight * Layout.thumbRatio,
                 height: Layout.thumbHeight

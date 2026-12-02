@@ -14,8 +14,7 @@ struct CoverImage: View {
     var slug: String? = nil
     var sourceID: Int64? = nil
     var contentMode: SwiftUI.ContentMode = .fill
-    var downsampleSize: CGSize? = nil
-    var downsampleMode: CoverDownsampler.Mode = .fit
+    let decode: Decode
 
     @Environment(\.dimensions) private var dimensions
     @Environment(\.compositor) private var compositor
@@ -28,14 +27,21 @@ struct CoverImage: View {
         static let glyphCeiling: CGFloat = 28
     }
 
-    var body: some View {
-        let processor: any ImageProcessor =
-            if let downsampleSize {
-                CoverDownsampler(size: downsampleSize, mode: downsampleMode)
-            } else {
-                DefaultImageProcessor.default
-            }
+    enum Decode: Equatable {
+        case fit(CGSize)
+        case fill(CGSize)
+        case original
 
+        var processor: any ImageProcessor {
+            switch self {
+            case .fit(let size): CoverDownsampler(size: size, mode: .fit)
+            case .fill(let size): CoverDownsampler(size: size, mode: .fill)
+            case .original: DefaultImageProcessor.default
+            }
+        }
+    }
+
+    var body: some View {
         Group {
             if let url, !failed {
                 KFImage(url)
@@ -43,7 +49,7 @@ struct CoverImage: View {
                         AnyModifier.cover(
                             slug: slug, sourceID: sourceID, registry: compositor.registry,
                             referer: referer))
-                    .setProcessor(processor)
+                    .setProcessor(decode.processor)
                     .scaleFactor(displayScale)
                     .loadDiskFileSynchronously(false)
                     .backgroundDecode()

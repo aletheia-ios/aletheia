@@ -259,7 +259,9 @@ extension MergeReview {
             Color.clear
                 .aspectRatio(Layout.coverAspect, contentMode: .fit)
                 .frame(width: Layout.coverWidth)
-                .overlay { CoverImage(url: cover, referer: referer, slug: slug) }
+                .overlay { CoverImage(
+                    url: cover, referer: referer, slug: slug,
+                    decode: .fill(CGSize(width: Layout.coverWidth, height: Layout.coverWidth / Layout.coverAspect))) }
                 .clipShape(.rect(cornerRadius: dimensions.radius.radius12, style: .continuous))
 
             VStack(spacing: dimensions.spacing.space2) {

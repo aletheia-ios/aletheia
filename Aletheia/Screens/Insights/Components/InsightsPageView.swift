@@ -221,7 +221,9 @@ struct InsightsPageView: View {
                         .minimumScaleFactor(0.6)
                         .frame(width: Layout.placeWidth, alignment: .leading)
 
-                    CoverImage(url: row.cover, sourceID: row.sourceId)
+                    CoverImage(
+                        url: row.cover, sourceID: row.sourceId,
+                        decode: .fill(CGSize(width: Layout.thumbWidth, height: Layout.thumbHeight)))
                         .frame(width: Layout.thumbWidth, height: Layout.thumbHeight)
                         .obscured(row.blurred)
                         .clipShape(.rect(cornerRadius: Layout.thumbRadius))

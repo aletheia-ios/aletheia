@@ -46,7 +46,7 @@ struct SourceCard: View {
             .overlay {
                 if let cover = stub?.cover {
                     if slot.width > 0 {
-                        CoverImage(url: cover, slug: source?.descriptor.slug, downsampleSize: slot)
+                        CoverImage(url: cover, slug: source?.descriptor.slug, decode: .fit(slot))
                     } else {
                         Placeholder.shimmer()
                     }

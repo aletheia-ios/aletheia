@@ -121,7 +121,7 @@ struct DetailsRecommendationCard: View {
     }
 
     private var Cover: some View {
-        CoverImage(url: result.cover, downsampleSize: Layout.cover)
+        CoverImage(url: result.cover, decode: .fit(Layout.cover))
             .scaleEffect(Layout.coverZoom)
             .scrollTransition(.interactive, axis: .horizontal) { content, phase in
                 content.offset(x: -phase.value * Layout.coverParallax)

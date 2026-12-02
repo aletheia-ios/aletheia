@@ -145,6 +145,15 @@ struct CoverDownsamplerTests {
     }
 
     @Test
+    func decodeMapsToProcessor() {
+        let size = CGSize(width: 20, height: 30)
+
+        #expect(CoverImage.Decode.fill(size).processor.identifier == CoverDownsampler(size: size, mode: .fill).identifier)
+        #expect(CoverImage.Decode.fit(size).processor.identifier == CoverDownsampler(size: size, mode: .fit).identifier)
+        #expect(CoverImage.Decode.original.processor.identifier == DefaultImageProcessor.default.identifier)
+    }
+
+    @Test
     func fillHasItsOwnKey() {
         let fit = CoverDownsampler(size: target).identifier
         let fill = CoverDownsampler(size: target, mode: .fill).identifier

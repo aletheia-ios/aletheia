@@ -192,7 +192,9 @@ struct InsightsScreen: View {
 
         return VStack(alignment: .leading, spacing: 16) {
             HStack(alignment: .top, spacing: 14) {
-                CoverImage(url: series.cover, referer: series.referer, slug: series.sourceSlug)
+                CoverImage(
+                    url: series.cover, referer: series.referer, slug: series.sourceSlug,
+                    decode: .fill(CGSize(width: Layout.ticketCoverWidth, height: Layout.ticketCoverHeight)))
                     .frame(width: Layout.ticketCoverWidth, height: Layout.ticketCoverHeight)
                     .clipShape(.rect(cornerRadius: 6))
 
