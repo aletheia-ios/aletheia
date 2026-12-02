@@ -55,11 +55,12 @@ struct TranslationOverlay: View {
                 Spacer(minLength: 0)
 
                 ChromeCircular(
-                    "gearshape", tint: engine.configuration.chromeTint, action: onSettings)
-                    .accessibilityLabel("Translation Settings")
+                    "gearshape", tint: engine.configuration.chromeTint,
+                    label: "Translation Settings", action: onSettings)
 
                 ChromeCircular(
-                    "xmark", tint: engine.configuration.chromeTint, action: onDone)
+                    "xmark", tint: engine.configuration.chromeTint,
+                    label: "Close", action: onDone)
             }
         }
     }

@@ -106,7 +106,7 @@ extension ReaderOverlay {
                 Button("Turn Off Incognito") { pick(onIncognitoMode)(.off) }
             }
         } label: {
-            Icon(incognitoMode.symbol)
+            ChromeIcon(incognitoMode.symbol)
                 .frame(width: dimensions.size.control, height: dimensions.size.control)
                 .glassEffect(surface, in: .circle)
                 .contentShape(.circle)
@@ -130,7 +130,7 @@ extension ReaderOverlay {
                 .id(sourceIcon)
                 .transition(.opacity.combined(with: .scale))
         } else {
-            Icon("book.closed")
+            ChromeIcon("book.closed")
                 .frame(width: dimensions.size.control, height: dimensions.size.control)
                 .glassEffect(surface, in: .circle)
                 .contentShape(.circle)
@@ -309,7 +309,7 @@ extension ReaderOverlay {
                 }
             }
         } label: {
-            Icon(icon(for: engine.configuration.mode.resolved))
+            ChromeIcon(icon(for: engine.configuration.mode.resolved))
                 .frame(width: dimensions.size.icon40, height: dimensions.size.icon40)
                 .frame(width: dimensions.touchTarget, height: dimensions.touchTarget)
                 .contentShape(.circle)
@@ -324,7 +324,7 @@ extension ReaderOverlay {
 
     fileprivate var SpeedPanel: some View {
         HStack(spacing: dimensions.spacing.space12) {
-            Icon("tortoise.fill")
+            ChromeIcon("tortoise.fill")
 
             if engine.configuration.mode.isContinuous {
                 Slider(
@@ -342,7 +342,7 @@ extension ReaderOverlay {
                 )
             }
 
-            Icon("hare.fill")
+            ChromeIcon("hare.fill")
         }
         .padding(.horizontal, dimensions.spacing.space16)
         .padding(.vertical, dimensions.spacing.space12)
@@ -400,10 +400,6 @@ extension ReaderOverlay {
 // MARK: - Primitives
 
 extension ReaderOverlay {
-    fileprivate func Icon(_ name: String) -> some View {
-        ChromeIcon(name)
-    }
-
     fileprivate func Action(
         _ name: String,
         label: LocalizedStringKey,
