@@ -95,7 +95,7 @@ extension ReaderFiltersSheet {
     fileprivate func ToneRow(_ configuration: ReaderConfiguration) -> some View {
         ReaderSheetCard {
             Toggle(isOn: Binding(get: { configuration.grayscale }, set: onGrayscale)) {
-                Row("Greyscale", "Removes colour. Easier on the eyes at night.")
+                ReaderSheetRow("Greyscale", "Removes colour. Easier on the eyes at night.")
             }
         }
         .tint(Palette.brand)
@@ -110,20 +110,6 @@ extension ReaderFiltersSheet {
         Image(systemName: symbol)
             .font(.caption)
             .foregroundStyle(.secondary)
-    }
-
-    fileprivate func Row(_ title: String, _ summary: String) -> some View {
-        VStack(alignment: .leading, spacing: dimensions.spacing.space2) {
-            Text(title)
-                .font(.subheadline)
-                .fontWeight(.semibold)
-
-            Text(summary)
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
 }

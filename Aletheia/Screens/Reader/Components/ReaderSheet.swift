@@ -80,6 +80,32 @@ struct ReaderSheetCard<Content: View>: View {
     }
 }
 
+struct ReaderSheetRow: View {
+    @Environment(\.dimensions) private var dimensions
+
+    let title: String
+    let summary: String
+
+    init(_ title: String, _ summary: String) {
+        self.title = title
+        self.summary = summary
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: dimensions.spacing.space2) {
+            Text(title)
+                .font(.subheadline)
+                .fontWeight(.semibold)
+
+            Text(summary)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
 struct ReaderSliderHeader: View {
     @Environment(\.dimensions) private var dimensions
 
@@ -95,17 +121,7 @@ struct ReaderSliderHeader: View {
 
     var body: some View {
         HStack(alignment: .firstTextBaseline) {
-            VStack(alignment: .leading, spacing: dimensions.spacing.space2) {
-                Text(title)
-                    .font(.subheadline)
-                    .fontWeight(.semibold)
-
-                Text(summary)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
+            ReaderSheetRow(title, summary)
 
             Text(value)
                 .font(.footnote.monospacedDigit())
