@@ -10,7 +10,8 @@ import XCTest
 final class IdleCPU: ScreenMapCase {
     private enum Window {
         static let idle: TimeInterval = 10
-        static let settle: TimeInterval = 3
+        static let settle: TimeInterval = 15
+        static let rest: TimeInterval = 1
         static let iterations = 5
     }
 
@@ -20,17 +21,19 @@ final class IdleCPU: ScreenMapCase {
         wait(for: [pause], timeout: seconds)
     }
 
-    private func measureIdle(_ open: () -> Void) {
+    private func measureIdle(_ open: () -> Void, between: () -> Void = {}) {
+        open()
+        idle(Window.settle)
+
         let options = XCTMeasureOptions()
         options.iterationCount = Window.iterations
         options.invocationOptions = [.manuallyStart, .manuallyStop]
         measure(metrics: [XCTCPUMetric(application: app)], options: options) {
-            open()
-            idle(Window.settle)
+            between()
+            idle(Window.rest)
             startMeasuring()
             idle(Window.idle)
             stopMeasuring()
-            app.terminate()
         }
     }
 
@@ -50,6 +53,7 @@ final class IdleCPU: ScreenMapCase {
             expectAbsent(app.text("Tap to begin"))
             expect(app.storySkip)
         }
+        expect(app.storySkip)
     }
 
     func test1ControlInsightsPaused() {
@@ -85,6 +89,8 @@ final class IdleCPU: ScreenMapCase {
         measureIdle {
             openPicks()
             expect(app.text("Your week in reading"))
+        } between: {
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.5)).tap()
         }
     }
 
@@ -92,6 +98,8 @@ final class IdleCPU: ScreenMapCase {
         measureIdle {
             openPicks(hold: ["wrapped-paused"])
             expect(app.text("Your week in reading"))
+        } between: {
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.5)).tap()
         }
     }
 
