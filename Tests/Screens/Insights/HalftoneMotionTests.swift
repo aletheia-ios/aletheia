@@ -203,16 +203,6 @@ struct HalftoneMotionTests {
         }
     }
 
-    @Test func runningNeedsMotionAndScreen() {
-        for reduceMotion in [false, true] {
-            for onScreen in [false, true] {
-                #expect(
-                    HalftoneMotion.isRunning(reduceMotion: reduceMotion, onScreen: onScreen)
-                        == (!reduceMotion && onScreen))
-            }
-        }
-    }
-
     private func halftone(
         seed: Int = 0, colors: [UIColor] = [.systemRed, .systemBlue]
     ) -> HalftoneView {

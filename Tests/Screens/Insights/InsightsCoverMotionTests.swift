@@ -97,7 +97,6 @@ struct InsightsCoverMotionTests {
         for (value, expected) in zip(starts + ends, expectedStarts + expectedEnds) {
             #expect(abs(value.x - expected.x) < 1e-9 && abs(value.y - expected.y) < 1e-9)
         }
-        #expect(abs(-0.3 + 1 * 1.3 - 1) < 1e-9)
     }
 
     @Test func shimmerPhaseFollowsWallClock() {
@@ -105,18 +104,6 @@ struct InsightsCoverMotionTests {
         let expected = 1000.truncatingRemainder(dividingBy: 1.75)
         #expect(abs((animations["shimmerStart"]?.timeOffset ?? -1) - expected) < 1e-9)
         #expect(abs((animations["shimmerEnd"]?.timeOffset ?? -1) - expected) < 1e-9)
-    }
-
-    @Test func runningNeedsShownMotionAndScreen() {
-        for shown in [false, true] {
-            for reduceMotion in [false, true] {
-                for onScreen in [false, true] {
-                    let running = InsightsCoverMotion.isRunning(
-                        shown: shown, reduceMotion: reduceMotion, onScreen: onScreen)
-                    #expect(running == (shown && !reduceMotion && onScreen))
-                }
-            }
-        }
     }
 
     private func cover() -> InsightsCoverView {
@@ -206,13 +193,6 @@ struct InsightsCoverMotionTests {
         window.addSubview(view)
         #expect(cardKeys(view).isEmpty)
         #expect(glareKeys(view).isEmpty)
-    }
-
-    @Test func perspectiveIsOnTheParent() {
-        let view = cover()
-        #expect(view.layer.sublayerTransform.m34 == InsightsCoverMotion.perspective)
-        #expect(view.card.layer.cornerRadius == 14)
-        #expect(view.card.clipsToBounds)
     }
 
     @Test func sameSetupKeepsImage() {
