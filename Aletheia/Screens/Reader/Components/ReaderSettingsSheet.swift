@@ -18,32 +18,14 @@ struct ReaderSettingsSheet: View {
     var onPreload: (Int) -> Void
 
     @Environment(\.dimensions) private var dimensions
-    @Environment(\.dismiss) private var dismiss
 
     private enum Layout {
-        static let fillOpacity: Double = 0.08
-        static let pillOpacity: Double = 0.12
-        static let disabledOpacity: Double = 0.6
         static let paddingStep: CGFloat = 2
     }
 
     var body: some View {
-        NavigationStack {
-            Content
-                .navigationTitle("Settings")
-                .navigationSubtitle(Text("Saved across all your series"))
-                .navigationBarTitleDisplayMode(.inline)
-                .containerBackground(.clear, for: .navigation)
-                .toolbar {
-                    ToolbarItem(placement: .topBarTrailing) {
-                        Button("Close", systemImage: "xmark") { dismiss() }
-                            .labelStyle(.iconOnly)
-                    }
-                }
-        }
-        .presentationDetents([.medium, .large])
-        .presentationDragIndicator(.visible)
-        .environment(\.colorScheme, .dark)
+        Content
+            .readerSheet(Text("Settings"), subtitle: Text("Saved across all your series"))
     }
 }
 
@@ -68,7 +50,7 @@ extension ReaderSettingsSheet {
     }
 
     fileprivate var IncognitoRow: some View {
-        Card {
+        ReaderSheetCard {
             IncognitoToggles(mode: Binding(get: { incognitoMode }, set: onIncognitoMode))
                 .font(.subheadline)
                 .fontWeight(.semibold)
@@ -85,8 +67,8 @@ extension ReaderSettingsSheet {
     fileprivate func PaddingRow(_ configuration: ReaderConfiguration) -> some View {
         let padding = configuration.horizontalPadding
         let active = configuration.mode.isContinuous
-        return Card {
-            SliderHeader(
+        return ReaderSheetCard {
+            ReaderSliderHeader(
                 "Side Padding",
                 active
                     ? "Adds space beside the page."
@@ -107,12 +89,12 @@ extension ReaderSettingsSheet {
             }
             .tint(Palette.brand)
         }
-        .opacity(active ? 1 : Layout.disabledOpacity)
+        .opacity(active ? 1 : ReaderSheetStyle.inactiveOpacity)
     }
 
     fileprivate func TintRow(_ tint: Double) -> some View {
-        Card {
-            SliderHeader(
+        ReaderSheetCard {
+            ReaderSliderHeader(
                 "Menu Darkness",
                 "How dark the reader's menu glass is over the page.",
                 value: ReaderConfiguration.darkness(tint)
@@ -133,8 +115,8 @@ extension ReaderSettingsSheet {
     }
 
     fileprivate func PreloadRow(_ count: Int) -> some View {
-        Card {
-            SliderHeader(
+        ReaderSheetCard {
+            ReaderSliderHeader(
                 "Preload",
                 "Pages loaded either side of the current one. More is smoother but uses more data.",
                 value: "\(count)"
@@ -160,7 +142,7 @@ extension ReaderSettingsSheet {
     }
 
     fileprivate func AwakeRow(_ keepScreenOn: Bool) -> some View {
-        Card {
+        ReaderSheetCard {
             Toggle(isOn: Binding(get: { keepScreenOn }, set: onKeepScreenOn)) {
                 VStack(alignment: .leading, spacing: dimensions.spacing.space2) {
                     Text("Keep Screen On")
@@ -178,44 +160,10 @@ extension ReaderSettingsSheet {
         .tint(Palette.brand)
     }
 
-    fileprivate func Card(@ViewBuilder content: () -> some View) -> some View {
-        VStack(alignment: .leading, spacing: dimensions.spacing.space12) {
-            content()
-        }
-        .padding(dimensions.spacing.space16)
-        .background {
-            RoundedRectangle(cornerRadius: dimensions.radius.radius16)
-                .fill(.primary.opacity(Layout.fillOpacity))
-        }
-    }
-
     fileprivate func Bound(_ symbol: String) -> some View {
         Image(systemName: symbol)
             .font(.caption)
             .foregroundStyle(.secondary)
     }
 
-    fileprivate func SliderHeader(_ title: String, _ summary: String, value: String) -> some View {
-        HStack(alignment: .firstTextBaseline) {
-            VStack(alignment: .leading, spacing: dimensions.spacing.space2) {
-                Text(title)
-                    .font(.subheadline)
-                    .fontWeight(.semibold)
-
-                Text(summary)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-
-            Text(value)
-                .font(.footnote.monospacedDigit())
-                .fontWeight(.medium)
-                .foregroundStyle(.secondary)
-                .padding(.horizontal, dimensions.spacing.space8)
-                .padding(.vertical, dimensions.spacing.space2)
-                .background(.primary.opacity(Layout.pillOpacity), in: .capsule)
-        }
-    }
 }
