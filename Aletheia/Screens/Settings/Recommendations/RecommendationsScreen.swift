@@ -277,7 +277,6 @@ struct DownloadProgress: View {
     @Environment(\.dimensions) private var dimensions
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    @State private var from: Int64
     @State private var target: Int64
     @State private var arrived = Date.now
     @State private var glide: TimeInterval = 0
@@ -287,47 +286,36 @@ struct DownloadProgress: View {
     init(done: Int64, total: Int64) {
         self.done = done
         self.total = total
-        _from = State(initialValue: done)
         _target = State(initialValue: done)
     }
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: nil, paused: reduceMotion)) { timeline in
-            let shown = reduceMotion ? target : shown(at: timeline.date)
+        VStack(alignment: .leading, spacing: dimensions.spacing.space4) {
+            ProgressView(value: Double(target), total: Double(max(total, 1)))
+                .tint(.brand)
+                .animation(Self.animation(glide: glide, reduceMotion: reduceMotion), value: target)
 
-            VStack(alignment: .leading, spacing: dimensions.spacing.space4) {
-                ProgressView(value: Double(shown), total: Double(max(total, 1)))
-                    .tint(.brand)
-
-                Text(
-                    "\(shown.formatted(.byteCount(style: .file))) of \(total.formatted(.byteCount(style: .file)))"
-                )
-                .font(.caption2)
-                .foregroundStyle(.secondary)
-                .monospacedDigit()
-            }
+            Text(
+                "\(target.formatted(.byteCount(style: .file))) of \(total.formatted(.byteCount(style: .file)))"
+            )
+            .font(.caption2)
+            .foregroundStyle(.secondary)
+            .monospacedDigit()
         }
         .onChange(of: done) { _, newValue in
             let now = Date.now
-            from = shown(at: now)
+            glide = Self.glide(since: arrived, at: now)
             target = newValue
-            glide = min(now.timeIntervalSince(arrived), Self.longestGlide)
             arrived = now
         }
     }
 
-    private func shown(at date: Date) -> Int64 {
-        Self.interpolated(from: from, to: target, elapsed: date.timeIntervalSince(arrived), over: glide)
+    static func glide(since arrived: Date, at now: Date) -> TimeInterval {
+        min(max(now.timeIntervalSince(arrived), 0), longestGlide)
     }
 
-    static func interpolated(from: Int64, to: Int64, elapsed: TimeInterval, over glide: TimeInterval)
-        -> Int64
-    {
-        guard glide > 0 else { return to }
-
-        let fraction = min(max(elapsed / glide, 0), 1)
-
-        return from + Int64(Double(to - from) * fraction)
+    static func animation(glide: TimeInterval, reduceMotion: Bool) -> Animation? {
+        reduceMotion ? nil : .linear(duration: glide)
     }
 }
 
