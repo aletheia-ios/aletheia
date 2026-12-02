@@ -21,11 +21,11 @@ final class NavigationRunner {
     enum Request {
         case open(ReaderChapter.ID, progress: Double?, page: Int?)
         case jump(ReaderChapter.ID)
-        case reload(ReaderChapter.ID, discardingNeighbours: Bool)
+        case reload(ReaderChapter.ID, discardingNeighbours: Bool, bypassingCache: Bool)
 
         var chapter: ReaderChapter.ID {
             switch self {
-            case .open(let id, _, _), .jump(let id), .reload(let id, _): id
+            case .open(let id, _, _), .jump(let id), .reload(let id, _, _): id
             }
         }
     }

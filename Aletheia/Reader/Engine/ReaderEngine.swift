@@ -152,7 +152,7 @@ final class ReaderEngine {
         let isCurrent = chapter == current?.id
         let restore = isCurrent ? page : 0
 
-        await runner.navigate(.reload(chapter, discardingNeighbours: discardingNeighbours)) {
+        await runner.navigate(.reload(chapter, discardingNeighbours: discardingNeighbours, bypassingCache: bypassingCache)) {
             [self] mine in
             try await runner.present { [self] in
                 try runner.proceed(mine)
@@ -308,8 +308,8 @@ extension ReaderEngine: NavigationHost {
             await open(chapter, progress: progress, page: page)
         case .jump(let chapter):
             await jump(to: chapter)
-        case .reload(let chapter, let discardingNeighbours):
-            await reload(chapter, discardingNeighbours: discardingNeighbours)
+        case .reload(let chapter, let discardingNeighbours, let bypassingCache):
+            await reload(chapter, discardingNeighbours: discardingNeighbours, bypassingCache: bypassingCache)
         }
     }
 }
