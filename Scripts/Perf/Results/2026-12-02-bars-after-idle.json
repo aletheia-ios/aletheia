@@ -1,0 +1,344 @@
+{
+ "date": "2026-12-03T00:02:04",
+ "label": "bars-after-idle",
+ "commit": "593c7f70",
+ "load": 4.56,
+ "metrics": [
+  {
+   "test": "IdleCPU/test0SettingsRoot()",
+   "metric": "CPU Cycles (aletheia)",
+   "unit": "kC",
+   "values": [
+    55418.0,
+    58896.6,
+    52630.8,
+    64031.0,
+    69667.5
+   ],
+   "median": 58896.6,
+   "runtime": "iOS 27.2"
+  },
+  {
+   "test": "IdleCPU/test0SettingsRoot()",
+   "metric": "CPU Time (aletheia)",
+   "unit": "ms",
+   "values": [
+    47.9,
+    43.6,
+    46.4,
+    50.3,
+    54.6
+   ],
+   "median": 47.9,
+   "runtime": "iOS 27.2"
+  },
+  {
+   "test": "IdleCPU/test0SettingsRoot()",
+   "metric": "CPU Instructions Retired (aletheia)",
+   "unit": "kI",
+   "values": [
+    36104.2,
+    36085.5,
+    36254.4,
+    36297.8,
+    59918.0
+   ],
+   "median": 36254.4,
+   "runtime": "iOS 27.2"
+  },
+  {
+   "test": "IdleCPU/test2InsightsSummary()",
+   "metric": "CPU Cycles (aletheia)",
+   "unit": "kC",
+   "values": [
+    126769.5,
+    94232.5,
+    107371.1,
+    313893.6,
+    104342.3
+   ],
+   "median": 107371.1,
+   "runtime": "iOS 27.2"
+  },
+  {
+   "test": "IdleCPU/test2InsightsSummary()",
+   "metric": "CPU Time (aletheia)",
+   "unit": "ms",
+   "values": [
+    75.0,
+    75.7,
+    85.6,
+    152.4,
+    83.1
+   ],
+   "median": 83.1,
+   "runtime": "iOS 27.2"
+  },
+  {
+   "test": "IdleCPU/test2InsightsSummary()",
+   "metric": "CPU Instructions Retired (aletheia)",
+   "unit": "kI",
+   "values": [
+    63611.3,
+    63569.1,
+    64124.8,
+    320146.2,
+    63886.7
+   ],
+   "median": 63886.7,
+   "runtime": "iOS 27.2"
+  },
+  {
+   "test": "IdleCPU/test3InsightsIntroPaused()",
+   "metric": "CPU Cycles (aletheia)",
+   "unit": "kC",
+   "values": [
+    555232.6,
+    526334.0,
+    542458.3,
+    1001562.9,
+    563691.7
+   ],
+   "median": 555232.6,
+   "runtime": "iOS 27.2"
+  },
+  {
+   "test": "IdleCPU/test3InsightsIntroPaused()",
+   "metric": "CPU Time (aletheia)",
+   "unit": "ms",
+   "values": [
+    353.0,
+    350.8,
+    344.2,
+    504.6,
+    348.9
+   ],
+   "median": 350.8,
+   "runtime": "iOS 27.2"
+  },
+  {
+   "test": "IdleCPU/test3InsightsIntroPaused()",
+   "metric": "CPU Instructions Retired (aletheia)",
+   "unit": "kI",
+   "values": [
+    250062.1,
+    250818.0,
+    250758.5,
+    898339.5,
+    250099.4
+   ],
+   "median": 250758.5,
+   "runtime": "iOS 27.2"
+  },
+  {
+   "test": "IdleCPU/test4ControlWrappedPaused()",
+   "metric": "CPU Cycles (aletheia)",
+   "unit": "kC",
+   "values": [
+    68200.8,
+    67452.6,
+    59753.2,
+    57978.1,
+    77372.2
+   ],
+   "median": 67452.6,
+   "runtime": "iOS 27.2"
+  },
+  {
+   "test": "IdleCPU/test4ControlWrappedPaused()",
+   "metric": "CPU Time (aletheia)",
+   "unit": "ms",
+   "values": [
+    59.2,
+    58.8,
+    50.4,
+    44.7,
+    62.8
+   ],
+   "median": 58.8,
+   "runtime": "iOS 27.2"
+  },
+  {
+   "test": "IdleCPU/test4ControlWrappedPaused()",
+   "metric": "CPU Instructions Retired (aletheia)",
+   "unit": "kI",
+   "values": [
+    37290.6,
+    37261.5,
+    37058.0,
+    37073.3,
+    60866.4
+   ],
+   "median": 37261.5,
+   "runtime": "iOS 27.2"
+  },
+  {
+   "test": "IdleCPU/test5RecommendationsDownloading()",
+   "metric": "CPU Cycles (aletheia)",
+   "unit": "kC",
+   "values": [
+    51840.6,
+    55976.1,
+    58332.3,
+    53326.3,
+    77483.1
+   ],
+   "median": 55976.1,
+   "runtime": "iOS 27.2"
+  },
+  {
+   "test": "IdleCPU/test5RecommendationsDownloading()",
+   "metric": "CPU Time (aletheia)",
+   "unit": "ms",
+   "values": [
+    47.1,
+    52.2,
+    42.2,
+    46.6,
+    67.1
+   ],
+   "median": 47.1,
+   "runtime": "iOS 27.2"
+  },
+  {
+   "test": "IdleCPU/test5RecommendationsDownloading()",
+   "metric": "CPU Instructions Retired (aletheia)",
+   "unit": "kI",
+   "values": [
+    37368.4,
+    37361.6,
+    37287.2,
+    37381.9,
+    61041.1
+   ],
+   "median": 37368.4,
+   "runtime": "iOS 27.2"
+  },
+  {
+   "test": "IdleCPU/test5ControlRecommendations()",
+   "metric": "CPU Cycles (aletheia)",
+   "unit": "kC",
+   "values": [
+    60468.6,
+    54752.7,
+    65273.8,
+    54710.0,
+    65003.6
+   ],
+   "median": 60468.6,
+   "runtime": "iOS 27.2"
+  },
+  {
+   "test": "IdleCPU/test5ControlRecommendations()",
+   "metric": "CPU Time (aletheia)",
+   "unit": "ms",
+   "values": [
+    30.4,
+    29.7,
+    36.3,
+    29.7,
+    33.9
+   ],
+   "median": 30.4,
+   "runtime": "iOS 27.2"
+  },
+  {
+   "test": "IdleCPU/test5ControlRecommendations()",
+   "metric": "CPU Instructions Retired (aletheia)",
+   "unit": "kI",
+   "values": [
+    37241.6,
+    37257.1,
+    37343.9,
+    37369.0,
+    60892.7
+   ],
+   "median": 37343.9,
+   "runtime": "iOS 27.2"
+  },
+  {
+   "test": "IdleCPU/test6LibraryCoversLoading()",
+   "metric": "CPU Cycles (aletheia)",
+   "unit": "kC",
+   "values": [
+    61910.9,
+    68736.4,
+    61936.8,
+    69911.5,
+    60735.1
+   ],
+   "median": 61936.8,
+   "runtime": "iOS 27.2"
+  },
+  {
+   "test": "IdleCPU/test6LibraryCoversLoading()",
+   "metric": "CPU Time (aletheia)",
+   "unit": "ms",
+   "values": [
+    39.6,
+    40.9,
+    39.1,
+    41.5,
+    35.2
+   ],
+   "median": 39.6,
+   "runtime": "iOS 27.2"
+  },
+  {
+   "test": "IdleCPU/test6LibraryCoversLoading()",
+   "metric": "CPU Instructions Retired (aletheia)",
+   "unit": "kI",
+   "values": [
+    36228.0,
+    36263.3,
+    36298.4,
+    36290.8,
+    36424.2
+   ],
+   "median": 36290.8,
+   "runtime": "iOS 27.2"
+  },
+  {
+   "test": "IdleCPU/test6ControlLibrary()",
+   "metric": "CPU Cycles (aletheia)",
+   "unit": "kC",
+   "values": [
+    52078.6,
+    56856.1,
+    52799.7,
+    53294.9,
+    51338.2
+   ],
+   "median": 52799.7,
+   "runtime": "iOS 27.2"
+  },
+  {
+   "test": "IdleCPU/test6ControlLibrary()",
+   "metric": "CPU Time (aletheia)",
+   "unit": "ms",
+   "values": [
+    44.3,
+    45.7,
+    45.1,
+    45.8,
+    44.8
+   ],
+   "median": 45.1,
+   "runtime": "iOS 27.2"
+  },
+  {
+   "test": "IdleCPU/test6ControlLibrary()",
+   "metric": "CPU Instructions Retired (aletheia)",
+   "unit": "kI",
+   "values": [
+    36426.1,
+    36356.3,
+    36463.8,
+    36793.1,
+    36555.6
+   ],
+   "median": 36463.8,
+   "runtime": "iOS 27.2"
+  }
+ ]
+}
