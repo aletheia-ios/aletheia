@@ -42,7 +42,8 @@ private struct HalftoneLayer: UIViewRepresentable {
     func updateUIView(_ view: HalftoneView, context: Context) {
         view.configure(
             tints: colors.map { UIColor($0) }, seed: seed, strength: strength,
-            scale: context.environment.displayScale)
+            scale: context.environment.displayScale,
+            style: context.environment.colorScheme == .dark ? .dark : .light)
         view.setOffset(offset)
         view.setRunning(running)
     }
@@ -60,7 +61,9 @@ final class HalftoneView: UIView {
     private(set) var patterns: [CALayer] = []
     private(set) var moving: [[CALayer]] = []
     private var setup: Setup?
-    private var tints: [HalftoneTint] = []
+    private var colors: [UIColor] = []
+    private var style: UIUserInterfaceStyle = .unspecified
+    private(set) var resolvedTints: [HalftoneTint] = []
     private var seed = 0
     private var strength = 1.0
     private var scale: CGFloat = 1
@@ -72,6 +75,10 @@ final class HalftoneView: UIView {
         super.init(frame: frame)
         isUserInteractionEnabled = false
         backgroundColor = .clear
+        registerForTraitChanges([UITraitUserInterfaceStyle.self, UITraitAccessibilityContrast.self]) {
+            (view: HalftoneView, _) in
+            view.build()
+        }
     }
 
     @available(*, unavailable)
@@ -79,10 +86,11 @@ final class HalftoneView: UIView {
         fatalError("init(coder:) has not been implemented")
     }
 
-    func configure(tints: [UIColor], seed: Int, strength: Double, scale: CGFloat) {
-        self.tints = tints.prefix(HalftoneMotion.limit).map {
-            HalftoneTint($0.resolvedColor(with: traitCollection))
-        }
+    func configure(
+        tints: [UIColor], seed: Int, strength: Double, scale: CGFloat, style: UIUserInterfaceStyle
+    ) {
+        self.colors = Array(tints.prefix(HalftoneMotion.limit))
+        self.style = style
         self.seed = seed
         self.strength = strength
         self.scale = scale
@@ -95,8 +103,14 @@ final class HalftoneView: UIView {
     }
 
     private func build() {
+        let traits = traitCollection.modifyingTraits { traits in
+            if style != .unspecified {
+                traits.userInterfaceStyle = style
+            }
+        }
+        resolvedTints = colors.map { HalftoneTint($0.resolvedColor(with: traits)) }
         let next = Setup(
-            tints: tints, seed: seed, strength: strength, size: bounds.size, scale: scale)
+            tints: resolvedTints, seed: seed, strength: strength, size: bounds.size, scale: scale)
         guard next != setup, next.size.width > 0, next.size.height > 0 else { return }
         setup = next
 
@@ -108,9 +122,9 @@ final class HalftoneView: UIView {
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         let r = HalftoneMotion.lightRadius(size: next.size)
-        for (index, tint) in tints.enumerated() {
+        for (index, tint) in resolvedTints.enumerated() {
             let center = HalftoneMotion.base(
-                index: index, count: tints.count, seed: seed, size: next.size)
+                index: index, count: resolvedTints.count, seed: seed, size: next.size)
 
             let reach = r * HalftoneMotion.glowReach
             let glow = CAGradientLayer()

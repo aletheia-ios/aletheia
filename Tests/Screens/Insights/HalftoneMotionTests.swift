@@ -131,6 +131,45 @@ struct HalftoneMotionTests {
         #expect(first.scale == 3)
     }
 
+    private func dynamicTint() -> UIColor {
+        UIColor { traits in traits.userInterfaceStyle == .dark ? .systemRed : .systemBlue }
+    }
+
+    private func lightWindow(_ view: UIView) -> UIWindow {
+        let window = UIWindow()
+        window.frame = CGRect(x: 0, y: 0, width: 440, height: 956)
+        window.overrideUserInterfaceStyle = .light
+        window.addSubview(view)
+        return window
+    }
+
+    @Test func forcedDarkResolvesTheDarkVariant() {
+        let view = HalftoneView(frame: CGRect(origin: .zero, size: size))
+        let window = lightWindow(view)
+        view.configure(tints: [dynamicTint()], seed: 0, strength: 1, scale: 3, style: .dark)
+        view.layoutIfNeeded()
+        let dark = UITraitCollection(userInterfaceStyle: .dark)
+        #expect(view.resolvedTints[0] == HalftoneTint(UIColor.systemRed.resolvedColor(with: dark)))
+        withExtendedLifetime(window) {}
+    }
+
+    @Test func reResolvesOnTraitChange() {
+        let view = HalftoneView(frame: CGRect(origin: .zero, size: size))
+        let window = lightWindow(view)
+        view.configure(tints: [dynamicTint()], seed: 0, strength: 1, scale: 3, style: .unspecified)
+        view.layoutIfNeeded()
+        let light = UITraitCollection(userInterfaceStyle: .light)
+        let dark = UITraitCollection(userInterfaceStyle: .dark)
+        #expect(view.resolvedTints[0] == HalftoneTint(UIColor.systemBlue.resolvedColor(with: light)))
+
+        let before = view.patterns
+        view.traitOverrides.userInterfaceStyle = .dark
+        view.updateTraitsIfNeeded()
+        #expect(view.resolvedTints[0] == HalftoneTint(UIColor.systemRed.resolvedColor(with: dark)))
+        #expect(zip(before, view.patterns).allSatisfy { $0 !== $1 })
+        withExtendedLifetime(window) {}
+    }
+
     @Test func runningNeedsMotionAndScreen() {
         for reduceMotion in [false, true] {
             for onScreen in [false, true] {
@@ -145,7 +184,7 @@ struct HalftoneMotionTests {
         seed: Int = 0, colors: [UIColor] = [.systemRed, .systemBlue]
     ) -> HalftoneView {
         let view = HalftoneView(frame: CGRect(origin: .zero, size: size))
-        view.configure(tints: colors, seed: seed, strength: 1, scale: 3)
+        view.configure(tints: colors, seed: seed, strength: 1, scale: 3, style: .unspecified)
         view.layoutIfNeeded()
         return view
     }
@@ -254,12 +293,12 @@ struct HalftoneMotionTests {
     @Test func sameSetupKeepsLayers() {
         let view = halftone()
         let before = view.layer.sublayers ?? []
-        view.configure(tints: [.systemRed, .systemBlue], seed: 0, strength: 1, scale: 3)
+        view.configure(tints: [.systemRed, .systemBlue], seed: 0, strength: 1, scale: 3, style: .unspecified)
         view.setOffset(80)
         let same = view.layer.sublayers ?? []
         #expect(zip(before, same).allSatisfy { $0 === $1 })
 
-        view.configure(tints: [.systemRed, .systemBlue], seed: 1, strength: 1, scale: 3)
+        view.configure(tints: [.systemRed, .systemBlue], seed: 1, strength: 1, scale: 3, style: .unspecified)
         let changed = view.layer.sublayers ?? []
         #expect(zip(same, changed).allSatisfy { $0 !== $1 })
     }
