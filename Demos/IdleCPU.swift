@@ -11,6 +11,7 @@ final class IdleCPU: ScreenMapCase {
     private enum Window {
         static let idle: TimeInterval = 10
         static let settle: TimeInterval = 45
+        static let story: TimeInterval = 20
         static let rest: TimeInterval = 1
         static let iterations = 5
     }
@@ -21,9 +22,9 @@ final class IdleCPU: ScreenMapCase {
         wait(for: [pause], timeout: seconds)
     }
 
-    private func measureIdle(_ open: () -> Void, between: () -> Void = {}) {
+    private func measureIdle(_ open: () -> Void, settle: TimeInterval = Window.settle, between: () -> Void = {}) {
         open()
-        idle(Window.settle)
+        idle(settle)
 
         let options = XCTMeasureOptions()
         options.iterationCount = Window.iterations
@@ -63,32 +64,30 @@ final class IdleCPU: ScreenMapCase {
     }
 
     private func wrapped(back: Bool) {
-        if !app.text("Your week in reading").exists {
-            tap(app.picksCard)
-            expect(app.text("Your week in reading"))
-        } else if back {
+        if back {
             app.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.5)).tap()
         }
+        expect(app.text("Your week in reading"))
     }
 
     func test4WrappedPlaying() {
-        measureIdle {
+        measureIdle({
             launch(.populated, arguments: v4)
             tap(app.tab("Search"))
-            expect(app.picksCard)
-        } between: {
+            expect(app.text("Your week in reading"))
+        }, settle: Window.story, between: {
             wrapped(back: true)
-        }
+        })
     }
 
     func test4ControlWrappedPaused() {
-        measureIdle {
+        measureIdle({
             launch(.populated, hold: ["wrapped-paused"], arguments: v4)
             tap(app.tab("Search"))
-            expect(app.picksCard)
-        } between: {
+            expect(app.text("Your week in reading"))
+        }, settle: Window.story, between: {
             wrapped(back: false)
-        }
+        })
     }
 
     func test5RecommendationsDownloading() {
