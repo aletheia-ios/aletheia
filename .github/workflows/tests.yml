@@ -68,6 +68,9 @@ jobs:
       - name: Animation timelines
         run: .github/scripts/animation-timelines.sh
 
+      - name: Raw KFImage
+        run: .github/scripts/raw-kfimage.sh
+
       - name: Select Xcode
         run: sudo xcode-select -s /Applications/Xcode_26.6.app
 
