@@ -73,7 +73,9 @@ final class PagePrefetcher {
 
         var groups: [Group] = []
         for key in keys {
-            if let slot = groups.firstIndex(where: { $0.headers == key.headers }) {
+            if let slot = groups.firstIndex(where: {
+                $0.headers == key.headers && $0.urls[0].isFileURL == key.url.isFileURL
+            }) {
                 groups[slot].urls.append(key.url)
             } else {
                 groups.append(Group(headers: key.headers, urls: [key.url]))
@@ -112,7 +114,8 @@ final class PagePrefetcher {
         let generation = generation
         let prefetcher = ImagePrefetcher(
             urls: group.urls,
-            options: ReaderImage.options(headers: group.headers, width: width, scale: scale),
+            options: ReaderImage.options(
+                for: group.urls[0], headers: group.headers, width: width, scale: scale),
             completionHandler: { [weak self] _, _, _ in
                 Task { @MainActor [weak self] in
                     guard let self, self.generation == generation else { return }

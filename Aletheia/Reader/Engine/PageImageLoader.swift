@@ -67,6 +67,7 @@ final class PageImageLoader {
         imageView.kf.setImage(
             with: page.url,
             options: ReaderImage.options(
+                for: page.url,
                 headers: page.headers,
                 width: width,
                 scale: cell.traitCollection.displayScale,

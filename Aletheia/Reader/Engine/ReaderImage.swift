@@ -27,6 +27,7 @@ enum ReaderImage {
     }
 
     static func options(
+        for url: URL,
         headers: [String: String],
         width: CGFloat,
         scale: CGFloat,
@@ -34,14 +35,14 @@ enum ReaderImage {
     ) -> KingfisherOptionsInfo {
         let scale = max(scale, 1)
 
-        let target = max(width, 1) * scale
-
         var options: KingfisherOptionsInfo = [
             .backgroundDecode,
-            .processor(PageDownsampler(width: target)),
+            .processor(processor(width: width, scale: scale)),
             .scaleFactor(scale),
             .requestModifier(AnyModifier.headers(headers)),
+            .targetCache(cache),
         ]
+        if url.isFileURL { options.append(.cacheMemoryOnly) }
         if refresh { options.append(.forceRefresh) }
         return options
     }
