@@ -172,6 +172,7 @@ private struct ChromeMenuButton: UIViewRepresentable {
         button.menu = menu
         button.accessibilityLabel = label
         button.accessibilityValue = value
+        button.accessibilityHint = String(localized: "Shows a menu")
         button.isEnabled = context.environment.isEnabled
     }
 }
