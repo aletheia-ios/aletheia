@@ -7,6 +7,7 @@
 
 import Kingfisher
 import SwiftUI
+import UIKit
 
 struct SourceHero: View {
     let source: Source
@@ -17,6 +18,7 @@ struct SourceHero: View {
 
     @Environment(\.dimensions) private var dimensions
     @State private var width: CGFloat = 0
+    @State private var running = false
 
     private enum Layout {
         static let heroHeight: CGFloat = 400
@@ -30,13 +32,6 @@ struct SourceHero: View {
         static let shadowY: CGFloat = 4
         static let pillFill: Double = 0.15
         static let pillText: Double = 0.85
-    }
-
-    private enum Motion {
-        static let easing: Double = 0.3
-        static let breatheRate: Double = 0.3
-        static let breatheAmplitude: Double = 0.015
-        static let linearFactor: Double = 0.7
     }
 
     private var coverWidth: CGFloat { max(width, 1) / Layout.coverWidthDivisor }
@@ -71,6 +66,7 @@ struct SourceHero: View {
         } action: {
             width = $0
         }
+        .onScreenChange { running = $0 }
     }
 
     private var phase: LoadPhase {
@@ -80,42 +76,12 @@ struct SourceHero: View {
     @ViewBuilder
     private var Background: some View {
         if !entries.isEmpty, width > 0 {
-            TimelineView(.animation) { timeline in
-                let doubled = entries + entries
-                let totalWidth = coverWidth * CGFloat(entries.count)
-                let elapsed = timeline.date.timeIntervalSinceReferenceDate
-                let linear = elapsed.truncatingRemainder(dividingBy: cycleDuration) / cycleDuration
-                let eased = (1 - cos(linear * .pi * 2)) / 2 * Motion.easing
-                let breathe = sin(elapsed * Motion.breatheRate) * Motion.breatheAmplitude
-                let progress = linear * Motion.linearFactor + eased + breathe
-                let offset = -totalWidth * progress
-
-                Canvas { context, size in
-                    for (index, entry) in doubled.enumerated() {
-                        let x = CGFloat(index) * coverWidth + offset
-                        let wrapped = x < -coverWidth ? x + totalWidth * 2 : x
-                        guard wrapped > -coverWidth, wrapped < size.width + coverWidth else {
-                            continue
-                        }
-                        if let symbol = context.resolveSymbol(id: entry.slug + String(index)) {
-                            context.draw(
-                                symbol, at: CGPoint(x: wrapped + coverWidth / 2, y: size.height / 2)
-                            )
-                        }
-                    }
-                } symbols: {
-                    ForEach(Array(doubled.enumerated()), id: \.offset) { index, entry in
-                        KFImage(entry.cover)
-                            .requestModifier(AnyModifier.cover(source))
-                            .resizable()
-                            .scaledToFill()
-                            .frame(width: coverWidth, height: Layout.heroHeight)
-                            .clipped()
-                            .tag(entry.slug + String(index))
-                    }
-                }
-                .overlay(Color.black.opacity(Layout.overlayDim))
-            }
+            CoverWall(
+                covers: entries.map(\.cover), source: source, coverWidth: coverWidth,
+                width: width, height: Layout.heroHeight, cycle: cycleDuration, running: running
+            )
+            .frame(width: width, height: Layout.heroHeight)
+            .overlay(Color.black.opacity(Layout.overlayDim))
             .allowsHitTesting(false)
             .transition(.opacity)
         } else if isLoading {
@@ -214,5 +180,254 @@ struct SourceHero: View {
             facts.append("All languages")
         }
         return facts
+    }
+}
+
+private struct CoverWall: UIViewRepresentable {
+    let covers: [URL?]
+    let source: Source
+    let coverWidth: CGFloat
+    let width: CGFloat
+    let height: CGFloat
+    let cycle: TimeInterval
+    let running: Bool
+
+    func makeUIView(context: Context) -> CoverWallView {
+        CoverWallView(frame: .zero)
+    }
+
+    func updateUIView(_ view: CoverWallView, context: Context) {
+        view.configure(
+            covers: covers, source: source, coverWidth: coverWidth, width: width, height: height,
+            cycle: cycle, scale: context.environment.displayScale)
+        view.setRunning(running)
+    }
+
+    static func dismantleUIView(_ view: CoverWallView, coordinator: ()) {
+        view.stop()
+    }
+}
+
+final class CoverWallView: UIView {
+    struct Setup: Equatable {
+        let covers: [URL?]
+        let sourceSlug: String
+        let coverWidth: CGFloat
+        let width: CGFloat
+        let height: CGFloat
+        let scale: CGFloat
+        let cycle: TimeInterval
+    }
+
+    let strip = UIView()
+    private var setup: Setup?
+    private var tasks: [DownloadTask] = []
+    private var clock = SourceHeroMotion.Clock()
+    private var requested = false
+    private var running = false
+
+    private var stripWidth: CGFloat {
+        guard let setup else { return 0 }
+        return setup.coverWidth * CGFloat(setup.covers.count)
+    }
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        clipsToBounds = true
+        isUserInteractionEnabled = false
+        addSubview(strip)
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    func configure(
+        covers: [URL?], source: Source, coverWidth: CGFloat, width: CGFloat, height: CGFloat,
+        cycle: TimeInterval, scale: CGFloat
+    ) {
+        let next = Setup(
+            covers: covers, sourceSlug: source.descriptor.slug, coverWidth: coverWidth,
+            width: width, height: height, scale: scale, cycle: cycle)
+        guard next != setup else { return }
+        setup = next
+
+        stop()
+        strip.subviews.forEach { $0.removeFromSuperview() }
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        strip.layer.removeAllAnimations()
+        strip.layer.transform = CATransform3DIdentity
+        let sets = SourceHeroMotion.copies(strip: stripWidth, width: width)
+        strip.frame = CGRect(x: -stripWidth, y: 0, width: stripWidth * CGFloat(sets), height: height)
+        CATransaction.commit()
+
+        var slots: [[UIImageView]] = Array(repeating: [], count: covers.count)
+        for slot in 0..<(covers.count * sets) {
+            let imageView = UIImageView(
+                frame: CGRect(x: CGFloat(slot) * coverWidth, y: 0, width: coverWidth, height: height))
+            imageView.contentMode = .scaleAspectFill
+            imageView.clipsToBounds = true
+            slots[slot % covers.count].append(imageView)
+            strip.addSubview(imageView)
+        }
+        for index in covers.indices {
+            guard let url = covers[index] else { continue }
+            let views = slots[index]
+            let task = KingfisherManager.shared.retrieveImage(
+                with: url,
+                options: [
+                    .requestModifier(AnyModifier.cover(source)),
+                    .processor(
+                        CoverDownsampler(
+                            size: CGSize(width: coverWidth, height: height), mode: .fill)),
+                    .scaleFactor(scale),
+                    .backgroundDecode,
+                ]
+            ) { result in
+                Task { @MainActor in
+                    guard case .success(let value) = result else { return }
+                    views.forEach { $0.image = value.image }
+                }
+            }
+            if let task {
+                tasks.append(task)
+            }
+        }
+        restart()
+    }
+
+    func stop() {
+        tasks.forEach { $0.cancel() }
+        tasks.removeAll()
+    }
+
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        apply()
+    }
+
+    func setRunning(_ running: Bool) {
+        requested = running
+        apply()
+    }
+
+    private func apply() {
+        let next = requested && window != nil
+        guard next != running else { return }
+        running = next
+        if next {
+            clock.resume(at: .now)
+        } else {
+            clock.pause(at: .now)
+        }
+        restart()
+    }
+
+    private func restart() {
+        let played = clock.elapsed(at: .now)
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        strip.layer.removeAllAnimations()
+        strip.layer.setValue(
+            SourceHeroMotion.offset(played: played, cycle: setup?.cycle ?? 1, strip: stripWidth),
+            forKeyPath: SourceHeroMotion.keyPath)
+        if running, stripWidth > 0 {
+            for (key, animation) in SourceHeroMotion.animations(
+                strip: stripWidth, cycle: setup?.cycle ?? 1, played: played)
+            {
+                strip.layer.add(animation, forKey: key)
+            }
+        }
+        CATransaction.commit()
+    }
+}
+
+enum SourceHeroMotion {
+    private static let easing: Double = 0.3
+    private static let breatheRate: Double = 0.3
+    static let breatheAmplitude: Double = 0.015
+    private static let linearFactor: Double = 0.7
+    static let frameRate = CAFrameRateRange(minimum: 15, maximum: 30, preferred: 30)
+    static let keyframes = 60
+    static let keyPath = "transform.translation.x"
+
+    static func drift(_ linear: Double) -> Double {
+        linear * linearFactor + (1 - cos(linear * .pi)) / 2 * easing
+    }
+
+    static func breathe(played: TimeInterval) -> Double {
+        sin(played * breatheRate) * breatheAmplitude
+    }
+
+    static var breathePeriod: TimeInterval { 2 * .pi / breatheRate }
+
+    static func progress(played: TimeInterval, cycle: TimeInterval) -> Double {
+        drift(played.truncatingRemainder(dividingBy: cycle) / cycle) + breathe(played: played)
+    }
+
+    static func offset(played: TimeInterval, cycle: TimeInterval, strip: CGFloat) -> CGFloat {
+        -strip * CGFloat(progress(played: played, cycle: cycle))
+    }
+
+    static func driftValues(strip: CGFloat) -> [CGFloat] {
+        (0...keyframes).map { k in
+            -strip * CGFloat(drift(Double(k) / Double(keyframes)))
+        }
+    }
+
+    static func breatheValues(strip: CGFloat) -> [CGFloat] {
+        (0...keyframes).map { k in
+            -strip * CGFloat(breathe(played: breathePeriod * Double(k) / Double(keyframes)))
+        }
+    }
+
+    static func animations(
+        strip: CGFloat, cycle: TimeInterval, played: TimeInterval
+    ) -> [String: CAKeyframeAnimation] {
+        let drift = CAKeyframeAnimation(keyPath: keyPath)
+        drift.values = driftValues(strip: strip)
+        drift.duration = cycle
+        drift.repeatCount = .infinity
+        drift.timeOffset = played
+        drift.isRemovedOnCompletion = false
+        drift.preferredFrameRateRange = frameRate
+
+        let breathe = CAKeyframeAnimation(keyPath: keyPath)
+        breathe.values = breatheValues(strip: strip)
+        breathe.duration = breathePeriod
+        breathe.repeatCount = .infinity
+        breathe.timeOffset = played
+        breathe.isAdditive = true
+        breathe.isRemovedOnCompletion = false
+        breathe.preferredFrameRateRange = frameRate
+
+        return ["drift": drift, "breathe": breathe]
+    }
+
+    static func copies(strip: CGFloat, width: CGFloat) -> Int {
+        guard strip > 0 else { return 0 }
+        return Int((width / strip + breatheAmplitude).rounded(.up)) + 2
+    }
+
+    struct Clock: Equatable {
+        var played: TimeInterval = 0
+        var resumedAt: Date? = nil
+
+        func elapsed(at date: Date) -> TimeInterval {
+            guard let resumedAt else { return played }
+            return played + max(0, date.timeIntervalSince(resumedAt))
+        }
+
+        mutating func resume(at date: Date) {
+            guard resumedAt == nil else { return }
+            resumedAt = date
+        }
+
+        mutating func pause(at date: Date) {
+            played = elapsed(at: date)
+            resumedAt = nil
+        }
     }
 }

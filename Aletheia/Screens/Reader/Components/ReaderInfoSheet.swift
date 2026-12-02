@@ -5,7 +5,6 @@
 //  Created by Angelo Carasig on 30/8/2026.
 //
 
-import Kingfisher
 import SwiftUI
 
 struct ReaderInfoSheet: View {
@@ -13,12 +12,10 @@ struct ReaderInfoSheet: View {
 
     @Environment(\.dimensions) private var dimensions
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.compositor) private var compositor
 
     @State private var info: ReaderViewModel.Info?
 
     private enum Layout {
-        static let fade: TimeInterval = 0.25
         static let coverWidth: CGFloat = 120
         static let coverAspect: CGFloat = 11 / 16
         static let fillOpacity: Double = 0.08
@@ -123,18 +120,7 @@ struct ReaderInfoSheet: View {
 
     private func Header(_ info: ReaderViewModel.Info) -> some View {
         HStack(alignment: .top, spacing: dimensions.spacing.space16) {
-            KFImage(info.cover)
-                .requestModifier(
-                    AnyModifier.cover(
-                        slug: info.sourceSlug, registry: compositor.registry, referer: info.referer))
-                .placeholder {
-                    RoundedRectangle(cornerRadius: dimensions.radius.radius8, style: .continuous)
-                        .fill(.primary.opacity(Layout.fillOpacity))
-                        .shimmer()
-                }
-                .fade(duration: Layout.fade)
-                .resizable()
-                .scaledToFill()
+            CoverImage(url: info.cover, referer: info.referer, slug: info.sourceSlug)
                 .frame(
                     width: Layout.coverWidth,
                     height: Layout.coverWidth / Layout.coverAspect

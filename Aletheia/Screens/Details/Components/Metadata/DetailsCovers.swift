@@ -58,7 +58,6 @@ struct DetailsCovers: View {
         static let backdropScale: CGFloat = 1.4
         static let backdropDim: Double = 0.62
         static let backdropSaturation: Double = 1.3
-        static let fillOpacity: Double = 0.1
         static let heroShadow: CGFloat = 24
         static let heroInset: CGFloat = 0.82
         static let savingOpacity: Double = 0.6
@@ -183,12 +182,7 @@ extension DetailsCovers {
     }
 
     fileprivate func Artwork(_ cover: Cover) -> some View {
-        KFImage(cover.artwork)
-            .requestModifier(cover.modifier(in: compositor.registry))
-            .resizable()
-            .placeholder { Placeholder.shimmer() }
-            .fade(duration: 0.25)
-            .scaledToFit()
+        CoverImage(url: cover.artwork, slug: cover.sourceSlug, contentMode: .fit)
             .clipShape(.rect(cornerRadius: dimensions.radius.radius16, style: .continuous))
             .shadow(
                 color: .black.opacity(0.5),
@@ -266,12 +260,7 @@ extension DetailsCovers {
     fileprivate func Thumb(_ cover: Cover) -> some View {
         let selected = staged == cover.id
 
-        return KFImage(cover.artwork)
-            .requestModifier(cover.modifier(in: compositor.registry))
-            .resizable()
-            .placeholder { Placeholder.shimmer() }
-            .fade(duration: 0.25)
-            .scaledToFill()
+        return CoverImage(url: cover.artwork, slug: cover.sourceSlug)
             .frame(
                 width: Layout.thumbHeight * Layout.thumbRatio,
                 height: Layout.thumbHeight
@@ -371,10 +360,6 @@ extension DetailsCovers {
             startPoint: .top,
             endPoint: .bottom
         )
-    }
-
-    fileprivate var Placeholder: some View {
-        Rectangle().fill(.primary.opacity(Layout.fillOpacity))
     }
 
     fileprivate var EmptyState: some View {

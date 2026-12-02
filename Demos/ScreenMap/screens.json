@@ -782,6 +782,14 @@
       "shotVersion": "1.8.0"
     },
     {
+      "id": "details.covers.cover-unavailable",
+      "title": "Covers",
+      "area": "details",
+      "kind": "sheet",
+      "state": "cover-unavailable",
+      "shotVersion": "1.8.0"
+    },
+    {
       "id": "details.covers.empty",
       "title": "Covers",
       "area": "details",
@@ -1678,6 +1686,14 @@
       "shotVersion": "1.8.0"
     },
     {
+      "id": "home.main.cover-unavailable",
+      "title": "Home",
+      "area": "home",
+      "kind": "screen",
+      "state": "cover-unavailable",
+      "shotVersion": "1.8.0"
+    },
+    {
       "id": "home.main.empty",
       "title": "Home",
       "area": "home",
@@ -2099,6 +2115,14 @@
       "area": "library",
       "kind": "screen",
       "state": "blurred",
+      "shotVersion": "1.8.0"
+    },
+    {
+      "id": "library.main.cover-unavailable",
+      "title": "Library",
+      "area": "library",
+      "kind": "screen",
+      "state": "cover-unavailable",
       "shotVersion": "1.8.0"
     },
     {
@@ -10890,6 +10914,24 @@
       "to": "sources.trust.insecure",
       "trigger": "Open the sheet with an http address",
       "gesture": "system"
+    },
+    {
+      "from": "home.main.populated",
+      "to": "home.main.cover-unavailable",
+      "trigger": "A panel, New Chapters or Recently Added cover fails to load",
+      "gesture": "auto"
+    },
+    {
+      "from": "library.main.populated",
+      "to": "library.main.cover-unavailable",
+      "trigger": "A library cover fails to load",
+      "gesture": "auto"
+    },
+    {
+      "from": "details.covers.populated",
+      "to": "details.covers.cover-unavailable",
+      "trigger": "A cover or thumbnail fails to load",
+      "gesture": "auto"
     }
   ]
 }

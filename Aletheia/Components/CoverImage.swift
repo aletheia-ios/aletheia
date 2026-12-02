@@ -71,6 +71,7 @@ struct CoverImage: View {
                 Image(systemName: "photo")
                     .font(.system(size: min(side * Layout.glyphScale, Layout.glyphCeiling)))
                     .foregroundStyle(.tertiary)
+                    .accessibilityHidden(true)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }

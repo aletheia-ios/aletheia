@@ -4,6 +4,9 @@ pre-commit:
       run: scripts/hooks/protect-main.sh commit
     - name: reader encapsulation
       run: scripts/hooks/check-reader-encapsulation.sh
+    - name: animation timelines
+      glob: "*.swift"
+      run: scripts/checks/animation-timelines.sh
 
 commit-msg:
   jobs:

@@ -5,7 +5,6 @@
 //  Created by Angelo Carasig on 9/8/2026.
 //
 
-import Kingfisher
 import SwiftUI
 
 struct AddedCard: View {
@@ -20,8 +19,6 @@ struct AddedCard: View {
     var zoom: ZoomSource?
 
     @Environment(\.dimensions) private var dimensions
-    @Environment(\.compositor) private var compositor
-    @Environment(\.displayScale) private var displayScale
 
     private enum Layout {
         static let coverAspect: CGFloat = 11 / 16
@@ -49,16 +46,7 @@ struct AddedCard: View {
             .aspectRatio(Layout.coverAspect, contentMode: .fit)
             .overlay {
                 if let cover, slot.width > 0 {
-                    KFImage(cover)
-                        .requestModifier(AnyModifier.cover(slug: nil, sourceID: sourceID, registry: compositor.registry))
-                        .setProcessor(CoverDownsampler(size: slot, mode: .fill))
-                        .scaleFactor(displayScale)
-                        .loadDiskFileSynchronously(false)
-                        .backgroundDecode()
-                        .resizable()
-                        .placeholder { Placeholder.shimmer() }
-                        .fade(duration: 0.25)
-                        .scaledToFill()
+                    CoverImage(url: cover, sourceID: sourceID, downsampleSize: slot, downsampleMode: .fill)
                 } else if cover != nil {
                     Placeholder.shimmer()
                 } else {

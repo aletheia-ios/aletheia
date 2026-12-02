@@ -61,6 +61,9 @@ jobs:
       - name: Reader encapsulation
         run: scripts/hooks/check-reader-encapsulation.sh
 
+      - name: Animation timelines
+        run: scripts/checks/animation-timelines.sh
+
       - name: Select Xcode
         run: sudo xcode-select -s /Applications/Xcode_26.6.app
 

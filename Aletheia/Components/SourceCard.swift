@@ -5,7 +5,6 @@
 //  Created by Angelo Carasig on 5/8/2026.
 //
 
-import Kingfisher
 import SwiftUI
 
 struct SourceCard: View {
@@ -16,7 +15,6 @@ struct SourceCard: View {
     var selected: Bool = false
 
     @Environment(\.dimensions) private var dimensions
-    @Environment(\.displayScale) private var displayScale
 
     @State private var slot: CGSize = .zero
 
@@ -48,15 +46,7 @@ struct SourceCard: View {
             .overlay {
                 if let cover = stub?.cover {
                     if slot.width > 0 {
-                        KFImage(cover)
-                            .requestModifier(AnyModifier.cover(source))
-                            .setProcessor(CoverDownsampler(size: slot))
-                            .scaleFactor(displayScale)
-                            .backgroundDecode()
-                            .resizable()
-                            .placeholder { Placeholder.shimmer() }
-                            .fade(duration: 0.25)
-                            .scaledToFill()
+                        CoverImage(url: cover, slug: source?.descriptor.slug, downsampleSize: slot)
                     } else {
                         Placeholder.shimmer()
                     }
