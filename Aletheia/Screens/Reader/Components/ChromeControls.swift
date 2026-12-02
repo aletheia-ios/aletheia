@@ -78,6 +78,37 @@ struct ChromeCircular: View {
     }
 }
 
+struct ChromeMenu<Content: View, Glyph: View>: View {
+    let label: LocalizedStringKey
+    let value: String
+    let content: Content
+    let glyph: Glyph
+
+    init(
+        _ label: LocalizedStringKey,
+        value: String,
+        @ViewBuilder content: () -> Content,
+        @ViewBuilder glyph: () -> Glyph
+    ) {
+        self.label = label
+        self.value = value
+        self.content = content()
+        self.glyph = glyph()
+    }
+
+    var body: some View {
+        Menu {
+            content
+        } label: {
+            glyph
+        }
+        .menuStyle(.button)
+        .buttonStyle(.plain)
+        .accessibilityLabel(label)
+        .accessibilityValue(value)
+    }
+}
+
 struct ChromeAction: View {
     let name: String
     let label: LocalizedStringKey

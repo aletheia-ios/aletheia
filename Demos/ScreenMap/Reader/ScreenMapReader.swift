@@ -26,7 +26,7 @@ openFirstSeries()
     func expectSingleMenu(_ label: String) {
         let menu = app.buttons[label].firstMatch
         expect(menu)
-        XCTAssertEqual(menu.descendants(matching: .button).count, 0, "\(label) has a nested button")
+        XCTAssertEqual(menu.descendants(matching: .button).count, 0, "\(label) has a nested button: \(menu.debugDescription)")
     }
 
     func showChrome() {
@@ -61,12 +61,12 @@ final class ScreenMapReader: ScreenMapCase {
         expect(app.readerPosition)
 
         showChrome()
+        try app.performAccessibilityAudit(for: .sufficientElementDescription)
         let slider = app.sliders["Page"]
         expect(slider)
         XCTAssertEqual(slider.value as? String, app.readerPosition.label.replacingOccurrences(of: " / ", with: " of "))
         expectSingleMenu("Reading Mode")
         XCTAssertEqual(app.buttons["Reading Mode"].firstMatch.value as? String, "Left to Right")
-        try app.performAccessibilityAudit(for: .sufficientElementDescription)
     }
 
     func testChapterError() {
@@ -129,10 +129,10 @@ final class ScreenMapReaderIncognito: ScreenMapCase {
         expect(app.readerPosition)
 
         showChrome()
+        try app.performAccessibilityAudit(for: .sufficientElementDescription)
         expectSingleMenu("Incognito")
         expectSingleMenu("Reading Mode")
         XCTAssertFalse((app.buttons["Incognito"].firstMatch.value as? String ?? "").isEmpty)
-        try app.performAccessibilityAudit(for: .sufficientElementDescription)
     }
 }
 
