@@ -100,9 +100,7 @@ extension ReaderScreen {
             ) {
                 TextField("Note", text: $presentation.panelNote)
                 Button("Save") {
-                    guard let id = presentation.notingBookmark else { return }
-                    Task { await vm?.setBookmarkNote(presentation.panelNote, for: id) }
-                    presentation.endNote()
+                    presentation.saveNote(to: vm)
                 }
                 Button("Cancel", role: .cancel) {}
             }
