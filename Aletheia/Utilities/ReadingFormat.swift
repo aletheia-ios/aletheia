@@ -66,9 +66,14 @@ enum ReadingFormat {
         "Chapter \(Self.number(number))"
     }
 
+    private static let sameNumberTolerance = 0.001
+
+    private static let redundantTitle =
+        #/^(?:chapter|ch\.?)?\s*0*(\d+(?:\.\d+)?)[\s:.\-–—]*$/#.ignoresCase()
+
     static func number(_ number: Double) -> String {
         let rounded = number.rounded()
-        return abs(number - rounded) < 0.001
+        return abs(number - rounded) < sameNumberTolerance
             ? String(Int(rounded))
             : String(format: "%g", number)
     }
@@ -77,9 +82,9 @@ enum ReadingFormat {
         let trimmed = title.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return nil }
 
-        if let match = trimmed.wholeMatch(of: #/^(?:chapter|ch\.?)?\s*0*(\d+(?:\.\d+)?)[\s:.\-–—]*$/#.ignoresCase()),
+        if let match = trimmed.wholeMatch(of: Self.redundantTitle),
             let captured = Double(match.1),
-            abs(captured - number) < 0.001
+            abs(captured - number) < sameNumberTolerance
         {
             return nil
         }
