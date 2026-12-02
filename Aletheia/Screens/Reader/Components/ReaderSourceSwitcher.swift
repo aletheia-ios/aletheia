@@ -241,7 +241,9 @@ extension ReaderSourceSwitcher {
         let count = Set(slot.options.map(\.originId)).count
         guard count > 1 else { return Text("Chapter \(ReadingFormat.number(slot.number))") }
 
-        return Text("Chapter \(ReadingFormat.number(slot.number)) · ^[\(count) source](inflect: true)")
+        return Text(
+            "Chapter \(ReadingFormat.number(slot.number)) · ^[\(count) source](inflect: true)"
+        )
     }
 
     fileprivate func headline(_ option: ChapterSlot.Option) -> String {

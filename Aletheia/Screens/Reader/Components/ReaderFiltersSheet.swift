@@ -111,5 +111,4 @@ extension ReaderFiltersSheet {
             .font(.caption)
             .foregroundStyle(.secondary)
     }
-
 }

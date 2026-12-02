@@ -273,7 +273,6 @@ extension ReaderCommentsSheet {
         )
         .tappable { chosen = origin.id }
     }
-
 }
 
 extension ReaderCommentsSheet {

@@ -137,7 +137,9 @@ extension ReaderChapterList {
 
     fileprivate func Row(_ slot: ChapterSlot) -> some View {
         HStack(spacing: dimensions.spacing.space12) {
-            SourceIcon(slot.best.sourceIcon, size: Layout.iconSize, cornerRadius: dimensions.radius.radius8)
+            SourceIcon(
+                slot.best.sourceIcon, size: Layout.iconSize, cornerRadius: dimensions.radius.radius8
+            )
 
             VStack(alignment: .leading, spacing: dimensions.spacing.space2) {
                 Text(title(slot))
@@ -194,7 +196,9 @@ extension ReaderChapterList {
 
     fileprivate func title(_ slot: ChapterSlot) -> String {
         let label = "Chapter \(ReadingFormat.number(slot.number))"
-        guard let title = ReadingFormat.title(slot.best.title, chapter: slot.number) else { return label }
+        guard let title = ReadingFormat.title(slot.best.title, chapter: slot.number) else {
+            return label
+        }
         return "\(label) · \(title)"
     }
 

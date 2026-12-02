@@ -165,5 +165,4 @@ extension ReaderSettingsSheet {
             .font(.caption)
             .foregroundStyle(.secondary)
     }
-
 }

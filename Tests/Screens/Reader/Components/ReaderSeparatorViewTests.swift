@@ -40,7 +40,9 @@ struct ReaderSeparatorViewTests {
             case .upNext:
                 break
             case .upNextContinuity:
-                model.continuity = .init(source: "MangaDex", scanlator: "Team A", language: "English")
+                model.continuity = .init(
+                    source: "MangaDex", scanlator: "Team A", language: "English"
+                )
             case .loading:
                 model.destination = .loading(number: 13)
             case .failed:
@@ -61,7 +63,7 @@ struct ReaderSeparatorViewTests {
                 model.crossed = true
                 model.event = .recorded
                 model.trackers = [
-                    .init(id: "anilist", name: "AniList", state: .tracked),
+                    .init(id: "anilist", name: "AniList", state: .tracked)
                 ]
             case .threeTrackers:
                 model.crossed = true
@@ -82,9 +84,14 @@ struct ReaderSeparatorViewTests {
         let view = ReaderSeparatorView(model: model.model, onRetry: {})
             .environment(\.dynamicTypeSize, size)
         let controller = UIHostingController(rootView: view)
-        let measured = controller.sizeThatFits(in: CGSize(width: 390, height: CGFloat.infinity)).height
+        let measured = controller.sizeThatFits(
+            in: CGSize(width: 390, height: CGFloat.infinity)
+        ).height
         let expected = model.model.height(for: UIContentSizeCategory(size))
 
-        #expect(abs(measured - expected) <= 0.5, "\(model) at \(size): measured \(measured), model \(expected)")
+        #expect(
+            abs(measured - expected) <= 0.5,
+            "\(model) at \(size): measured \(measured), model \(expected)"
+        )
     }
 }

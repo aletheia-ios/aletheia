@@ -41,11 +41,11 @@ private struct ReaderSheetFrame: ViewModifier {
     @ViewBuilder
     private func titled(_ content: Content) -> some View {
         switch (title, subtitle) {
-        case let (title?, subtitle?):
+        case (let title?, let subtitle?):
             content.navigationTitle(title).navigationSubtitle(subtitle)
-        case let (title?, nil):
+        case (let title?, nil):
             content.navigationTitle(title)
-        case let (nil, subtitle?):
+        case (nil, let subtitle?):
             content.navigationSubtitle(subtitle)
         case (nil, nil):
             content

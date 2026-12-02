@@ -283,9 +283,12 @@ extension ReaderSeparatorView {
             VStack(spacing: dimensions.spacing.space8) {
                 Spinner()
 
-                Text(number.map { "Loading Chapter \(ReadingFormat.number($0))" } ?? "Loading chapter")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                Text(
+                    number.map { "Loading Chapter \(ReadingFormat.number($0))" }
+                        ?? "Loading chapter"
+                )
+                .font(.caption)
+                .foregroundStyle(.secondary)
             }
             .frame(height: slot(ReaderSeparatorModel.Metrics.destination))
 
