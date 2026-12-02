@@ -8,13 +8,9 @@
 import SwiftUI
 
 struct ReaderSkeleton: View {
-    private enum Layout {
-        static let fill: Double = 0.12
-    }
-
     var body: some View {
         Rectangle()
-            .fill(.white.opacity(Layout.fill))
+            .fill(.white.opacity(ChromeMetrics.placeholderFill))
             .shimmer()
             .ignoresSafeArea()
     }
