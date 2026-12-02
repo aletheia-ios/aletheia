@@ -192,7 +192,7 @@ extension ReaderSourceSwitcher {
                 .layoutPriority(1)
             }
 
-            Text(distinctTitle(option, slot: slot) ?? Layout.untitled)
+            Text(ReadingFormat.title(option.title, chapter: slot.number) ?? Layout.untitled)
                 .font(.caption)
                 .foregroundStyle(.tertiary)
                 .lineLimit(1)
@@ -265,13 +265,9 @@ extension ReaderSourceSwitcher {
         guard let slot else { return Text("") }
 
         let count = Set(slot.options.map(\.originId)).count
-        guard count > 1 else { return Text("Chapter \(number(slot.number))") }
+        guard count > 1 else { return Text("Chapter \(ReadingFormat.number(slot.number))") }
 
-        return Text("Chapter \(number(slot.number)) · ^[\(count) source](inflect: true)")
-    }
-
-    fileprivate func number(_ value: Double) -> String {
-        value.formatted(.number.precision(.fractionLength(0...2)))
+        return Text("Chapter \(ReadingFormat.number(slot.number)) · ^[\(count) source](inflect: true)")
     }
 
     fileprivate func headline(_ option: ChapterSlot.Option) -> String {
@@ -284,17 +280,5 @@ extension ReaderSourceSwitcher {
         let published = option.publishedDate.relative()
         guard let published else { return current ? "Reading now" : "" }
         return current ? "Reading now · \(published)" : published
-    }
-
-    fileprivate func distinctTitle(_ option: ChapterSlot.Option, slot: ChapterSlot) -> String? {
-        let title = option.title.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !title.isEmpty else { return nil }
-
-        let plain = number(slot.number)
-        let restatements = [plain, "Chapter \(plain)", "Ch. \(plain)", "Ch \(plain)"]
-        guard !restatements.contains(where: { $0.caseInsensitiveCompare(title) == .orderedSame })
-        else { return nil }
-
-        return title
     }
 }
