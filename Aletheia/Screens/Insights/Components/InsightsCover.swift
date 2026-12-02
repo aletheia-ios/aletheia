@@ -23,8 +23,9 @@ struct InsightsCover: View {
         static let tilt: Double = -6
         static let flip: Double = -100
         static let drop: CGFloat = 90
-        static let perspective: CGFloat = 0.5
     }
+
+    static let perspective: CGFloat = 0.5
 
     var body: some View {
         InsightsCoverLayer(
@@ -38,7 +39,7 @@ struct InsightsCover: View {
         .onScreenChange { onScreen = $0 }
         .rotation3DEffect(
             .degrees(shown || reduceMotion ? 0 : Layout.flip),
-            axis: (x: 0, y: 1, z: 0), perspective: Layout.perspective)
+            axis: (x: 0, y: 1, z: 0), perspective: Self.perspective)
         .rotationEffect(.degrees(shown ? Layout.tilt : Layout.tilt * 3))
         .offset(y: shown || reduceMotion ? 0 : Layout.drop)
         .opacity(shown ? 1 : 0)
@@ -141,7 +142,7 @@ final class InsightsCoverView: UIView {
 
         missing.image = UIImage(
             systemName: "photo",
-            withConfiguration: UIImage.SymbolConfiguration(pointSize: 28))
+            withConfiguration: UIImage.SymbolConfiguration(pointSize: InsightsCoverMotion.missingGlyph))
         missing.tintColor = .tertiaryLabel
         missing.contentMode = .center
         missing.frame = card.bounds
@@ -159,7 +160,7 @@ final class InsightsCoverView: UIView {
             x: 0, y: 0, width: InsightsCoverMotion.glareWidth, height: InsightsCoverMotion.glareHeight)
         glare.position = CGPoint(x: InsightsCoverMotion.glareStart, y: InsightsCoverMotion.size.height / 2)
         glare.transform = CATransform3DMakeRotation(InsightsCoverMotion.glareAngle, 0, 0, 1)
-        glare.compositingFilter = "plusL"
+        glare.compositingFilter = InsightsCoverMotion.glareBlend
         card.layer.addSublayer(glare)
     }
 

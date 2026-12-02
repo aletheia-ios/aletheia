@@ -12,7 +12,7 @@ import UIKit
 enum InsightsCoverMotion {
     static let size = CGSize(width: 170, height: 244)
     static let radius: CGFloat = 14
-    static let perspective: CGFloat = -0.5 / 244
+    static let perspective: CGFloat = -InsightsCover.perspective / size.height
     static let frameRate = CAFrameRateRange(minimum: 15, maximum: 30, preferred: 30)
     static let keyframes = 60
 
@@ -41,10 +41,15 @@ enum InsightsCoverMotion {
 
     static let glarePeriod: TimeInterval = 4.5
     static let glareKeyTimes: [NSNumber] = [0, 0.35, 1]
-    static let glareWidth: CGFloat = size.width * 0.4
-    static let glareHeight: CGFloat = size.height * 1.6
+    static let glareBreadth: CGFloat = 0.4
+    static let glareLength: CGFloat = 1.6
+    static let glareWidth: CGFloat = size.width * glareBreadth
+    static let glareHeight: CGFloat = size.height * glareLength
     static let glareAngle: CGFloat = 20 * .pi / 180
     static let glareOpacity: CGFloat = 0.45
+    // Private Core Animation name for plus-lighter (SwiftUI .plusLighter); if iOS drops it, the glare falls back to a normal blend.
+    static let glareBlend = "plusL"
+    static let missingGlyph: CGFloat = 28
     static let glareStart: CGFloat = -glareWidth
     static let glareEnd: CGFloat = size.width + glareWidth * 2
 
