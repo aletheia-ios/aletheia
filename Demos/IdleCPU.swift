@@ -10,8 +10,7 @@ import XCTest
 final class IdleCPU: ScreenMapCase {
     private enum Window {
         static let idle: TimeInterval = 10
-        static let settle: TimeInterval = 45
-        static let story: TimeInterval = 20
+        static let settle: TimeInterval = 15
         static let rest: TimeInterval = 1
         static let iterations = 5
     }
@@ -22,9 +21,9 @@ final class IdleCPU: ScreenMapCase {
         wait(for: [pause], timeout: seconds)
     }
 
-    private func measureIdle(_ open: () -> Void, settle: TimeInterval = Window.settle, between: () -> Void = {}) {
+    private func measureIdle(_ open: () -> Void, between: () -> Void = {}) {
         open()
-        idle(settle)
+        idle(Window.settle)
 
         let options = XCTMeasureOptions()
         options.iterationCount = Window.iterations
@@ -63,31 +62,22 @@ final class IdleCPU: ScreenMapCase {
         }
     }
 
-    private func wrapped(back: Bool) {
-        if back {
+    func test4WrappedPlaying() {
+        measureIdle {
+            openPicks()
+            expect(app.text("Your week in reading"))
+        } between: {
             app.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.5)).tap()
         }
-        expect(app.text("Your week in reading"))
-    }
-
-    func test4WrappedPlaying() {
-        measureIdle({
-            launch(.populated, arguments: v4)
-            tap(app.tab("Search"))
-            expect(app.text("Your week in reading"))
-        }, settle: Window.story, between: {
-            wrapped(back: true)
-        })
     }
 
     func test4ControlWrappedPaused() {
-        measureIdle({
-            launch(.populated, hold: ["wrapped-paused"], arguments: v4)
-            tap(app.tab("Search"))
+        measureIdle {
+            openPicks(hold: ["wrapped-paused"])
             expect(app.text("Your week in reading"))
-        }, settle: Window.story, between: {
-            wrapped(back: false)
-        })
+        } between: {
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.5)).tap()
+        }
     }
 
     func test5RecommendationsDownloading() {
