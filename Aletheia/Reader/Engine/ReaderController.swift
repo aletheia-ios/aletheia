@@ -92,6 +92,7 @@ final class ReaderController: UIViewController, ReaderCanvas {
         super.viewDidLayoutSubviews()
         collectionView.frame = view.bounds
         prefetcher.configure(count: configuration.prefetchCount, width: pageWidth, scale: pageScale)
+        ReaderImage.configure(prefetch: configuration.prefetchCount, width: pageWidth, scale: pageScale)
 
         applyScrolling()
     }
@@ -204,6 +205,7 @@ final class ReaderController: UIViewController, ReaderCanvas {
         playback.update(value)
         export.capturesViewport = value.mode.isContinuous
         prefetcher.configure(count: value.prefetchCount, width: pageWidth, scale: pageScale)
+        ReaderImage.configure(prefetch: value.prefetchCount, width: pageWidth, scale: pageScale)
 
         if prefetchChanged { updatePrefetch() }
 

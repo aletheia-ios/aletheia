@@ -26,6 +26,17 @@ enum ReaderImage {
         PageDownsampler(width: max(width, 1) * max(scale, 1))
     }
 
+    static func memoryLimit(prefetch: Int, width: CGFloat, scale: CGFloat) -> Int {
+        let pixels = max(width, 1) * max(scale, 1)
+        let pageBytes = Int(pixels * pixels * 1.5 * 4)
+        let pages = 2 * max(prefetch, 0) + 4
+        return min(max(pages * pageBytes, Limit.floor), Limit.ceiling)
+    }
+
+    static func configure(prefetch: Int, width: CGFloat, scale: CGFloat) {
+        cache.memoryStorage.config.totalCostLimit = memoryLimit(prefetch: prefetch, width: width, scale: scale)
+    }
+
     static func options(
         for url: URL,
         headers: [String: String],
