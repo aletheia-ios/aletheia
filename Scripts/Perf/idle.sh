@@ -1,6 +1,11 @@
 #!/bin/zsh
 set -euo pipefail
 
+if (( $# != 2 )); then
+    echo "usage: idle.sh <udid> <label>" >&2
+    exit 2
+fi
+
 udid=$1
 label=$2
 root=${0:a:h:h:h}
@@ -23,6 +28,7 @@ tests=($(grep -oE 'func test[A-Za-z0-9]+' $root/Demos/IdleCPU.swift | awk '{prin
 slug=${label//[^A-Za-z0-9]/-}
 mkdir -p $root/.local/perf
 bundles=()
+failed=()
 
 cd $root
 for i in {1..$#tests}; do
@@ -30,11 +36,18 @@ for i in {1..$#tests}; do
     envs=(SCREEN_MAP_SIM="$name" SCREEN_MAP_DERIVED="$root/.local/dd-idle" SCREEN_MAP_NO_STAMP=1)
     (( i > 1 )) && envs+=(SCREEN_MAP_NO_BUILD=1)
     log=$root/.local/perf/$slug-idle-$test.log
-    env "${envs[@]}" $root/scripts/screen-map/capture.sh "IdleCPU/$test" 2>&1 | tee $log || true
+    env "${envs[@]}" $root/scripts/screen-map/capture.sh "IdleCPU/$test" 2>&1 | tee $log || failed+=($test)
     bundle=$(awk '/^results in /{print $3}' $log)
     if [[ -n "$bundle" && -d "$bundle" ]]; then
         bundles+=("$bundle")
     fi
 done
 
-python3 perf/scripts/collect.py --label "$label-idle" --load $load "${bundles[@]}"
+collect_status=0
+python3 perf/scripts/collect.py --label "$label-idle" --load $load "${bundles[@]}" || collect_status=$?
+
+if (( $#failed )); then
+    echo "failed: ${failed[*]}" >&2
+    exit 1
+fi
+exit $collect_status

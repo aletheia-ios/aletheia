@@ -9,7 +9,8 @@
 # masks arbitrary SwiftUI content at about 50 call sites, is transient (only while loading)
 # and is paused off screen. If a per-frame timeline is truly needed, lower the count here
 # and raise it in the same change with a measured justification.
-# Measure idle CPU with perf/scripts/idle.sh.
+# Measure idle CPU with 'perf/scripts/idle.sh <udid> <label>', which writes perf/results/<date>-<label>-idle.json.
+# Compare its CPU Time medians with the committed perf/results/2026-12-02-before-idle.json.
 
 max=1
 count=$(grep -rE 'TimelineView\(\.animation' Aletheia --include='*.swift' | wc -l | tr -d ' ')
