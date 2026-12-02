@@ -16,6 +16,6 @@ struct ImageCacheLimitTests {
     func capsMemoryCache() {
         AletheiaApp.configureImageCache()
 
-        #expect(ImageCache.default.memoryStorage.config.totalCostLimit == 160 * 1024 * 1024)
+        #expect(ImageCache.default.memoryStorage.config.totalCostLimit == 64 * 1024 * 1024)
     }
 }
