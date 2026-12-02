@@ -137,6 +137,15 @@ extension UIAction {
     }
 }
 
+private final class ChromeMenuControl: UIButton {
+    override func point(inside point: CGPoint, with event: UIEvent?) -> Bool {
+        let radius = min(bounds.width, bounds.height) / 2
+        let dx = point.x - bounds.midX
+        let dy = point.y - bounds.midY
+        return dx * dx + dy * dy <= radius * radius
+    }
+}
+
 private struct ChromeMenuButton: UIViewRepresentable {
     let label: String
     let value: String
@@ -145,18 +154,21 @@ private struct ChromeMenuButton: UIViewRepresentable {
     let menu: UIMenu
 
     func makeUIView(context: Context) -> UIButton {
-        let button = UIButton(type: .system)
+        let button = ChromeMenuControl(configuration: .plain(), primaryAction: nil)
         button.showsMenuAsPrimaryAction = true
-        button.tintColor = .white
+        button.tintAdjustmentMode = .normal
         return button
     }
 
     func updateUIView(_ button: UIButton, context: Context) {
-        button.setImage(
-            UIImage(
-                systemName: symbol,
-                withConfiguration: UIImage.SymbolConfiguration(pointSize: pointSize, weight: .semibold, scale: .medium)),
-            for: .normal)
+        var configuration = UIButton.Configuration.plain()
+        configuration.image = UIImage(systemName: symbol)
+        configuration.preferredSymbolConfigurationForImage = UIImage.SymbolConfiguration(
+            pointSize: pointSize, weight: .semibold, scale: .medium)
+        configuration.baseForegroundColor = .white
+        configuration.imageColorTransformer = UIConfigurationColorTransformer { _ in .white }
+        configuration.contentInsets = .zero
+        button.configuration = configuration
         button.menu = menu
         button.accessibilityLabel = label
         button.accessibilityValue = value
