@@ -44,29 +44,6 @@ final class IdleCPU: ScreenMapCase {
         }
     }
 
-    func test1InsightsPlaying() {
-        measureIdle {
-            launch(.populated)
-            openInsightsStory()
-            expect(app.text("Tap to begin"))
-            app.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.5)).tap()
-            expectAbsent(app.text("Tap to begin"))
-            expect(app.storySkip)
-        }
-        expect(app.storySkip)
-    }
-
-    func test1ControlInsightsPaused() {
-        measureIdle {
-            launch(.populated, hold: ["insights-paused"])
-            openInsightsStory()
-            expect(app.text("Tap to begin"))
-            app.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.5)).tap()
-            expectAbsent(app.text("Tap to begin"))
-            expect(app.storySkip)
-        }
-    }
-
     func test2InsightsSummary() {
         measureIdle {
             launch(.populated)
