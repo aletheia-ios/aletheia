@@ -39,6 +39,14 @@ final class ReaderController: UIViewController, ReaderCanvas {
         Set((collectionView?.visibleCells ?? []).compactMap { ($0 as? PageCell)?.page })
     }
 
+    var landing: ReaderImage.Landing {
+        guard isViewLoaded else { return ReaderImage.Landing() }
+        let urls = visiblePages
+            .sorted { ($0.index, $0.chapter) < ($1.index, $1.chapter) }
+            .map(\.url)
+        return ReaderImage.Landing(urls: urls, width: pageWidth, scale: pageScale)
+    }
+
     private var collectionView: UICollectionView!
     private var dataSource: DataSource!
     private lazy var prefetcher = PagePrefetcher(

@@ -18,6 +18,8 @@ final class FakeCanvas: ReaderCanvas {
 
     var visiblePages: Set<ReaderPage> { [] }
 
+    var landing = ReaderImage.Landing()
+
     func setOrder(_ value: [ReaderChapter.ID]) {}
 
     func bypassCache(for chapterPages: [ReaderPage]) {

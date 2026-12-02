@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import Kingfisher
 import Observation
 import UIKit
 
@@ -18,6 +19,8 @@ final class ReaderEngine {
     private let runner: NavigationRunner
     private let preloader: NeighbourPreloader
     private var board: SeparatorBoard
+    @ObservationIgnored private let images: ImageCache
+    @ObservationIgnored private var landing = ReaderImage.Landing()
 
     @ObservationIgnored private weak var canvas: (any ReaderCanvas)?
     @ObservationIgnored weak var host: (any ReaderEngineEvents)?
@@ -43,7 +46,8 @@ final class ReaderEngine {
         series: String = "",
         boundaries: [ReaderChapter.ID: ReaderBoundaryInfo] = [:],
         source: any ReaderPageSource,
-        configuration: ReaderConfiguration
+        configuration: ReaderConfiguration,
+        images: ImageCache = ReaderImage.cache
     ) {
         let order = ChapterOrder(chapters)
         let window = ChapterWindow(source: source, order: order.ids, limit: configuration.windowSize)
@@ -54,6 +58,7 @@ final class ReaderEngine {
         self.runner = runner
         self.preloader = NeighbourPreloader(window: window, order: order, runner: runner)
         self.board = SeparatorBoard(order: order, boundaries: boundaries)
+        self.images = images
         self.configuration = configuration
         runner.host = self
     }
@@ -61,6 +66,10 @@ final class ReaderEngine {
     // MARK: Lifecycle
 
     var visiblePages: Set<ReaderPage> { canvas?.visiblePages ?? [] }
+
+    private func rememberLanding() {
+        if let canvas, !canvas.landing.urls.isEmpty { landing = canvas.landing }
+    }
 
     func attach(_ controller: ReaderController) {
         attach(canvas: controller)
@@ -77,6 +86,8 @@ final class ReaderEngine {
         guard !runner.closed else { return }
         runner.close()
         preloader.cancel()
+        rememberLanding()
+        ReaderImage.release(keeping: landing, in: images)
         host = nil
 
         if isAutoScrolling { endAutoScroll() }
@@ -321,6 +332,7 @@ extension ReaderEngine: ReaderControllerEvents {
         _ visible: ReaderPage, index: Int, total: Int, origin: ReaderController.Origin
     ) {
         guard !runner.closed, !runner.navigating else { return }
+        rememberLanding()
 
         page = index
         pageCount = total
