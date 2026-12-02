@@ -1,21 +1,21 @@
 {
- "date": "2026-12-02T21:23:25",
+ "date": "2026-12-03T01:17:42",
  "label": "before-idle",
  "commit": "e71e1986",
- "load": 3.38,
+ "load": 4.99,
  "metrics": [
   {
    "test": "IdleCPU/test0SettingsRoot()",
    "metric": "CPU Cycles (aletheia)",
    "unit": "kC",
    "values": [
-    222519.6,
-    196242.4,
-    68697.2,
-    47044.0,
-    43260.4
+    188885.5,
+    176167.7,
+    93814.7,
+    40465.6,
+    38482.6
    ],
-   "median": 68697.2,
+   "median": 93814.7,
    "runtime": "iOS 27.2"
   },
   {
@@ -23,13 +23,13 @@
    "metric": "CPU Time (aletheia)",
    "unit": "ms",
    "values": [
-    76.9,
-    125.4,
-    58.5,
-    33.8,
-    27.0
+    98.2,
+    120.8,
+    61.3,
+    28.5,
+    30.6
    ],
-   "median": 58.5,
+   "median": 61.3,
    "runtime": "iOS 27.2"
   },
   {
@@ -37,97 +37,13 @@
    "metric": "CPU Instructions Retired (aletheia)",
    "unit": "kI",
    "values": [
-    270763.5,
-    273285.3,
-    77851.0,
-    35799.9,
-    35797.6
+    274053.3,
+    270874.9,
+    129966.7,
+    35784.1,
+    35817.9
    ],
-   "median": 77851.0,
-   "runtime": "iOS 27.2"
-  },
-  {
-   "test": "IdleCPU/test1InsightsPlaying()",
-   "metric": "CPU Cycles (aletheia)",
-   "unit": "kC",
-   "values": [
-    4281919.4,
-    3096820.7,
-    3112960.2,
-    3085565.6,
-    3100349.7
-   ],
-   "median": 3100349.7,
-   "runtime": "iOS 27.2"
-  },
-  {
-   "test": "IdleCPU/test1InsightsPlaying()",
-   "metric": "CPU Time (aletheia)",
-   "unit": "ms",
-   "values": [
-    2140.5,
-    1938.3,
-    1915.4,
-    1870.8,
-    1830.9
-   ],
-   "median": 1915.4,
-   "runtime": "iOS 27.2"
-  },
-  {
-   "test": "IdleCPU/test1InsightsPlaying()",
-   "metric": "CPU Instructions Retired (aletheia)",
-   "unit": "kI",
-   "values": [
-    12029273.8,
-    10369894.3,
-    10389147.8,
-    10366975.1,
-    10369028.1
-   ],
-   "median": 10369894.3,
-   "runtime": "iOS 27.2"
-  },
-  {
-   "test": "IdleCPU/test1ControlInsightsPaused()",
-   "metric": "CPU Cycles (aletheia)",
-   "unit": "kC",
-   "values": [
-    4012383.6,
-    3140255.5,
-    3164945.7,
-    3153891.4,
-    3203072.6
-   ],
-   "median": 3164945.7,
-   "runtime": "iOS 27.2"
-  },
-  {
-   "test": "IdleCPU/test1ControlInsightsPaused()",
-   "metric": "CPU Time (aletheia)",
-   "unit": "ms",
-   "values": [
-    2029.0,
-    1929.5,
-    1974.3,
-    1939.5,
-    1956.6
-   ],
-   "median": 1956.6,
-   "runtime": "iOS 27.2"
-  },
-  {
-   "test": "IdleCPU/test1ControlInsightsPaused()",
-   "metric": "CPU Instructions Retired (aletheia)",
-   "unit": "kI",
-   "values": [
-    11568402.8,
-    10367014.9,
-    10384194.7,
-    10357199.8,
-    10350832.2
-   ],
-   "median": 10367014.9,
+   "median": 129966.7,
    "runtime": "iOS 27.2"
   },
   {
@@ -135,13 +51,13 @@
    "metric": "CPU Cycles (aletheia)",
    "unit": "kC",
    "values": [
-    3866670.7,
-    3077945.1,
-    3163777.9,
-    3288353.3,
-    3117903.6
+    3978089.0,
+    3127884.5,
+    3113363.6,
+    3100883.3,
+    3060255.6
    ],
-   "median": 3163777.9,
+   "median": 3113363.6,
    "runtime": "iOS 27.2"
   },
   {
@@ -149,13 +65,13 @@
    "metric": "CPU Time (aletheia)",
    "unit": "ms",
    "values": [
-    1729.9,
-    1766.4,
-    1557.9,
-    1521.0,
-    1521.5
+    2063.0,
+    2071.9,
+    2054.8,
+    2027.4,
+    2002.5
    ],
-   "median": 1557.9,
+   "median": 2054.8,
    "runtime": "iOS 27.2"
   },
   {
@@ -163,13 +79,13 @@
    "metric": "CPU Instructions Retired (aletheia)",
    "unit": "kI",
    "values": [
-    11224033.9,
-    10375752.5,
-    10363941.1,
-    10409289.7,
-    10365418.7
+    11612015.4,
+    10388344.3,
+    10348768.5,
+    10390296.8,
+    10353166.7
    ],
-   "median": 10375752.5,
+   "median": 10388344.3,
    "runtime": "iOS 27.2"
   },
   {
@@ -177,13 +93,13 @@
    "metric": "CPU Cycles (aletheia)",
    "unit": "kC",
    "values": [
-    6037925.7,
-    3749388.6,
-    3583406.2,
-    3523671.4,
-    3755089.0
+    6369952.2,
+    3691633.3,
+    3653476.4,
+    3578496.3,
+    3503274.3
    ],
-   "median": 3749388.6,
+   "median": 3653476.4,
    "runtime": "iOS 27.2"
   },
   {
@@ -191,13 +107,13 @@
    "metric": "CPU Time (aletheia)",
    "unit": "ms",
    "values": [
-    2069.5,
-    1623.7,
-    1758.8,
-    1844.4,
-    1789.9
+    2495.9,
+    2002.4,
+    2011.4,
+    1970.9,
+    1820.6
    ],
-   "median": 1789.9,
+   "median": 2002.4,
    "runtime": "iOS 27.2"
   },
   {
@@ -205,13 +121,13 @@
    "metric": "CPU Instructions Retired (aletheia)",
    "unit": "kI",
    "values": [
-    12132652.0,
-    9410737.0,
-    9398193.2,
-    9428335.0,
-    9400205.3
+    12629586.9,
+    9430580.5,
+    9403225.7,
+    9399531.1,
+    9412903.8
    ],
-   "median": 9410737.0,
+   "median": 9412903.8,
    "runtime": "iOS 27.2"
   },
   {
@@ -219,13 +135,13 @@
    "metric": "CPU Cycles (aletheia)",
    "unit": "kC",
    "values": [
-    3895036.0,
-    4413023.9,
-    4682579.3,
-    58378.4,
-    58323.2
+    3640258.1,
+    3545935.1,
+    4458156.4,
+    50286.0,
+    40892.7
    ],
-   "median": 3895036.0,
+   "median": 3545935.1,
    "runtime": "iOS 27.2"
   },
   {
@@ -233,13 +149,13 @@
    "metric": "CPU Time (aletheia)",
    "unit": "ms",
    "values": [
-    2058.4,
-    1968.6,
-    1890.7,
-    36.4,
-    39.7
+    2471.6,
+    2536.6,
+    2759.9,
+    46.5,
+    36.9
    ],
-   "median": 1890.7,
+   "median": 2471.6,
    "runtime": "iOS 27.2"
   },
   {
@@ -247,13 +163,13 @@
    "metric": "CPU Instructions Retired (aletheia)",
    "unit": "kI",
    "values": [
-    10184285.3,
-    10915040.6,
-    10148583,
-    39459.3,
-    39158.6
+    9796007.5,
+    9759477.5,
+    11503989.1,
+    55251.9,
+    36475.7
    ],
-   "median": 10148583,
+   "median": 9759477.5,
    "runtime": "iOS 27.2"
   },
   {
@@ -261,13 +177,13 @@
    "metric": "CPU Cycles (aletheia)",
    "unit": "kC",
    "values": [
-    4021315.3,
-    4256889.6,
-    3977774.8,
-    56978.7,
-    46168.2
+    2763595.9,
+    2859915.3,
+    2718929.2,
+    2469515.8,
+    2613072.0
    ],
-   "median": 3977774.8,
+   "median": 2718929.2,
    "runtime": "iOS 27.2"
   },
   {
@@ -275,13 +191,13 @@
    "metric": "CPU Time (aletheia)",
    "unit": "ms",
    "values": [
-    2009.0,
-    2302.6,
-    2234.1,
-    35.4,
-    39.1
+    1974.1,
+    2097.3,
+    1985.3,
+    1761.9,
+    1963.8
    ],
-   "median": 2009.0,
+   "median": 1974.1,
    "runtime": "iOS 27.2"
   },
   {
@@ -289,13 +205,13 @@
    "metric": "CPU Instructions Retired (aletheia)",
    "unit": "kI",
    "values": [
-    10229283.8,
-    10872347.7,
-    10093035.0,
-    39004.0,
-    40810.9
+    8944166.3,
+    8952292.4,
+    8796781.8,
+    8708112.2,
+    8682111.1
    ],
-   "median": 10093035.0,
+   "median": 8796781.8,
    "runtime": "iOS 27.2"
   },
   {
@@ -303,13 +219,13 @@
    "metric": "CPU Cycles (aletheia)",
    "unit": "kC",
    "values": [
-    708568.0,
-    678221.7,
-    532409.3,
-    526966.3,
-    524576.1
+    554011.5,
+    607256.2,
+    388187.7,
+    432670.0,
+    458737.6
    ],
-   "median": 532409.3,
+   "median": 458737.6,
    "runtime": "iOS 27.2"
   },
   {
@@ -317,13 +233,13 @@
    "metric": "CPU Time (aletheia)",
    "unit": "ms",
    "values": [
-    486.1,
-    444.6,
-    372.6,
-    364.1,
-    359.9
+    435.0,
+    443.6,
+    293.3,
+    312.7,
+    283.0
    ],
-   "median": 372.6,
+   "median": 312.7,
    "runtime": "iOS 27.2"
   },
   {
@@ -331,13 +247,13 @@
    "metric": "CPU Instructions Retired (aletheia)",
    "unit": "kI",
    "values": [
-    722015.2,
-    674465.6,
-    486369.3,
-    486379.1,
-    488058.3
+    721295.9,
+    721434.3,
+    485532.9,
+    485528.9,
+    485480.7
    ],
-   "median": 488058.3,
+   "median": 485532.9,
    "runtime": "iOS 27.2"
   },
   {
@@ -345,13 +261,13 @@
    "metric": "CPU Cycles (aletheia)",
    "unit": "kC",
    "values": [
-    177130.8,
-    149411.7,
-    39198.9,
-    38402.4,
-    39580.3
+    135644.6,
+    130230.5,
+    39246.2,
+    39912.4,
+    41635.6
    ],
-   "median": 39580.3,
+   "median": 41635.6,
    "runtime": "iOS 27.2"
   },
   {
@@ -359,13 +275,13 @@
    "metric": "CPU Time (aletheia)",
    "unit": "ms",
    "values": [
-    137.2,
-    108.5,
+    102.4,
+    104.0,
     33.8,
-    34.5,
-    33.0
+    38.8,
+    30.1
    ],
-   "median": 34.5,
+   "median": 38.8,
    "runtime": "iOS 27.2"
   },
   {
@@ -373,13 +289,13 @@
    "metric": "CPU Instructions Retired (aletheia)",
    "unit": "kI",
    "values": [
-    273185.1,
-    226926.2,
-    38070.7,
-    37665.7,
-    37405.4
+    253622.2,
+    251385.9,
+    37369.7,
+    37449.9,
+    37328.0
    ],
-   "median": 38070.7,
+   "median": 37449.9,
    "runtime": "iOS 27.2"
   },
   {
@@ -387,13 +303,13 @@
    "metric": "CPU Cycles (aletheia)",
    "unit": "kC",
    "values": [
-    227328.5,
-    238851.0,
-    128736.3,
-    87383.4,
-    88519.3
+    180371.1,
+    179379.3,
+    133702.4,
+    47244.6,
+    43051.5
    ],
-   "median": 128736.3,
+   "median": 133702.4,
    "runtime": "iOS 27.2"
   },
   {
@@ -401,13 +317,13 @@
    "metric": "CPU Time (aletheia)",
    "unit": "ms",
    "values": [
-    106.8,
-    106.9,
-    56.6,
-    40.0,
+    150.5,
+    147.8,
+    113.6,
+    38.6,
     36.2
    ],
-   "median": 56.6,
+   "median": 113.6,
    "runtime": "iOS 27.2"
   },
   {
@@ -415,13 +331,13 @@
    "metric": "CPU Instructions Retired (aletheia)",
    "unit": "kI",
    "values": [
-    255497.7,
-    259941.5,
-    120944.7,
-    37137.4,
-    36787.6
+    273460.0,
+    273672.8,
+    202199.9,
+    36218.1,
+    36241.0
    ],
-   "median": 120944.7,
+   "median": 202199.9,
    "runtime": "iOS 27.2"
   },
   {
@@ -429,13 +345,13 @@
    "metric": "CPU Cycles (aletheia)",
    "unit": "kC",
    "values": [
-    258393.8,
-    285422.8,
-    142906.7,
-    67877.5,
-    73499.1
+    172047.9,
+    175039.5,
+    130700.5,
+    42988.3,
+    37203.7
    ],
-   "median": 142906.7,
+   "median": 130700.5,
    "runtime": "iOS 27.2"
   },
   {
@@ -443,13 +359,13 @@
    "metric": "CPU Time (aletheia)",
    "unit": "ms",
    "values": [
-    135.8,
-    148.9,
-    66.9,
-    35.7,
-    37.6
+    154.2,
+    161.4,
+    113.5,
+    25.2,
+    30.3
    ],
-   "median": 66.9,
+   "median": 113.5,
    "runtime": "iOS 27.2"
   },
   {
@@ -457,13 +373,13 @@
    "metric": "CPU Instructions Retired (aletheia)",
    "unit": "kI",
    "values": [
-    272445.3,
-    272965.3,
-    131214.4,
-    36507.9,
-    36713.4
+    273909.2,
+    289725.0,
+    202489.7,
+    36221.7,
+    36231.6
    ],
-   "median": 131214.4,
+   "median": 202489.7,
    "runtime": "iOS 27.2"
   }
  ]
