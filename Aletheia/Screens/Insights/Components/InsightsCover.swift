@@ -148,9 +148,10 @@ final class InsightsCoverView: UIView {
             ]
         ) { [weak self] result in
             Task { @MainActor in
+                guard let self, self.setup == next else { return }
                 switch result {
-                case .success(let value): self?.image.image = value.image
-                case .failure: self?.missing.isHidden = false
+                case .success(let value): self.image.image = value.image
+                case .failure: self.missing.isHidden = false
                 }
             }
         }
