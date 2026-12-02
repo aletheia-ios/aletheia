@@ -93,3 +93,13 @@ jobs:
             results.xcresult
             xcodebuild.log
           retention-days: 7
+
+  commits:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Commit subjects
+        run: scripts/checks/commit-subjects.sh "origin/${{ github.base_ref }}"
