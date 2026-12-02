@@ -6,6 +6,7 @@
 //
 
 import SwiftUI
+import UIKit
 
 struct InsightsHalftone: View {
     let colors: [Color]
@@ -122,5 +123,174 @@ struct InsightsHalftone: View {
             context.fill(far[index], with: .color(colors[index].opacity(Layout.faint * strength)))
             context.fill(near[index], with: .color(colors[index].opacity(strength)))
         }
+    }
+}
+
+final class HalftoneView: UIView {
+    struct Setup: Equatable {
+        let tints: [HalftoneTint]
+        let seed: Int
+        let strength: Double
+        let size: CGSize
+        let scale: CGFloat
+    }
+
+    private(set) var patterns: [CALayer] = []
+    private(set) var moving: [[CALayer]] = []
+    private var setup: Setup?
+    private var tints: [HalftoneTint] = []
+    private var seed = 0
+    private var strength = 1.0
+    private var scale: CGFloat = 1
+    private var offset: CGFloat = 0
+    private var requested = false
+    private var running = false
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        isUserInteractionEnabled = false
+        backgroundColor = .clear
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    func configure(tints: [UIColor], seed: Int, strength: Double, scale: CGFloat) {
+        self.tints = tints.prefix(HalftoneMotion.limit).map {
+            HalftoneTint($0.resolvedColor(with: traitCollection))
+        }
+        self.seed = seed
+        self.strength = strength
+        self.scale = scale
+        build()
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        build()
+    }
+
+    private func build() {
+        let next = Setup(
+            tints: tints, seed: seed, strength: strength, size: bounds.size, scale: scale)
+        guard next != setup, next.size.width > 0, next.size.height > 0 else { return }
+        setup = next
+
+        patterns.forEach { $0.removeFromSuperlayer() }
+        moving.forEach { $0.last?.removeFromSuperlayer() }
+        patterns = []
+        moving = []
+
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        let r = HalftoneMotion.lightRadius(size: next.size)
+        for (index, tint) in tints.enumerated() {
+            let center = HalftoneMotion.base(
+                index: index, count: tints.count, seed: seed, size: next.size)
+
+            let reach = r * HalftoneMotion.glowReach
+            let glow = CAGradientLayer()
+            glow.type = .radial
+            glow.startPoint = CGPoint(x: 0.5, y: 0.5)
+            glow.endPoint = CGPoint(x: 1, y: 1)
+            glow.colors = [
+                tint.color.withAlphaComponent(CGFloat(HalftoneMotion.glowOpacity * strength)).cgColor,
+                tint.color.withAlphaComponent(0).cgColor,
+            ]
+            glow.bounds = CGRect(x: 0, y: 0, width: reach * 2, height: reach * 2)
+            glow.position = center
+            layer.addSublayer(glow)
+
+            var movers: [CALayer] = []
+            for band in 0..<HalftoneMotion.bands {
+                let pattern = CALayer()
+                pattern.frame = bounds
+                pattern.backgroundColor = UIColor(
+                    patternImage: HalftoneTiles.tile(
+                        radius: HalftoneMotion.dotRadius(field: HalftoneMotion.bandFields[band]),
+                        tint: tint, scale: scale)
+                ).cgColor
+                pattern.opacity = Float(HalftoneMotion.bandOpacity(band: band) * strength)
+
+                let spec = HalftoneMotion.mask(band: band, radius: r)
+                let mask = CAGradientLayer()
+                mask.type = .radial
+                mask.startPoint = CGPoint(x: 0.5, y: 0.5)
+                mask.endPoint = CGPoint(x: 1, y: 1)
+                mask.bounds = CGRect(x: 0, y: 0, width: spec.radius * 2, height: spec.radius * 2)
+                mask.position = center
+                mask.colors = spec.stops.map { UIColor.black.withAlphaComponent($0.alpha).cgColor }
+                mask.locations = spec.stops.map { NSNumber(value: Double($0.location)) }
+                pattern.mask = mask
+
+                layer.addSublayer(pattern)
+                patterns.append(pattern)
+                movers.append(mask)
+            }
+            movers.append(glow)
+            moving.append(movers)
+        }
+        CATransaction.commit()
+        restart()
+    }
+
+    func setOffset(_ offset: CGFloat) {
+        guard offset != self.offset else { return }
+        self.offset = offset
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        for (index, layers) in moving.enumerated() {
+            layers.forEach { settle($0, index: index) }
+        }
+        CATransaction.commit()
+    }
+
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        apply()
+    }
+
+    func setRunning(_ running: Bool) {
+        requested = running
+        apply()
+    }
+
+    private func apply() {
+        let next = requested && window != nil
+        guard next != running else { return }
+        running = next
+        restart()
+    }
+
+    private func settle(_ layer: CALayer, index: Int) {
+        let size = bounds.size
+        let x = running ? 0 : HalftoneMotion.driftX(index: index, seed: seed, size: size, time: 0)
+        let y =
+            (running ? 0 : HalftoneMotion.driftY(index: index, seed: seed, size: size, time: 0))
+            - offset * HalftoneMotion.parallax
+        layer.setValue(x, forKeyPath: "transform.translation.x")
+        layer.setValue(y, forKeyPath: "transform.translation.y")
+    }
+
+    private func restart() {
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        let now = Date.timeIntervalSinceReferenceDate
+        for (index, layers) in moving.enumerated() {
+            for layer in layers {
+                layer.removeAllAnimations()
+                settle(layer, index: index)
+                if running {
+                    for (key, animation) in HalftoneMotion.driftAnimations(
+                        index: index, seed: seed, size: bounds.size, now: now)
+                    {
+                        layer.add(animation, forKey: key)
+                    }
+                }
+            }
+        }
+        CATransaction.commit()
     }
 }
