@@ -55,6 +55,7 @@ struct DetailsCovers: View {
         static let selectedLift: CGFloat = 1.06
         static let unselectedScale: CGFloat = 0.95
         static let backdropBlur: CGFloat = 70
+        static let backdropSample = CGSize(width: 120, height: 180)
         static let backdropScale: CGFloat = 1.4
         static let backdropDim: Double = 0.62
         static let backdropSaturation: Double = 1.3
@@ -336,6 +337,7 @@ extension DetailsCovers {
                 if let current {
                     KFImage(current.artwork)
                         .requestModifier(current.modifier(in: compositor.registry))
+                        .setProcessor(CoverDownsampler(size: Layout.backdropSample, mode: .fill))
                         .resizable()
                         .placeholder { Color.clear }
                         .fade(duration: 0.25)

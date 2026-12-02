@@ -88,6 +88,7 @@ private struct FeedRow: View {
     var live = true
 
     @Environment(\.dimensions) private var dimensions
+    @Environment(\.displayScale) private var displayScale
 
     var body: some View {
         let item = result.recommendation
@@ -185,6 +186,11 @@ private struct FeedRow: View {
 
     private func Cover(_ url: URL?, tilt: Double) -> some View {
         KFImage(url)
+            .setProcessor(
+                CoverDownsampler(
+                    size: CGSize(width: FeedLayout.coverWidth, height: FeedLayout.coverWidth / FeedLayout.coverAspect),
+                    mode: .fill))
+            .scaleFactor(displayScale)
             .placeholder {
                 RoundedRectangle(cornerRadius: dimensions.radius.radius8, style: .continuous)
                     .fill(.primary.opacity(FeedLayout.placeholder))

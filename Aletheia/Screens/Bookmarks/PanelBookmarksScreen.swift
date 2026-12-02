@@ -12,6 +12,7 @@ import Tagged
 struct PanelBookmarksScreen: View {
     @Environment(\.compositor) private var compositor
     @Environment(\.dimensions) private var dimensions
+    @Environment(\.displayScale) private var displayScale
 
     @Namespace private var zoom
     @State private var vm: PanelBookmarksViewModel?
@@ -19,6 +20,7 @@ struct PanelBookmarksScreen: View {
     @State private var query = ""
     @State private var sort = PanelSort.newest
     @State private var deleting: PanelBookmarkRecord?
+    @State private var columnWidth: CGFloat = 0
 
     private let seriesId: SeriesRecord.ID?
 
@@ -212,6 +214,11 @@ struct PanelBookmarksScreen: View {
                     }
                 }
                 .frame(maxWidth: .infinity)
+                .onGeometryChange(for: CGFloat.self) { proxy in
+                    proxy.size.width.rounded()
+                } action: {
+                    columnWidth = $0
+                }
             }
         }
     }
@@ -251,18 +258,26 @@ struct PanelBookmarksScreen: View {
 
     private func Art(_ bookmark: PanelBookmarkRecord, vm: PanelBookmarksViewModel) -> some View {
         let shape = RoundedRectangle(cornerRadius: dimensions.radius.radius12)
+        let aspect = vm.aspect(for: bookmark) ?? Layout.fallbackAspect
+        let slot = CGSize(width: columnWidth, height: (columnWidth / aspect).rounded())
 
         return Color.clear
-            .aspectRatio(vm.aspect(for: bookmark) ?? Layout.fallbackAspect, contentMode: .fit)
+            .aspectRatio(aspect, contentMode: .fit)
             .overlay {
                 if let cover = vm.cover(for: bookmark) {
-                    KFImage(cover)
-                        .loadDiskFileSynchronously(false)
-                        .backgroundDecode()
-                        .resizable()
-                        .placeholder { shape.fill(.primary.opacity(Layout.fillOpacity)) }
-                        .fade(duration: 0.25)
-                        .scaledToFill()
+                    if columnWidth > 0 {
+                        KFImage(cover)
+                            .setProcessor(CoverDownsampler(size: slot, mode: .fill))
+                            .scaleFactor(displayScale)
+                            .loadDiskFileSynchronously(false)
+                            .backgroundDecode()
+                            .resizable()
+                            .placeholder { shape.fill(.primary.opacity(Layout.fillOpacity)) }
+                            .fade(duration: 0.25)
+                            .scaledToFill()
+                    } else {
+                        shape.fill(.primary.opacity(Layout.fillOpacity))
+                    }
                 } else {
                     shape.fill(.primary.opacity(Layout.fillOpacity))
                         .overlay {
