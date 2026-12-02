@@ -48,7 +48,7 @@ bad=$(grep -rn 'UserDefaults\.standard' Tests)
 [ -n "$bad" ] && fail "tests must inject a per-test UserDefaults suite(suiteName:), not .standard, so results do not depend on test order:
 $bad"
 
-bad=$(grep -rnF 'menuStyle(.button)' Aletheia/Screens/Reader --include='*.swift' | grep -v '^Aletheia/Screens/Reader/Components/ChromeControls.swift:')
+bad=$(grep -rnF 'menuStyle(.button)' Aletheia/Screens/Reader --include='*.swift')
 [ -n "$bad" ] && fail "a SwiftUI Menu with .menuStyle(.button) nests an unnamed button, so reader menus are built with ChromeMenu:
 $bad"
 
