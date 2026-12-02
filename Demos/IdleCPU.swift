@@ -62,19 +62,32 @@ final class IdleCPU: ScreenMapCase {
         }
     }
 
+    private func wrapped(back: Bool) {
+        if !app.text("Your week in reading").exists {
+            tap(app.picksCard)
+            expect(app.text("Your week in reading"))
+        } else if back {
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.5)).tap()
+        }
+    }
+
     func test4WrappedPlaying() {
         measureIdle {
-            openPicks()
-            expect(app.text("Your week in reading"))
+            launch(.populated, arguments: v4)
+            tap(app.tab("Search"))
+            expect(app.picksCard)
         } between: {
-            app.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.5)).tap()
+            wrapped(back: true)
         }
     }
 
     func test4ControlWrappedPaused() {
         measureIdle {
-            openPicks(hold: ["wrapped-paused"])
-            expect(app.text("Your week in reading"))
+            launch(.populated, hold: ["wrapped-paused"], arguments: v4)
+            tap(app.tab("Search"))
+            expect(app.picksCard)
+        } between: {
+            wrapped(back: false)
         }
     }
 
