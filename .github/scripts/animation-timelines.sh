@@ -8,7 +8,7 @@
 # (see Screens/Sources/Home/SourceHero.swift). If a per-frame timeline is truly needed,
 # lower the count here and raise it in the same change with a measured justification.
 
-max=6
+max=4
 count=$(grep -rE 'TimelineView\(\.animation' Aletheia --include='*.swift' | wc -l | tr -d ' ')
 
 if [ "$count" -gt "$max" ]; then
