@@ -22,7 +22,6 @@ struct ReaderSourceSwitcher: View {
         static let markerSize: CGFloat = 8
         static let titleInset: CGFloat = 20
         static let untitled = "No title provided"
-        static let fillOpacity: Double = 0.1
         static let rowSpacing: CGFloat = 8
         static let sectionGap: CGFloat = 20
         static let tintOpacity: Double = 0.3
@@ -58,23 +57,9 @@ struct ReaderSourceSwitcher: View {
     }
 
     var body: some View {
-        NavigationStack {
-            Content
-                .navigationTitle("Read From")
-                .navigationSubtitle(subtitle)
-                .navigationBarTitleDisplayMode(.inline)
-                .containerBackground(.clear, for: .navigation)
-                .toolbar {
-                    ToolbarItem(placement: .topBarTrailing) {
-                        Button("Close", systemImage: "xmark") { dismiss() }
-                            .labelStyle(.iconOnly)
-                    }
-                }
-        }
-        .presentationDetents([.medium, .large])
-        .presentationDragIndicator(.visible)
-        .environment(\.colorScheme, .dark)
-        .animation(.settle, value: phase)
+        Content
+            .readerSheet(Text("Read From"), subtitle: subtitle)
+            .animation(.settle, value: phase)
     }
 }
 
@@ -147,7 +132,7 @@ extension ReaderSourceSwitcher {
 
     fileprivate func SourceHeader(_ source: Source, marker: String?) -> some View {
         HStack(spacing: dimensions.spacing.space8) {
-            Icon(source.icon)
+            SourceIcon(source.icon, size: Layout.iconSize)
 
             Text(source.name)
                 .font(.footnote)
@@ -233,17 +218,6 @@ extension ReaderSourceSwitcher {
                 .font(.caption)
                 .foregroundStyle(Palette.successText)
                 .accessibilityLabel("Downloaded")
-        }
-    }
-
-    @ViewBuilder
-    fileprivate func Icon(_ icon: URL?) -> some View {
-        if let icon {
-            SourceIcon(icon, size: Layout.iconSize)
-        } else {
-            RoundedRectangle(cornerRadius: dimensions.radius.radius4)
-                .fill(.primary.opacity(Layout.fillOpacity))
-                .frame(width: Layout.iconSize, height: Layout.iconSize)
         }
     }
 

@@ -17,7 +17,6 @@ struct ReaderCommentsSheet: View {
     var fetchReplies: (ChapterSlot.Option, String) async throws -> [Comment]
 
     @Environment(\.dimensions) private var dimensions
-    @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
 
     @State private var chosen: OriginRecord.ID?
@@ -47,7 +46,6 @@ struct ReaderCommentsSheet: View {
         static let connectorReach: CGFloat = 12
 
         static let connectorInset: CGFloat = 8
-        static let fillOpacity: Double = 0.1
         static let imageHeight: CGFloat = 160
         static let spoilerRadius: CGFloat = 6
     }
@@ -146,24 +144,10 @@ struct ReaderCommentsSheet: View {
     }
 
     var body: some View {
-        NavigationStack {
-            Content
-                .navigationTitle("Comments")
-                .navigationSubtitle(selected?.name ?? "")
-                .navigationBarTitleDisplayMode(.inline)
-                .containerBackground(.clear, for: .navigation)
-                .toolbar {
-                    ToolbarItem(placement: .topBarTrailing) {
-                        Button("Close", systemImage: "xmark") { dismiss() }
-                            .labelStyle(.iconOnly)
-                    }
-                }
-        }
-        .presentationDetents([.medium, .large])
-        .presentationDragIndicator(.visible)
-        .environment(\.colorScheme, .dark)
-        .animation(.settle, value: phase)
-        .task(id: selected?.id) { await load(reset: true) }
+        Content
+            .readerSheet(Text("Comments"), subtitle: Text(selected?.name ?? ""))
+            .animation(.settle, value: phase)
+            .task(id: selected?.id) { await load(reset: true) }
     }
 }
 
@@ -269,7 +253,7 @@ extension ReaderCommentsSheet {
         let active = origin.id == selected?.id
 
         return HStack(spacing: dimensions.spacing.space4) {
-            Icon(origin.icon)
+            SourceIcon(origin.icon, size: Layout.iconSize)
 
             Text(origin.name)
                 .font(.subheadline)
@@ -284,22 +268,12 @@ extension ReaderCommentsSheet {
         .padding(.vertical, dimensions.spacing.space8)
         .foregroundStyle(active ? Palette.brandText : .secondary)
         .background(
-            active ? Palette.brandSubtle : .primary.opacity(Layout.fillOpacity),
+            active ? Palette.brandSubtle : .primary.opacity(ReaderSheetStyle.tileFill),
             in: .capsule
         )
         .tappable { chosen = origin.id }
     }
 
-    @ViewBuilder
-    fileprivate func Icon(_ icon: URL?) -> some View {
-        if let icon {
-            SourceIcon(icon, size: Layout.iconSize)
-        } else {
-            RoundedRectangle(cornerRadius: dimensions.radius.radius4)
-                .fill(.primary.opacity(Layout.fillOpacity))
-                .frame(width: Layout.iconSize, height: Layout.iconSize)
-        }
-    }
 }
 
 extension ReaderCommentsSheet {
@@ -340,7 +314,7 @@ extension ReaderCommentsSheet {
             if line.hasChildren {
                 ThreadConnector(drop: Layout.connectorDrop, reach: Layout.connectorReach)
                     .stroke(
-                        .primary.opacity(Layout.fillOpacity),
+                        .primary.opacity(ReaderSheetStyle.tileFill),
                         style: StrokeStyle(lineWidth: Layout.railWidth, lineCap: .round)
                     )
                     .padding(.top, Layout.avatarSize + Layout.connectorInset)
@@ -453,7 +427,7 @@ extension ReaderCommentsSheet {
         .padding(dimensions.spacing.space8)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(
-            .primary.opacity(Layout.fillOpacity),
+            .primary.opacity(ReaderSheetStyle.tileFill),
             in: .rect(cornerRadius: dimensions.radius.radius8)
         )
         .blur(radius: open ? 0 : Layout.spoilerRadius)
@@ -535,7 +509,7 @@ extension ReaderCommentsSheet {
 
     fileprivate func Initials(_ name: String) -> some View {
         Circle()
-            .fill(.primary.opacity(Layout.fillOpacity))
+            .fill(.primary.opacity(ReaderSheetStyle.tileFill))
             .frame(width: Layout.avatarSize, height: Layout.avatarSize)
             .overlay {
                 Text(name.prefix(1))
