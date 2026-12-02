@@ -11,14 +11,12 @@ struct ReaderInfoSheet: View {
     let load: () async -> ReaderViewModel.Info?
 
     @Environment(\.dimensions) private var dimensions
-    @Environment(\.dismiss) private var dismiss
 
     @State private var info: ReaderViewModel.Info?
 
     private enum Layout {
         static let coverWidth: CGFloat = 120
         static let coverAspect: CGFloat = 11 / 16
-        static let fillOpacity: Double = 0.08
         static let tagCeiling = 12
         static let titleHeight: CGFloat = 22
         static let lineHeight: CGFloat = 12
@@ -31,21 +29,9 @@ struct ReaderInfoSheet: View {
     }
 
     var body: some View {
-        NavigationStack {
-            Content
-                .toolbarTitleDisplayMode(.inline)
-                .containerBackground(.clear, for: .navigation)
-                .toolbar {
-                    ToolbarItem(placement: .topBarTrailing) {
-                        Button("Close", systemImage: "xmark") { dismiss() }
-                            .labelStyle(.iconOnly)
-                    }
-                }
-        }
-        .presentationDetents([.medium, .large])
-        .presentationDragIndicator(.visible)
-        .environment(\.colorScheme, .dark)
-        .task { info = await load() }
+        Content
+            .readerSheet()
+            .task { info = await load() }
     }
 
     @ViewBuilder
@@ -115,7 +101,7 @@ struct ReaderInfoSheet: View {
 
     private func Fill(_ radius: CGFloat? = nil) -> some View {
         RoundedRectangle(cornerRadius: radius ?? dimensions.radius.radius4, style: .continuous)
-            .fill(.primary.opacity(Layout.fillOpacity))
+            .fill(.primary.opacity(ReaderSheetStyle.cardFill))
     }
 
     private func Header(_ info: ReaderViewModel.Info) -> some View {
