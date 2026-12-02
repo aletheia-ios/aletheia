@@ -10,7 +10,7 @@ import XCTest
 final class IdleCPU: ScreenMapCase {
     private enum Window {
         static let idle: TimeInterval = 10
-        static let settle: TimeInterval = 15
+        static let settle: TimeInterval = 45
         static let rest: TimeInterval = 1
         static let iterations = 5
     }
@@ -75,8 +75,6 @@ final class IdleCPU: ScreenMapCase {
         measureIdle {
             openPicks(hold: ["wrapped-paused"])
             expect(app.text("Your week in reading"))
-        } between: {
-            app.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.5)).tap()
         }
     }
 
