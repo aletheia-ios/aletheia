@@ -15,30 +15,10 @@ struct ReaderFiltersSheet: View {
     var onWarmth: (Double) -> Void
 
     @Environment(\.dimensions) private var dimensions
-    @Environment(\.dismiss) private var dismiss
-
-    private enum Layout {
-        static let fillOpacity: Double = 0.08
-        static let pillOpacity: Double = 0.12
-    }
 
     var body: some View {
-        NavigationStack {
-            Content
-                .navigationTitle("Filters")
-                .navigationSubtitle(Text("Saved across all your series"))
-                .navigationBarTitleDisplayMode(.inline)
-                .containerBackground(.clear, for: .navigation)
-                .toolbar {
-                    ToolbarItem(placement: .topBarTrailing) {
-                        Button("Close", systemImage: "xmark") { dismiss() }
-                            .labelStyle(.iconOnly)
-                    }
-                }
-        }
-        .presentationDetents([.medium, .large])
-        .presentationDragIndicator(.visible)
-        .environment(\.colorScheme, .dark)
+        Content
+            .readerSheet(Text("Filters"), subtitle: Text("Saved across all your series"))
     }
 }
 
@@ -64,8 +44,8 @@ extension ReaderFiltersSheet {
     fileprivate func BrightnessRow(_ dim: Double) -> some View {
         let maximum = ReaderConfiguration.Defaults.maxDim
 
-        return Card {
-            SliderHeader(
+        return ReaderSheetCard {
+            ReaderSliderHeader(
                 "Brightness",
                 "Dims below what the screen alone can reach.",
                 value: (1 - dim / maximum).formatted(.percent.precision(.fractionLength(0)))
@@ -89,8 +69,8 @@ extension ReaderFiltersSheet {
         let maximum = ReaderConfiguration.Defaults.maxWarmth
         let strength = (abs(warmth) / maximum).formatted(.percent.precision(.fractionLength(0)))
 
-        return Card {
-            SliderHeader(
+        return ReaderSheetCard {
+            ReaderSliderHeader(
                 "Tint",
                 "Warmer adds an orange tint for reading at night. Cooler counters a yellowed page.",
                 value: warmth == 0
@@ -113,9 +93,9 @@ extension ReaderFiltersSheet {
     }
 
     fileprivate func ToneRow(_ configuration: ReaderConfiguration) -> some View {
-        Card {
+        ReaderSheetCard {
             Toggle(isOn: Binding(get: { configuration.grayscale }, set: onGrayscale)) {
-                Row("Greyscale", "Removes colour. Easier on the eyes at night.")
+                ReaderSheetRow("Greyscale", "Removes colour. Easier on the eyes at night.")
             }
         }
         .tint(Palette.brand)
@@ -126,48 +106,9 @@ extension ReaderFiltersSheet {
 // MARK: - Primitives
 
 extension ReaderFiltersSheet {
-    fileprivate func Card(@ViewBuilder content: () -> some View) -> some View {
-        VStack(alignment: .leading, spacing: dimensions.spacing.space12) {
-            content()
-        }
-        .padding(dimensions.spacing.space16)
-        .background {
-            RoundedRectangle(cornerRadius: dimensions.radius.radius16)
-                .fill(.primary.opacity(Layout.fillOpacity))
-        }
-    }
-
     fileprivate func Bound(_ symbol: String) -> some View {
         Image(systemName: symbol)
             .font(.caption)
             .foregroundStyle(.secondary)
-    }
-
-    fileprivate func Row(_ title: String, _ summary: String) -> some View {
-        VStack(alignment: .leading, spacing: dimensions.spacing.space2) {
-            Text(title)
-                .font(.subheadline)
-                .fontWeight(.semibold)
-
-            Text(summary)
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    fileprivate func SliderHeader(_ title: String, _ summary: String, value: String) -> some View {
-        HStack(alignment: .firstTextBaseline) {
-            Row(title, summary)
-
-            Text(value)
-                .font(.footnote.monospacedDigit())
-                .fontWeight(.medium)
-                .foregroundStyle(.secondary)
-                .padding(.horizontal, dimensions.spacing.space8)
-                .padding(.vertical, dimensions.spacing.space2)
-                .background(.primary.opacity(Layout.pillOpacity), in: .capsule)
-        }
     }
 }

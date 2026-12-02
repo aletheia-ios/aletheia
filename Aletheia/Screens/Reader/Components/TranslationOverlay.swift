@@ -24,7 +24,6 @@ struct TranslationOverlay: View {
     @Environment(\.dimensions) private var dimensions
 
     private enum Layout {
-        static let disabledOpacity: Double = 0.35
         static let glyphHeight: CGFloat = 18
         static let settle: Animation = .snappy(duration: 0.25)
     }
@@ -56,11 +55,12 @@ struct TranslationOverlay: View {
                 Spacer(minLength: 0)
 
                 ChromeCircular(
-                    "gearshape", tint: engine.configuration.chromeTint, action: onSettings)
-                    .accessibilityLabel("Translation Settings")
+                    "gearshape", tint: engine.configuration.chromeTint,
+                    label: "Translation Settings", action: onSettings)
 
                 ChromeCircular(
-                    "xmark", tint: engine.configuration.chromeTint, action: onDone)
+                    "xmark", tint: engine.configuration.chromeTint,
+                    label: "Close", action: onDone)
             }
         }
     }
@@ -132,20 +132,20 @@ struct TranslationOverlay: View {
     private var Undo: some View {
         ChromeAction("arrow.uturn.backward", label: "Undo", action: onUndo)
             .disabled(!translation.canUndo)
-            .opacity(translation.canUndo ? 1 : Layout.disabledOpacity)
+            .opacity(translation.canUndo ? 1 : ChromeMetrics.disabledOpacity)
     }
 
     private var Erase: some View {
         ChromeAction(
             "trash", label: "Clear Translations", feedback: .impact(weight: .heavy), action: onErase)
             .disabled(translation.isEmpty)
-            .opacity(translation.isEmpty ? Layout.disabledOpacity : 1)
+            .opacity(translation.isEmpty ? ChromeMetrics.disabledOpacity : 1)
     }
 
     private var List: some View {
         ChromeAction("list.bullet", label: "Translation List", action: onList)
             .disabled(listDisabled)
-            .opacity(listDisabled ? Layout.disabledOpacity : 1)
+            .opacity(listDisabled ? ChromeMetrics.disabledOpacity : 1)
     }
 
     private var listDisabled: Bool {

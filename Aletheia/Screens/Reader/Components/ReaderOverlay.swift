@@ -8,8 +8,6 @@
 import SwiftUI
 
 struct ReaderOverlay: View {
-    static let track: CGFloat = 6
-
     let engine: ReaderEngine
     let translation: TranslationStore
     let sourceIcon: URL?
@@ -40,12 +38,8 @@ struct ReaderOverlay: View {
 
     fileprivate enum Layout {
         static let speedStep: CGFloat = 5
-        static let disabledOpacity: Double = 0.35
         static let settle: Animation = .snappy(duration: 0.25)
         static let identity: Animation = .snappy(duration: 0.3)
-        static let placeholderWidth: CGFloat = 84
-        static let placeholderHeight: CGFloat = 12
-        static let placeholderFill: Double = 0.12
     }
 
     private var surface: Glass {
@@ -58,7 +52,8 @@ struct ReaderOverlay: View {
 
             Spacer(minLength: 0)
 
-            Satellites
+            ChromeSatellites(
+                tint: engine.configuration.chromeTint, onInfo: onInfo, onComments: onComments)
 
             if engine.isAutoScrolling {
                 SpeedPanel
@@ -88,10 +83,13 @@ extension ReaderOverlay {
 
                 if incognitoMode != .off { IncognitoMenu }
 
-                Circular("gearshape", action: onSettings)
-                    .accessibilityLabel("Reader Settings")
+                ChromeCircular(
+                    "gearshape", tint: engine.configuration.chromeTint,
+                    label: "Reader Settings", action: onSettings)
 
-                Circular("xmark", action: onDismiss)
+                ChromeCircular(
+                    "xmark", tint: engine.configuration.chromeTint,
+                    label: "Close", action: onDismiss)
             }
             .animation(Layout.identity, value: sourceIcon)
             .animation(Layout.identity, value: incognitoMode)
@@ -108,7 +106,7 @@ extension ReaderOverlay {
                 Button("Turn Off Incognito") { pick(onIncognitoMode)(.off) }
             }
         } label: {
-            Icon(incognitoMode.symbol)
+            ChromeIcon(incognitoMode.symbol)
                 .frame(width: dimensions.size.control, height: dimensions.size.control)
                 .glassEffect(surface, in: .circle)
                 .contentShape(.circle)
@@ -132,7 +130,7 @@ extension ReaderOverlay {
                 .id(sourceIcon)
                 .transition(.opacity.combined(with: .scale))
         } else {
-            Icon("book.closed")
+            ChromeIcon("book.closed")
                 .frame(width: dimensions.size.control, height: dimensions.size.control)
                 .glassEffect(surface, in: .circle)
                 .contentShape(.circle)
@@ -144,17 +142,14 @@ extension ReaderOverlay {
     fileprivate var Identity: some View {
         VStack(alignment: .leading, spacing: dimensions.spacing.space2) {
             if let chapter = engine.current {
-                Text("Chapter \(chapter.number.formatted())")
+                Text("Chapter \(ReadingFormat.number(chapter.number))")
                     .font(.subheadline)
                     .fontWeight(.semibold)
                     .lineLimit(1)
                     .contentTransition(.numericText(value: chapter.number))
                     .transition(.replace(reduceMotion: reduceMotion))
             } else {
-                Capsule()
-                    .fill(.white.opacity(Layout.placeholderFill))
-                    .frame(width: Layout.placeholderWidth, height: Layout.placeholderHeight)
-                    .shimmer()
+                ChromePlaceholder()
                     .transition(.replace(reduceMotion: reduceMotion))
             }
 
@@ -176,68 +171,34 @@ extension ReaderOverlay {
 
     fileprivate var subtitle: String? {
         guard let chapter = engine.current else { return nil }
-        let title = chapter.title.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !title.isEmpty else { return nil }
-
-        let number = chapter.number.formatted()
-        let redundant = ["chapter \(number)", "ch. \(number)", "ch \(number)", number]
-        guard !redundant.contains(title.lowercased()) else { return nil }
-
-        return title
+        return ReadingFormat.title(chapter.title, chapter: chapter.number)
     }
 }
 
 // MARK: - Controls
 
 extension ReaderOverlay {
-    fileprivate var Satellites: some View {
-        HStack(spacing: 0) {
-            Satellite("info", label: "Series info", action: onInfo)
-            Spacer(minLength: 0)
-            Satellite("bubble", label: "Comments", action: onComments)
-        }
-    }
-
-    fileprivate func Satellite(
-        _ name: String,
-        label: String,
-        action: @escaping () -> Void
-    ) -> some View {
-        GlassEffectContainer {
-            Icon(name)
-                .frame(width: dimensions.size.icon40, height: dimensions.size.icon40)
-                .glassEffect(surface, in: .circle)
-                .frame(width: dimensions.touchTarget, height: dimensions.touchTarget)
-                .contentShape(.circle)
-                .chromeTappable(action: action)
-                .accessibilityLabel(label)
-        }
-    }
-
     fileprivate var Controls: some View {
-        GlassEffectContainer(spacing: dimensions.spacing.space8) {
-            VStack(spacing: dimensions.spacing.space12) {
-                SeekRow
-                HStack(spacing: dimensions.spacing.space4) {
-                    LeadingActions
-                    Spacer(minLength: 0)
-                    ReaderPosition(engine: engine)
-                    Spacer(minLength: 0)
-                    TrailingActions
-                }
+        ChromePanel(tint: engine.configuration.chromeTint) {
+            SeekRow
+        } bottom: {
+            HStack(spacing: dimensions.spacing.space4) {
+                LeadingActions
+                Spacer(minLength: 0)
+                ReaderPosition(engine: engine)
+                Spacer(minLength: 0)
+                TrailingActions
             }
-            .padding(dimensions.spacing.space16)
-            .glassEffect(surface, in: .rect(cornerRadius: dimensions.radius.radius28))
         }
     }
 
     fileprivate var SeekRow: some View {
         HStack(spacing: dimensions.spacing.space12) {
-            Step(
+            ChromeStep(
                 "chevron.backward", label: "Previous Chapter", enabled: engine.canGoPrevious,
                 action: onPreviousChapter)
             ReaderScrubber(engine: engine, onSeek: onSeek)
-            Step(
+            ChromeStep(
                 "chevron.forward", label: "Next Chapter", enabled: engine.canGoNext,
                 action: onNextChapter)
         }
@@ -260,7 +221,7 @@ extension ReaderOverlay {
             Action("hand.tap", label: "Tap Zones", action: onTapZones)
             Action("arrow.clockwise", label: "Reload Chapter", action: onReload)
                 .disabled(engine.isLoading)
-                .opacity(engine.isLoading ? Layout.disabledOpacity : 1)
+                .opacity(engine.isLoading ? ChromeMetrics.disabledOpacity : 1)
         }
     }
 
@@ -299,12 +260,12 @@ private struct ReaderScrubber: View {
                 onEditingChanged: { scrubbing = $0 }
             )
             .disabled(engine.isLoading)
-            .opacity(engine.isLoading ? ReaderOverlay.Layout.disabledOpacity : 1)
+            .opacity(engine.isLoading ? ChromeMetrics.disabledOpacity : 1)
             .sensoryFeedback(trigger: page) { _, _ in scrubbing ? .selection : nil }
         } else {
             Capsule()
                 .fill(.tertiary)
-                .frame(height: ReaderOverlay.track)
+                .frame(height: ChromeMetrics.track)
                 .frame(maxWidth: .infinity)
         }
     }
@@ -321,7 +282,7 @@ extension ReaderOverlay {
             action: { engine.toggleAutoScroll() }
         )
         .disabled(engine.error != nil)
-        .opacity(engine.error != nil ? Layout.disabledOpacity : 1)
+        .opacity(engine.error != nil ? ChromeMetrics.disabledOpacity : 1)
     }
 
     fileprivate var TranslateToggle: some View {
@@ -348,7 +309,7 @@ extension ReaderOverlay {
                 }
             }
         } label: {
-            Icon(icon(for: engine.configuration.mode.resolved))
+            ChromeIcon(icon(for: engine.configuration.mode.resolved))
                 .frame(width: dimensions.size.icon40, height: dimensions.size.icon40)
                 .frame(width: dimensions.touchTarget, height: dimensions.touchTarget)
                 .contentShape(.circle)
@@ -358,12 +319,12 @@ extension ReaderOverlay {
         .accessibilityLabel("Reading Mode")
         .accessibilityValue(engine.configuration.mode.resolved.label)
         .disabled(engine.error != nil)
-        .opacity(engine.error != nil ? Layout.disabledOpacity : 1)
+        .opacity(engine.error != nil ? ChromeMetrics.disabledOpacity : 1)
     }
 
     fileprivate var SpeedPanel: some View {
         HStack(spacing: dimensions.spacing.space12) {
-            Icon("tortoise.fill")
+            ChromeIcon("tortoise.fill")
 
             if engine.configuration.mode.isContinuous {
                 Slider(
@@ -381,7 +342,7 @@ extension ReaderOverlay {
                 )
             }
 
-            Icon("hare.fill")
+            ChromeIcon("hare.fill")
         }
         .padding(.horizontal, dimensions.spacing.space16)
         .padding(.vertical, dimensions.spacing.space12)
@@ -439,24 +400,6 @@ extension ReaderOverlay {
 // MARK: - Primitives
 
 extension ReaderOverlay {
-    fileprivate func Icon(_ name: String) -> some View {
-        ChromeIcon(name)
-    }
-
-    fileprivate func Circular(
-        _ name: String,
-        size: CGFloat? = nil,
-        action: @escaping () -> Void
-    ) -> some View {
-        let side = size ?? dimensions.size.control
-
-        return Icon(name)
-            .frame(width: side, height: side)
-            .glassEffect(surface, in: .circle)
-            .contentShape(.circle)
-            .chromeTappable(action: action)
-    }
-
     fileprivate func Action(
         _ name: String,
         label: LocalizedStringKey,
@@ -464,18 +407,5 @@ extension ReaderOverlay {
         action: @escaping () -> Void
     ) -> some View {
         ChromeAction(name, label: label, feedback: feedback, action: action)
-    }
-
-    fileprivate func Step(
-        _ name: String, label: LocalizedStringKey, enabled: Bool, action: @escaping () -> Void
-    ) -> some View {
-        Icon(name)
-            .frame(width: dimensions.size.icon32, height: dimensions.size.icon32)
-            .frame(width: dimensions.touchTarget, height: dimensions.touchTarget)
-            .contentShape(.circle)
-            .chromeTappable(action: action)
-            .accessibilityLabel(label)
-            .disabled(!enabled)
-            .opacity(enabled ? 1 : Layout.disabledOpacity)
     }
 }

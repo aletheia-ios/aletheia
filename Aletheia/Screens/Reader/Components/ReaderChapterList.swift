@@ -25,8 +25,6 @@ struct ReaderChapterList: View {
         static let iconSize: CGFloat = 32
         static let progressHeight: CGFloat = 3
         static let finishedOpacity: Double = 0.4
-        static let fillOpacity: Double = 0.1
-        static let currentOpacity: Double = 0.15
         static let skeletonRows = 10
         static let skeletonBarHeight: CGFloat = 10
         static let skeletonTitle: CGFloat = 150
@@ -39,25 +37,11 @@ struct ReaderChapterList: View {
     }
 
     var body: some View {
-        NavigationStack {
-            ScrollViewReader { proxy in
-                Content(proxy)
-                    .overlay(alignment: .bottom) { JumpToCurrent(proxy) }
-            }
-            .navigationTitle(seriesTitle)
-            .navigationSubtitle(subtitle)
-            .navigationBarTitleDisplayMode(.inline)
-            .containerBackground(.clear, for: .navigation)
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button("Close", systemImage: "xmark") { dismiss() }
-                        .labelStyle(.iconOnly)
-                }
-            }
+        ScrollViewReader { proxy in
+            Content(proxy)
+                .overlay(alignment: .bottom) { JumpToCurrent(proxy) }
         }
-        .presentationDetents([.medium, .large])
-        .presentationDragIndicator(.visible)
-        .environment(\.colorScheme, .dark)
+        .readerSheet(Text(seriesTitle), subtitle: subtitle)
         .animation(.settle, value: phase)
     }
 }
@@ -68,7 +52,7 @@ extension ReaderChapterList {
     fileprivate var subtitle: Text {
         guard !slots.isEmpty else { return Text("") }
         guard let current else { return Text("^[\(slots.count) chapter](inflect: true)") }
-        return Text("Reading Chapter \(number(current)) of \(slots.count)")
+        return Text("Reading Chapter \(ReadingFormat.number(current)) of \(slots.count)")
     }
 
     @ViewBuilder
@@ -80,7 +64,7 @@ extension ReaderChapterList {
                 }
             } label: {
                 Label(
-                    "Back to Chapter \(number(current))",
+                    "Back to Chapter \(ReadingFormat.number(current))",
                     systemImage: currentIsAbove ? "chevron.up" : "chevron.down"
                 )
                 .font(.subheadline)
@@ -153,7 +137,9 @@ extension ReaderChapterList {
 
     fileprivate func Row(_ slot: ChapterSlot) -> some View {
         HStack(spacing: dimensions.spacing.space12) {
-            Icon(slot)
+            SourceIcon(
+                slot.best.sourceIcon, size: Layout.iconSize, cornerRadius: dimensions.radius.radius8
+            )
 
             VStack(alignment: .leading, spacing: dimensions.spacing.space2) {
                 Text(title(slot))
@@ -187,7 +173,7 @@ extension ReaderChapterList {
         .background {
             if isCurrent(slot) {
                 RoundedRectangle(cornerRadius: dimensions.radius.radius12, style: .continuous)
-                    .fill(Palette.brand.opacity(Layout.currentOpacity))
+                    .fill(Palette.brand.opacity(ReaderSheetStyle.currentFill))
                     .padding(.horizontal, dimensions.spacing.space8)
                     .padding(.vertical, dimensions.spacing.space4)
             }
@@ -197,18 +183,6 @@ extension ReaderChapterList {
         .tappable {
             onSelect(slot)
             dismiss()
-        }
-    }
-
-    @ViewBuilder
-    fileprivate func Icon(_ slot: ChapterSlot) -> some View {
-        if let icon = slot.best.sourceIcon {
-            SourceIcon(
-                icon, size: Layout.iconSize, cornerRadius: dimensions.radius.radius8)
-        } else {
-            RoundedRectangle(cornerRadius: dimensions.radius.radius8)
-                .fill(.primary.opacity(Layout.fillOpacity))
-                .frame(width: Layout.iconSize, height: Layout.iconSize)
         }
     }
 }
@@ -221,9 +195,10 @@ extension ReaderChapterList {
     }
 
     fileprivate func title(_ slot: ChapterSlot) -> String {
-        let label = "Chapter \(number(slot.number))"
-        let title = slot.best.title.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !title.isEmpty, title.lowercased() != label.lowercased() else { return label }
+        let label = "Chapter \(ReadingFormat.number(slot.number))"
+        guard let title = ReadingFormat.title(slot.best.title, chapter: slot.number) else {
+            return label
+        }
         return "\(label) · \(title)"
     }
 
@@ -235,10 +210,6 @@ extension ReaderChapterList {
         ]
         .filter { !$0.isEmpty }
         .joined(separator: " • ")
-    }
-
-    fileprivate func number(_ value: Double) -> String {
-        value.formatted(.number.precision(.fractionLength(0...2)))
     }
 }
 
@@ -264,7 +235,7 @@ extension ReaderChapterList {
     fileprivate var SkeletonRow: some View {
         HStack(spacing: dimensions.spacing.space12) {
             RoundedRectangle(cornerRadius: dimensions.radius.radius8)
-                .fill(.primary.opacity(Layout.fillOpacity))
+                .fill(.primary.opacity(ReaderSheetStyle.tileFill))
                 .frame(width: Layout.iconSize, height: Layout.iconSize)
 
             VStack(alignment: .leading, spacing: dimensions.spacing.space8) {
@@ -278,7 +249,7 @@ extension ReaderChapterList {
 
     fileprivate func Bar(_ width: CGFloat) -> some View {
         Capsule()
-            .fill(.primary.opacity(Layout.fillOpacity))
+            .fill(.primary.opacity(ReaderSheetStyle.tileFill))
             .frame(maxWidth: width, alignment: .leading)
             .frame(height: Layout.skeletonBarHeight)
     }

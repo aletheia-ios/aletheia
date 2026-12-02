@@ -93,3 +93,26 @@ jobs:
             results.xcresult
             xcodebuild.log
           retention-days: 7
+
+  commits:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Commit subjects
+        run: scripts/checks/commit-subjects.sh "origin/${{ github.base_ref || 'main' }}"
+
+  format:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Select Xcode
+        run: sudo xcode-select -s /Applications/Xcode_26.6.app
+
+      - name: swift-format findings on changed files
+        run: scripts/checks/swift-format-ratchet.sh "origin/${{ github.base_ref || 'main' }}"

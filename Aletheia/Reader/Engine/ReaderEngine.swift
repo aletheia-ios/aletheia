@@ -358,7 +358,7 @@ extension ReaderEngine: ReaderControllerEvents {
 
     func shareCaption(for id: ReaderChapter.ID) -> (title: String, subtitle: String)? {
         let number = order.chapter(id)?.number
-        return (series, number.map { "Chapter \($0.formatted())" } ?? "")
+        return (series, number.map { ReadingFormat.chapter($0) } ?? "")
     }
 
     func pageSaved(_ result: Result<Void, Error>) { host?.pageSaved(result) }

@@ -23,7 +23,6 @@ struct ReaderSeparatorView: View {
         static let ruleWidth: CGFloat = 64
         static let ruleHeight: CGFloat = 1
         static let ruleHeightContrast: CGFloat = 2
-        static let gapTarget: CGFloat = 44
         static let dotSize: CGFloat = 5
         static let eventBadge: CGFloat = 18
         static let trackerIcon: CGFloat = 18
@@ -79,7 +78,7 @@ extension ReaderSeparatorView {
                 .foregroundStyle(.secondary)
 
             HStack(spacing: dimensions.spacing.space8) {
-                Text("Chapter \(terminal.number.formatted())")
+                Text("Chapter \(ReadingFormat.number(terminal.number))")
                     .font(.headline)
 
                 EventBadge
@@ -240,7 +239,7 @@ extension ReaderSeparatorView {
                     .lineLimit(1)
                     .fixedSize()
                     .padding(.horizontal, dimensions.spacing.space8)
-                    .frame(minHeight: Layout.gapTarget)
+                    .frame(minHeight: dimensions.touchTarget)
                     .contentShape(.rect)
                     .tappable { onExplainGap(gap) }
                     .accessibilityLabel(gap.spoken)
@@ -267,11 +266,11 @@ extension ReaderSeparatorView {
                     .font(.caption)
                     .foregroundStyle(.secondary)
 
-                Text("Chapter \(number.formatted())")
+                Text("Chapter \(ReadingFormat.number(number))")
                     .font(.title3)
                     .fontWeight(.semibold)
 
-                if !title.isEmpty, title != "Chapter \(number.formatted())" {
+                if let title = ReadingFormat.title(title, chapter: number) {
                     Text(title)
                         .font(.caption)
                         .foregroundStyle(.secondary)
@@ -284,9 +283,12 @@ extension ReaderSeparatorView {
             VStack(spacing: dimensions.spacing.space8) {
                 Spinner()
 
-                Text(number.map { "Loading Chapter \($0.formatted())" } ?? "Loading chapter")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                Text(
+                    number.map { "Loading Chapter \(ReadingFormat.number($0))" }
+                        ?? "Loading chapter"
+                )
+                .font(.caption)
+                .foregroundStyle(.secondary)
             }
             .frame(height: slot(ReaderSeparatorModel.Metrics.destination))
 
@@ -345,7 +347,9 @@ extension ReaderSeparatorView {
                     .tappable(action: onComplete)
 
             case nil:
-                EmptyView()
+                Color.clear
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
             }
         }
         .frame(height: slot(ReaderSeparatorModel.Metrics.action))
@@ -385,19 +389,5 @@ extension ReaderSeparatorModel.Tracker.State {
 
     fileprivate var isRetryable: Bool {
         if case .errored = self { true } else { false }
-    }
-}
-
-extension ReaderSeparatorModel.Gap {
-    fileprivate var summary: String {
-        count == 1
-            ? "\(from.formatted()) unavailable"
-            : "\(from.formatted())-\(to.formatted()) unavailable"
-    }
-
-    fileprivate var spoken: String {
-        count == 1
-            ? "Chapter \(from.formatted()) unavailable"
-            : "Chapters \(from.formatted()) to \(to.formatted()) unavailable"
     }
 }

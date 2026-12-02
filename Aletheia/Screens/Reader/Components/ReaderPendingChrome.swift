@@ -15,16 +15,12 @@ struct ReaderPendingChrome: View {
 
     @Environment(\.dimensions) private var dimensions
 
-    private enum Layout {
-        static let disabledOpacity: Double = 0.35
-        static let placeholderWidth: CGFloat = 84
-        static let placeholderHeight: CGFloat = 12
-        static let placeholderFill: Double = 0.12
-        static let controls: CGFloat = 116
+    private var tint: Double {
+        ReaderSettings.standard.chromeTint
     }
 
     private var surface: Glass {
-        .chrome(tint: ReaderSettings.standard.chromeTint)
+        .chrome(tint: tint)
     }
 
     var body: some View {
@@ -33,7 +29,9 @@ struct ReaderPendingChrome: View {
 
             Spacer(minLength: 0)
 
-            Satellites
+            ChromeSatellites(tint: tint, onInfo: onInfo, onComments: onComments)
+                .disabled(!hasModel)
+                .opacity(hasModel ? 1 : ChromeMetrics.disabledOpacity)
 
             Controls
         }
@@ -54,85 +52,39 @@ extension ReaderPendingChrome {
 
                 Waiting("gearshape")
 
-                Icon("xmark")
-                    .frame(width: dimensions.size.control, height: dimensions.size.control)
-                    .glassEffect(surface, in: .circle)
-                    .contentShape(.circle)
-                    .tappable(action: onDismiss)
-                    .accessibilityLabel("Close")
+                ChromeCircular("xmark", tint: tint, label: "Close", action: onDismiss)
             }
         }
     }
 
     fileprivate var Identity: some View {
-        Capsule()
-            .fill(.white.opacity(Layout.placeholderFill))
-            .frame(width: Layout.placeholderWidth, height: Layout.placeholderHeight)
-            .shimmer()
+        ChromePlaceholder()
             .padding(.horizontal, dimensions.spacing.space12)
             .frame(height: dimensions.size.control)
             .glassEffect(surface, in: .capsule)
     }
 
-    fileprivate var Satellites: some View {
-        HStack(spacing: 0) {
-            Satellite("info", label: "Series info", action: onInfo)
-            Spacer(minLength: 0)
-            Satellite("bubble", label: "Comments", action: onComments)
-        }
-    }
-
     fileprivate var Controls: some View {
-        VStack(spacing: dimensions.spacing.space12) {
+        ChromePanel(tint: tint) {
             HStack(spacing: dimensions.spacing.space12) {
-                Icon("chevron.left")
-                    .opacity(Layout.disabledOpacity)
-                Capsule()
-                    .fill(.white.opacity(Layout.placeholderFill))
-                    .frame(height: ReaderOverlay.track)
-                    .shimmer()
-                Icon("chevron.right")
-                    .opacity(Layout.disabledOpacity)
+                ChromeStep(
+                    "chevron.backward", label: "Previous Chapter", enabled: false, action: {})
+                ChromePlaceholder(width: nil, height: ChromeMetrics.track)
+                ChromeStep(
+                    "chevron.forward", label: "Next Chapter", enabled: false, action: {})
             }
-
-            Capsule()
-                .fill(.white.opacity(Layout.placeholderFill))
-                .frame(width: Layout.placeholderWidth / 2, height: Layout.placeholderHeight)
-                .shimmer()
-        }
-        .padding(dimensions.spacing.space16)
-        .frame(maxWidth: .infinity)
-        .frame(height: Layout.controls)
-        .glassEffect(surface, in: .rect(cornerRadius: dimensions.radius.radius28))
-    }
-
-    fileprivate func Satellite(
-        _ name: String,
-        label: String,
-        action: @escaping () -> Void
-    ) -> some View {
-        GlassEffectContainer {
-            Icon(name)
-                .frame(width: dimensions.size.icon40, height: dimensions.size.icon40)
-                .glassEffect(surface, in: .circle)
-                .contentShape(.circle)
-                .tappable(action: action)
-                .accessibilityLabel(label)
-                .disabled(!hasModel)
-                .opacity(hasModel ? 1 : Layout.disabledOpacity)
+        } bottom: {
+            ChromePlaceholder(width: ChromeMetrics.placeholderWidth / 2)
+                .frame(maxWidth: .infinity, minHeight: dimensions.touchTarget)
         }
     }
 
     fileprivate func Waiting(_ name: String) -> some View {
-        Icon(name)
+        ChromeIcon(name)
             .frame(width: dimensions.size.control, height: dimensions.size.control)
             .glassEffect(surface, in: .circle)
-            .opacity(Layout.disabledOpacity)
+            .opacity(ChromeMetrics.disabledOpacity)
             .accessibilityHidden(true)
-    }
-
-    fileprivate func Icon(_ name: String) -> some View {
-        ChromeIcon(name)
     }
 }
 

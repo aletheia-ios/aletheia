@@ -16,33 +16,16 @@ struct ReaderTapZonePicker: View {
     var onReverse: (Bool) -> Void
 
     @Environment(\.dimensions) private var dimensions
-    @Environment(\.dismiss) private var dismiss
 
     private enum Layout {
         static let mapWidth: CGFloat = 40
         static let mapRatio: CGFloat = 19.5 / 9
-        static let fillOpacity: Double = 0.1
-        static let currentOpacity: Double = 0.15
         static let rowSpacing: CGFloat = 2
     }
 
     var body: some View {
-        NavigationStack {
-            Content
-                .navigationTitle("Tap Zones")
-                .navigationSubtitle(subtitle)
-                .navigationBarTitleDisplayMode(.inline)
-                .containerBackground(.clear, for: .navigation)
-                .toolbar {
-                    ToolbarItem(placement: .topBarTrailing) {
-                        Button("Close", systemImage: "xmark") { dismiss() }
-                            .labelStyle(.iconOnly)
-                    }
-                }
-        }
-        .presentationDetents([.medium, .large])
-        .presentationDragIndicator(.visible)
-        .environment(\.colorScheme, .dark)
+        Content
+            .readerSheet(Text("Tap Zones"), subtitle: subtitle)
     }
 }
 
@@ -110,11 +93,11 @@ extension ReaderTapZonePicker {
             }
         }
         .disabled(!layout.isFlippable)
-        .opacity(layout.isFlippable ? 1 : Layout.currentOpacity * 4)
+        .opacity(layout.isFlippable ? 1 : ReaderSheetStyle.inactiveOpacity)
         .padding(dimensions.spacing.space12)
         .background {
             RoundedRectangle(cornerRadius: dimensions.radius.radius16)
-                .fill(.primary.opacity(Layout.fillOpacity))
+                .fill(.primary.opacity(ReaderSheetStyle.tileFill))
         }
     }
 
@@ -129,7 +112,7 @@ extension ReaderTapZonePicker {
     fileprivate func Highlight(_ shown: Bool) -> some View {
         if shown {
             RoundedRectangle(cornerRadius: dimensions.radius.radius16)
-                .fill(Palette.brand.opacity(Layout.currentOpacity))
+                .fill(Palette.brand.opacity(ReaderSheetStyle.currentFill))
         }
     }
 }

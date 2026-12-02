@@ -38,6 +38,71 @@ struct ReadingFormatTests {
         #expect(ReadingFormat.chapter(0) == "Chapter 0")
     }
 
+    @Test(
+        arguments: [
+            ("", 12.0, nil),
+            ("   ", 12.0, nil),
+            ("12", 12.0, nil),
+            ("Chapter 12", 12.0, nil),
+            ("chapter 12", 12.0, nil),
+            ("CHAPTER 12", 12.0, nil),
+            ("Ch. 12", 12.0, nil),
+            ("Ch.12", 12.0, nil),
+            ("ch 12", 12.0, nil),
+            ("Chapter 012", 12.0, nil),
+            ("Ch. 12:", 12.0, nil),
+            ("Chapter 12 -", 12.0, nil),
+            ("Chapter 12.5", 12.5, nil),
+            ("Chapter 12.50", 12.5, nil),
+            ("Chapter 12", 12.5, "Chapter 12"),
+            ("Vol. 3 Ch. 12", 12.0, "Vol. 3 Ch. 12"),
+            ("Oneshot", 0.0, "Oneshot"),
+            ("Chapter 0", 0.0, nil),
+            ("Ch. 12: The Return", 12.0, "Ch. 12: The Return"),
+            ("  The Return  ", 12.0, "The Return"),
+            ("Chapter 1000", 1000.0, nil),
+            ("Chapter 1,000", 1000.0, "Chapter 1,000"),
+            ("Chapter 12.345", 12.345, nil),
+        ] as [(String, Double, String?)])
+    func title(title: String, number: Double, expected: String?) {
+        #expect(ReadingFormat.title(title, chapter: number) == expected)
+    }
+
+    @Test(arguments: [
+        (12.0, "12"),
+        (12.5, "12.5"),
+        (12.345, "12.345"),
+        (0.0, "0"),
+        (1000.0, "1000"),
+        (1234.5, "1234.5"),
+        (12.0001, "12"),
+        (1234.567, "1234.57"),
+    ])
+    func number(value: Double, expected: String) {
+        #expect(ReadingFormat.number(value) == expected)
+    }
+
+    @Test(arguments: [
+        (
+            ReaderSeparatorModel.Gap(from: 12, to: 12, count: 1), "Chapter 12 Unavailable",
+            "12 unavailable", "Chapter 12 unavailable"
+        ),
+        (
+            ReaderSeparatorModel.Gap(from: 12, to: 14, count: 3), "Chapters 12-14 Unavailable",
+            "12-14 unavailable", "Chapters 12 to 14 unavailable"
+        ),
+        (
+            ReaderSeparatorModel.Gap(from: 1000, to: 1099, count: 100),
+            "Chapters 1000-1099 Unavailable", "1000-1099 unavailable",
+            "Chapters 1000 to 1099 unavailable"
+        ),
+    ])
+    func gapCopy(gap: ReaderSeparatorModel.Gap, title: String, summary: String, spoken: String) {
+        #expect(gap.title == title)
+        #expect(gap.summary == summary)
+        #expect(gap.spoken == spoken)
+    }
+
     private var utc: Calendar {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = .gmt
