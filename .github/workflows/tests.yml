@@ -102,7 +102,7 @@ jobs:
           fetch-depth: 0
 
       - name: Commit subjects
-        run: scripts/checks/commit-subjects.sh "origin/${{ github.base_ref }}"
+        run: scripts/checks/commit-subjects.sh "origin/${{ github.base_ref || 'main' }}"
 
   format:
     runs-on: macos-26
@@ -115,4 +115,4 @@ jobs:
         run: sudo xcode-select -s /Applications/Xcode_26.6.app
 
       - name: swift-format findings on changed files
-        run: scripts/checks/swift-format-ratchet.sh "origin/${{ github.base_ref }}"
+        run: scripts/checks/swift-format-ratchet.sh "origin/${{ github.base_ref || 'main' }}"
