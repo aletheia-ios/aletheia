@@ -69,6 +69,23 @@ private struct InsightsCoverLayer: UIViewRepresentable {
     }
 }
 
+struct CoverLoader {
+    let cached: (URL, KingfisherOptionsInfo) -> UIImage?
+    let retrieve:
+        (URL, KingfisherOptionsInfo, @escaping (Result<UIImage, KingfisherError>) -> Void)
+        -> DownloadTask?
+
+    static let kingfisher = CoverLoader(
+        cached: { url, options in
+            ImageCache.default.retrieveImageInMemoryCache(forKey: url.cacheKey, options: options)
+        },
+        retrieve: { url, options, completion in
+            KingfisherManager.shared.retrieveImage(with: url, options: options) { result in
+                completion(result.map(\.image))
+            }
+        })
+}
+
 final class InsightsCoverView: UIView {
     struct Setup: Equatable {
         let url: URL?
@@ -84,11 +101,14 @@ final class InsightsCoverView: UIView {
     private(set) var loading = false
     private var reduceMotion = false
     private var setup: Setup?
+    private var generation = 0
+    private let loader: CoverLoader
     private var task: DownloadTask?
     private var requested = false
     private var running = false
 
-    override init(frame: CGRect) {
+    init(frame: CGRect, loader: CoverLoader = .kingfisher) {
+        self.loader = loader
         super.init(frame: frame)
         isUserInteractionEnabled = false
 
@@ -158,6 +178,8 @@ final class InsightsCoverView: UIView {
         let next = Setup(url: url, scale: scale)
         guard next != setup else { return }
         setup = next
+        generation += 1
+        let current = generation
 
         stop()
         image.image = nil
@@ -167,30 +189,35 @@ final class InsightsCoverView: UIView {
             restart()
             return
         }
-        task = KingfisherManager.shared.retrieveImage(
-            with: url,
-            options: [
-                .requestModifier(modifier),
-                .processor(CoverDownsampler(size: InsightsCoverMotion.size, mode: .fill)),
-                .scaleFactor(scale),
-                .backgroundDecode,
-            ]
-        ) { [weak self] result in
-            Task { @MainActor in
-                guard let self, self.setup == next else { return }
+        let options: KingfisherOptionsInfo = [
+            .requestModifier(modifier),
+            .processor(CoverDownsampler(size: InsightsCoverMotion.size, mode: .fill)),
+            .scaleFactor(scale),
+            .backgroundDecode,
+        ]
+        if let cached = loader.cached(url, options) {
+            finishLoading(cached)
+            return
+        }
+        restart()
+        task = loader.retrieve(url, options) { [weak self] result in
+            MainActor.assumeIsolated {
+                guard let self, self.generation == current else { return }
                 switch result {
-                case .success(let value): self.finishLoading(value.image)
-                case .failure: self.finishLoading(nil)
+                case .success(let image): self.finishLoading(image)
+                case .failure(let error):
+                    guard !error.isTaskCancelled else { return }
+                    self.finishLoading(nil)
                 }
             }
         }
-        restart()
     }
 
     func finishLoading(_ image: UIImage?) {
         loading = false
         if let image {
             self.image.image = image
+            missing.isHidden = true
         } else {
             missing.isHidden = false
         }

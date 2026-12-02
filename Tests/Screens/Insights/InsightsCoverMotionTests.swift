@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import Kingfisher
 import QuartzCore
 import Testing
 import UIKit
@@ -223,19 +224,42 @@ struct InsightsCoverMotionTests {
         #expect(view.image.image == nil)
     }
 
-    private func loadingCover() -> InsightsCoverView {
-        let view = InsightsCoverView(frame: CGRect(origin: .zero, size: InsightsCoverMotion.size))
-        view.configure(
-            url: URL(string: "https://example.invalid/cover.jpg"), modifier: .referer(nil), scale: 3)
-        return view
-    }
-
     private func shimmerKeys(_ view: InsightsCoverView) -> Set<String> {
         Set(view.shimmerMask.animationKeys() ?? [])
     }
 
+    private func oneByOne() -> UIImage {
+        UIGraphicsImageRenderer(size: CGSize(width: 1, height: 1)).image { _ in }
+    }
+
+    private final class FakeCovers {
+        var cachedImage: UIImage?
+        var completions: [(Result<UIImage, KingfisherError>) -> Void] = []
+        var requests = 0
+
+        var loader: CoverLoader {
+            CoverLoader(
+                cached: { _, _ in self.cachedImage },
+                retrieve: { _, _, completion in
+                    self.requests += 1
+                    self.completions.append(completion)
+                    return nil
+                })
+        }
+    }
+
+    private func loadingCover(_ fake: FakeCovers, path: String = "/cover-a", scale: CGFloat = 3)
+        -> InsightsCoverView
+    {
+        let view = InsightsCoverView(
+            frame: CGRect(origin: .zero, size: InsightsCoverMotion.size), loader: fake.loader)
+        view.configure(url: URL(fileURLWithPath: path), modifier: .referer(nil), scale: scale)
+        return view
+    }
+
     @Test func shimmersWhileLoading() {
-        let view = loadingCover()
+        let fake = FakeCovers()
+        let view = loadingCover(fake)
         let window = host(view)
         view.setRunning(true)
         #expect(view.loading)
@@ -245,10 +269,11 @@ struct InsightsCoverMotionTests {
     }
 
     @Test func shimmerStopsOnLoad() {
-        let view = loadingCover()
+        let fake = FakeCovers()
+        let view = loadingCover(fake)
         let window = host(view)
         view.setRunning(true)
-        view.finishLoading(UIGraphicsImageRenderer(size: CGSize(width: 1, height: 1)).image { _ in })
+        fake.completions[0](.success(oneByOne()))
         #expect(shimmerKeys(view).isEmpty)
         #expect(view.placeholder.layer.mask == nil)
         #expect(view.image.image != nil)
@@ -256,17 +281,19 @@ struct InsightsCoverMotionTests {
     }
 
     @Test func shimmerStopsOnFailure() {
-        let view = loadingCover()
+        let fake = FakeCovers()
+        let view = loadingCover(fake)
         let window = host(view)
         view.setRunning(true)
-        view.finishLoading(nil)
+        fake.completions[0](.failure(.imageSettingError(reason: .emptySource)))
         #expect(shimmerKeys(view).isEmpty)
         #expect(view.missing.isHidden == false)
         withExtendedLifetime(window) {}
     }
 
     @Test func noShimmerWithReduceMotion() {
-        let view = loadingCover()
+        let fake = FakeCovers()
+        let view = loadingCover(fake)
         let window = host(view)
         view.setReduceMotion(true)
         view.setRunning(InsightsCoverMotion.isRunning(shown: true, reduceMotion: true, onScreen: true))
@@ -277,7 +304,8 @@ struct InsightsCoverMotionTests {
     }
 
     @Test func shimmerPausesOffWindow() {
-        let view = loadingCover()
+        let fake = FakeCovers()
+        let view = loadingCover(fake)
         let window = host(view)
         view.setRunning(true)
         view.removeFromSuperview()
@@ -292,5 +320,45 @@ struct InsightsCoverMotionTests {
         view.setRunning(true)
         #expect(shimmerKeys(view).isEmpty)
         withExtendedLifetime(window) {}
+    }
+
+    @Test func cachedCoverShowsWithoutPlaceholder() {
+        let fake = FakeCovers()
+        fake.cachedImage = oneByOne()
+        let view = loadingCover(fake)
+        #expect(view.image.image != nil)
+        #expect(!view.loading)
+        #expect(view.placeholder.layer.mask == nil)
+        #expect(fake.requests == 0)
+    }
+
+    @Test func staleCompletionIsIgnored() {
+        let fake = FakeCovers()
+        let view = loadingCover(fake, path: "/cover-a")
+        let window = host(view)
+        view.setRunning(true)
+        view.configure(url: URL(fileURLWithPath: "/cover-b"), modifier: .referer(nil), scale: 3)
+        view.configure(url: URL(fileURLWithPath: "/cover-a"), modifier: .referer(nil), scale: 3)
+        #expect(fake.completions.count == 3)
+
+        fake.completions[0](.failure(.imageSettingError(reason: .emptySource)))
+        #expect(view.loading)
+        #expect(view.missing.isHidden)
+        #expect(shimmerKeys(view) == ["shimmerStart", "shimmerEnd"])
+
+        fake.completions[2](.success(oneByOne()))
+        #expect(view.image.image != nil)
+        #expect(view.missing.isHidden)
+        withExtendedLifetime(window) {}
+    }
+
+    @Test func successHidesTheMissingGlyph() {
+        let fake = FakeCovers()
+        let view = loadingCover(fake, path: "/cover-a")
+        fake.completions[0](.failure(.imageSettingError(reason: .emptySource)))
+        #expect(view.missing.isHidden == false)
+        view.configure(url: URL(fileURLWithPath: "/cover-b"), modifier: .referer(nil), scale: 3)
+        fake.completions[1](.success(oneByOne()))
+        #expect(view.missing.isHidden)
     }
 }
