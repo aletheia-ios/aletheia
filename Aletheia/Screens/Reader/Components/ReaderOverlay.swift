@@ -144,7 +144,7 @@ extension ReaderOverlay {
     fileprivate var Identity: some View {
         VStack(alignment: .leading, spacing: dimensions.spacing.space2) {
             if let chapter = engine.current {
-                Text("Chapter \(chapter.number.formatted())")
+                Text("Chapter \(ReadingFormat.number(chapter.number))")
                     .font(.subheadline)
                     .fontWeight(.semibold)
                     .lineLimit(1)
@@ -176,14 +176,7 @@ extension ReaderOverlay {
 
     fileprivate var subtitle: String? {
         guard let chapter = engine.current else { return nil }
-        let title = chapter.title.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !title.isEmpty else { return nil }
-
-        let number = chapter.number.formatted()
-        let redundant = ["chapter \(number)", "ch. \(number)", "ch \(number)", number]
-        guard !redundant.contains(title.lowercased()) else { return nil }
-
-        return title
+        return ReadingFormat.title(chapter.title, chapter: chapter.number)
     }
 }
 
