@@ -136,7 +136,6 @@ struct HomeScreen: View {
         static let addedPages = 7
         static let panelColumns = 3
         static let panelLimit = 8
-        static let panelAspect: CGFloat = 11 / 16
         static let skeletonUpdates = 3
         static let skeletonFillOpacity = 0.1
         static let skeletonTitle = "Placeholder series title"
@@ -581,7 +580,7 @@ extension HomeScreen {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(alignment: .top, spacing: dimensions.spacing.space12) {
                     ForEach(recent, id: \.id) { bookmark in
-                        PanelCard(bookmark, cover: panels.cover(for: bookmark))
+                        PanelCard(bookmark: bookmark, cover: panels.cover(for: bookmark))
                             .containerRelativeFrame(
                                 .horizontal,
                                 count: Layout.panelColumns,
@@ -605,46 +604,6 @@ extension HomeScreen {
             .padding(.horizontal, dimensions.screenMargin)
             .scrollTargetBehavior(.viewAligned)
         }
-    }
-
-    fileprivate func PanelCard(_ bookmark: PanelBookmarkRecord, cover: URL?) -> some View {
-        VStack(alignment: .leading, spacing: dimensions.spacing.space8) {
-            Color.clear
-                .aspectRatio(Layout.panelAspect, contentMode: .fit)
-                .overlay {
-                    if let cover {
-                        CoverImage(url: cover, decode: .original)
-                    } else {
-                        Panel
-                    }
-                }
-                .clipShape(.rect(cornerRadius: dimensions.radius.radius12))
-
-            VStack(alignment: .leading, spacing: dimensions.spacing.space2) {
-                Text(bookmark.seriesTitle)
-                    .font(.caption)
-                    .fontWeight(.medium)
-                    .lineLimit(1)
-
-                Text(noteOrChapter(bookmark))
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-        }
-    }
-
-    fileprivate nonisolated func noteOrChapter(_ bookmark: PanelBookmarkRecord) -> String {
-        if let note = bookmark.note, !note.trimmingCharacters(in: .whitespaces).isEmpty {
-            return note
-        }
-        return ReadingFormat.chapter(bookmark.chapterNumber)
-    }
-
-    fileprivate var Panel: some View {
-        Rectangle()
-            .fill(.primary.opacity(Layout.emptyFillOpacity))
     }
 
     fileprivate var addedSlot: CGSize {
