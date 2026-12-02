@@ -88,4 +88,109 @@ struct InsightsCoverMotionTests {
             }
         }
     }
+
+    private func cover() -> InsightsCoverView {
+        let view = InsightsCoverView(frame: CGRect(origin: .zero, size: InsightsCoverMotion.size))
+        view.configure(url: nil, modifier: .referer(nil), scale: 3)
+        return view
+    }
+
+    private func host(_ view: UIView) -> UIWindow {
+        let window = UIWindow()
+        window.frame = CGRect(x: 0, y: 0, width: 400, height: 800)
+        window.addSubview(view)
+        return window
+    }
+
+    private func cardKeys(_ view: InsightsCoverView) -> Set<String> {
+        Set(view.card.layer.animationKeys() ?? [])
+    }
+
+    private func glareKeys(_ view: InsightsCoverView) -> Set<String> {
+        Set(view.glare.animationKeys() ?? [])
+    }
+
+    @Test func noAnimationOutsideWindow() {
+        let view = cover()
+        view.setRunning(true)
+        #expect(cardKeys(view).isEmpty)
+        #expect(glareKeys(view).isEmpty)
+    }
+
+    @Test func animatesInWindowWhenRunning() {
+        let view = cover()
+        let window = host(view)
+        view.setRunning(true)
+        #expect(cardKeys(view) == ["swayY", "swayX"])
+        #expect(glareKeys(view) == ["glare"])
+        withExtendedLifetime(window) {}
+    }
+
+    @Test func noAnimationWithReduceMotion() {
+        let view = cover()
+        let window = host(view)
+        view.setRunning(InsightsCoverMotion.isRunning(shown: true, reduceMotion: true, onScreen: true))
+        #expect(cardKeys(view).isEmpty)
+        #expect(glareKeys(view).isEmpty)
+        #expect(view.glare.position.x == InsightsCoverMotion.glareStart)
+        withExtendedLifetime(window) {}
+    }
+
+    @Test func noAnimationUntilShown() {
+        let view = cover()
+        let window = host(view)
+        view.setRunning(InsightsCoverMotion.isRunning(shown: false, reduceMotion: false, onScreen: true))
+        #expect(cardKeys(view).isEmpty)
+        #expect(glareKeys(view).isEmpty)
+        withExtendedLifetime(window) {}
+    }
+
+    @Test func pausesWhenLeavingWindow() {
+        let view = cover()
+        let window = host(view)
+        view.setRunning(true)
+        view.removeFromSuperview()
+        #expect(cardKeys(view).isEmpty)
+        #expect(glareKeys(view).isEmpty)
+        window.addSubview(view)
+        #expect(cardKeys(view) == ["swayY", "swayX"])
+        #expect(glareKeys(view) == ["glare"])
+    }
+
+    @Test func pausesOffScreen() {
+        let view = cover()
+        let window = host(view)
+        view.setRunning(true)
+        view.setRunning(InsightsCoverMotion.isRunning(shown: true, reduceMotion: false, onScreen: false))
+        #expect(cardKeys(view).isEmpty)
+        #expect(glareKeys(view).isEmpty)
+        withExtendedLifetime(window) {}
+    }
+
+    @Test func windowDoesNotOverrideAPause() {
+        let view = cover()
+        let window = host(view)
+        view.setRunning(true)
+        view.setRunning(false)
+        view.removeFromSuperview()
+        window.addSubview(view)
+        #expect(cardKeys(view).isEmpty)
+        #expect(glareKeys(view).isEmpty)
+    }
+
+    @Test func perspectiveIsOnTheParent() {
+        let view = cover()
+        #expect(view.layer.sublayerTransform.m34 == InsightsCoverMotion.perspective)
+        #expect(view.card.layer.cornerRadius == 14)
+        #expect(view.card.clipsToBounds)
+    }
+
+    @Test func sameSetupKeepsImage() {
+        let view = cover()
+        view.image.image = UIGraphicsImageRenderer(size: CGSize(width: 1, height: 1)).image { _ in }
+        view.configure(url: nil, modifier: .referer(nil), scale: 3)
+        #expect(view.image.image != nil)
+        view.configure(url: nil, modifier: .referer(nil), scale: 2)
+        #expect(view.image.image == nil)
+    }
 }
