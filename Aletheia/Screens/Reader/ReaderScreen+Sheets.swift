@@ -95,14 +95,16 @@ extension ReaderScreen {
                 "Add a Note",
                 isPresented: Binding(
                     get: { presentation.notingBookmark != nil },
-                    set: { if !$0 { presentation.endNote() } }
+                    set: { _ in }
                 )
             ) {
                 TextField("Note", text: $presentation.panelNote)
                 Button("Save") {
                     presentation.saveNote(to: vm)
                 }
-                Button("Cancel", role: .cancel) {}
+                Button("Cancel", role: .cancel) {
+                    presentation.endNote()
+                }
             }
             .alert(
                 "Couldn't Save to Panels",
