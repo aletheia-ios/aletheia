@@ -1,0 +1,143 @@
+//
+//  HalftoneMotionTests.swift
+//  Tests
+//
+//  Created by Angelo Carasig on 2/12/2026.
+//
+
+import Foundation
+import QuartzCore
+import Testing
+import UIKit
+@testable import Aletheia
+
+@MainActor
+@Suite("Halftone motion")
+struct HalftoneMotionTests {
+
+    private let size = CGSize(width: 440, height: 956)
+
+    @Test func lightCentresMatchCanvasFormula() {
+        for t in [0.0, 3, 17] {
+            for index in 0..<2 {
+                let phase = Double(index) * 2.1 + 3 * 1.7
+                let anchor = 0.1 + 0.8 * Double(index)
+                let x = 440 * (((index + 3) % 2 == 0) ? 0.3 : 0.72) + 440 * 0.18 * sin(t * 0.35 + phase)
+                let y = 956 * anchor + 956 * 0.06 * cos(t * 0.28 + phase) - 50 * 0.3
+                let center = HalftoneMotion.center(
+                    index: index, count: 2, seed: 3, size: size, time: t, offset: 50)
+                #expect(abs(center.x - x) < 1e-6)
+                #expect(abs(center.y - y) < 1e-6)
+            }
+        }
+    }
+
+    @Test func bandDistanceInvertsField() {
+        let r: CGFloat = 184.8
+        for field in [0.75, 0.5, 0.28] {
+            let d = HalftoneMotion.distance(field: field, radius: r)
+            #expect(abs(exp(-Double(d * d / (r * r))) - field) < 1e-6)
+        }
+        let e = HalftoneMotion.edges(radius: r)
+        #expect(e.first == 0)
+        #expect(abs(e.last! - 3 * r) < 1e-6)
+        for (previous, next) in zip(e, e.dropFirst()) {
+            #expect(next > previous)
+        }
+    }
+
+    @Test func masksCrossfadeTheirNeighbours() {
+        let r: CGFloat = 184.8
+        let masks = (0..<HalftoneMotion.bands).map { HalftoneMotion.mask(band: $0, radius: r) }
+        for mask in masks {
+            let locations = mask.stops.map(\.location)
+            for (previous, next) in zip(locations, locations.dropFirst()) {
+                #expect(next >= previous)
+            }
+            #expect(locations.allSatisfy { $0 >= 0 && $0 <= 1 })
+            #expect(mask.stops.last?.alpha == 0)
+        }
+        for j in 0..<(HalftoneMotion.bands - 1) {
+            let outer = masks[j].stops.suffix(2)
+            let inner = masks[j + 1].stops[1...2]
+            for (a, b) in zip(outer, inner) {
+                #expect(abs(a.location * masks[j].radius - b.location * masks[j + 1].radius) < 1e-4)
+            }
+            #expect(outer.map(\.alpha) == [1, 0])
+            #expect(inner.map(\.alpha) == [0, 1])
+        }
+    }
+
+    @Test func dotsShrinkOutward() {
+        let radii = HalftoneMotion.bandFields.map { HalftoneMotion.dotRadius(field: $0) }
+        for (previous, next) in zip(radii, radii.dropFirst()) {
+            #expect(next < previous)
+        }
+        #expect(abs(HalftoneMotion.dotRadius(field: 0) - 9 * 0.5 * 0.16) < 1e-6)
+    }
+
+    @Test func driftIsAdditive() {
+        let animations = HalftoneMotion.driftAnimations(index: 1, seed: 2, size: size, now: 0)
+        #expect(Set(animations.keys) == ["driftX", "driftY"])
+        let x = animations["driftX"]
+        let y = animations["driftY"]
+        #expect(x?.keyPath == "transform.translation.x")
+        #expect(y?.keyPath == "transform.translation.y")
+        #expect(x?.duration == 2 * Double.pi / 0.35)
+        #expect(y?.duration == 2 * Double.pi / 0.28)
+        for animation in [x, y] {
+            #expect(animation?.isAdditive == true)
+            #expect(animation?.repeatCount == .infinity)
+            #expect(animation?.isRemovedOnCompletion == false)
+            #expect((animation?.values as? [CGFloat])?.count == 61)
+        }
+        let xValues = x?.values as? [CGFloat] ?? []
+        for k in [0, 13, 60] {
+            let time = (2 * Double.pi / 0.35) * Double(k) / 60
+            #expect(abs(xValues[k] - HalftoneMotion.driftX(index: 1, seed: 2, size: size, time: time)) < 1e-6)
+        }
+    }
+
+    @Test func driftPhaseFollowsWallClock() {
+        let now: TimeInterval = 812_345.6
+        let animations = HalftoneMotion.driftAnimations(index: 1, seed: 2, size: size, now: now)
+        let x = animations["driftX"]!
+        let y = animations["driftY"]!
+        #expect(abs(x.timeOffset - now.truncatingRemainder(dividingBy: HalftoneMotion.driftXPeriod)) < 1e-9)
+        #expect(abs(y.timeOffset - now.truncatingRemainder(dividingBy: HalftoneMotion.driftYPeriod)) < 1e-9)
+        #expect(
+            abs(
+                HalftoneMotion.driftX(index: 1, seed: 2, size: size, time: x.timeOffset)
+                    - HalftoneMotion.driftX(index: 1, seed: 2, size: size, time: now)) < 1e-6)
+        #expect(
+            abs(
+                HalftoneMotion.driftY(index: 1, seed: 2, size: size, time: y.timeOffset)
+                    - HalftoneMotion.driftY(index: 1, seed: 2, size: size, time: now)) < 1e-6)
+    }
+
+    @Test func frameRateIsCapped15to30() {
+        for animation in HalftoneMotion.driftAnimations(index: 0, seed: 0, size: size, now: 0).values {
+            #expect(animation.preferredFrameRateRange == CAFrameRateRange(minimum: 15, maximum: 30, preferred: 30))
+        }
+    }
+
+    @Test func tilesAreCached() {
+        let tint = HalftoneTint(.systemRed)
+        let first = HalftoneTiles.tile(radius: 2, tint: tint, scale: 3)
+        let second = HalftoneTiles.tile(radius: 2, tint: tint, scale: 3)
+        #expect(first.cgImage === second.cgImage)
+        #expect(first.cgImage !== HalftoneTiles.tile(radius: 3, tint: tint, scale: 3).cgImage)
+        #expect(first.size == CGSize(width: 9, height: 9))
+        #expect(first.scale == 3)
+    }
+
+    @Test func runningNeedsMotionAndScreen() {
+        for reduceMotion in [false, true] {
+            for onScreen in [false, true] {
+                #expect(
+                    HalftoneMotion.isRunning(reduceMotion: reduceMotion, onScreen: onScreen)
+                        == (!reduceMotion && onScreen))
+            }
+        }
+    }
+}
