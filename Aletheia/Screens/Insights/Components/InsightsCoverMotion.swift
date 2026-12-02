@@ -91,21 +91,21 @@ enum InsightsCoverMotion {
         return glare
     }
 
-    static let shimmerRest: TimeInterval = 0.25
-    static let shimmerSweep: TimeInterval = 1.5
-    static let shimmerPeriod: TimeInterval = shimmerRest + shimmerSweep
-    static let shimmerBand: CGFloat = 0.3
-    static let shimmerFloor: CGFloat = 0.4
-    static let shimmerDim: CGFloat = 0.55
-    static let fillOpacity: CGFloat = 0.1
-    static let shimmerKeyTimes: [NSNumber] = [
-        NSNumber(value: 0), NSNumber(value: shimmerRest / shimmerPeriod), NSNumber(value: 1),
-    ]
-    static let shimmerStarts: [CGPoint] = [
-        CGPoint(x: -0.3, y: -0.3), CGPoint(x: -0.3, y: -0.3), CGPoint(x: 1, y: 1),
-    ]
-    static let shimmerEnds: [CGPoint] = shimmerStarts.map {
-        CGPoint(x: $0.x + shimmerBand, y: $0.y + shimmerBand)
+    static var shimmerKeyTimes: [NSNumber] {
+        [NSNumber(value: 0), NSNumber(value: ShimmerStyle.rest / ShimmerStyle.period), NSNumber(value: 1)]
+    }
+
+    static var shimmerStarts: [CGPoint] {
+        let start = CGPoint(x: ShimmerStyle.start, y: ShimmerStyle.start)
+        let end = CGPoint(
+            x: ShimmerStyle.point(progress: 1), y: ShimmerStyle.point(progress: 1))
+        return [start, start, end]
+    }
+
+    static var shimmerEnds: [CGPoint] {
+        shimmerStarts.map {
+            CGPoint(x: $0.x + ShimmerStyle.band, y: $0.y + ShimmerStyle.band)
+        }
     }
 
     static func shimmerAnimations(now: TimeInterval) -> [String: CAKeyframeAnimation] {
@@ -122,10 +122,10 @@ enum InsightsCoverMotion {
         animation.values = values.map { NSValue(cgPoint: $0) }
         animation.keyTimes = shimmerKeyTimes
         animation.calculationMode = .linear
-        animation.duration = shimmerPeriod
+        animation.duration = ShimmerStyle.period
         animation.repeatCount = .infinity
         animation.isRemovedOnCompletion = false
-        animation.timeOffset = now.truncatingRemainder(dividingBy: shimmerPeriod)
+        animation.timeOffset = now.truncatingRemainder(dividingBy: ShimmerStyle.period)
         animation.preferredFrameRateRange = frameRate
         return animation
     }

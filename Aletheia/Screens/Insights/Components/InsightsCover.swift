@@ -122,14 +122,14 @@ final class InsightsCoverView: UIView {
         addSubview(card)
 
         placeholder.frame = card.bounds
-        placeholder.backgroundColor = UIColor.label.withAlphaComponent(InsightsCoverMotion.fillOpacity)
+        placeholder.backgroundColor = UIColor.label.withAlphaComponent(CGFloat(ShimmerStyle.fill))
         card.addSubview(placeholder)
 
         shimmerMask.frame = card.bounds
         shimmerMask.colors = [
-            UIColor.black.withAlphaComponent(InsightsCoverMotion.shimmerFloor).cgColor,
+            UIColor.black.withAlphaComponent(CGFloat(ShimmerStyle.floor)).cgColor,
             UIColor.black.cgColor,
-            UIColor.black.withAlphaComponent(InsightsCoverMotion.shimmerFloor).cgColor,
+            UIColor.black.withAlphaComponent(CGFloat(ShimmerStyle.floor)).cgColor,
         ]
         shimmerMask.startPoint = InsightsCoverMotion.shimmerStarts[0]
         shimmerMask.endPoint = InsightsCoverMotion.shimmerEnds[0]
@@ -258,7 +258,7 @@ final class InsightsCoverView: UIView {
             placeholder.alpha = 1
         } else if loading {
             placeholder.layer.mask = nil
-            placeholder.alpha = InsightsCoverMotion.shimmerDim
+            placeholder.alpha = CGFloat(ShimmerStyle.dim)
         } else {
             placeholder.layer.mask = nil
             placeholder.alpha = 1

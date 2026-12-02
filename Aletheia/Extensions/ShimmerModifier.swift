@@ -18,46 +18,35 @@ private struct Shimmer: ViewModifier {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var onScreen = false
 
-    private enum Timing {
-        static let rest: TimeInterval = 0.25
-        static let sweep: TimeInterval = 1.5
-        static let frame: TimeInterval = 1.0 / 30
-    }
-
     @ViewBuilder
     func body(content: Content) -> some View {
         if reduceMotion {
-            content.opacity(0.55)
+            content.opacity(ShimmerStyle.dim)
         } else {
             content
                 .mask {
-                    TimelineView(.animation(minimumInterval: Timing.frame, paused: !onScreen)) {
+                    TimelineView(.animation(minimumInterval: ShimmerStyle.frame, paused: !onScreen)) {
                         context in
                         Rectangle()
-                            .modifier(Sweep(progress: progress(at: context.date)))
+                            .modifier(Sweep(progress: ShimmerStyle.progress(at: context.date.timeIntervalSinceReferenceDate)))
                     }
                 }
                 .onScreenChange { onScreen = $0 }
         }
     }
 
-    private func progress(at date: Date) -> CGFloat {
-        let elapsed = date.timeIntervalSinceReferenceDate
-            .truncatingRemainder(dividingBy: Timing.rest + Timing.sweep)
-        return max(elapsed - Timing.rest, 0) / Timing.sweep
-    }
 }
 
 private struct Sweep: ViewModifier {
     let progress: CGFloat
 
     func body(content: Content) -> some View {
-        let start = -0.3 + progress * 1.3
+        let start = ShimmerStyle.point(progress: progress)
         content.foregroundStyle(
             LinearGradient(
-                colors: [.black.opacity(0.4), .black, .black.opacity(0.4)],
+                colors: [.black.opacity(ShimmerStyle.floor), .black, .black.opacity(ShimmerStyle.floor)],
                 startPoint: .init(x: start, y: start),
-                endPoint: .init(x: start + 0.3, y: start + 0.3)
+                endPoint: .init(x: start + ShimmerStyle.band, y: start + ShimmerStyle.band)
             ))
     }
 }
