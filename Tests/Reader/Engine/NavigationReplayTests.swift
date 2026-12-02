@@ -79,6 +79,7 @@ struct NavigationReplayTests {
 
         #expect(canvas.removed == [1, 1])
         #expect(canvas.pageCount(for: 1) == 10)
+        #expect(canvas.bypassed.isEmpty)
     }
 
     @Test
@@ -93,6 +94,22 @@ struct NavigationReplayTests {
         #expect(canvas.removed.isEmpty)
         #expect(engine.error == nil)
         #expect(canvas.pageCount(for: 1) == 10)
+        #expect(canvas.bypassed.isEmpty)
+    }
+
+    @Test
+    func retryReplaysReloadBypassingCache() async {
+        let canvas = FakeCanvas()
+        let (engine, _) = engine(failingCalls: [2], canvas: canvas)
+        await engine.open(1, progress: nil)
+        await engine.reload(1, discardingNeighbours: true, bypassingCache: true)
+        let failedBypass = canvas.bypassed
+
+        await engine.retry()
+
+        #expect(failedBypass.isEmpty)
+        #expect(engine.error == nil)
+        #expect(canvas.bypassed.map(\.chapter) == Array(repeating: 1, count: 10))
     }
 
     @Test

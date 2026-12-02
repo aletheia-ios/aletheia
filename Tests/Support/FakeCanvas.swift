@@ -13,13 +13,16 @@ final class FakeCanvas: ReaderCanvas {
     private(set) var applied: [ReaderChapter.ID] = []
     private(set) var removed: [ReaderChapter.ID] = []
     private(set) var scrolled: [String] = []
+    private(set) var bypassed: [ReaderPage] = []
     private var counts: [ReaderChapter.ID: Int] = [:]
 
     var visiblePages: Set<ReaderPage> { [] }
 
     func setOrder(_ value: [ReaderChapter.ID]) {}
 
-    func bypassCache(for chapterPages: [ReaderPage]) {}
+    func bypassCache(for chapterPages: [ReaderPage]) {
+        bypassed.append(contentsOf: chapterPages)
+    }
 
     func apply(_ chapterPages: [ReaderPage], for chapter: ReaderChapter.ID) async {
         applied.append(chapter)
