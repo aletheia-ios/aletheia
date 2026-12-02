@@ -344,7 +344,9 @@ extension ReaderSeparatorView {
                     .tappable(action: onComplete)
 
             case nil:
-                EmptyView()
+                Color.clear
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
             }
         }
         .frame(height: slot(ReaderSeparatorModel.Metrics.action))
