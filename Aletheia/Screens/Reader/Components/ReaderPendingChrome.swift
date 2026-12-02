@@ -89,7 +89,7 @@ extension ReaderPendingChrome {
                     .opacity(Layout.disabledOpacity)
                 Capsule()
                     .fill(.white.opacity(Layout.placeholderFill))
-                    .frame(height: ReaderOverlay.track)
+                    .frame(height: ChromeMetrics.track)
                     .shimmer()
                 Icon("chevron.right")
                     .opacity(Layout.disabledOpacity)
