@@ -84,4 +84,13 @@ final class ReaderPresentation {
         notingBookmark = nil
         panelNote = ""
     }
+
+    @discardableResult
+    func saveNote(to model: ReaderViewModel?) -> Task<Void, Never>? {
+        guard let id = notingBookmark else { return nil }
+        let note = panelNote
+        endNote()
+        guard let model else { return nil }
+        return Task { await model.setBookmarkNote(note, for: id) }
+    }
 }
