@@ -56,23 +56,35 @@ struct ChromeIcon: View {
 struct ChromeCircular: View {
     let name: String
     let tint: Double
-    var size: CGFloat?
+    let label: LocalizedStringKey?
     let action: () -> Void
 
     @Environment(\.dimensions) private var dimensions
 
-    init(_ name: String, tint: Double, size: CGFloat? = nil, action: @escaping () -> Void) {
+    init(
+        _ name: String,
+        tint: Double,
+        label: LocalizedStringKey? = nil,
+        action: @escaping () -> Void
+    ) {
         self.name = name
         self.tint = tint
-        self.size = size
+        self.label = label
         self.action = action
     }
 
+    @ViewBuilder
     var body: some View {
-        let side = size ?? dimensions.size.control
+        if let label {
+            circle.accessibilityLabel(label)
+        } else {
+            circle
+        }
+    }
 
-        return ChromeIcon(name)
-            .frame(width: side, height: side)
+    private var circle: some View {
+        ChromeIcon(name)
+            .frame(width: dimensions.size.control, height: dimensions.size.control)
             .glassEffect(.chrome(tint: tint), in: .circle)
             .contentShape(.circle)
             .chromeTappable(action: action)
@@ -107,4 +119,12 @@ struct ChromeAction: View {
             .chromeTappable(feedback, action: action)
             .accessibilityLabel(label)
     }
+}
+
+enum ChromeMetrics {
+    static let disabledOpacity: Double = 0.35
+    static let placeholderFill: Double = 0.12
+    static let placeholderWidth: CGFloat = 84
+    static let placeholderHeight: CGFloat = 12
+    static let track: CGFloat = 6
 }
