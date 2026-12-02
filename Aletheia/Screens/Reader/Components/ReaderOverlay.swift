@@ -260,6 +260,8 @@ private struct ReaderScrubber: View {
                 onEditingChanged: { scrubbing = $0 }
             )
             .disabled(engine.isLoading)
+            .accessibilityLabel("Page")
+            .accessibilityValue("\(page + 1) of \(count)")
             .opacity(engine.isLoading ? ChromeMetrics.disabledOpacity : 1)
             .sensoryFeedback(trigger: page) { _, _ in scrubbing ? .selection : nil }
         } else {
