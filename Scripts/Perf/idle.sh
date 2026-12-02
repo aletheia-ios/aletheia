@@ -4,7 +4,6 @@ set -euo pipefail
 udid=$1
 label=$2
 root=${0:a:h:h:h}
-bundle=$root/.local/perf/${label//[^A-Za-z0-9]/-}-idle.xcresult
 
 load=$(sysctl -n vm.loadavg | awk '{print $2}')
 cores=$(sysctl -n hw.ncpu)
@@ -13,14 +12,29 @@ if (( load > cores / 2.0 )); then
     exit 1
 fi
 
+name=$(xcrun simctl list devices -j |
+    jq -r --arg u "$udid" 'first(.devices[][] | select(.udid == $u) | .name) // empty')
+if [[ -z "$name" ]]; then
+    echo "no simulator $udid" >&2
+    exit 1
+fi
+
+tests=($(grep -oE 'func test[A-Za-z0-9]+' $root/Demos/IdleCPU.swift | awk '{print $2}'))
+slug=${label//[^A-Za-z0-9]/-}
+mkdir -p $root/.local/perf
+bundles=()
+
 cd $root
-xcodebuild build-for-testing -project Aletheia.xcodeproj -scheme Demos \
-    -destination id=$udid -derivedDataPath .local/dd-idle -quiet
+for i in {1..$#tests}; do
+    test=$tests[i]
+    envs=(SCREEN_MAP_SIM="$name" SCREEN_MAP_DERIVED="$root/.local/dd-idle" SCREEN_MAP_NO_STAMP=1)
+    (( i > 1 )) && envs+=(SCREEN_MAP_NO_BUILD=1)
+    log=$root/.local/perf/$slug-idle-$test.log
+    env "${envs[@]}" $root/scripts/screen-map/capture.sh "IdleCPU/$test" 2>&1 | tee $log || true
+    bundle=$(awk '/^results in /{print $3}' $log)
+    if [[ -n "$bundle" && -d "$bundle" ]]; then
+        bundles+=("$bundle")
+    fi
+done
 
-rm -rf $bundle
-xcodebuild test-without-building -project Aletheia.xcodeproj -scheme Demos \
-    -destination id=$udid -derivedDataPath .local/dd-idle \
-    -only-testing:Demos/IdleCPU -parallel-testing-enabled NO \
-    -resultBundlePath $bundle || true
-
-python3 perf/scripts/collect.py --label "$label-idle" --load $load $bundle
+python3 perf/scripts/collect.py --label "$label-idle" --load $load "${bundles[@]}"
