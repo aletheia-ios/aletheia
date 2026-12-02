@@ -79,7 +79,7 @@ extension ReaderSeparatorView {
                 .foregroundStyle(.secondary)
 
             HStack(spacing: dimensions.spacing.space8) {
-                Text("Chapter \(terminal.number.formatted())")
+                Text("Chapter \(ReadingFormat.number(terminal.number))")
                     .font(.headline)
 
                 EventBadge
@@ -267,11 +267,11 @@ extension ReaderSeparatorView {
                     .font(.caption)
                     .foregroundStyle(.secondary)
 
-                Text("Chapter \(number.formatted())")
+                Text("Chapter \(ReadingFormat.number(number))")
                     .font(.title3)
                     .fontWeight(.semibold)
 
-                if !title.isEmpty, title != "Chapter \(number.formatted())" {
+                if let title = ReadingFormat.title(title, chapter: number) {
                     Text(title)
                         .font(.caption)
                         .foregroundStyle(.secondary)
@@ -284,7 +284,7 @@ extension ReaderSeparatorView {
             VStack(spacing: dimensions.spacing.space8) {
                 Spinner()
 
-                Text(number.map { "Loading Chapter \($0.formatted())" } ?? "Loading chapter")
+                Text(number.map { "Loading Chapter \(ReadingFormat.number($0))" } ?? "Loading chapter")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
