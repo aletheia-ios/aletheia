@@ -3,7 +3,7 @@
 
 cd "$(dirname "$0")/../.." || exit 1
 
-max=9
+max=${KFIMAGE_MAX:-9}
 raw=$(
     find Aletheia -name '*.swift' ! -path 'Aletheia/Components/CoverImage.swift' | while read -r file; do
         awk -v file="$file" '
