@@ -5,7 +5,7 @@
 <h1 align="center">Aletheia</h1>
 
 <p align="center">
-  An offline-first reader for manga, manhwa and manhua on iPhone.
+  A modern take on an offline-first reader, built for iOS.
 </p>
 
 <br>
@@ -28,42 +28,45 @@
 <br>
 
 Aletheia keeps your library and reading progress on your iPhone, merges releases from many
-sources into one series, and downloads chapters to read offline. It hosts no content: you add
-the sources yourself.
+sources into one series, and downloads chapters to read offline.
+
+> [!IMPORTANT]
+> This repository is built and tailored for the Aletheia app only. There is no involvement with upstream sources and does not build, publish, host or maintain any. For questions/issues regarding a source, investigate/raise requests in the corresponding source's upstream repository.
+> See the [disclaimer](#disclaimer).
 
 ## Features
 
-See each one in motion on
-[app.aletheia.moe/features](https://app.aletheia.moe/features), or find any setting on the
+Explore more at
+[app.aletheia.moe/features](https://app.aletheia.moe/features), or view them all in the
 [Feature Map](https://app.aletheia.moe/map).
 
 <table>
   <tr>
     <td align="center" valign="top" width="33%">
-      <a href="https://app.aletheia.moe/features"><img src=".github/assets/features/merge.gif" width="200" alt="One series, every source screenshot"></a>
-      <h4>One series, every source</h4>
+      <a href="https://app.aletheia.moe/features"><img src=".github/assets/features/merge.gif" width="200" alt="One Series, Every Source screenshot"></a>
+      <h4>One Series, Every Source</h4>
       <p><sub>Merge releases and choose which shows first.</sub></p>
     </td>
     <td align="center" valign="top" width="33%">
-      <a href="https://app.aletheia.moe/features"><img src=".github/assets/features/reader.gif" width="200" alt="A fresh take on the reader screenshot"></a>
-      <h4>A fresh take on the reader</h4>
+      <a href="https://app.aletheia.moe/features"><img src=".github/assets/features/reader.gif" width="200" alt="A Fresh Take on the Reader screenshot"></a>
+      <h4>A Fresh Take on the Reader</h4>
       <p><sub>Scroll or page any direction, per series.</sub></p>
     </td>
     <td align="center" valign="top" width="33%">
-      <a href="https://app.aletheia.moe/features"><img src=".github/assets/features/translate.gif" width="200" alt="Translate a speech bubble screenshot"></a>
-      <h4>Translate a speech bubble</h4>
+      <a href="https://app.aletheia.moe/features"><img src=".github/assets/features/translate.gif" width="200" alt="Translate a Speech Bubble screenshot"></a>
+      <h4>Translate In-App</h4>
       <p><sub>Find, read aloud or translate page text.</sub></p>
     </td>
   </tr>
   <tr>
     <td align="center" valign="top" width="33%">
-      <a href="https://app.aletheia.moe/features"><img src=".github/assets/features/recommendations.gif" width="200" alt="Find more like this one screenshot"></a>
-      <h4>Find more like this one</h4>
+      <a href="https://app.aletheia.moe/features"><img src=".github/assets/features/recommendations.gif" width="200" alt="Find More Like This One screenshot"></a>
+      <h4>Find More Like This One</h4>
       <p><sub>Recommendations worked out on device.</sub></p>
     </td>
     <td align="center" valign="top" width="33%">
-      <a href="https://app.aletheia.moe/features"><img src=".github/assets/features/panels.gif" width="200" alt="Save a panel with a note screenshot"></a>
-      <h4>Save a panel with a note</h4>
+      <a href="https://app.aletheia.moe/features"><img src=".github/assets/features/panels.gif" width="200" alt="Save a Panel with a Note screenshot"></a>
+      <h4>Save a Panel with a Note</h4>
       <p><sub>Keep a snapshot and jump back to it.</sub></p>
     </td>
     <td align="center" valign="top" width="33%">
@@ -74,18 +77,18 @@ See each one in motion on
   </tr>
   <tr>
     <td align="center" valign="top" width="33%">
-      <a href="https://app.aletheia.moe/features"><img src=".github/assets/features/trackers.gif" width="200" alt="Sync with trackers screenshot"></a>
-      <h4>Sync with trackers</h4>
-      <p><sub>AniList, MyAnimeList and MangaBaka.</sub></p>
+      <a href="https://app.aletheia.moe/features"><img src=".github/assets/features/trackers.gif" width="200" alt="Sync with Trackers screenshot"></a>
+      <h4>Sync with Trackers</h4>
+      <p><sub>With support for AniList, MyAnimeList and MangaBaka.</sub></p>
     </td>
     <td align="center" valign="top" width="33%">
-      <a href="https://app.aletheia.moe/features"><img src=".github/assets/features/activity.gif" width="200" alt="See how you read screenshot"></a>
-      <h4>See how you read</h4>
+      <a href="https://app.aletheia.moe/features"><img src=".github/assets/features/activity.gif" width="200" alt="See How You Read screenshot"></a>
+      <h4>See How You Read</h4>
       <p><sub>Activity, Read History and Insights.</sub></p>
     </td>
     <td align="center" valign="top" width="33%">
-      <a href="https://app.aletheia.moe/features"><img src=".github/assets/features/privacy.gif" width="200" alt="Your data stays on your iPhone screenshot"></a>
-      <h4>Your data stays on your iPhone</h4>
+      <a href="https://app.aletheia.moe/features"><img src=".github/assets/features/privacy.gif" width="200" alt="Your Data Stays on Your iPhone screenshot"></a>
+      <h4>Your Data Stays on Your iPhone</h4>
       <p><sub>No accounts, ads or analytics.</sub></p>
     </td>
   </tr>
@@ -141,10 +144,25 @@ Scripts/ScreenMap/  captures the screen map and website clips
   [Issues](https://github.com/aletheia-ios/aletheia/issues).
 - **Pull requests:** limited to the maintainer.
 - **Forks:** welcome, under the [licence](#license).
+- **Sources:** not handled here, see the [disclaimer](#disclaimer).
 - **Questions:** check the [FAQ](https://app.aletheia.moe/faq), or email
   [support@aletheia.moe](mailto:support@aletheia.moe).
 
 Read [CONTRIBUTING.md](CONTRIBUTING.md) before opening an issue.
+
+## Disclaimer
+
+The developer of Aletheia has no affiliation with any source or the sites they read from, and
+Aletheia hosts no content.
+
+This repository is the Aletheia app only. It contains no sources and does not build, publish,
+host or maintain any. Every source is a separate project with its own repository, and issues
+here about a source are closed without action. Take these to that source's repository instead:
+
+- a source that fails to search, load chapters, show pages or covers
+- a source that needs a login or site check that doesn't work
+- requests for a new source, or for a change to an existing one
+- anything about a site's content, including it's availability
 
 ## License
 

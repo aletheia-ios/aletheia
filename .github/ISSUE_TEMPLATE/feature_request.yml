@@ -1,0 +1,38 @@
+name: Feature request
+description: Suggest something new or a change to how the app works
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **This repository is the Aletheia app only. It contains no sources and does not build, publish, host or maintain any.** Requests for a new source, or for changes to one, belong in that source's own repository.
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem
+      description: What you're trying to do, and what gets in the way today.
+    validations:
+      required: true
+
+  - type: textarea
+    id: idea
+    attributes:
+      label: What you'd like
+      description: How you picture it working.
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: What you do now instead
+      description: Workarounds or other apps you use for this.
+
+  - type: checkboxes
+    id: checked
+    attributes:
+      label: Before you submit
+      options:
+        - label: This is about the app itself, not about a source
+          required: true
+        - label: I searched the existing issues and the [Feature Map](https://app.aletheia.moe/map)
+          required: true

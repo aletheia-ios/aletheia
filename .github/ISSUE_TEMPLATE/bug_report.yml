@@ -1,0 +1,60 @@
+name: Bug report
+description: Something in the app doesn't work as it should
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **This repository is the Aletheia app only. It contains no sources and does not build, publish, host or maintain any.** If a source fails to search, load chapters, show pages or covers, report it in that source's own repository. Issues about sources are closed here without action.
+
+  - type: textarea
+    id: happened
+    attributes:
+      label: What happened
+      description: What went wrong, and what you expected instead.
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open ...
+        2. Tap ...
+        3. See ...
+    validations:
+      required: true
+
+  - type: input
+    id: app-version
+    attributes:
+      label: App version
+      description: Settings > About
+      placeholder: "1.8.1"
+    validations:
+      required: true
+
+  - type: input
+    id: ios-version
+    attributes:
+      label: iOS version and device
+      placeholder: iOS 26.2, iPhone 15 Pro
+    validations:
+      required: true
+
+  - type: textarea
+    id: media
+    attributes:
+      label: Screenshots or a screen recording
+      description: Drag files in here. Optional, but they help a lot.
+
+  - type: checkboxes
+    id: checked
+    attributes:
+      label: Before you submit
+      options:
+        - label: I understand that **Aletheia does not have or fix any sources**, and I **will not get help here** with any issue related to a source
+          required: true
+        - label: I searched the existing issues and this hasn't been reported
+          required: true

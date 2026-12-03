@@ -9,9 +9,11 @@ Anyone can open an issue. The most useful ones include:
 
 - **Bugs:** the app version (Settings > About), your iOS version, the steps to reproduce, and
   what you expected instead. Screenshots or a screen recording help.
-- **Source problems:** the source name and version, the series, and what failed (search,
-  chapters, pages, covers). Check the [FAQ](https://app.aletheia.moe/faq) first.
 - **Feature requests:** the problem you want solved, not only the solution.
+
+**Sources are not part of this project.** This repository is the Aletheia app only. It contains no sources and does not build, publish, host or maintain any. Problems with a source, requests
+for a new one, and anything about a site's content belong in that source's own repository.
+Issues about sources are closed here without action.
 
 Search existing issues before opening a new one. The maintainer labels, assigns and closes
 issues.
