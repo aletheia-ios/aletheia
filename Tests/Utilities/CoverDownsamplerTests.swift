@@ -139,22 +139,24 @@ struct CoverDownsamplerTests {
     @Test(
         arguments: [CoverDownsampler.Mode.fit, .fill],
         [CGSize.zero, CGSize(width: 0, height: 544), CGSize(width: 374, height: 0)])
-    func zeroSlotKeepsImage(mode: CoverDownsampler.Mode, slot: CGSize) throws {
+    func zeroSlotDecodesNothing(mode: CoverDownsampler.Mode, slot: CGSize) throws {
         let bytes = Self.png(width: 200, height: 300)
         let image = try #require(UIImage(data: bytes))
         let processor = CoverDownsampler(size: slot, mode: mode)
 
-        let fromImage = try #require(
-            processor.process(item: .image(image), options: Self.options(scale: 1)))
-        let fromData = try #require(
-            processor.process(item: .data(bytes), options: Self.options(scale: 1)))
+        #expect(processor.process(item: .image(image), options: Self.options(scale: 1)) == nil)
+        #expect(processor.process(item: .data(bytes), options: Self.options(scale: 1)) == nil)
+    }
 
-        for result in [fromImage, fromData] {
-            let pixels = CGSize(
-                width: result.size.width * result.scale, height: result.size.height * result.scale)
-            #expect(pixels.width > 0)
-            #expect(pixels.height > 0)
-        }
+    @Test
+    func decodeWaitsForASize() {
+        #expect(!CoverImage.Decode.fill(.zero).isReady)
+        #expect(!CoverImage.Decode.fit(.zero).isReady)
+        #expect(!CoverImage.Decode.fill(CGSize(width: 374, height: 0)).isReady)
+        #expect(!CoverImage.Decode.fit(CGSize(width: 0, height: 544)).isReady)
+        #expect(CoverImage.Decode.fill(CGSize(width: 374, height: 544)).isReady)
+        #expect(CoverImage.Decode.fit(CGSize(width: 374, height: 544)).isReady)
+        #expect(CoverImage.Decode.original.isReady)
     }
 
     @Test

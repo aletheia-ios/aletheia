@@ -39,25 +39,36 @@ struct CoverImage: View {
             case .original: DefaultImageProcessor.default
             }
         }
+
+        var isReady: Bool {
+            switch self {
+            case .fit(let size), .fill(let size): size.width > 0 && size.height > 0
+            case .original: true
+            }
+        }
     }
 
     var body: some View {
         Group {
             if let url, !failed {
-                KFImage(url)
-                    .requestModifier(
-                        AnyModifier.cover(
-                            slug: slug, sourceID: sourceID, registry: compositor.registry,
-                            referer: referer))
-                    .setProcessor(decode.processor)
-                    .scaleFactor(displayScale)
-                    .loadDiskFileSynchronously(false)
-                    .backgroundDecode()
-                    .resizable()
-                    .placeholder { Fill.shimmer() }
-                    .onFailure { _ in failed = true }
-                    .fade(duration: 0.25)
-                    .aspectRatio(contentMode: contentMode)
+                if decode.isReady {
+                    KFImage(url)
+                        .requestModifier(
+                            AnyModifier.cover(
+                                slug: slug, sourceID: sourceID, registry: compositor.registry,
+                                referer: referer))
+                        .setProcessor(decode.processor)
+                        .scaleFactor(displayScale)
+                        .loadDiskFileSynchronously(false)
+                        .backgroundDecode()
+                        .resizable()
+                        .placeholder { Fill.shimmer() }
+                        .onFailure { _ in failed = true }
+                        .fade(duration: 0.25)
+                        .aspectRatio(contentMode: contentMode)
+                } else {
+                    Fill.shimmer()
+                }
             } else {
                 Unavailable
             }

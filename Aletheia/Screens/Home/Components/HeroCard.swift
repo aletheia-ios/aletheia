@@ -73,38 +73,45 @@ struct HeroCard: View {
 }
 
 extension HeroCard {
+    static func sample(for size: CGSize) -> CGSize? {
+        guard size.width > 0, size.height > 0 else { return nil }
+
+        return CGSize(
+            width: (size.width * (1 + Layout.overscan)).rounded(), height: size.height.rounded())
+    }
+
     fileprivate var Cover: some View {
         GeometryReader { geometry in
             let width = geometry.size.width * (1 + Layout.overscan)
             let travel = reduceMotion ? 0 : -geometry.size.width * Layout.overscan / 2
 
-            let sample = CGSize(width: width.rounded(), height: geometry.size.height.rounded())
-
-            CoverImage(
-                url: entry.cover, sourceID: entry.sourceId, decode: .fill(sample))
-                .frame(width: width, height: geometry.size.height)
-                .blur(radius: Layout.backdropBlur, opaque: true)
-                .overlay(alignment: .top) {
-                    CoverImage(
-                        url: entry.cover, sourceID: entry.sourceId, decode: .fill(sample))
-                        .frame(width: width, height: geometry.size.height, alignment: .top)
-                        .clipped()
-                        .mask {
-                            LinearGradient(
-                                stops: [
-                                    .init(color: .black, location: Layout.blurStart),
-                                    .init(color: .clear, location: Layout.blurEnd),
-                                ],
-                                startPoint: .top,
-                                endPoint: .bottom
-                            )
-                        }
-                }
-                .scrollTransition(.interactive, axis: .horizontal) { content, phase in
-                    content.offset(x: phase.value * travel)
-                }
-                .frame(width: geometry.size.width, height: geometry.size.height)
-                .clipped()
+            if let sample = Self.sample(for: geometry.size) {
+                CoverImage(
+                    url: entry.cover, sourceID: entry.sourceId, decode: .fill(sample))
+                    .frame(width: width, height: geometry.size.height)
+                    .blur(radius: Layout.backdropBlur, opaque: true)
+                    .overlay(alignment: .top) {
+                        CoverImage(
+                            url: entry.cover, sourceID: entry.sourceId, decode: .fill(sample))
+                            .frame(width: width, height: geometry.size.height, alignment: .top)
+                            .clipped()
+                            .mask {
+                                LinearGradient(
+                                    stops: [
+                                        .init(color: .black, location: Layout.blurStart),
+                                        .init(color: .clear, location: Layout.blurEnd),
+                                    ],
+                                    startPoint: .top,
+                                    endPoint: .bottom
+                                )
+                            }
+                    }
+                    .scrollTransition(.interactive, axis: .horizontal) { content, phase in
+                        content.offset(x: phase.value * travel)
+                    }
+                    .frame(width: geometry.size.width, height: geometry.size.height)
+                    .clipped()
+            }
         }
     }
 
