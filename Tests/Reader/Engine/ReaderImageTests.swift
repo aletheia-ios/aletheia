@@ -168,7 +168,7 @@ struct ReaderImageReleaseTests {
     }
 
     @Test
-    func closingSecondEngineKeepsFirst() async throws {
+    func secondCloseLeavesFirstPageOnDisk() async throws {
         let cache = privateCache()
         let pages = [page(1), page(2)]
         try await cache.store(image(), forKey: pages[0].url.cacheKey, processorIdentifier: Self.id, toDisk: true)
