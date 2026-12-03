@@ -1,91 +1,154 @@
-# Aletheia
+<p align="center">
+  <img src=".github/assets/icon.png" width="112" alt="Aletheia app icon">
+</p>
 
-An offline-first reader for series, manhwa, and manhua. iPhone, iOS 26+.
+<h1 align="center">Aletheia</h1>
 
-[Join TestFlight](https://testflight.apple.com/join/pxcN5hVM)
+<p align="center">
+  An offline-first reader for manga, manhwa and manhua on iPhone.
+</p>
 
-Aletheia keeps your library and reading progress on your iPhone. It merges releases from
-different sources into one title and can download chapters for offline reading.
+<br>
+
+<p align="center">
+  <a href="https://github.com/aletheia-ios/aletheia/actions/workflows/tests.yml"><img src="https://github.com/aletheia-ios/aletheia/actions/workflows/tests.yml/badge.svg" alt="Tests"></a>&nbsp;
+  <a href="https://app.aletheia.moe/changelog"><img src="https://img.shields.io/github/v/tag/aletheia-ios/aletheia?label=version&sort=semver" alt="Version"></a>&nbsp;
+  <a href="https://app.aletheia.moe/faq"><img src="https://img.shields.io/badge/platform-iOS%2026%2B-lightgrey?logo=apple" alt="Platform: iOS 26+"></a>&nbsp;
+  <a href="https://developer.apple.com/swift/"><img src="https://img.shields.io/badge/Swift-SwiftUI%20%2B%20UIKit-F05138?logo=swift&logoColor=white" alt="Swift"></a>&nbsp;
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-blue" alt="License: GPL-3.0"></a>
+</p>
+
+<br>
+
+<p align="center">
+  <a href="https://app.aletheia.moe"><img src="https://img.shields.io/badge/app.aletheia.moe-visit%20the%20website-111111?style=for-the-badge" alt="Visit the website"></a>&nbsp;&nbsp;&nbsp;
+  <a href="https://testflight.apple.com/join/pxcN5hVM"><img src="https://img.shields.io/badge/TestFlight-join%20the%20beta-0D96F6?style=for-the-badge&logo=apple&logoColor=white" alt="Join the TestFlight beta"></a>
+</p>
+
+<br>
+
+Aletheia keeps your library and reading progress on your iPhone, merges releases from many
+sources into one series, and downloads chapters to read offline. It hosts no content: you add
+the sources yourself.
 
 ## Features
 
-### Reader
+See each one in motion on
+[app.aletheia.moe/features](https://app.aletheia.moe/features), or find any setting on the
+[Feature Map](https://app.aletheia.moe/map).
 
-Choose continuous scrolling or paged reading, with vertical, left-to-right, and right-to-left
-layouts. Set a reading mode per series, configure tap zones, pinch to zoom, or let auto-scroll
-and timed page advances set the pace. Adjust side padding, dimming, warmth, grayscale, and the
-darkness of the reader controls.
+<table>
+  <tr>
+    <td align="center" valign="top" width="33%">
+      <a href="https://app.aletheia.moe/features"><img src=".github/assets/features/merge.gif" width="200" alt="One series, every source screenshot"></a>
+      <h4>One series, every source</h4>
+      <p><sub>Merge releases and choose which shows first.</sub></p>
+    </td>
+    <td align="center" valign="top" width="33%">
+      <a href="https://app.aletheia.moe/features"><img src=".github/assets/features/reader.gif" width="200" alt="A fresh take on the reader screenshot"></a>
+      <h4>A fresh take on the reader</h4>
+      <p><sub>Scroll or page any direction, per series.</sub></p>
+    </td>
+    <td align="center" valign="top" width="33%">
+      <a href="https://app.aletheia.moe/features"><img src=".github/assets/features/translate.gif" width="200" alt="Translate a speech bubble screenshot"></a>
+      <h4>Translate a speech bubble</h4>
+      <p><sub>Find, read aloud or translate page text.</sub></p>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" valign="top" width="33%">
+      <a href="https://app.aletheia.moe/features"><img src=".github/assets/features/recommendations.gif" width="200" alt="Find more like this one screenshot"></a>
+      <h4>Find more like this one</h4>
+      <p><sub>Recommendations worked out on device.</sub></p>
+    </td>
+    <td align="center" valign="top" width="33%">
+      <a href="https://app.aletheia.moe/features"><img src=".github/assets/features/panels.gif" width="200" alt="Save a panel with a note screenshot"></a>
+      <h4>Save a panel with a note</h4>
+      <p><sub>Keep a snapshot and jump back to it.</sub></p>
+    </td>
+    <td align="center" valign="top" width="33%">
+      <a href="https://app.aletheia.moe/features"><img src=".github/assets/features/smart-collections.gif" width="200" alt="Smart Collections screenshot"></a>
+      <h4>Smart Collections</h4>
+      <p><sub>Collections that fill themselves.</sub></p>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" valign="top" width="33%">
+      <a href="https://app.aletheia.moe/features"><img src=".github/assets/features/trackers.gif" width="200" alt="Sync with trackers screenshot"></a>
+      <h4>Sync with trackers</h4>
+      <p><sub>AniList, MyAnimeList and MangaBaka.</sub></p>
+    </td>
+    <td align="center" valign="top" width="33%">
+      <a href="https://app.aletheia.moe/features"><img src=".github/assets/features/activity.gif" width="200" alt="See how you read screenshot"></a>
+      <h4>See how you read</h4>
+      <p><sub>Activity, Read History and Insights.</sub></p>
+    </td>
+    <td align="center" valign="top" width="33%">
+      <a href="https://app.aletheia.moe/features"><img src=".github/assets/features/privacy.gif" width="200" alt="Your data stays on your iPhone screenshot"></a>
+      <h4>Your data stays on your iPhone</h4>
+      <p><sub>No accounts, ads or analytics.</sub></p>
+    </td>
+  </tr>
+</table>
 
-Save to Panels keeps a snapshot of a page, with a note if you want one. Saved panels can be
-browsed by title or date, opened back in the reader if the chapter is still there, or shared.
+## Build from source
 
-### Downloads
+Requires Xcode with the iOS 26 SDK. Swift packages resolve on open.
 
-Downloads run from a queue that shows progress, errors and lets you cancel. Downloaded
-chapters, library details and reading progress all work offline. Storage usage is in Settings.
-Searching, fetching new chapters and tracker sync need a connection.
+### Signing
 
-### Sources
+Set your team and bundle IDs on the `Aletheia` and `Recommendations` targets. Both share the
+App Group `group.moe.aletheia`. If you change it, update:
 
-Add source lists, install source extensions, and keep them updated from the Sources tab.
-Search across enabled sources or browse one source with its own filters and sorting options.
+- `Aletheia/Aletheia.entitlements`
+- `Recommendations/Recommendations.entitlements`
+- `Aletheia/Info.plist`
+- `Aletheia/Constants/App.swift`
 
-One library title can hold releases from several sources. Source, language and scanlator
-preferences decide which chapter versions show first. Titles, covers and descriptions can be
-picked from any linked source, and switching sources keeps the same library entry.
+### Run and test
 
-### Library
+```sh
+open Aletheia.xcodeproj    # scheme: Aletheia
 
-Collections, reading status, and filters for progress, publication status, tags, authors,
-sources and trackers. Each collection has its own sort.
+xcodebuild test -project Aletheia.xcodeproj -scheme Aletheia \
+  -destination 'platform=iOS Simulator,name=iPhone 17 Pro'
+```
 
-Smart collections fill from rules over metadata, progress, activity, language,
-source, tracking and download state. A title can be in more than one collection.
+### Git hooks
 
-### Recommendations and translation
+```sh
+lefthook install
+```
 
-Explore **Similar Titles** from a series' details screen. Recommendations run on your device
-using a model you download in Settings.
+### Layout
 
-Select text on a page to translate it without leaving the reader. Choose Apple's on-device
-translation, or Google and DeepL, which receive the recognised text through their services.
-An optional downloadable Panel Detector runs on device and finds the speech bubbles for you.
+```text
+Aletheia/          app: screens, reader engine, sources, trackers, storage
+Recommendations/   background extension that downloads recommendation models
+Tests/             Swift Testing suites
+Demos/             screen map and site clip capture
+Performance/       launch, scroll and screen performance tests
+scripts/           hooks, checks and demo tooling
+```
 
-### Tracking
+## Contributing
 
-Syncs progress and status with AniList, MyAnimeList and MangaBaka. Local and remote progress
-differences are shown before syncing. A library can also be rebuilt from a tracker list.
+- **Issues:** bug reports and feature requests are welcome in
+  [Issues](https://github.com/aletheia-ios/aletheia/issues).
+- **Pull requests:** limited to the maintainer.
+- **Forks:** welcome, under the [licence](#license).
+- **Questions:** check the [FAQ](https://app.aletheia.moe/faq), or email
+  [support@aletheia.moe](mailto:support@aletheia.moe).
 
-Reading Activity has session history, charts and a heatmap. Release dates are guessed from
-recent chapter history.
+Read [CONTRIBUTING.md](CONTRIBUTING.md) before opening an issue.
 
-### Privacy
+## License
 
-Collections can be hidden from Home, sources excluded from global search, and either locked
-behind Face ID. The lock is per collection or source, so a title in another collection is still visible.
+- **Code:** [GNU General Public License v3.0](LICENSE).
+- **Recommendation data:** models are trained on [MangaBaka](https://mangabaka.org) catalogue
+  data under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). They are
+  downloaded at runtime and are not in this repository.
+- **Trademarks:** AniList, MyAnimeList, MangaBaka and others belong to their owners.
 
-Incognito Activity pauses reading history. Full also pauses progress, read dates and
-tracker updates. Saving panels or marking chapters read still saves.
-
-### Backups
-
-Manual export, or scheduled backups to a chosen folder. A backup has titles, chapter progress,
-source references, tracker links, collections and reading history.
-
-Restoring replaces the current library. Not included: downloaded images, covers, panels
-and app preferences.
-
-## Build from Source
-
-Needs Xcode with an iOS 26 SDK. Dependencies are Swift packages.
-
-1. Clone this repository and open `Aletheia.xcodeproj`.
-2. Let Xcode resolve the package dependencies, then select the `aletheia` scheme.
-3. Configure signing and team-owned bundle identifiers for the app and its `Recommendations`
-   extension. Both targets must share an App Group available to your team; keep its identifier
-   consistent in the entitlements, app Info.plist, and `Constants/App.swift`.
-4. Select your iPhone as the destination and build from Xcode.
-5. Before committing, install the git hooks once with `brew install lefthook && lefthook install`.
-   They check the commit message format.
-
-The interface uses SwiftUI and UIKit, with GRDB and SQLite for local persistence.
+Full privacy policy, terms and acknowledgements are at
+[app.aletheia.moe/legal](https://app.aletheia.moe/legal).
