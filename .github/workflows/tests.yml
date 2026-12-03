@@ -74,6 +74,9 @@ jobs:
       - name: Raw KFImage self-test
         run: .github/scripts/raw-kfimage-selftest.sh
 
+      - name: Cover pipeline
+        run: .github/scripts/cover-pipeline.sh
+
       - name: Select Xcode
         run: sudo xcode-select -s /Applications/Xcode_26.6.app
 
