@@ -33,6 +33,52 @@ enum Changelog {
 
     static let releases: [Release] = [
         Release(
+            version: DatabaseVersion(1, 8, 1),
+            date: day(2026, 12, 3),
+            notes: [
+                .init(
+                    kind: .changed, symbol: "memorychip", title: "Lighter on memory",
+                    text: "Home covers are sized to the space they fill, and images held in memory are capped, so the app uses less memory as you browse."
+                ),
+                .init(
+                    kind: .changed, symbol: "sparkles", title: "Picked for You",
+                    text: "Picked for You builds its rails in batches and keeps them. It stops working when you leave and picks up where it left off when you come back."
+                ),
+                .init(
+                    kind: .changed, symbol: "square.grid.3x3", title: "Source cover wall",
+                    text: "The cover wall on a source's page moves more smoothly and pauses while it's off screen."
+                ),
+                .init(
+                    kind: .changed, symbol: "text.book.closed", title: "Chapter titles in the reader",
+                    text: "The reader no longer shows a title that only repeats the chapter number."
+                ),
+                .init(
+                    kind: .changed, symbol: "line.3.horizontal.decrease.circle", title: "Source search",
+                    text: "A source's search runs once you stop changing filters, and not again if they end up where they were."
+                ),
+                .init(
+                    kind: .changed, symbol: "gauge.with.dots.needle.67percent", title: "Smoother in the background",
+                    text: "Backups, reading text in saved panels and background refreshes no longer hold up the app or check in every second."
+                ),
+                .init(
+                    kind: .fixed, symbol: "bookmark", title: "Panel notes",
+                    text: "A note added to a saved panel in the reader is kept instead of lost."
+                ),
+                .init(
+                    kind: .fixed, symbol: "arrow.clockwise", title: "Try Again after Reload",
+                    text: "After Reload Chapter fails, Try Again fetches the chapter fresh instead of the copy saved on your device."
+                ),
+                .init(
+                    kind: .fixed, symbol: "photo", title: "Home covers",
+                    text: "Covers on Home fill their space sharply, and Recently Added covers you've seen before show at once."
+                ),
+                .init(
+                    kind: .fixed, symbol: "cpu", title: "Recommendations",
+                    text: "The part of the app that runs recommendations is included in the install again."
+                ),
+            ]
+        ),
+        Release(
             version: DatabaseVersion(1, 8, 0),
             date: day(2026, 11, 10),
             notes: [
