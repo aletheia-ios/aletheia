@@ -77,6 +77,9 @@ jobs:
       - name: Cover pipeline
         run: .github/scripts/cover-pipeline.sh
 
+      - name: Held network timeouts
+        run: .github/scripts/held-network-timeout.sh
+
       - name: Select Xcode
         run: sudo xcode-select -s /Applications/Xcode_26.6.app
 
