@@ -27,9 +27,12 @@ enum ReaderImage {
         PageDownsampler(width: max(width, 1) * max(scale, 1))
     }
 
-    static func memoryLimit(prefetch: Int, width: CGFloat, scale: CGFloat, pages: [ReaderPage]) -> Int {
+    static func memoryLimit(prefetch: Int, width: CGFloat, scale: CGFloat, pages: [ReaderPage])
+        -> Int
+    {
         let pixels = max(width, 1) * max(scale, 1)
-        let pageBytes = pages.map { bytes(pixels: pixels, aspect: aspect(of: $0)) }.max()
+        let pageBytes =
+            pages.map { bytes(pixels: pixels, aspect: aspect(of: $0)) }.max()
             ?? bytes(pixels: pixels, aspect: 1.5)
         let count = 2 * max(prefetch, 0) + 4
         return min(max(count * pageBytes, Limit.floor), Limit.ceiling)
@@ -46,7 +49,8 @@ enum ReaderImage {
 
     @discardableResult
     static func configure(
-        prefetch: Int, width: CGFloat, scale: CGFloat, pages: [ReaderPage], in cache: ImageCache = cache
+        prefetch: Int, width: CGFloat, scale: CGFloat, pages: [ReaderPage],
+        in cache: ImageCache = cache
     ) -> Bool {
         let limit = memoryLimit(prefetch: prefetch, width: width, scale: scale, pages: pages)
         guard limit != cache.memoryStorage.config.totalCostLimit else { return false }
@@ -64,7 +68,9 @@ enum ReaderImage {
         let processor = processor(width: landing.width, scale: landing.scale)
         let kept: [(url: URL, image: KFCrossPlatformImage)] = landing.urls.compactMap { url in
             let options = KingfisherParsedOptionsInfo([.processor(processor)])
-            guard let image = cache.retrieveImageInMemoryCache(forKey: url.cacheKey, options: options) else {
+            guard
+                let image = cache.retrieveImageInMemoryCache(forKey: url.cacheKey, options: options)
+            else {
                 return nil
             }
             return (url, image)
@@ -72,7 +78,9 @@ enum ReaderImage {
 
         cache.clearMemoryCache()
         for page in kept {
-            cache.store(page.image, forKey: page.url.cacheKey, processorIdentifier: processor.identifier, toDisk: false)
+            cache.store(
+                page.image, forKey: page.url.cacheKey, processorIdentifier: processor.identifier,
+                toDisk: false)
         }
         cache.cleanExpiredDiskCache(completion: nil)
     }

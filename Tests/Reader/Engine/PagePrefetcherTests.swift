@@ -8,6 +8,7 @@
 import Foundation
 import Kingfisher
 import Testing
+
 @testable import Aletheia
 
 @MainActor
@@ -41,6 +42,8 @@ struct PagePrefetcherTests {
         for await stopped in HeldURLProtocol.stopped where stopped == url { break }
 
         let identifier = ReaderImage.processor(width: 400, scale: 3).identifier
-        #expect(ReaderImage.cache.imageCachedType(forKey: url.cacheKey, processorIdentifier: identifier) == .none)
+        #expect(
+            ReaderImage.cache.imageCachedType(forKey: url.cacheKey, processorIdentifier: identifier)
+                == .none)
     }
 }

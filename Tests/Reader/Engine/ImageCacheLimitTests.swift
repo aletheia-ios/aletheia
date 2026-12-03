@@ -8,6 +8,7 @@
 import Kingfisher
 import Testing
 import UIKit
+
 @testable import Aletheia
 
 @Suite("ImageCacheLimit")
@@ -29,21 +30,26 @@ struct ImageCacheLimitTests {
 
     @Test(arguments: readerCaps)
     func readerCap(prefetch: Int, expected: Int) {
-        #expect(ReaderImage.memoryLimit(prefetch: prefetch, width: 430, scale: 3, pages: []) == expected)
+        #expect(
+            ReaderImage.memoryLimit(prefetch: prefetch, width: 430, scale: 3, pages: []) == expected
+        )
     }
 
     @Test
     func webtoonCap() {
         let pages = webtoonPages(height: 4000)
 
-        #expect(ReaderImage.memoryLimit(prefetch: 3, width: 393, scale: 3, pages: pages) == 188_640_000)
+        #expect(
+            ReaderImage.memoryLimit(prefetch: 3, width: 393, scale: 3, pages: pages) == 188_640_000)
     }
 
     @Test
     func tallPageCappedAtBudget() {
         let pages = webtoonPages(height: 20000)
 
-        #expect(ReaderImage.memoryLimit(prefetch: 3, width: 393, scale: 3, pages: pages) == 224 * 1024 * 1024)
+        #expect(
+            ReaderImage.memoryLimit(prefetch: 3, width: 393, scale: 3, pages: pages) == 224 * 1024
+                * 1024)
     }
 
     @Test
@@ -75,10 +81,11 @@ struct ImageCacheLimitTests {
     @Test
     func readerDisk() {
         #expect(ReaderImage.cache.diskStorage.config.sizeLimit == 1024 * 1024 * 1024)
-        #expect({
-            if case .days(3) = ReaderImage.cache.diskStorage.config.expiration { return true }
-            return false
-        }())
+        #expect(
+            {
+                if case .days(3) = ReaderImage.cache.diskStorage.config.expiration { return true }
+                return false
+            }())
     }
 
     @Test
@@ -86,10 +93,11 @@ struct ImageCacheLimitTests {
         let format = UIGraphicsImageRendererFormat()
         format.scale = 1
         format.preferredRange = .standard
-        let image = UIGraphicsImageRenderer(size: CGSize(width: 100, height: 100), format: format).image { context in
-            UIColor.red.setFill()
-            context.fill(CGRect(x: 0, y: 0, width: 100, height: 100))
-        }
+        let image = UIGraphicsImageRenderer(size: CGSize(width: 100, height: 100), format: format)
+            .image { context in
+                UIColor.red.setFill()
+                context.fill(CGRect(x: 0, y: 0, width: 100, height: 100))
+            }
 
         #expect(image.cacheCost == 40_000)
     }

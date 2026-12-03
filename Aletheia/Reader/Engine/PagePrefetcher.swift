@@ -85,7 +85,8 @@ final class PagePrefetcher {
             }) {
                 groups[slot].urls.append(key.url)
             } else {
-                groups.append(Group(headers: key.headers, local: key.url.isFileURL, urls: [key.url]))
+                groups.append(
+                    Group(headers: key.headers, local: key.url.isFileURL, urls: [key.url]))
             }
         }
         queue = groups
