@@ -30,6 +30,10 @@ final class PageImageLoader {
         self.progress = progress
     }
 
+    isolated deinit {
+        imageView.kf.cancelDownloadTask()
+    }
+
     func reset() {
         imageView.kf.cancelDownloadTask()
         imageView.image = nil
