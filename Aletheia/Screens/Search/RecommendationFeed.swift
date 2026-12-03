@@ -5,7 +5,6 @@
 //  Created by Angelo Carasig on 19/10/2026.
 //
 
-import Kingfisher
 import SwiftUI
 
 struct RecommendationFeed: View {
@@ -73,7 +72,6 @@ private enum FeedLayout {
     static let gap: CGFloat = 115
     static let skeletonCount = 4
     static let placeholder: Double = 0.16
-    static let fade: TimeInterval = 0.25
     static let synopsisLines = 5
     static let tagLimit = 3
     static let skeleton = Recommendation(
@@ -89,7 +87,6 @@ private struct FeedRow: View {
     var live = true
 
     @Environment(\.dimensions) private var dimensions
-    @Environment(\.displayScale) private var displayScale
 
     var body: some View {
         let item = result.recommendation
@@ -186,28 +183,22 @@ private struct FeedRow: View {
     }
 
     private func Cover(_ url: URL?, tilt: Double) -> some View {
-        KFImage(url)
-            .setProcessor(CoverDownsampler(size: FeedLayout.coverSample, mode: .fill))
-            .scaleFactor(displayScale)
-            .placeholder {
-                RoundedRectangle(cornerRadius: dimensions.radius.radius8, style: .continuous)
-                    .fill(.primary.opacity(FeedLayout.placeholder))
+        CoverImage(
+            url: url, placeholderOpacity: FeedLayout.placeholder,
+            decode: .fill(FeedLayout.coverSample)
+        )
+        .frame(width: FeedLayout.coverWidth, height: FeedLayout.coverWidth / FeedLayout.coverAspect)
+        .overlay {
+            if result.inLibrary {
+                CoverMarker()
             }
-            .fade(duration: FeedLayout.fade)
-            .resizable()
-            .scaledToFill()
-            .frame(width: FeedLayout.coverWidth, height: FeedLayout.coverWidth / FeedLayout.coverAspect)
-            .overlay {
-                if result.inLibrary {
-                    CoverMarker()
-                }
-            }
-            .clipShape(.rect(cornerRadius: dimensions.radius.radius8, style: .continuous))
-            .rotationEffect(.degrees(tilt))
-            .visualEffect { [live] content, proxy in
-                let frame = proxy.frame(in: .scrollView)
-                let middle = (proxy.bounds(of: .scrollView)?.height ?? frame.height) / 2
-                return content.offset(y: live ? (frame.midY - middle) * -FeedLayout.parallax : 0)
-            }
+        }
+        .clipShape(.rect(cornerRadius: dimensions.radius.radius8, style: .continuous))
+        .rotationEffect(.degrees(tilt))
+        .visualEffect { [live] content, proxy in
+            let frame = proxy.frame(in: .scrollView)
+            let middle = (proxy.bounds(of: .scrollView)?.height ?? frame.height) / 2
+            return content.offset(y: live ? (frame.midY - middle) * -FeedLayout.parallax : 0)
+        }
     }
 }
