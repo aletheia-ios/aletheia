@@ -55,6 +55,7 @@ struct InsightsScreen: View {
         static let ticketTilt: Double = -1.5
         static let ticketCoverWidth: CGFloat = 64
         static let ticketCoverHeight: CGFloat = 92
+        static let ticketCoverSample = CGSize(width: ticketCoverWidth, height: ticketCoverHeight)
         static let ticketDash: [CGFloat] = [5, 4]
         static let darkInk = Color.black.opacity(0.88)
 
@@ -194,9 +195,10 @@ struct InsightsScreen: View {
             HStack(alignment: .top, spacing: 14) {
                 CoverImage(
                     url: series.cover, referer: series.referer, slug: series.sourceSlug,
-                    decode: .fill(CGSize(width: Layout.ticketCoverWidth, height: Layout.ticketCoverHeight)))
-                    .frame(width: Layout.ticketCoverWidth, height: Layout.ticketCoverHeight)
-                    .clipShape(.rect(cornerRadius: 6))
+                    decode: .fill(Layout.ticketCoverSample)
+                )
+                .frame(width: Layout.ticketCoverWidth, height: Layout.ticketCoverHeight)
+                .clipShape(.rect(cornerRadius: 6))
 
                 VStack(alignment: .leading, spacing: 6) {
                     Text("Your Story")

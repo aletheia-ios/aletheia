@@ -180,7 +180,8 @@ struct MigrationCover: View {
                 if let url {
                     CoverImage(
                         url: url, slug: slug, sourceID: sourceID,
-                        decode: .fill(CGSize(width: width, height: width / MatchLayout.coverAspect)))
+                        decode: .fill(CGSize(width: width, height: width / MatchLayout.coverAspect))
+                    )
                 } else {
                     Rectangle()
                         .fill(.primary.opacity(MatchLayout.fill))

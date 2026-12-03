@@ -33,10 +33,10 @@ struct PanelCard: View {
                         if slot.width > 0 {
                             CoverImage(url: cover, decode: .fill(slot))
                         } else {
-                            Placeholder.shimmer()
+                            placeholder.shimmer()
                         }
                     } else {
-                        Placeholder
+                        placeholder
                     }
                 }
                 .clipShape(.rect(cornerRadius: dimensions.radius.radius12))
@@ -56,7 +56,7 @@ struct PanelCard: View {
         }
     }
 
-    private var Placeholder: some View {
+    private var placeholder: some View {
         Rectangle()
             .fill(.primary.opacity(Layout.emptyFillOpacity))
     }

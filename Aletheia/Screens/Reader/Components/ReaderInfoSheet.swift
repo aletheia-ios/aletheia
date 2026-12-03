@@ -17,6 +17,7 @@ struct ReaderInfoSheet: View {
     private enum Layout {
         static let coverWidth: CGFloat = 120
         static let coverAspect: CGFloat = 11 / 16
+        static let coverSample = CGSize(width: coverWidth, height: coverWidth / coverAspect)
         static let tagCeiling = 12
         static let titleHeight: CGFloat = 22
         static let lineHeight: CGFloat = 12
@@ -106,12 +107,15 @@ struct ReaderInfoSheet: View {
 
     private func Header(_ info: ReaderViewModel.Info) -> some View {
         HStack(alignment: .top, spacing: dimensions.spacing.space16) {
-            CoverImage(url: info.cover, referer: info.referer, slug: info.sourceSlug, decode: .fill(CGSize(width: Layout.coverWidth, height: Layout.coverWidth / Layout.coverAspect)))
-                .frame(
-                    width: Layout.coverWidth,
-                    height: Layout.coverWidth / Layout.coverAspect
-                )
-                .clipShape(.rect(cornerRadius: dimensions.radius.radius8, style: .continuous))
+            CoverImage(
+                url: info.cover, referer: info.referer, slug: info.sourceSlug,
+                decode: .fill(Layout.coverSample)
+            )
+            .frame(
+                width: Layout.coverWidth,
+                height: Layout.coverWidth / Layout.coverAspect
+            )
+            .clipShape(.rect(cornerRadius: dimensions.radius.radius8, style: .continuous))
 
             VStack(alignment: .leading, spacing: dimensions.spacing.space8) {
                 Text(info.title)

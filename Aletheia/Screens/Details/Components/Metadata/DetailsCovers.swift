@@ -47,6 +47,8 @@ struct DetailsCovers: View {
     private enum Layout {
         static let thumbHeight: CGFloat = 104
         static let thumbRatio: CGFloat = 1000.0 / 1414.0
+        static let thumbSample = CGSize(
+            width: thumbHeight * thumbRatio * selectedLift, height: thumbHeight * selectedLift)
         static let thumbScaleFalloff: CGFloat = 0.14
         static let thumbArc: CGFloat = 8
         static let heroParallax: CGFloat = 40
@@ -262,36 +264,36 @@ extension DetailsCovers {
         let selected = staged == cover.id
 
         return CoverImage(
-            url: cover.artwork, slug: cover.sourceSlug,
-            decode: .fill(CGSize(width: Layout.thumbHeight * Layout.thumbRatio * Layout.selectedLift, height: Layout.thumbHeight * Layout.selectedLift)))
-            .frame(
-                width: Layout.thumbHeight * Layout.thumbRatio,
-                height: Layout.thumbHeight
-            )
-            .clipShape(.rect(cornerRadius: dimensions.radius.radius8, style: .continuous))
-            .overlay(alignment: .bottomLeading) {
-                if let icon = cover.sourceIcon {
-                    SourceIcon(icon, size: Layout.thumbIcon)
-                        .padding(Layout.iconPadding)
-                }
+            url: cover.artwork, slug: cover.sourceSlug, decode: .fill(Layout.thumbSample)
+        )
+        .frame(
+            width: Layout.thumbHeight * Layout.thumbRatio,
+            height: Layout.thumbHeight
+        )
+        .clipShape(.rect(cornerRadius: dimensions.radius.radius8, style: .continuous))
+        .overlay(alignment: .bottomLeading) {
+            if let icon = cover.sourceIcon {
+                SourceIcon(icon, size: Layout.thumbIcon)
+                    .padding(Layout.iconPadding)
             }
-            .overlay {
-                if selected {
-                    RoundedRectangle(cornerRadius: dimensions.radius.radius8, style: .continuous)
-                        .strokeBorder(Palette.brand, lineWidth: Layout.ringWidth)
-                }
+        }
+        .overlay {
+            if selected {
+                RoundedRectangle(cornerRadius: dimensions.radius.radius8, style: .continuous)
+                    .strokeBorder(Palette.brand, lineWidth: Layout.ringWidth)
             }
-            .scaleEffect(selected ? Layout.selectedLift : Layout.unselectedScale)
-            .scrollTransition(.interactive, axis: .horizontal) { content, phase in
-                content
-                    .scaleEffect(1 - abs(phase.value) * Layout.thumbScaleFalloff)
-                    .offset(y: abs(phase.value) * Layout.thumbArc)
-            }
-            .id(cover.id)
-            .contentShape(.rect)
-            .accessibilityLabel(cover.sourceName.map { "Cover from \($0)" } ?? "Cover")
-            .accessibilityAddTraits(selected ? .isSelected : [])
-            .animation(Layout.settle, value: selected)
+        }
+        .scaleEffect(selected ? Layout.selectedLift : Layout.unselectedScale)
+        .scrollTransition(.interactive, axis: .horizontal) { content, phase in
+            content
+                .scaleEffect(1 - abs(phase.value) * Layout.thumbScaleFalloff)
+                .offset(y: abs(phase.value) * Layout.thumbArc)
+        }
+        .id(cover.id)
+        .contentShape(.rect)
+        .accessibilityLabel(cover.sourceName.map { "Cover from \($0)" } ?? "Cover")
+        .accessibilityAddTraits(selected ? .isSelected : [])
+        .animation(Layout.settle, value: selected)
     }
 }
 

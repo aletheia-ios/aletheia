@@ -62,6 +62,7 @@ struct BackToTopButton: View {
 private enum FeedLayout {
     static let coverWidth: CGFloat = 136
     static let coverAspect: CGFloat = 11 / 16
+    static let coverSample = CGSize(width: coverWidth, height: coverWidth / coverAspect)
     static let tilt: Double = 3
     static let slide: CGFloat = 40
     static let parallax: CGFloat = 0.06
@@ -186,10 +187,7 @@ private struct FeedRow: View {
 
     private func Cover(_ url: URL?, tilt: Double) -> some View {
         KFImage(url)
-            .setProcessor(
-                CoverDownsampler(
-                    size: CGSize(width: FeedLayout.coverWidth, height: FeedLayout.coverWidth / FeedLayout.coverAspect),
-                    mode: .fill))
+            .setProcessor(CoverDownsampler(size: FeedLayout.coverSample, mode: .fill))
             .scaleFactor(displayScale)
             .placeholder {
                 RoundedRectangle(cornerRadius: dimensions.radius.radius8, style: .continuous)

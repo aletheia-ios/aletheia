@@ -20,6 +20,7 @@ struct CollectionRebuildScreen: View {
     private enum Layout {
         static let coverWidth: CGFloat = 58
         static let coverAspect: CGFloat = 11 / 16
+        static let coverSample = CGSize(width: coverWidth, height: coverWidth / coverAspect)
         static let strikeOpacity = 0.7
     }
 
@@ -147,11 +148,12 @@ extension CollectionRebuildScreen {
         HStack(spacing: dimensions.spacing.space12) {
             CoverImage(
                 url: row.member.cover, sourceID: row.member.sourceId,
-                decode: .fill(CGSize(width: Layout.coverWidth, height: Layout.coverWidth / Layout.coverAspect)))
-                .frame(width: Layout.coverWidth)
-                .aspectRatio(Layout.coverAspect, contentMode: .fit)
-                .clipped()
-                .clipShape(.rect(cornerRadius: dimensions.radius.radius8, style: .continuous))
+                decode: .fill(Layout.coverSample)
+            )
+            .frame(width: Layout.coverWidth)
+            .aspectRatio(Layout.coverAspect, contentMode: .fit)
+            .clipped()
+            .clipShape(.rect(cornerRadius: dimensions.radius.radius8, style: .continuous))
 
             Text(row.member.title)
                 .font(.subheadline)

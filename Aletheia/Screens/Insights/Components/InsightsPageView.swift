@@ -98,6 +98,7 @@ struct InsightsPageView: View {
         static let placeWidth: CGFloat = 50
         static let thumbWidth: CGFloat = 26
         static let thumbHeight: CGFloat = 36
+        static let thumbSample = CGSize(width: thumbWidth, height: thumbHeight)
         static let thumbRadius: CGFloat = 5
         static let shadowOpacity: Double = 0.45
         static let shadowRadius: CGFloat = 12
@@ -222,11 +223,11 @@ struct InsightsPageView: View {
                         .frame(width: Layout.placeWidth, alignment: .leading)
 
                     CoverImage(
-                        url: row.cover, sourceID: row.sourceId,
-                        decode: .fill(CGSize(width: Layout.thumbWidth, height: Layout.thumbHeight)))
-                        .frame(width: Layout.thumbWidth, height: Layout.thumbHeight)
-                        .obscured(row.blurred)
-                        .clipShape(.rect(cornerRadius: Layout.thumbRadius))
+                        url: row.cover, sourceID: row.sourceId, decode: .fill(Layout.thumbSample)
+                    )
+                    .frame(width: Layout.thumbWidth, height: Layout.thumbHeight)
+                    .obscured(row.blurred)
+                    .clipShape(.rect(cornerRadius: Layout.thumbRadius))
 
                     Text(row.blurred ? BrailleText.encode(row.title) : row.title)
                         .font(.subheadline)
