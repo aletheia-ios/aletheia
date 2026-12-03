@@ -14,6 +14,7 @@ struct CoverImage: View {
     var slug: String? = nil
     var sourceID: Int64? = nil
     var contentMode: SwiftUI.ContentMode = .fill
+    var placeholderOpacity: Double = 0.1
     let decode: Decode
 
     @Environment(\.dimensions) private var dimensions
@@ -22,7 +23,6 @@ struct CoverImage: View {
     @State private var failed = false
 
     private enum Layout {
-        static let fillOpacity = 0.1
         static let glyphScale: CGFloat = 0.28
         static let glyphCeiling: CGFloat = 28
     }
@@ -77,7 +77,7 @@ struct CoverImage: View {
     }
 
     private var Fill: some View {
-        Rectangle().fill(.primary.opacity(Layout.fillOpacity))
+        Rectangle().fill(.primary.opacity(placeholderOpacity))
     }
 
     private var Unavailable: some View {

@@ -5,14 +5,12 @@
 //  Created by Angelo Carasig on 23/8/2026.
 //
 
-import Kingfisher
 import SwiftUI
 import Tagged
 
 struct PanelBookmarksScreen: View {
     @Environment(\.compositor) private var compositor
     @Environment(\.dimensions) private var dimensions
-    @Environment(\.displayScale) private var displayScale
 
     @Namespace private var zoom
     @State private var vm: PanelBookmarksViewModel?
@@ -214,12 +212,13 @@ struct PanelBookmarksScreen: View {
                     }
                 }
                 .frame(maxWidth: .infinity)
-                .onGeometryChange(for: CGFloat.self) { proxy in
-                    proxy.size.width.rounded()
-                } action: {
-                    columnWidth = $0
-                }
             }
+        }
+        .onGeometryChange(for: CGFloat.self) { proxy in
+            ((proxy.size.width - dimensions.spacing.space8 * CGFloat(Layout.columns - 1))
+                / CGFloat(Layout.columns)).rounded()
+        } action: {
+            columnWidth = $0
         }
     }
 
@@ -259,22 +258,15 @@ struct PanelBookmarksScreen: View {
     private func Art(_ bookmark: PanelBookmarkRecord, vm: PanelBookmarksViewModel) -> some View {
         let shape = RoundedRectangle(cornerRadius: dimensions.radius.radius12)
         let aspect = vm.aspect(for: bookmark) ?? Layout.fallbackAspect
-        let slot = CGSize(width: columnWidth, height: (columnWidth / aspect).rounded())
 
         return Color.clear
             .aspectRatio(aspect, contentMode: .fit)
             .overlay {
                 if let cover = vm.cover(for: bookmark) {
                     if columnWidth > 0 {
-                        KFImage(cover)
-                            .setProcessor(CoverDownsampler(size: slot, mode: .fill))
-                            .scaleFactor(displayScale)
-                            .loadDiskFileSynchronously(false)
-                            .backgroundDecode()
-                            .resizable()
-                            .placeholder { shape.fill(.primary.opacity(Layout.fillOpacity)) }
-                            .fade(duration: 0.25)
-                            .scaledToFill()
+                        CoverImage(
+                            url: cover,
+                            decode: .fill(CGSize(width: columnWidth, height: columnWidth)))
                     } else {
                         shape.fill(.primary.opacity(Layout.fillOpacity))
                     }
