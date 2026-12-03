@@ -1,0 +1,145 @@
+#!/bin/zsh
+# records a demo video against a local fixture source and cuts it into gifs
+# usage: Scripts/Demo/demo build|serve|stage|record|clips|clean <scenario>
+#        Scripts/Demo/demo snapshot <scenario> <simulator name or udid>
+# order: serve, stage the simulator by hand once, snapshot, then record
+set -euo pipefail
+source "${0:A:h:h}/lib.sh"
+
+app=moe.aletheia
+port=8099
+width=${WIDTH:-390}
+fps=${FPS:-12}
+
+command=${1:-}
+scenario=${2:-}
+[[ -n $scenario ]] || usage
+
+fixtures=$repo/Scripts/Demo/Fixtures/$scenario
+out=$repo/.local/demos/$scenario
+root=$out/root
+seed=aletheia-demo-$scenario
+take=aletheia-take-$scenario
+
+[[ -d $fixtures ]] || die "no fixtures at Scripts/Demo/Fixtures/$scenario"
+
+build_fixtures() {
+  rm -rf "$root"
+  mkdir -p "$root/packages" "$root/covers"
+  cp -R "$fixtures/covers/." "$root/covers/"
+  cp "$fixtures/source/icon.png" "$root/icon.png"
+
+  python3 "$repo/Scripts/Demo/demo-render.py" "$fixtures/api" "$root/api"
+
+  local version=$(jq -r .version "$fixtures/source/source.json")
+  local slug=$(jq -r .slug "$fixtures/source/source.json")
+  local archive=$root/packages/$slug-$version.zip
+  (cd "$fixtures/source" && zip -qXr "$archive" . -x '.*')
+
+  python3 "$repo/Scripts/Demo/demo-index.py" "$fixtures/source/source.json" "$archive" > "$root/index.json"
+  print "built $root"
+}
+
+serve() {
+  build_fixtures
+  print "serving $root on http://127.0.0.1:$port (ctrl-c to stop)"
+  exec python3 -m http.server $port --bind 127.0.0.1 --directory "$root"
+}
+
+snapshot() {
+  local staged=${1:-}
+  [[ -n $staged ]] || die "usage: $script snapshot $scenario <simulator name or udid>"
+  [[ $staged =~ '^[0-9A-F-]{36}$' ]] || staged=$(simulator_id "$staged")
+  [[ -n $staged ]] || die "no simulator named $1"
+
+  xcrun simctl shutdown "$staged" 2>/dev/null || true
+  delete_simulator "$seed"
+  xcrun simctl clone "$staged" "$seed" >/dev/null
+  print "snapshot saved as $seed"
+}
+
+stage() {
+  [[ -n $(simulator_id "$seed") ]] || die "no $seed - stage the state by hand, then: $script snapshot $scenario <simulator>"
+  delete_simulator "$take"
+
+  local id=$(clone_simulator "$seed" "$take")
+  xcrun simctl boot "$id"
+  xcrun simctl bootstatus "$id" >/dev/null
+  dress_simulator "$id"
+  print "$take booted: $id"
+}
+
+record() {
+  curl -sf "http://127.0.0.1:$port/index.json" >/dev/null || die "fixture host is down - run: $script serve $scenario"
+
+  stage
+  local id=$(simulator_id "$take")
+  mkdir -p "$out"
+
+  xcodebuild build-for-testing \
+    -project "$repo/Aletheia.xcodeproj" -scheme Demos \
+    -destination "id=$id" -derivedDataPath "$repo/.local/dd" -quiet
+  local built
+  for built in "$repo/.local/dd/Build/Products/Debug-iphonesimulator"/*.app(N); do
+    xcrun simctl install "$id" "$built"
+  done
+  xcrun simctl launch "$id" $app >/dev/null
+  xcrun simctl terminate "$id" $app 2>/dev/null || true
+
+  zmodload zsh/datetime
+  # clip offsets are measured from this moment, keep it next to the recorder start
+  local rolling=$EPOCHREALTIME
+  xcrun simctl io "$id" recordVideo --codec h264 --force "$out/$scenario.mp4" &
+  local recorder=$!
+
+  local outcome=0
+  xcodebuild test-without-building \
+    -project "$repo/Aletheia.xcodeproj" -scheme Demos \
+    -destination "id=$id" -derivedDataPath "$repo/.local/dd" \
+    -only-testing:"$(<$fixtures/flow)" | tee "$out/steps.log" || outcome=$?
+  stop_recording $recorder
+
+  (( outcome == 0 )) || die "flow failed - see $out/steps.log and $out/$scenario.mp4"
+
+  print "$rolling" > "$out/rolling"
+  cut_clips
+}
+
+cut_clips() {
+  [[ -f $out/rolling ]] || die "no take to cut - run: $script record $scenario"
+  rm -rf "$out/clips" && mkdir -p "$out/clips"
+
+  local slug from length
+  python3 "$repo/Scripts/Demo/demo-clips.py" "$out/steps.log" "$(<$out/rolling)" |
+    while read -r slug from length; do
+      to_gif "$from" "$length" "$out/clips/$slug.gif"
+      print "  $slug.gif  ${length}s  $(du -h "$out/clips/$slug.gif" | awk '{print $1}')"
+    done
+  rm -f "$out/clips/palette.png"
+}
+
+to_gif() {
+  local from=$1 length=$2 gif=$3
+  local scale="fps=$fps,scale=$width:-1:flags=lanczos"
+
+  ffmpeg -nostdin -y -loglevel error -ss "$from" -t "$length" -i "$out/$scenario.mp4" \
+    -vf "$scale,palettegen=stats_mode=diff" "$out/clips/palette.png"
+  ffmpeg -nostdin -y -loglevel error -ss "$from" -t "$length" -i "$out/$scenario.mp4" \
+    -i "$out/clips/palette.png" -lavfi "$scale[v];[v][1:v]paletteuse=dither=bayer" -loop 0 "$gif"
+}
+
+clean() {
+  delete_simulator "$take"
+  rm -rf "$root"
+}
+
+case $command in
+  build) build_fixtures ;;
+  serve) serve ;;
+  snapshot) snapshot "${3:-}" ;;
+  stage) stage ;;
+  record) record ;;
+  clips) cut_clips ;;
+  clean) clean ;;
+  *) usage ;;
+esac

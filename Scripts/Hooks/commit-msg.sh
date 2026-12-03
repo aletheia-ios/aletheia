@@ -1,4 +1,6 @@
 #!/bin/sh
+# commit-msg hook: a single "<type>: <subject>" line, lowercase start, 71 characters at most
+# usage: Scripts/Hooks/commit-msg.sh <message-file>
 
 message=$(sed '/^# -* >8 -*$/,$d' "$1" | grep -v '^#')
 subject=$(printf '%s\n' "$message" | sed -n '1p')
@@ -17,8 +19,6 @@ printf '%s' "$subject" | grep -Eq '^(feat|fix|docs|style|refactor|test|chore|per
     || fail "subject must be \"<type>: <subject>\" with a lowercase start, type one of feat fix docs style refactor test chore perf ci build"
 [ "${#subject}" -le 71 ] || fail "subject is ${#subject} characters, keep it to 71"
 case $subject in *.) fail "subject ends with a period" ;; esac
-if [ -z "${ALETHEIA_LOCAL_MERGE:-}" ]; then
-    printf '%s\n' "$message" | sed '1d' | grep -q '[^[:space:]]' && fail "subject only, no body"
-fi
+printf '%s\n' "$message" | sed '1d' | grep -q '[^[:space:]]' && fail "subject only, no body"
 
 exit $status

@@ -1,6 +1,10 @@
 name: Tests
 
 on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - '**/*.md'
   pull_request:
     branches: [main]
     paths-ignore:
@@ -59,10 +63,10 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Reader encapsulation
-        run: scripts/hooks/check-reader-encapsulation.sh
+        run: .github/scripts/check-reader-encapsulation.sh
 
       - name: Animation timelines
-        run: scripts/checks/animation-timelines.sh
+        run: .github/scripts/animation-timelines.sh
 
       - name: Select Xcode
         run: sudo xcode-select -s /Applications/Xcode_26.6.app
@@ -102,7 +106,7 @@ jobs:
           fetch-depth: 0
 
       - name: Commit subjects
-        run: scripts/checks/commit-subjects.sh "origin/${{ github.base_ref || 'main' }}"
+        run: .github/scripts/commit-subjects.sh "origin/${{ github.base_ref || 'main' }}"
 
   format:
     runs-on: macos-26
@@ -115,4 +119,4 @@ jobs:
         run: sudo xcode-select -s /Applications/Xcode_26.6.app
 
       - name: swift-format findings on changed files
-        run: scripts/checks/swift-format-ratchet.sh "origin/${{ github.base_ref || 'main' }}"
+        run: .github/scripts/swift-format-ratchet.sh "origin/${{ github.base_ref || 'main' }}"

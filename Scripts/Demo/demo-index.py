@@ -30,7 +30,7 @@ def main(manifest_path: Path, archive: Path) -> None:
                 "downloadURL": f"packages/{archive.name}",
                 "iconURL": "icon.png",
                 "replaces": manifest.get("replaces", []),
-                "builtWith": "scripts/demo",
+                "builtWith": "Scripts/Demo/demo",
             }
         ],
     }

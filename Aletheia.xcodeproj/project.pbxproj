@@ -75,6 +75,7 @@
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				Info.plist,
+				README.md,
 			);
 			target = 84935B9E303736E2005BAF9D /* Recommendations */;
 		};
@@ -82,20 +83,48 @@
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				Info.plist,
+				README.md,
 				Screens/Settings/Transfer/Backup/Codec/LibraryBackup.proto,
 			);
 			target = 84F9DBF2300B56F500679291 /* Aletheia */;
+		};
+		84E1A0013070000000E1A001 /* Exceptions for "Tests" folder in "Tests" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				README.md,
+			);
+			target = 845DEC8A305E2B7B0071887C /* Tests */;
+		};
+		84E1A0023070000000E1A002 /* Exceptions for "Performance" folder in "Performance" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				README.md,
+			);
+			target = 8469D2703069D2E70071887C /* Performance */;
+		};
+		84E1A0033070000000E1A003 /* Exceptions for "Demos" folder in "Demos" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				README.md,
+			);
+			target = 84A1B2403061A4C20071887C /* Demos */;
 		};
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		845DEC8C305E2B7B0071887C /* Tests */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				84E1A0013070000000E1A001 /* Exceptions for "Tests" folder in "Tests" target */,
+			);
 			path = Tests;
 			sourceTree = "<group>";
 		};
 		8469D2723069D2E70071887C /* Performance */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				84E1A0023070000000E1A002 /* Exceptions for "Performance" folder in "Performance" target */,
+			);
 			path = Performance;
 			sourceTree = "<group>";
 		};
@@ -109,6 +138,9 @@
 		};
 		84A1B2423061A4C20071887C /* Demos */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				84E1A0033070000000E1A003 /* Exceptions for "Demos" folder in "Demos" target */,
+			);
 			path = Demos;
 			sourceTree = "<group>";
 		};

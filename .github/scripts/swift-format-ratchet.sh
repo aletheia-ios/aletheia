@@ -1,12 +1,12 @@
 #!/bin/sh
 # Ratchet: a Swift file this branch changes may not gain swift-format findings.
 #
-# swift-format was never run in CI, so ALE-3's shared reader components reached review with
+# swift-format was never run in CI, so the shared reader components reached review with
 # new LineLength and UseLetInEveryBoundCaseVariable warnings and blank lines before closing
 # braces. This counts the findings in each changed file on the base and at HEAD and fails when
 # HEAD has more. Files this branch does not change are not checked here.
 #
-# Usage: scripts/checks/swift-format-ratchet.sh [base]   (default: origin/main)
+# Usage: .github/scripts/swift-format-ratchet.sh [base]   (default: origin/main)
 
 base=${1:-origin/main}
 tmp=$(mktemp -d) || exit 2
