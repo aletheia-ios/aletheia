@@ -1,7 +1,22 @@
 # Contributing to Aletheia
 
-Thanks for your interest. Aletheia is maintained by one person, so contributions work a little
-differently from most open source projects.
+Thanks for your interest. Aletheia is a personal project maintained by one person, and its
+main purpose is still personal learning, so contributions work a little differently from most
+open source projects.
+
+## Background
+
+Aletheia started as a way to learn iOS and mobile development. As the app grew, so did the
+learning around it: the reader, storage, sync and source handling were followed by machine
+learning, with recommendation and panel-detection models trained using MLX and run on device
+through Core ML.
+
+It is open source so the effort is public and others can read it, learn from it or fork it.
+That sharing is deliberate, but it doesn't make Aletheia a community-maintained project. It
+has one maintainer, no contributor onboarding, roadmap or shared review process, and pull
+requests from others are not accepted.
+
+Feel free to refer to archived iterations of this project [here](https://github.com/search?q=user%3Aangelocarasig+in%3Aname+aletheia+OR+in%3Aname+alethia&type=repositories)
 
 ## Issues
 
@@ -20,8 +35,13 @@ issues.
 
 ## Pull requests
 
-Pull requests to this repository are limited to the maintainer. If you have a fix, open an issue
-describing it, and link your fork's branch if you like.
+Pull requests to this repository are limited to the maintainer. Aletheia is a personal
+learning exercise first, and keeping changes in one pair of hands is part of how it stays
+that way: direction, pace and design decisions remain personal rather than negotiated with a
+contributor base.
+
+If you have a fix, open an issue describing it, and link your fork's branch if you like. The
+maintainer may take the idea up in their own time.
 
 ## Forks
 

@@ -34,6 +34,14 @@ sources into one series, and downloads chapters to read offline.
 > This repository is built and tailored for the Aletheia app only. There is no involvement with upstream sources and does not build, publish, host or maintain any. For questions/issues regarding a source, investigate/raise requests in the corresponding source's upstream repository.
 > See the [disclaimer](#disclaimer).
 
+## Background
+
+Aletheia is a personal project maintained by one developer. It started as a way to branch off of web-dev ~2023 to learn mobile development (initially with React-Native but then pivoting to purely Swift) and has grown into machine learning work as well via recommendation engines and panel detection with models trained through MLX and run on-device through Core ML.
+
+The project is open source so the effort is public and others can read, learn from or fork it. It is not intended as a community project, where its main purpose will continue to reside as a personal learning vector. Therefore, pull requests are limited to the maintainer and the app's direction stays personal. See [CONTRIBUTING.md](CONTRIBUTING.md) for how that works in practice.
+
+Feel free to refer to archived iterations of this project [here](https://github.com/search?q=user%3Aangelocarasig+in%3Aname+aletheia+OR+in%3Aname+alethia&type=repositories)
+
 ## Features
 
 Explore more at
@@ -140,9 +148,13 @@ Scripts/ScreenMap/  captures the screen map and website clips
 
 ## Contributing
 
+Aletheia is a personal learning project, open sourced to share the work. That shapes what
+contributing looks like:
+
 - **Issues:** bug reports and feature requests are welcome in
   [Issues](https://github.com/aletheia-ios/aletheia/issues).
-- **Pull requests:** limited to the maintainer.
+- **Pull requests:** not open to outside contributions; the maintainer is the only one who
+  merges, so the app's direction and pace stay personal.
 - **Forks:** welcome, under the [licence](#license).
 - **Sources:** not handled here, see the [disclaimer](#disclaimer).
 - **Questions:** check the [FAQ](https://app.aletheia.moe/faq), or email
