@@ -48,9 +48,10 @@ struct ImageCacheLimitTests {
 
     @Test
     func readerConfigureSetsCap() {
-        ReaderImage.configure(prefetch: 6, width: 430, scale: 3, pages: [])
+        let cache = ImageCache(name: "configure-\(UUID().uuidString)")
+        ReaderImage.configure(prefetch: 6, width: 430, scale: 3, pages: [], in: cache)
 
-        #expect(ReaderImage.cache.memoryStorage.config.totalCostLimit == 159_753_600)
+        #expect(cache.memoryStorage.config.totalCostLimit == 159_753_600)
     }
 
     @Test
