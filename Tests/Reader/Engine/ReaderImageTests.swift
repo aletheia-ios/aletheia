@@ -18,7 +18,7 @@ struct ReaderImageTests {
     @Test
     func keepsNoOriginal() {
         let options = KingfisherParsedOptionsInfo(
-            ReaderImage.options(for: URL(string: "https://example.com/1.png")!, headers: [:], width: 400, scale: 3))
+            ReaderImage.options(headers: [:], width: 400, scale: 3, local: false))
 
         #expect(!options.cacheOriginalImage)
         #expect(!options.forceRefresh)
@@ -26,12 +26,11 @@ struct ReaderImageTests {
 
     @Test
     func reloadSkipsCache() {
-        let url = URL(string: "https://example.com/1.png")!
         let normal = KingfisherParsedOptionsInfo(
-            ReaderImage.options(for: url, headers: [:], width: 400, scale: 3))
+            ReaderImage.options(headers: [:], width: 400, scale: 3, local: false))
 
         let reload = KingfisherParsedOptionsInfo(
-            ReaderImage.options(for: url, headers: [:], width: 400, scale: 3, refresh: true))
+            ReaderImage.options(headers: [:], width: 400, scale: 3, local: false, refresh: true))
 
         #expect(reload.forceRefresh)
         #expect(reload.processor.identifier == normal.processor.identifier)
@@ -40,7 +39,7 @@ struct ReaderImageTests {
     @Test
     func targetsReaderCache() {
         let parsed = KingfisherParsedOptionsInfo(
-            ReaderImage.options(for: URL(string: "https://example.com/1.png")!, headers: [:], width: 400, scale: 3))
+            ReaderImage.options(headers: [:], width: 400, scale: 3, local: false))
 
         #expect(parsed.targetCache === ReaderImage.cache)
     }
@@ -48,7 +47,7 @@ struct ReaderImageTests {
     @Test
     func fileURLStaysInMemory() {
         let parsed = KingfisherParsedOptionsInfo(
-            ReaderImage.options(for: URL(fileURLWithPath: "/var/mobile/page.png"), headers: [:], width: 400, scale: 3))
+            ReaderImage.options(headers: [:], width: 400, scale: 3, local: true))
 
         #expect(parsed.cacheMemoryOnly)
     }
@@ -56,7 +55,7 @@ struct ReaderImageTests {
     @Test
     func remoteURLUsesDisk() {
         let parsed = KingfisherParsedOptionsInfo(
-            ReaderImage.options(for: URL(string: "https://example.com/1.png")!, headers: [:], width: 400, scale: 3))
+            ReaderImage.options(headers: [:], width: 400, scale: 3, local: false))
 
         #expect(!parsed.cacheMemoryOnly)
     }
@@ -121,7 +120,7 @@ struct ReaderImageReleaseTests {
         #expect(cache.imageCachedType(forKey: pages[2].url.cacheKey, processorIdentifier: Self.id) == .none)
 
         let options = KingfisherParsedOptionsInfo(
-            ReaderImage.options(for: pages[0].url, headers: [:], width: 400, scale: 3))
+            ReaderImage.options(headers: [:], width: 400, scale: 3, local: false))
         #expect(cache.retrieveImageInMemoryCache(forKey: pages[0].url.cacheKey, options: options) != nil)
     }
 

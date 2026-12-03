@@ -71,10 +71,10 @@ final class PageImageLoader {
         imageView.kf.setImage(
             with: page.url,
             options: ReaderImage.options(
-                for: page.url,
                 headers: page.headers,
                 width: width,
                 scale: cell.traitCollection.displayScale,
+                local: page.url.isFileURL,
                 refresh: refresh
             ),
             progressBlock: { [weak self] received, total in
