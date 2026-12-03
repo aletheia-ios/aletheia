@@ -68,7 +68,8 @@ final class ReaderEngine {
     var visiblePages: Set<ReaderPage> { canvas?.visiblePages ?? [] }
 
     private func rememberLanding() {
-        if let canvas, !canvas.landing.urls.isEmpty { landing = canvas.landing }
+        let visible = canvas?.landing
+        if let visible, !visible.urls.isEmpty { landing = visible }
     }
 
     func attach(_ controller: ReaderController) {

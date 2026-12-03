@@ -41,9 +41,7 @@ final class ReaderController: UIViewController, ReaderCanvas {
 
     var landing: ReaderImage.Landing {
         guard isViewLoaded else { return ReaderImage.Landing() }
-        let urls = visiblePages
-            .sorted { ($0.index, $0.chapter) < ($1.index, $1.chapter) }
-            .map(\.url)
+        let urls = visiblePages.map(\.url)
         return ReaderImage.Landing(urls: urls, width: pageWidth, scale: pageScale)
     }
 
