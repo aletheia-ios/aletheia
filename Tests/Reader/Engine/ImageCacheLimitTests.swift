@@ -53,6 +53,16 @@ struct ImageCacheLimitTests {
         #expect(ReaderImage.cache.memoryStorage.config.totalCostLimit == 159_753_600)
     }
 
+    @Test
+    func configureWritesOnlyOnChange() {
+        let cache = ImageCache(name: "configure-\(UUID().uuidString)")
+
+        #expect(ReaderImage.configure(prefetch: 6, width: 430, scale: 3, pages: [], in: cache))
+        #expect(cache.memoryStorage.config.totalCostLimit == 159_753_600)
+        #expect(!ReaderImage.configure(prefetch: 6, width: 430, scale: 3, pages: [], in: cache))
+        #expect(ReaderImage.configure(prefetch: 10, width: 430, scale: 3, pages: [], in: cache))
+    }
+
     private func webtoonPages(height: CGFloat) -> [ReaderPage] {
         (0..<10).map { index in
             ReaderPage(
