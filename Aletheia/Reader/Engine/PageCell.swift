@@ -104,6 +104,10 @@ final class PageCell: UICollectionViewCell {
         resetZoom()
     }
 
+    func stopLoading() {
+        loader.stop()
+    }
+
     func configure(with page: ReaderPage, width: CGFloat, refresh: Bool = false) {
         self.page = page
         self.width = width

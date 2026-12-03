@@ -24,5 +24,6 @@ protocol ReaderCanvas: AnyObject {
     func stopAutoScroll()
     func resetAutoAdvance()
     func reloadSeparators()
+    func stopLoading()
     func pageCount(for chapter: ReaderChapter.ID) -> Int
 }

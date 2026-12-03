@@ -149,6 +149,26 @@ struct ReaderImageReleaseTests {
     }
 
     @Test
+    func closeStopsLoadingBeforeRelease() {
+        let cache = privateCache()
+        let pages = [page(1), page(2)]
+        cache.store(image(), forKey: pages[0].url.cacheKey, processorIdentifier: Self.id, toDisk: false)
+        let engine = engine(images: cache, host: RecordingEngineEvents())
+        let canvas = FakeCanvas()
+        canvas.landing = ReaderImage.Landing(urls: [pages[0].url], width: 400, scale: 3)
+        canvas.onStopLoading = {
+            cache.store(image(), forKey: pages[1].url.cacheKey, processorIdentifier: Self.id, toDisk: false)
+        }
+        engine.attach(canvas: canvas)
+
+        engine.close()
+
+        #expect(cache.imageCachedType(forKey: pages[1].url.cacheKey, processorIdentifier: Self.id) == .none)
+        #expect(cache.imageCachedType(forKey: pages[0].url.cacheKey, processorIdentifier: Self.id) == .memory)
+        #expect(canvas.stoppedLoading == 1)
+    }
+
+    @Test
     func closingSecondEngineKeepsFirst() async throws {
         let cache = privateCache()
         let pages = [page(1), page(2)]

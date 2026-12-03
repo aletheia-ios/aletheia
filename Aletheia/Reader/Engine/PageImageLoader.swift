@@ -37,6 +37,10 @@ final class PageImageLoader {
         outcome = .idle
     }
 
+    func stop() {
+        imageView.kf.cancelDownloadTask()
+    }
+
     func begin(_ page: ReaderPage) {
         token = page.url
         outcome = .loading

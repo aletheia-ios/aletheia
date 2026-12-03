@@ -86,6 +86,7 @@ final class ReaderEngine {
         guard !runner.closed else { return }
         runner.close()
         preloader.cancel()
+        canvas?.stopLoading()
         rememberLanding()
         ReaderImage.release(keeping: landing, in: images)
         host = nil

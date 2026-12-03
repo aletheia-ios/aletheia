@@ -56,6 +56,14 @@ final class FakeCanvas: ReaderCanvas {
 
     func reloadSeparators() {}
 
+    private(set) var stoppedLoading = 0
+    var onStopLoading: (() -> Void)?
+
+    func stopLoading() {
+        stoppedLoading += 1
+        onStopLoading?()
+    }
+
     func pageCount(for chapter: ReaderChapter.ID) -> Int {
         counts[chapter] ?? 0
     }

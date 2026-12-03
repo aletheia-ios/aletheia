@@ -149,6 +149,13 @@ final class ReaderController: UIViewController, ReaderCanvas {
         configureImageCache()
     }
 
+    func stopLoading() {
+        prefetcher.stop()
+        for case let cell as PageCell in collectionView?.visibleCells ?? [] {
+            cell.stopLoading()
+        }
+    }
+
     private func configureImageCache() {
         ReaderImage.configure(
             prefetch: configuration.prefetchCount, width: pageWidth, scale: pageScale,
