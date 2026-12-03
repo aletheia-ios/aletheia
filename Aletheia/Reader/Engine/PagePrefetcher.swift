@@ -34,11 +34,17 @@ final class PagePrefetcher {
     private var count: Int
     private var width: CGFloat
     private var scale: CGFloat
+    private let downloader: ImageDownloader
 
-    init(count: Int, width: CGFloat, scale: CGFloat) {
+    init(count: Int, width: CGFloat, scale: CGFloat, downloader: ImageDownloader = .default) {
         self.count = max(0, count)
         self.width = width
         self.scale = scale
+        self.downloader = downloader
+    }
+
+    isolated deinit {
+        active?.stop()
     }
 
     func configure(count: Int, width: CGFloat, scale: CGFloat) {
@@ -116,7 +122,8 @@ final class PagePrefetcher {
         let prefetcher = ImagePrefetcher(
             urls: group.urls,
             options: ReaderImage.options(
-                headers: group.headers, width: width, scale: scale, local: group.local),
+                headers: group.headers, width: width, scale: scale, local: group.local)
+                + [.downloader(downloader)],
             completionHandler: { [weak self] _, _, _ in
                 Task { @MainActor [weak self] in
                     guard let self, self.generation == generation else { return }
