@@ -23,6 +23,10 @@ struct ReaderSurface: UIViewControllerRepresentable {
         controller.translationMode = translation.mode
     }
 
+    static func dismantleUIViewController(_ controller: ReaderController, coordinator: ()) {
+        controller.stopLoading()
+    }
+
     @MainActor
     private static func separator(
         _ model: ReaderSeparatorModel, actions: SeparatorCell.Actions
