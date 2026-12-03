@@ -7,6 +7,7 @@ from pathlib import Path
 VERSIONS = {"drift-newer": "99.0.0", "drift-older": "0.0.1"}
 
 
+# must match LibraryBackupEnvelope.swift: "ALTH", u16 format, u32 payload size, zlib payload
 def unwrap(data: bytes) -> bytes:
     assert data[:4] == b"ALTH", "not a backup file"
     size = struct.unpack(">I", data[6:10])[0]
@@ -47,6 +48,7 @@ def encode(value: int) -> bytes:
             return bytes(out)
 
 
+# tag 0x0a is field 1, exported_by_app_version, which swift-protobuf always writes first
 def with_version(payload: bytes, version: str) -> bytes:
     rest = payload
     if payload[:1] == b"\x0a":

@@ -24,14 +24,14 @@ $bad"
 fi
 
 # Presentation state is cleared synchronously by the action that saves it, so a Task
-# that reads it runs after the clear and saves an empty value (ALE-5). Capture it first,
+# that reads it runs after the clear and saves an empty value. Capture it first,
 # as ReaderPresentation.saveNote(to:) does, and let the Task use only the captured value.
 bad=$(grep -rnE 'Task[^/]*\{.*presentation\.' Aletheia/Screens/Reader)
 [ -n "$bad" ] && fail "a Task reads presentation state after it may have been cleared; capture the value before the Task and call ReaderPresentation.saveNote(to:) (see ReaderPresentation.swift):
 $bad"
 
 # A binding setter runs when SwiftUI writes the binding, which may be before the button's
-# action, so clearing presentation state there loses the action's input (ALE-5). Clear state
+# action, so clearing presentation state there loses the action's input. Clear state
 # in the button action or a Cancel button instead.
 bad=$(grep -rnE 'set: *\{[^}]*presentation\.' Aletheia/Screens/Reader)
 [ -n "$bad" ] && fail "a Binding setter must not change presentation state: SwiftUI may write it before the alert's action runs. Move the change into the button action (e.g. Cancel calls endNote()):
@@ -43,7 +43,7 @@ bad=$(grep -rnE 'static (var|let) [A-Za-z_]+: *\[ObjectIdentifier *:' Tests)
 $bad"
 
 # Tests share UserDefaults.standard across runs and order, so a test passes or fails by
-# what ran before it. Inject a per-test suite (ALE-5: ReaderPresentationTests).
+# what ran before it. Inject a per-test suite, as ReaderPresentationTests does.
 bad=$(grep -rn 'UserDefaults\.standard' Tests)
 [ -n "$bad" ] && fail "tests must inject a per-test UserDefaults suite(suiteName:), not .standard, so results do not depend on test order:
 $bad"

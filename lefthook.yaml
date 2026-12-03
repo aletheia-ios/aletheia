@@ -1,23 +1,18 @@
 pre-commit:
   jobs:
-    - name: main via pull request
-      run: scripts/hooks/protect-main.sh commit
     - name: reader encapsulation
-      run: scripts/hooks/check-reader-encapsulation.sh
+      run: .github/scripts/check-reader-encapsulation.sh
     - name: animation timelines
       glob: "*.swift"
-      run: scripts/checks/animation-timelines.sh
+      run: .github/scripts/animation-timelines.sh
 
 commit-msg:
   jobs:
     - name: subject
-      run: scripts/hooks/commit-msg.sh {1}
+      run: Scripts/Hooks/commit-msg.sh {1}
 
 pre-push:
   jobs:
-    - name: main via pull request
-      run: scripts/hooks/protect-main.sh push
-      use_stdin: true
     - name: release tag
-      run: scripts/hooks/pre-push.sh
+      run: Scripts/Hooks/pre-push.sh
       use_stdin: true

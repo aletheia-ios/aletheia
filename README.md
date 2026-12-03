@@ -123,12 +123,16 @@ lefthook install
 ### Layout
 
 ```text
-Aletheia/          app: screens, reader engine, sources, trackers, storage
-Recommendations/   background extension that downloads recommendation models
-Tests/             Swift Testing suites
-Demos/             screen map and site clip capture
-Performance/       launch, scroll and screen performance tests
-scripts/           hooks, checks and demo tooling
+Aletheia/           app: screens, reader engine, sources, trackers, storage
+Recommendations/    background extension that downloads recommendation models
+Tests/              Swift Testing suites
+Demos/              UI tests that drive the screen map and site clips
+Performance/        launch, scroll and screen performance tests
+Scripts/Hooks/      git hooks, installed by lefthook
+Scripts/Perf/       runs the Performance tests and records results
+Scripts/Demo/       records demo videos against a fixture source
+Scripts/ScreenMap/  captures the screen map and website clips
+.github/scripts/    checks run in CI and by the hooks
 ```
 
 ## Contributing

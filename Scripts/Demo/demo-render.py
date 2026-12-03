@@ -18,6 +18,7 @@ def resolve(text: str, now: datetime) -> str:
 
 
 def main(source: Path, destination: Path) -> None:
+    # noon utc keeps daysAgo dates on the same calendar day from utc-11 to utc+11
     now = datetime.combine(datetime.now(timezone.utc).date(), time(12, tzinfo=timezone.utc))
 
     if destination.exists():

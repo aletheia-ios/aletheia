@@ -1,4 +1,7 @@
 #!/bin/sh
+# pre-push hook: a pushed v* tag must be new, annotated, on main, and match both
+# MARKETING_VERSION and the newest changelog entry in the tagged commit
+# usage: run by lefthook with the refs being pushed on stdin
 
 zero=0000000000000000000000000000000000000000
 status=0
