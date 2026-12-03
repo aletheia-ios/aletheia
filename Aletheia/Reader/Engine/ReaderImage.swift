@@ -12,6 +12,7 @@ enum ReaderImage {
     enum Limit {
         static let floor = 96 * 1024 * 1024
         static let ceiling = 224 * 1024 * 1024
+        static let page = 64 * 1024 * 1024
         static let disk: UInt = 1024 * 1024 * 1024
     }
 
@@ -26,15 +27,31 @@ enum ReaderImage {
         PageDownsampler(width: max(width, 1) * max(scale, 1))
     }
 
-    static func memoryLimit(prefetch: Int, width: CGFloat, scale: CGFloat) -> Int {
+    static func memoryLimit(prefetch: Int, width: CGFloat, scale: CGFloat, pages: [ReaderPage]) -> Int {
         let pixels = max(width, 1) * max(scale, 1)
-        let pageBytes = Int(pixels * pixels * 1.5 * 4)
-        let pages = 2 * max(prefetch, 0) + 4
-        return min(max(pages * pageBytes, Limit.floor), Limit.ceiling)
+        let pageBytes = pages.map { bytes(pixels: pixels, aspect: aspect(of: $0)) }.max()
+            ?? bytes(pixels: pixels, aspect: 1.5)
+        let count = 2 * max(prefetch, 0) + 4
+        return min(max(count * pageBytes, Limit.floor), Limit.ceiling)
     }
 
-    static func configure(prefetch: Int, width: CGFloat, scale: CGFloat) {
-        cache.memoryStorage.config.totalCostLimit = memoryLimit(prefetch: prefetch, width: width, scale: scale)
+    private static func aspect(of page: ReaderPage) -> CGFloat {
+        guard let size = page.size, size.width > 0 else { return 1.5 }
+        return size.height / size.width
+    }
+
+    private static func bytes(pixels: CGFloat, aspect: CGFloat) -> Int {
+        min(Int((pixels * pixels * aspect * 4).rounded()), Limit.page)
+    }
+
+    @discardableResult
+    static func configure(
+        prefetch: Int, width: CGFloat, scale: CGFloat, pages: [ReaderPage], in cache: ImageCache = cache
+    ) -> Bool {
+        let limit = memoryLimit(prefetch: prefetch, width: width, scale: scale, pages: pages)
+        guard limit != cache.memoryStorage.config.totalCostLimit else { return false }
+        cache.memoryStorage.config.totalCostLimit = limit
+        return true
     }
 
     struct Landing: Equatable {

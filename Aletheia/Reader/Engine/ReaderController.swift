@@ -100,7 +100,7 @@ final class ReaderController: UIViewController, ReaderCanvas {
         super.viewDidLayoutSubviews()
         collectionView.frame = view.bounds
         prefetcher.configure(count: configuration.prefetchCount, width: pageWidth, scale: pageScale)
-        ReaderImage.configure(prefetch: configuration.prefetchCount, width: pageWidth, scale: pageScale)
+        configureImageCache()
 
         applyScrolling()
     }
@@ -132,6 +132,7 @@ final class ReaderController: UIViewController, ReaderCanvas {
 
         await applySnapshot()
         proximity.reset()
+        configureImageCache()
     }
 
     func remove(_ chapter: ReaderChapter.ID) async {
@@ -145,6 +146,13 @@ final class ReaderController: UIViewController, ReaderCanvas {
         refreshSeparatorExtents()
 
         await applySnapshot()
+        configureImageCache()
+    }
+
+    private func configureImageCache() {
+        ReaderImage.configure(
+            prefetch: configuration.prefetchCount, width: pageWidth, scale: pageScale,
+            pages: content.residentPages)
     }
 
     func clear() async {
@@ -213,7 +221,7 @@ final class ReaderController: UIViewController, ReaderCanvas {
         playback.update(value)
         export.capturesViewport = value.mode.isContinuous
         prefetcher.configure(count: value.prefetchCount, width: pageWidth, scale: pageScale)
-        ReaderImage.configure(prefetch: value.prefetchCount, width: pageWidth, scale: pageScale)
+        configureImageCache()
 
         if prefetchChanged { updatePrefetch() }
 

@@ -29,14 +29,36 @@ struct ImageCacheLimitTests {
 
     @Test(arguments: readerCaps)
     func readerCap(prefetch: Int, expected: Int) {
-        #expect(ReaderImage.memoryLimit(prefetch: prefetch, width: 430, scale: 3) == expected)
+        #expect(ReaderImage.memoryLimit(prefetch: prefetch, width: 430, scale: 3, pages: []) == expected)
+    }
+
+    @Test
+    func webtoonCap() {
+        let pages = webtoonPages(height: 4000)
+
+        #expect(ReaderImage.memoryLimit(prefetch: 3, width: 393, scale: 3, pages: pages) == 188_640_000)
+    }
+
+    @Test
+    func tallPageCappedAtBudget() {
+        let pages = webtoonPages(height: 20000)
+
+        #expect(ReaderImage.memoryLimit(prefetch: 3, width: 393, scale: 3, pages: pages) == 224 * 1024 * 1024)
     }
 
     @Test
     func readerConfigureSetsCap() {
-        ReaderImage.configure(prefetch: 6, width: 430, scale: 3)
+        ReaderImage.configure(prefetch: 6, width: 430, scale: 3, pages: [])
 
         #expect(ReaderImage.cache.memoryStorage.config.totalCostLimit == 159_753_600)
+    }
+
+    private func webtoonPages(height: CGFloat) -> [ReaderPage] {
+        (0..<10).map { index in
+            ReaderPage(
+                chapter: 1, index: index, url: URL(string: "https://example.com/\(index).png")!,
+                size: CGSize(width: 1179, height: height))
+        }
     }
 
     @Test
