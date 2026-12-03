@@ -28,6 +28,7 @@ struct PagePrefetcherTests {
         configuration.protocolClasses = [HeldURLProtocol.self]
         let downloader = ImageDownloader(name: "held-\(UUID().uuidString)")
         downloader.sessionConfiguration = configuration
+        downloader.downloadTimeout = 300
         let url = URL(string: "https://held.example/\(UUID().uuidString).png")!
         let page = ReaderPage(chapter: 1, index: 0, url: url)
 
