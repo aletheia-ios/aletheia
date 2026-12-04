@@ -29,6 +29,7 @@ struct InsightsCover: View {
         static let glareWidth: CGFloat = 0.4
         static let glareOpacity: Double = 0.45
         static let glareAngle: Double = 20
+        static let coverSample = CGSize(width: width, height: height)
     }
 
     var body: some View {
@@ -36,7 +37,7 @@ struct InsightsCover: View {
             let time = timeline.date.timeIntervalSinceReferenceDate
             let swaying = !reduceMotion && shown
 
-            CoverImage(url: url, referer: referer, slug: slug)
+            CoverImage(url: url, referer: referer, slug: slug, decode: .fill(Layout.coverSample))
                 .frame(width: Layout.width, height: Layout.height)
                 .overlay { Glare(time) }
                 .clipShape(.rect(cornerRadius: Layout.radius))

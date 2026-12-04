@@ -412,7 +412,7 @@ extension FailuresScreen {
             .overlay {
                 CoverImage(
                     url: local ?? entry.cover, slug: entry.sourceSlug,
-                    downsampleSize: Layout.coverTarget)
+                    decode: .fit(Layout.coverTarget))
             }
             .clipped()
     }
@@ -426,7 +426,7 @@ extension FailuresScreen {
             .overlay {
                 CoverImage(
                     url: local ?? entry.cover, slug: entry.sourceSlug,
-                    downsampleSize: Layout.headerCoverTarget)
+                    decode: .fit(Layout.headerCoverTarget))
             }
             .clipShape(.rect(cornerRadius: dimensions.radius.radius4))
     }
@@ -577,7 +577,7 @@ extension FailuresScreen {
             .frame(width: Layout.coverWidth)
             .frame(maxHeight: .infinity)
             .overlay {
-                CoverImage(url: local ?? entry.cover, downsampleSize: Layout.coverTarget)
+                CoverImage(url: local ?? entry.cover, decode: .fit(Layout.coverTarget))
             }
             .clipped()
     }

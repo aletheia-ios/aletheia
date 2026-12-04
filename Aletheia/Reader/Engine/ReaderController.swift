@@ -39,6 +39,12 @@ final class ReaderController: UIViewController, ReaderCanvas {
         Set((collectionView?.visibleCells ?? []).compactMap { ($0 as? PageCell)?.page })
     }
 
+    var landing: ReaderImage.Landing {
+        guard isViewLoaded else { return ReaderImage.Landing() }
+        let urls = visiblePages.map(\.url)
+        return ReaderImage.Landing(urls: urls, width: pageWidth, scale: pageScale)
+    }
+
     private var collectionView: UICollectionView!
     private var dataSource: DataSource!
     private lazy var prefetcher = PagePrefetcher(
@@ -92,6 +98,7 @@ final class ReaderController: UIViewController, ReaderCanvas {
         super.viewDidLayoutSubviews()
         collectionView.frame = view.bounds
         prefetcher.configure(count: configuration.prefetchCount, width: pageWidth, scale: pageScale)
+        configureImageCache()
 
         applyScrolling()
     }
@@ -123,6 +130,7 @@ final class ReaderController: UIViewController, ReaderCanvas {
 
         await applySnapshot()
         proximity.reset()
+        configureImageCache()
     }
 
     func remove(_ chapter: ReaderChapter.ID) async {
@@ -136,6 +144,20 @@ final class ReaderController: UIViewController, ReaderCanvas {
         refreshSeparatorExtents()
 
         await applySnapshot()
+        configureImageCache()
+    }
+
+    func stopLoading() {
+        prefetcher.stop()
+        for case let cell as PageCell in collectionView?.visibleCells ?? [] {
+            cell.stopLoading()
+        }
+    }
+
+    private func configureImageCache() {
+        ReaderImage.configure(
+            prefetch: configuration.prefetchCount, width: pageWidth, scale: pageScale,
+            pages: content.residentPages)
     }
 
     func clear() async {
@@ -204,6 +226,7 @@ final class ReaderController: UIViewController, ReaderCanvas {
         playback.update(value)
         export.capturesViewport = value.mode.isContinuous
         prefetcher.configure(count: value.prefetchCount, width: pageWidth, scale: pageScale)
+        configureImageCache()
 
         if prefetchChanged { updatePrefetch() }
 

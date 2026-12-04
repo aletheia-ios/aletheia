@@ -30,11 +30,19 @@ final class PageImageLoader {
         self.progress = progress
     }
 
+    isolated deinit {
+        imageView.kf.cancelDownloadTask()
+    }
+
     func reset() {
         imageView.kf.cancelDownloadTask()
         imageView.image = nil
         token = nil
         outcome = .idle
+    }
+
+    func stop() {
+        imageView.kf.cancelDownloadTask()
     }
 
     func begin(_ page: ReaderPage) {
@@ -70,6 +78,7 @@ final class PageImageLoader {
                 headers: page.headers,
                 width: width,
                 scale: cell.traitCollection.displayScale,
+                local: page.url.isFileURL,
                 refresh: refresh
             ),
             progressBlock: { [weak self] received, total in

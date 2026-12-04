@@ -53,7 +53,7 @@ struct AletheiaApp: App {
         FrameMonitor.shared.start()
     }
 
-    static let imageMemoryLimit = 160 * 1024 * 1024
+    static let imageMemoryLimit = 48 * 1024 * 1024
 
     static func configureImageCache() {
         ImageCache.default.memoryStorage.config.totalCostLimit = imageMemoryLimit

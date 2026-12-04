@@ -27,6 +27,7 @@ struct DetailsSplit: View {
     private enum Layout {
         static let coverWidth: CGFloat = 96
         static let coverAspect: CGFloat = 11 / 16
+        static let coverSample = CGSize(width: coverWidth, height: coverWidth / coverAspect)
         static let glyphWidth: CGFloat = 24
         static let titleLines = 2
         static let skeletonCards = 3
@@ -181,7 +182,10 @@ extension DetailsSplit {
             Color.clear
                 .aspectRatio(Layout.coverAspect, contentMode: .fit)
                 .frame(width: Layout.coverWidth)
-                .overlay { CoverImage(url: cover, referer: referer, slug: slug) }
+                .overlay {
+                    CoverImage(
+                        url: cover, referer: referer, slug: slug, decode: .fill(Layout.coverSample))
+                }
                 .clipShape(.rect(cornerRadius: dimensions.radius.radius12, style: .continuous))
 
             VStack(spacing: dimensions.spacing.space2) {

@@ -196,7 +196,7 @@ extension DetailsDisambiguation {
             .overlay {
                 CoverImage(
                     url: candidate.cover, referer: candidate.referer, slug: candidate.sourceSlug,
-                    downsampleSize: Layout.coverTarget)
+                    decode: .fit(Layout.coverTarget))
             }
             .clipShape(.rect(cornerRadius: dimensions.radius.radius8))
     }

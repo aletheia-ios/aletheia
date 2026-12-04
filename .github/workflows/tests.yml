@@ -68,6 +68,21 @@ jobs:
       - name: Animation timelines
         run: .github/scripts/animation-timelines.sh
 
+      - name: Raw KFImage
+        run: .github/scripts/raw-kfimage.sh
+
+      - name: Raw KFImage self-test
+        run: .github/scripts/raw-kfimage-selftest.sh
+
+      - name: Cover pipeline
+        run: .github/scripts/cover-pipeline.sh
+
+      - name: Held network timeouts
+        run: .github/scripts/held-network-timeout.sh
+
+      - name: Test cache isolation
+        run: .github/scripts/test-cache-isolation.sh
+
       - name: Select Xcode
         run: sudo xcode-select -s /Applications/Xcode_26.6.app
 

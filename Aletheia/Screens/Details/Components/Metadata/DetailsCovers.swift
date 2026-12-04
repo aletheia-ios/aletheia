@@ -47,6 +47,8 @@ struct DetailsCovers: View {
     private enum Layout {
         static let thumbHeight: CGFloat = 104
         static let thumbRatio: CGFloat = 1000.0 / 1414.0
+        static let thumbSample = CGSize(
+            width: thumbHeight * thumbRatio * selectedLift, height: thumbHeight * selectedLift)
         static let thumbScaleFalloff: CGFloat = 0.14
         static let thumbArc: CGFloat = 8
         static let heroParallax: CGFloat = 40
@@ -55,6 +57,7 @@ struct DetailsCovers: View {
         static let selectedLift: CGFloat = 1.06
         static let unselectedScale: CGFloat = 0.95
         static let backdropBlur: CGFloat = 70
+        static let backdropSample = CGSize(width: 120, height: 180)
         static let backdropScale: CGFloat = 1.4
         static let backdropDim: Double = 0.62
         static let backdropSaturation: Double = 1.3
@@ -182,7 +185,7 @@ extension DetailsCovers {
     }
 
     fileprivate func Artwork(_ cover: Cover) -> some View {
-        CoverImage(url: cover.artwork, slug: cover.sourceSlug, contentMode: .fit)
+        CoverImage(url: cover.artwork, slug: cover.sourceSlug, contentMode: .fit, decode: .original)
             .clipShape(.rect(cornerRadius: dimensions.radius.radius16, style: .continuous))
             .shadow(
                 color: .black.opacity(0.5),
@@ -260,35 +263,37 @@ extension DetailsCovers {
     fileprivate func Thumb(_ cover: Cover) -> some View {
         let selected = staged == cover.id
 
-        return CoverImage(url: cover.artwork, slug: cover.sourceSlug)
-            .frame(
-                width: Layout.thumbHeight * Layout.thumbRatio,
-                height: Layout.thumbHeight
-            )
-            .clipShape(.rect(cornerRadius: dimensions.radius.radius8, style: .continuous))
-            .overlay(alignment: .bottomLeading) {
-                if let icon = cover.sourceIcon {
-                    SourceIcon(icon, size: Layout.thumbIcon)
-                        .padding(Layout.iconPadding)
-                }
+        return CoverImage(
+            url: cover.artwork, slug: cover.sourceSlug, decode: .fill(Layout.thumbSample)
+        )
+        .frame(
+            width: Layout.thumbHeight * Layout.thumbRatio,
+            height: Layout.thumbHeight
+        )
+        .clipShape(.rect(cornerRadius: dimensions.radius.radius8, style: .continuous))
+        .overlay(alignment: .bottomLeading) {
+            if let icon = cover.sourceIcon {
+                SourceIcon(icon, size: Layout.thumbIcon)
+                    .padding(Layout.iconPadding)
             }
-            .overlay {
-                if selected {
-                    RoundedRectangle(cornerRadius: dimensions.radius.radius8, style: .continuous)
-                        .strokeBorder(Palette.brand, lineWidth: Layout.ringWidth)
-                }
+        }
+        .overlay {
+            if selected {
+                RoundedRectangle(cornerRadius: dimensions.radius.radius8, style: .continuous)
+                    .strokeBorder(Palette.brand, lineWidth: Layout.ringWidth)
             }
-            .scaleEffect(selected ? Layout.selectedLift : Layout.unselectedScale)
-            .scrollTransition(.interactive, axis: .horizontal) { content, phase in
-                content
-                    .scaleEffect(1 - abs(phase.value) * Layout.thumbScaleFalloff)
-                    .offset(y: abs(phase.value) * Layout.thumbArc)
-            }
-            .id(cover.id)
-            .contentShape(.rect)
-            .accessibilityLabel(cover.sourceName.map { "Cover from \($0)" } ?? "Cover")
-            .accessibilityAddTraits(selected ? .isSelected : [])
-            .animation(Layout.settle, value: selected)
+        }
+        .scaleEffect(selected ? Layout.selectedLift : Layout.unselectedScale)
+        .scrollTransition(.interactive, axis: .horizontal) { content, phase in
+            content
+                .scaleEffect(1 - abs(phase.value) * Layout.thumbScaleFalloff)
+                .offset(y: abs(phase.value) * Layout.thumbArc)
+        }
+        .id(cover.id)
+        .contentShape(.rect)
+        .accessibilityLabel(cover.sourceName.map { "Cover from \($0)" } ?? "Cover")
+        .accessibilityAddTraits(selected ? .isSelected : [])
+        .animation(Layout.settle, value: selected)
     }
 }
 
@@ -334,6 +339,7 @@ extension DetailsCovers {
                 if let current {
                     KFImage(current.artwork)
                         .requestModifier(current.modifier(in: compositor.registry))
+                        .setProcessor(CoverDownsampler(size: Layout.backdropSample, mode: .fill))
                         .resizable()
                         .placeholder { Color.clear }
                         .fade(duration: 0.25)

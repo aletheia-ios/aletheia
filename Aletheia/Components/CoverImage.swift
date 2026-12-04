@@ -14,8 +14,8 @@ struct CoverImage: View {
     var slug: String? = nil
     var sourceID: Int64? = nil
     var contentMode: SwiftUI.ContentMode = .fill
-    var downsampleSize: CGSize? = nil
-    var downsampleMode: CoverDownsampler.Mode = .fit
+    var placeholderOpacity: Double = 0.1
+    let decode: Decode
 
     @Environment(\.dimensions) private var dimensions
     @Environment(\.compositor) private var compositor
@@ -23,35 +23,52 @@ struct CoverImage: View {
     @State private var failed = false
 
     private enum Layout {
-        static let fillOpacity = 0.1
         static let glyphScale: CGFloat = 0.28
         static let glyphCeiling: CGFloat = 28
     }
 
-    var body: some View {
-        let processor: any ImageProcessor =
-            if let downsampleSize {
-                CoverDownsampler(size: downsampleSize, mode: downsampleMode)
-            } else {
-                DefaultImageProcessor.default
-            }
+    enum Decode: Equatable {
+        case fit(CGSize)
+        case fill(CGSize)
+        case original
 
+        var processor: any ImageProcessor {
+            switch self {
+            case .fit(let size): CoverDownsampler(size: size, mode: .fit)
+            case .fill(let size): CoverDownsampler(size: size, mode: .fill)
+            case .original: DefaultImageProcessor.default
+            }
+        }
+
+        var isReady: Bool {
+            switch self {
+            case .fit(let size), .fill(let size): size.width > 0 && size.height > 0
+            case .original: true
+            }
+        }
+    }
+
+    var body: some View {
         Group {
             if let url, !failed {
-                KFImage(url)
-                    .requestModifier(
-                        AnyModifier.cover(
-                            slug: slug, sourceID: sourceID, registry: compositor.registry,
-                            referer: referer))
-                    .setProcessor(processor)
-                    .scaleFactor(displayScale)
-                    .loadDiskFileSynchronously(false)
-                    .backgroundDecode()
-                    .resizable()
-                    .placeholder { Fill.shimmer() }
-                    .onFailure { _ in failed = true }
-                    .fade(duration: 0.25)
-                    .aspectRatio(contentMode: contentMode)
+                if decode.isReady {
+                    KFImage(url)
+                        .requestModifier(
+                            AnyModifier.cover(
+                                slug: slug, sourceID: sourceID, registry: compositor.registry,
+                                referer: referer))
+                        .setProcessor(decode.processor)
+                        .scaleFactor(displayScale)
+                        .loadDiskFileSynchronously(false)
+                        .backgroundDecode()
+                        .resizable()
+                        .placeholder { Fill.shimmer() }
+                        .onFailure { _ in failed = true }
+                        .fade(duration: 0.25)
+                        .aspectRatio(contentMode: contentMode)
+                } else {
+                    Fill.shimmer()
+                }
             } else {
                 Unavailable
             }
@@ -60,7 +77,7 @@ struct CoverImage: View {
     }
 
     private var Fill: some View {
-        Rectangle().fill(.primary.opacity(Layout.fillOpacity))
+        Rectangle().fill(.primary.opacity(placeholderOpacity))
     }
 
     private var Unavailable: some View {

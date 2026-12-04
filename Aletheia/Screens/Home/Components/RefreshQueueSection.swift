@@ -300,7 +300,7 @@ extension RefreshQueueSection {
     }
 
     fileprivate func Cover(_ id: Int64, width: CGFloat) -> some View {
-        CoverImage(url: covers[id], sourceID: sourceIDs[id], downsampleSize: Layout.thumbSample)
+        CoverImage(url: covers[id], sourceID: sourceIDs[id], decode: .fit(Layout.thumbSample))
             .obscured(obscures(id))
             .frame(width: width, height: width / Layout.coverAspect)
             .clipShape(.rect(cornerRadius: dimensions.radius.radius4, style: .continuous))

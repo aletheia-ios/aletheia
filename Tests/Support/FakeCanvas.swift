@@ -18,6 +18,8 @@ final class FakeCanvas: ReaderCanvas {
 
     var visiblePages: Set<ReaderPage> { [] }
 
+    var landing = ReaderImage.Landing()
+
     func setOrder(_ value: [ReaderChapter.ID]) {}
 
     func bypassCache(for chapterPages: [ReaderPage]) {
@@ -53,6 +55,14 @@ final class FakeCanvas: ReaderCanvas {
     func resetAutoAdvance() {}
 
     func reloadSeparators() {}
+
+    private(set) var stoppedLoading = 0
+    var onStopLoading: (() -> Void)?
+
+    func stopLoading() {
+        stoppedLoading += 1
+        onStopLoading?()
+    }
 
     func pageCount(for chapter: ReaderChapter.ID) -> Int {
         counts[chapter] ?? 0

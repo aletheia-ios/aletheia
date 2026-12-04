@@ -46,7 +46,7 @@ struct AddedCard: View {
             .aspectRatio(Layout.coverAspect, contentMode: .fit)
             .overlay {
                 if let cover, slot.width > 0 {
-                    CoverImage(url: cover, sourceID: sourceID, downsampleSize: slot, downsampleMode: .fill)
+                    CoverImage(url: cover, sourceID: sourceID, decode: .fill(slot))
                 } else if cover != nil {
                     Placeholder.shimmer()
                 } else {

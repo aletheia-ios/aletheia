@@ -30,6 +30,8 @@ struct CoverDownsampler: ImageProcessor {
     }
 
     func process(item: ImageProcessItem, options: KingfisherParsedOptionsInfo) -> KFCrossPlatformImage? {
+        guard base.size.width > 0, base.size.height > 0 else { return nil }
+
         switch item {
         case .image(let image) where image.cgImage != nil:
             let pixels = CGSize(width: image.size.width * image.scale, height: image.size.height * image.scale)

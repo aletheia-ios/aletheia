@@ -5,7 +5,6 @@
 //  Created by Angelo Carasig on 23/8/2026.
 //
 
-import Kingfisher
 import SwiftUI
 import Tagged
 
@@ -19,6 +18,7 @@ struct PanelBookmarksScreen: View {
     @State private var query = ""
     @State private var sort = PanelSort.newest
     @State private var deleting: PanelBookmarkRecord?
+    @State private var columnWidth: CGFloat = 0
 
     private let seriesId: SeriesRecord.ID?
 
@@ -214,6 +214,12 @@ struct PanelBookmarksScreen: View {
                 .frame(maxWidth: .infinity)
             }
         }
+        .onGeometryChange(for: CGFloat.self) { proxy in
+            ((proxy.size.width - dimensions.spacing.space8 * CGFloat(Layout.columns - 1))
+                / CGFloat(Layout.columns)).rounded()
+        } action: {
+            columnWidth = $0
+        }
     }
 
     private func Tile(_ bookmark: PanelBookmarkRecord, vm: PanelBookmarksViewModel) -> some View {
@@ -251,18 +257,19 @@ struct PanelBookmarksScreen: View {
 
     private func Art(_ bookmark: PanelBookmarkRecord, vm: PanelBookmarksViewModel) -> some View {
         let shape = RoundedRectangle(cornerRadius: dimensions.radius.radius12)
+        let aspect = vm.aspect(for: bookmark) ?? Layout.fallbackAspect
 
         return Color.clear
-            .aspectRatio(vm.aspect(for: bookmark) ?? Layout.fallbackAspect, contentMode: .fit)
+            .aspectRatio(aspect, contentMode: .fit)
             .overlay {
                 if let cover = vm.cover(for: bookmark) {
-                    KFImage(cover)
-                        .loadDiskFileSynchronously(false)
-                        .backgroundDecode()
-                        .resizable()
-                        .placeholder { shape.fill(.primary.opacity(Layout.fillOpacity)) }
-                        .fade(duration: 0.25)
-                        .scaledToFill()
+                    if columnWidth > 0 {
+                        CoverImage(
+                            url: cover,
+                            decode: .fill(CGSize(width: columnWidth, height: columnWidth)))
+                    } else {
+                        shape.fill(.primary.opacity(Layout.fillOpacity))
+                    }
                 } else {
                     shape.fill(.primary.opacity(Layout.fillOpacity))
                         .overlay {

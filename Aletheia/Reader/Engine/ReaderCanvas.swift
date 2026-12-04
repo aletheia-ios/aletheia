@@ -10,6 +10,7 @@ import Foundation
 @MainActor
 protocol ReaderCanvas: AnyObject {
     var visiblePages: Set<ReaderPage> { get }
+    var landing: ReaderImage.Landing { get }
 
     func setOrder(_ value: [ReaderChapter.ID])
     func bypassCache(for chapterPages: [ReaderPage])
@@ -23,5 +24,6 @@ protocol ReaderCanvas: AnyObject {
     func stopAutoScroll()
     func resetAutoAdvance()
     func reloadSeparators()
+    func stopLoading()
     func pageCount(for chapter: ReaderChapter.ID) -> Int
 }

@@ -262,7 +262,7 @@ struct MigrationRowView<Entry: MigrationEntry, Saved: View>: View {
             .frame(width: MigrationRowLayout.savedCoverWidth)
             .overlay {
                 CoverImage(
-                    url: url, slug: slug, downsampleSize: MigrationRowLayout.savedCoverTarget)
+                    url: url, slug: slug, decode: .fit(MigrationRowLayout.savedCoverTarget))
             }
             .clipShape(.rect(cornerRadius: dimensions.radius.radius12))
             .clipped()

@@ -178,7 +178,10 @@ struct MigrationCover: View {
             .frame(width: width)
             .overlay {
                 if let url {
-                    CoverImage(url: url, slug: slug, sourceID: sourceID)
+                    CoverImage(
+                        url: url, slug: slug, sourceID: sourceID,
+                        decode: .fill(CGSize(width: width, height: width / MatchLayout.coverAspect))
+                    )
                 } else {
                     Rectangle()
                         .fill(.primary.opacity(MatchLayout.fill))
