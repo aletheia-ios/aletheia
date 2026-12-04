@@ -97,10 +97,13 @@ extension ReaderOverlay {
     }
 
     fileprivate var IncognitoMenu: some View {
-        ChromeMenu("Incognito", value: incognitoMode.status, symbol: incognitoMode.symbol, menu: incognitoMenuItems)
-            .frame(width: dimensions.size.control, height: dimensions.size.control)
-            .glassEffect(surface, in: .circle)
-            .contentShape(.circle)
+        ChromeMenu(
+            "Incognito", value: incognitoMode.status, symbol: incognitoMode.symbol,
+            menu: incognitoMenuItems
+        )
+        .frame(width: dimensions.size.control, height: dimensions.size.control)
+        .glassEffect(surface, in: .circle)
+        .contentShape(.circle)
     }
 
     @ViewBuilder
@@ -346,7 +349,8 @@ extension ReaderOverlay {
                     children: [
                         UIAction.toggle(
                             "Keep Progress and Trackers",
-                            isOn: Binding(get: { incognitoMode }, set: pick(onIncognitoMode)).keepsProgress),
+                            isOn: Binding(get: { incognitoMode }, set: pick(onIncognitoMode))
+                                .keepsProgress),
                         UIAction(title: String(localized: "Turn Off Incognito")) { _ in
                             pick(onIncognitoMode)(.off)
                         },
