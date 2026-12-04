@@ -97,24 +97,13 @@ extension ReaderOverlay {
     }
 
     fileprivate var IncognitoMenu: some View {
-        Menu {
-            Section(incognitoMode.status) {
-                Toggle(
-                    "Keep Progress and Trackers",
-                    isOn: Binding(get: { incognitoMode }, set: pick(onIncognitoMode)).keepsProgress)
-
-                Button("Turn Off Incognito") { pick(onIncognitoMode)(.off) }
-            }
-        } label: {
-            ChromeIcon(incognitoMode.symbol)
-                .frame(width: dimensions.size.control, height: dimensions.size.control)
-                .glassEffect(surface, in: .circle)
-                .contentShape(.circle)
-        }
-        .menuStyle(.button)
-        .buttonStyle(.plain)
-        .accessibilityLabel("Incognito")
-        .accessibilityValue(incognitoMode.status)
+        ChromeMenu(
+            "Incognito", value: incognitoMode.status, symbol: incognitoMode.symbol,
+            menu: incognitoMenuItems
+        )
+        .frame(width: dimensions.size.control, height: dimensions.size.control)
+        .glassEffect(surface, in: .circle)
+        .contentShape(.circle)
     }
 
     @ViewBuilder
@@ -260,6 +249,8 @@ private struct ReaderScrubber: View {
                 onEditingChanged: { scrubbing = $0 }
             )
             .disabled(engine.isLoading)
+            .accessibilityLabel("Page")
+            .accessibilityValue("\(page + 1) of \(count)")
             .opacity(engine.isLoading ? ChromeMetrics.disabledOpacity : 1)
             .sensoryFeedback(trigger: page) { _, _ in scrubbing ? .selection : nil }
         } else {
@@ -302,22 +293,14 @@ extension ReaderOverlay {
     }
 
     fileprivate var ModeMenu: some View {
-        Menu {
-            Picker("Reading Mode", selection: modeBinding) {
-                ForEach(modes, id: \.self) { mode in
-                    Label(mode.label, systemImage: icon(for: mode)).tag(mode)
-                }
-            }
-        } label: {
-            ChromeIcon(icon(for: engine.configuration.mode.resolved))
-                .frame(width: dimensions.size.icon40, height: dimensions.size.icon40)
-                .frame(width: dimensions.touchTarget, height: dimensions.touchTarget)
-                .contentShape(.circle)
-        }
-        .menuStyle(.button)
-        .buttonStyle(.plain)
-        .accessibilityLabel("Reading Mode")
-        .accessibilityValue(engine.configuration.mode.resolved.label)
+        ChromeMenu(
+            "Reading Mode",
+            value: engine.configuration.mode.resolved.label,
+            symbol: icon(for: engine.configuration.mode.resolved),
+            menu: modeMenuItems
+        )
+        .frame(width: dimensions.touchTarget, height: dimensions.touchTarget)
+        .contentShape(.circle)
         .disabled(engine.error != nil)
         .opacity(engine.error != nil ? ChromeMetrics.disabledOpacity : 1)
     }
@@ -351,6 +334,28 @@ extension ReaderOverlay {
 
     fileprivate var modes: [Orientation] {
         [.infinite, .vertical, .leftToRight, .rightToLeft]
+    }
+
+    fileprivate var modeMenuItems: UIMenu {
+        UIMenu.picker(modes, selection: modeBinding, title: { $0.label }, image: icon(for:))
+    }
+
+    fileprivate var incognitoMenuItems: UIMenu {
+        UIMenu(
+            children: [
+                UIMenu(
+                    title: incognitoMode.status,
+                    options: .displayInline,
+                    children: [
+                        UIAction.toggle(
+                            "Keep Progress and Trackers",
+                            isOn: Binding(get: { incognitoMode }, set: pick(onIncognitoMode))
+                                .keepsProgress),
+                        UIAction(title: String(localized: "Turn Off Incognito")) { _ in
+                            pick(onIncognitoMode)(.off)
+                        },
+                    ])
+            ])
     }
 
     fileprivate func icon(for mode: Orientation) -> String {

@@ -48,4 +48,14 @@ bad=$(grep -rn 'UserDefaults\.standard' Tests)
 [ -n "$bad" ] && fail "tests must inject a per-test UserDefaults suite(suiteName:), not .standard, so results do not depend on test order:
 $bad"
 
+bad=$(grep -rnF 'menuStyle(.button)' Aletheia/Screens/Reader --include='*.swift')
+[ -n "$bad" ] && fail "a SwiftUI Menu with .menuStyle(.button) nests an unnamed button, so reader menus are built with ChromeMenu:
+$bad"
+
+# UIKit does not localize a plain String title, so a literal or a bare variable shows English
+# (or the raw key) and never reaches the string catalog. Wrap it in String(localized:).
+bad=$(grep -rnE 'UIAction\(title: ("|[a-z])' Aletheia/Screens/Reader --include='*.swift')
+[ -n "$bad" ] && fail "UIAction titles are not localized by UIKit: wrap each title in String(localized:) so the string catalog carries it (see ReaderOverlay.swift, the incognito menu):
+$bad"
+
 exit $status

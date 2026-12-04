@@ -78,6 +78,105 @@ struct ChromeCircular: View {
     }
 }
 
+struct ChromeMenu: View {
+    let label: LocalizedStringResource
+    let value: String
+    let symbol: String
+    let menu: UIMenu
+
+    @Environment(\.dimensions) private var dimensions
+
+    init(_ label: LocalizedStringResource, value: String, symbol: String, menu: UIMenu) {
+        self.label = label
+        self.value = value
+        self.symbol = symbol
+        self.menu = menu
+    }
+
+    var body: some View {
+        ChromeMenuButton(
+            label: String(localized: label),
+            value: value,
+            symbol: symbol,
+            pointSize: dimensions.size.icon16,
+            menu: menu
+        )
+    }
+}
+
+extension UIMenu {
+    static func picker<Option: Equatable>(
+        _ options: [Option],
+        selection: Binding<Option>,
+        title: (Option) -> String,
+        image: (Option) -> String
+    ) -> UIMenu {
+        UIMenu(
+            options: .singleSelection,
+            children: options.map { option in
+                UIAction(
+                    title: title(option),
+                    image: UIImage(systemName: image(option)),
+                    state: option == selection.wrappedValue ? .on : .off
+                ) { _ in
+                    guard option != selection.wrappedValue else { return }
+                    selection.wrappedValue = option
+                }
+            })
+    }
+}
+
+extension UIAction {
+    static func toggle(_ title: LocalizedStringResource, isOn: Binding<Bool>) -> UIAction {
+        UIAction(
+            title: String(localized: title),
+            state: isOn.wrappedValue ? .on : .off
+        ) { _ in
+            isOn.wrappedValue = !isOn.wrappedValue
+        }
+    }
+}
+
+private final class ChromeMenuControl: UIButton {
+    override func point(inside point: CGPoint, with event: UIEvent?) -> Bool {
+        let radius = min(bounds.width, bounds.height) / 2
+        let dx = point.x - bounds.midX
+        let dy = point.y - bounds.midY
+        return dx * dx + dy * dy <= radius * radius
+    }
+}
+
+private struct ChromeMenuButton: UIViewRepresentable {
+    let label: String
+    let value: String
+    let symbol: String
+    let pointSize: CGFloat
+    let menu: UIMenu
+
+    func makeUIView(context: Context) -> UIButton {
+        let button = ChromeMenuControl(configuration: .plain(), primaryAction: nil)
+        button.showsMenuAsPrimaryAction = true
+        button.tintAdjustmentMode = .normal
+        return button
+    }
+
+    func updateUIView(_ button: UIButton, context: Context) {
+        var configuration = UIButton.Configuration.plain()
+        configuration.image = UIImage(systemName: symbol)
+        configuration.preferredSymbolConfigurationForImage = UIImage.SymbolConfiguration(
+            pointSize: pointSize, weight: .semibold, scale: .medium)
+        configuration.baseForegroundColor = .white
+        configuration.imageColorTransformer = UIConfigurationColorTransformer { _ in .white }
+        configuration.contentInsets = .zero
+        button.configuration = configuration
+        button.menu = menu
+        button.accessibilityLabel = label
+        button.accessibilityValue = value
+        button.accessibilityHint = String(localized: "Shows a menu")
+        button.isEnabled = context.environment.isEnabled
+    }
+}
+
 struct ChromeAction: View {
     let name: String
     let label: LocalizedStringKey

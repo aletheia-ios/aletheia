@@ -23,6 +23,14 @@ openFirstSeries()
         tap(row)
     }
 
+    func expectSingleMenu(_ label: String) {
+        let menu = app.buttons[label].firstMatch
+        expect(menu)
+        XCTAssertEqual(
+            menu.descendants(matching: .button).count, 0,
+            "\(label) has a nested button: \(menu.debugDescription)")
+    }
+
     func showChrome() {
         guard !app.readerSettings.isHittable else { return }
 
@@ -50,6 +58,21 @@ final class ScreenMapReader: ScreenMapCase {
         capture("reader.main.overlay-hidden", settledOn: app.windows.firstMatch)
     }
 
+    func testOverlayAudit() throws {
+        openReader()
+        expect(app.readerPosition)
+
+        showChrome()
+        try app.performAccessibilityAudit(for: .sufficientElementDescription)
+        let slider = app.sliders["Page"]
+        expect(slider)
+        XCTAssertEqual(
+            slider.value as? String,
+            app.readerPosition.label.replacingOccurrences(of: " / ", with: " of "))
+        expectSingleMenu("Reading Mode")
+        XCTAssertEqual(app.buttons["Reading Mode"].firstMatch.value as? String, "Left to Right")
+    }
+
     func testChapterError() {
         launch(.offline)
 
@@ -65,6 +88,22 @@ final class ScreenMapReader: ScreenMapCase {
         showChrome()
         tap(app.readerAction("Reading Mode"))
         capture("reader.mode-menu.shown", settledOn: app.menuItem("Vertical"))
+    }
+
+    func testModeSelection() {
+        openReader()
+        expect(app.readerPosition)
+
+        showChrome()
+        tap(app.readerAction("Reading Mode"))
+        tap(app.menuItem("Vertical"))
+        XCTAssertEqual(app.buttons["Reading Mode"].firstMatch.value as? String, "Vertical")
+
+        showChrome()
+        tap(app.readerAction("Reading Mode"))
+        expect(app.menuItem("Vertical"))
+        XCTAssertTrue(app.menuItem("Vertical").isSelected)
+        XCTAssertFalse(app.menuItem("Left to Right").isSelected)
     }
 
     func testReloadConfirm() {
@@ -96,6 +135,25 @@ final class ScreenMapReader: ScreenMapCase {
         tap(app.savedBanner)
         capture("reader.panel-note.shown", settledOn: app.alerts["Add a Note"])
         tap(app.alerts.buttons["Cancel"])
+    }
+}
+
+final class ScreenMapReaderIncognito: ScreenMapCase {
+    override func launch() {
+        app.launchArguments += ["-reader.incognitoMode", "activityOnly", "-reader.tapZone", "off"]
+        super.launch()
+    }
+
+    func testOverlayAudit() throws {
+        openReader()
+        expect(app.readerPosition)
+
+        showChrome()
+        try app.performAccessibilityAudit(for: .sufficientElementDescription)
+        expectSingleMenu("Incognito")
+        expectSingleMenu("Reading Mode")
+        XCTAssertEqual(
+            app.buttons["Incognito"].firstMatch.value as? String, "Not counting your stats")
     }
 }
 
