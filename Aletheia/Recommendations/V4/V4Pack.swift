@@ -8,8 +8,8 @@
 import Accelerate
 import CoreML
 import Foundation
-import os
 import SentencepieceTokenizer
+import os
 
 actor V4Pack: RecommenderPack {
     static let contract = "aletheia.recommender/4"
@@ -78,7 +78,8 @@ actor V4Pack: RecommenderPack {
 
     init(option: RecommendationModelOption) {
         self.init(
-            name: option.name, package: { try option.packageURL() }, cache: { try option.directory() })
+            name: option.name, package: { try option.packageURL() },
+            cache: { try option.directory() })
     }
 
     func prepare(verifying: Bool) async throws {
@@ -104,12 +105,14 @@ actor V4Pack: RecommenderPack {
 
         let rails = try loaded.catalogue.themedRails(row: Int(row))
         let excluded = Set(try rows(library, loaded).compactMap { $0 })
-        let cards = try loaded.catalogue.series(rows: Array(Set(rails.flatMap(\.picks) + [Int(row)])))
+        let cards = try loaded.catalogue.series(
+            rows: Array(Set(rails.flatMap(\.picks) + [Int(row)])))
         let allowed = max(Int(ceiling), cards[Int(row)]?.ratingIndex ?? 0)
         let themed = rails.compactMap { rail -> ThemedRail? in
             let picks = rail.picks.filter { !excluded.contains($0) }.compactMap { cards[$0] }
                 .filter { $0.ratingIndex <= allowed }.map(loaded.catalogue.card)
-            return picks.count >= Self.themedMinimum ? ThemedRail(name: rail.name, picks: picks) : nil
+            return picks.count >= Self.themedMinimum
+                ? ThemedRail(name: rail.name, picks: picks) : nil
         }
         return SimilarTitles(main: main, themed: themed)
     }
@@ -124,7 +127,8 @@ actor V4Pack: RecommenderPack {
             row.map {
                 V4History.Series(
                     row: $0, added: Int64(series.added.timeIntervalSince1970),
-                    reads: series.reads.map { Int64($0.timeIntervalSince1970) }, hidden: series.hidden)
+                    reads: series.reads.map { Int64($0.timeIntervalSince1970) },
+                    hidden: series.hidden)
             }
         }
         let started = Date.now
@@ -138,7 +142,8 @@ actor V4Pack: RecommenderPack {
         for start in stride(from: 0, to: missing.count, by: Self.batch) {
             try Task.checkCancellation()
             let group = Array(missing[start..<min(start + Self.batch, missing.count)])
-            let scores = try Self.products(matchedRows: group, tables: loaded.tables, index: loaded.index)
+            let scores = try Self.products(
+                matchedRows: group, tables: loaded.tables, index: loaded.index)
             let pairs = Array(zip(group, scores))
 
             for lane in stride(from: 0, to: pairs.count, by: Self.lanes) {
@@ -206,7 +211,8 @@ actor V4Pack: RecommenderPack {
             category: .recommendations)
     }
 
-    func search(_ text: String, library: [LibrarySeries], limit: Int) async throws -> [StoryResult] {
+    func search(_ text: String, library: [LibrarySeries], limit: Int) async throws -> [StoryResult]
+    {
         try await prepareSearch { _ in }
         let loaded = try await load()
         guard let (search, encode) = searcher else { throw ModelError.unavailable }
@@ -221,7 +227,9 @@ actor V4Pack: RecommenderPack {
             textMask[i] = NSNumber(value: mask[i])
         }
         let encoded = try await encode.prediction(
-            from: MLDictionaryFeatureProvider(dictionary: ["text_ids": textIds, "text_mask": textMask]))
+            from: MLDictionaryFeatureProvider(dictionary: [
+                "text_ids": textIds, "text_mask": textMask,
+            ]))
         guard let vector = encoded.featureValue(for: "embedding")?.multiArrayValue else {
             throw ModelError.malformed("encode has no embedding")
         }
@@ -242,7 +250,8 @@ actor V4Pack: RecommenderPack {
             "\(loaded.label) search found \(found.count) in \(Int(Date.now.timeIntervalSince(started) * 1000))ms",
             level: .debug, category: .recommendations)
         return found.compactMap { cards[$0] }.map {
-            StoryResult(recommendation: loaded.catalogue.card($0), inLibrary: owned.contains($0.row))
+            StoryResult(
+                recommendation: loaded.catalogue.card($0), inLibrary: owned.contains($0.row))
         }
     }
 
@@ -254,11 +263,14 @@ actor V4Pack: RecommenderPack {
         }
     }
 
-    private func rail(row: Int, sameType: Bool, ceiling: Int32, k: Int, _ loaded: Loaded) async throws
+    private func rail(row: Int, sameType: Bool, ceiling: Int32, k: Int, _ loaded: Loaded)
+        async throws
         -> [Int32]
     {
-        let scores = try Self.products(matchedRows: [row], tables: loaded.tables, index: loaded.index)
-        return try await rail(row: row, scores: scores[0], sameType: sameType, ceiling: ceiling, k: k, loaded)
+        let scores = try Self.products(
+            matchedRows: [row], tables: loaded.tables, index: loaded.index)
+        return try await rail(
+            row: row, scores: scores[0], sameType: sameType, ceiling: ceiling, k: k, loaded)
     }
 
     private func rail(
@@ -269,7 +281,9 @@ actor V4Pack: RecommenderPack {
         where !description.isOptional {
             guard let constraint = description.multiArrayConstraint else { continue }
             let array = try MLMultiArray(shape: constraint.shape, dataType: constraint.dataType)
-            array.withUnsafeMutableBytes { bytes, _ in _ = bytes.initializeMemory(as: UInt8.self, repeating: 0) }
+            array.withUnsafeMutableBytes { bytes, _ in
+                _ = bytes.initializeMemory(as: UInt8.self, repeating: 0)
+            }
             features[name] = MLFeatureValue(multiArray: array)
         }
         features["matched_row"] = try Self.scalar(Int32(row))
@@ -287,7 +301,8 @@ actor V4Pack: RecommenderPack {
     private func storedRails(build: String) -> [Int: [Int32]] {
         guard let url = try? cache().appending(path: Self.railsFile),
             let data = try? Data(contentsOf: url),
-            let stored = try? JSONDecoder().decode(StoredRails.self, from: data), stored.build == build
+            let stored = try? JSONDecoder().decode(StoredRails.self, from: data),
+            stored.build == build
         else { return [:] }
         return stored.rails
     }
@@ -299,7 +314,8 @@ actor V4Pack: RecommenderPack {
         try? data.write(to: url, options: .atomic)
     }
 
-    static func products(matchedRows: [Int], tables: Data, index: [Table]) throws -> [MLMultiArray] {
+    static func products(matchedRows: [Int], tables: Data, index: [Table]) throws -> [MLMultiArray]
+    {
         let count = index.first?.rows ?? 0
         let columns = matchedRows.count
         let scores = try matchedRows.map { _ in
@@ -334,7 +350,8 @@ actor V4Pack: RecommenderPack {
                         quantised + start * table.width, 1, &scratch, 1,
                         vDSP_Length(rows * table.width))
                     vDSP_mmul(
-                        scratch, 1, vectors, 1, &product, 1, vDSP_Length(rows), vDSP_Length(columns),
+                        scratch, 1, vectors, 1, &product, 1, vDSP_Length(rows),
+                        vDSP_Length(columns),
                         width)
                     product.withUnsafeBufferPointer { result in
                         for column in 0..<columns {
@@ -374,7 +391,8 @@ actor V4Pack: RecommenderPack {
         features["matched_row"] = try Self.scalar(matchedRow)
         features["block_scores"] = MLFeatureValue(
             multiArray: try Self.products(
-                matchedRow: Int(matchedRow), seed: seeded, tables: loaded.tables, index: loaded.index))
+                matchedRow: Int(matchedRow), seed: seeded, tables: loaded.tables,
+                index: loaded.index))
         if matchedRow < 0, let tone = seeded.featureValue(for: "seed_tone") {
             features["seed_tone"] = tone
         }
@@ -400,7 +418,8 @@ actor V4Pack: RecommenderPack {
         let count = index.first?.rows ?? 0
         let scores = try MLMultiArray(
             shape: [NSNumber(value: index.count), NSNumber(value: count)], dataType: .float32)
-        let destination = scores.dataPointer.bindMemory(to: Float.self, capacity: index.count * count)
+        let destination = scores.dataPointer.bindMemory(
+            to: Float.self, capacity: index.count * count)
         var vectors: [[Float]] = []
         for table in index {
             if matchedRow >= 0 {
@@ -475,23 +494,27 @@ actor V4Pack: RecommenderPack {
         guard metadata["contract"] == contract else {
             throw ModelError.unsupportedContract(found: metadata["contract"])
         }
-        guard let constraint = seed.modelDescription.inputDescriptionsByName["image"]?.imageConstraint
+        guard
+            let constraint = seed.modelDescription.inputDescriptionsByName["image"]?.imageConstraint
         else { throw ModelError.malformed("no image input constraint") }
         let index: [Table]
         do {
-            index = try JSONDecoder().decode([Table].self, from: Data((metadata["tables"] ?? "").utf8))
+            index = try JSONDecoder().decode(
+                [Table].self, from: Data((metadata["tables"] ?? "").utf8))
         } catch {
             throw ModelError.malformed("tables is not valid json - \(error)")
         }
 
         let side = package.appending(path: "Data/aletheia")
         let files = try V3Pack.sideFiles(metadata["side_files"], in: side, required: required)
-        let tables = try Data(contentsOf: side.appending(path: "tables.bin"), options: .alwaysMapped)
+        let tables = try Data(
+            contentsOf: side.appending(path: "tables.bin"), options: .alwaysMapped)
         for table in index
         where table.rows != index[0].rows || table.offset + table.rows * table.width > tables.count
             || table.scaleOffset + table.rows * MemoryLayout<Float>.size > tables.count
         {
-            throw ModelError.sideFile(name: "tables.bin", reason: "\(table.name) does not match its index entry")
+            throw ModelError.sideFile(
+                name: "tables.bin", reason: "\(table.name) does not match its index entry")
         }
 
         let catalogue = try V4Catalogue(url: side.appending(path: "catalogue.sqlite"))
@@ -503,7 +526,8 @@ actor V4Pack: RecommenderPack {
             category: .recommendations)
 
         return Loaded(
-            seed: seed, rank: rank, compiled: compiled, constraint: constraint, catalogue: catalogue,
+            seed: seed, rank: rank, compiled: compiled, constraint: constraint,
+            catalogue: catalogue,
             tags: try catalogue.tags(), tokenizer: tokenizer, tables: tables, index: index,
             titles: try V4Titles(tables: tables, metadata: metadata), metadata: metadata,
             package: package, side: side, files: files, label: label)

@@ -91,7 +91,8 @@ struct V4SearchData: Sendable {
     let parseKeys: [String: [Int]]
     let typeWords: [String: [Int]]
 
-    init(catalogue: V4Catalogue, tables: Data, metadata: [String: String], titles: V4Titles) throws {
+    init(catalogue: V4Catalogue, tables: Data, metadata: [String: String], titles: V4Titles) throws
+    {
         guard let search = metadata["search"].flatMap({ $0.data(using: .utf8) }),
             let meta = try JSONSerialization.jsonObject(with: search) as? [String: Any]
         else { throw ModelError.malformed("no search metadata") }
@@ -127,7 +128,9 @@ struct V4SearchData: Sendable {
         let logN = log1p(Double(n))
 
         let loaded = try catalogue.reader.read { db in
-            var tags = (names: [String](), idf: [Double](), sexual: Set<Int>(), opposite: [Int: Int]())
+            var tags = (
+                names: [String](), idf: [Double](), sexual: Set<Int>(), opposite: [Int: Int]()
+            )
             var doujinshi: Int?
             for row in try Row.fetchAll(
                 db, sql: "SELECT col, name, idf, sexual, opposite FROM tags ORDER BY col")
@@ -158,7 +161,9 @@ struct V4SearchData: Sendable {
             var series = Series()
             let rows = try Row.fetchCursor(
                 db,
-                sql: "SELECT rank, year, rating, type, flags, dup_group, tags FROM series ORDER BY row")
+                sql:
+                    "SELECT rank, year, rating, type, flags, dup_group, tags FROM series ORDER BY row"
+            )
             while let row = try rows.next() {
                 let rank: Double = row[0] ?? 0
                 series.rank.append(rank)
@@ -255,13 +260,16 @@ struct V4SearchData: Sendable {
         return entry
     }
 
-    static func array<T>(_ name: String, _ entries: [String: (offset: Int, count: Int)], _ tables: Data)
+    static func array<T>(
+        _ name: String, _ entries: [String: (offset: Int, count: Int)], _ tables: Data
+    )
         throws -> [T]
     {
         let entry = try place(name, MemoryLayout<T>.stride, entries, tables)
         return tables.withUnsafeBytes { raw in
             (0..<entry.count).map {
-                raw.loadUnaligned(fromByteOffset: entry.offset + $0 * MemoryLayout<T>.stride, as: T.self)
+                raw.loadUnaligned(
+                    fromByteOffset: entry.offset + $0 * MemoryLayout<T>.stride, as: T.self)
             }
         }
     }
@@ -272,7 +280,8 @@ struct V4SearchData: Sendable {
 
     static func entries(_ blob: Data) -> [(col: Int, tier: Int, spoiler: Bool)] {
         let bytes = [UInt8](blob)
-        return stride(from: 0, to: bytes.count - bytes.count % 3, by: 3).map { i -> (col: Int, tier: Int, spoiler: Bool) in
+        return stride(from: 0, to: bytes.count - bytes.count % 3, by: 3).map {
+            i -> (col: Int, tier: Int, spoiler: Bool) in
             let flags = bytes[i + 2]
             let col = Int(bytes[i]) | Int(bytes[i + 1]) << 8
             return (col, Int(flags & 7), flags & 8 != 0)
@@ -284,8 +293,10 @@ struct V4SearchData: Sendable {
 
     static func tokens(_ text: String) -> [String] {
         let normalised = V3Text.normalise(text).replacingOccurrences(of: "\u{2019}", with: "'")
-        return token.matches(in: normalised, range: NSRange(normalised.startIndex..., in: normalised))
-            .compactMap { Range($0.range, in: normalised).map { String(normalised[$0]) } }
+        return token.matches(
+            in: normalised, range: NSRange(normalised.startIndex..., in: normalised)
+        )
+        .compactMap { Range($0.range, in: normalised).map { String(normalised[$0]) } }
     }
 
     static func isWord(_ token: String) -> Bool {
@@ -294,7 +305,8 @@ struct V4SearchData: Sendable {
 
     static func hash(_ text: String) -> Int64 {
         let (high, low) = V3Text.fnv1a64(text)
-        return Int64(bitPattern: UInt64(UInt32(bitPattern: high)) << 32 | UInt64(UInt32(bitPattern: low)))
+        return Int64(
+            bitPattern: UInt64(UInt32(bitPattern: high)) << 32 | UInt64(UInt32(bitPattern: low)))
     }
 
     static func phrase(_ text: String) -> String {
@@ -306,12 +318,16 @@ struct V4SearchData: Sendable {
     }
 
     private static func value<T>(_ meta: [String: Any], _ key: String) throws -> T {
-        guard let value = meta[key] as? T else { throw ModelError.malformed("search has no \(key)") }
+        guard let value = meta[key] as? T else {
+            throw ModelError.malformed("search has no \(key)")
+        }
         return value
     }
 
     private static func number(_ meta: [String: Any], _ key: String) throws -> Double {
-        guard let value = meta[key] as? NSNumber else { throw ModelError.malformed("search has no \(key)") }
+        guard let value = meta[key] as? NSNumber else {
+            throw ModelError.malformed("search has no \(key)")
+        }
         return value.doubleValue
     }
 
@@ -391,11 +407,16 @@ extension V4SearchData {
     static let lexical = "lexical.sqlite"
     static let words = "words.sqlite"
 
-    func buildIndexes(from catalogue: V4Catalogue, into folder: URL, progress: @Sendable (Double) -> Void)
+    func buildIndexes(
+        from catalogue: V4Catalogue, into folder: URL, progress: @Sendable (Double) -> Void
+    )
         throws
     {
         let paths = [Self.lexical, Self.words].map { folder.appending(path: $0) }
-        guard !paths.allSatisfy({ FileManager.default.fileExists(atPath: $0.path(percentEncoded: false)) })
+        guard
+            !paths.allSatisfy({
+                FileManager.default.fileExists(atPath: $0.path(percentEncoded: false))
+            })
         else { return }
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let temporary = paths.map { $0.appendingPathExtension("tmp") }
@@ -405,7 +426,9 @@ extension V4SearchData {
         let gap = " \(settings.tagGap) "
         try queues[0].inDatabase { lexical in
             try queues[1].inDatabase { words in
-                let pairs = [(lexical, settings.lexicalTokenizer), (words, settings.wordsTokenizer)]
+                let pairs = [
+                    (lexical, settings.lexicalTokenizer), (words, settings.wordsTokenizer),
+                ]
                 var inserts: [Statement] = []
                 for (db, tokenizer) in pairs {
                     try db.execute(sql: "PRAGMA journal_mode = OFF; PRAGMA synchronous = OFF")
@@ -417,16 +440,21 @@ extension V4SearchData {
                     try db.execute(sql: "BEGIN")
                     inserts.append(
                         try db.makeStatement(
-                            sql: "INSERT INTO docs(rowid, title, tags, premise, synopsis) VALUES (?, ?, ?, ?, ?)"))
+                            sql:
+                                "INSERT INTO docs(rowid, title, tags, premise, synopsis) VALUES (?, ?, ?, ?, ?)"
+                        ))
                 }
                 try catalogue.reader.read { source in
                     let rows = try Row.fetchCursor(
                         source,
-                        sql: "SELECT row, original_title, alt_titles, tags, premise, synopsis FROM series ORDER BY row")
+                        sql:
+                            "SELECT row, original_title, alt_titles, tags, premise, synopsis FROM series ORDER BY row"
+                    )
                     var done = 0
                     while let row = try rows.next() {
                         let alts = V3Display.SeriesRow.list(row[2])
-                        let title = ([row[1] ?? ""] + alts).joined(separator: settings.titleSeparator)
+                        let title = ([row[1] ?? ""] + alts).joined(
+                            separator: settings.titleSeparator)
                         let tags = Self.entries(row[3] ?? Data()).flatMap { entry in
                             Array(
                                 repeating: tagNames[entry.col],

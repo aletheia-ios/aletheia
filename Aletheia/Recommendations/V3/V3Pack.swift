@@ -9,8 +9,8 @@ import CoreML
 import CryptoKit
 import Foundation
 import ImageIO
-import os
 import SentencepieceTokenizer
+import os
 
 actor V3Pack: RecommenderPack {
     static let contract = "aletheia.recommender/3"
@@ -57,7 +57,8 @@ actor V3Pack: RecommenderPack {
 
     init(option: RecommendationModelOption) {
         self.init(
-            name: option.name, package: { try option.packageURL() }, cache: { try option.directory() })
+            name: option.name, package: { try option.packageURL() },
+            cache: { try option.directory() })
     }
 
     func prepare(verifying: Bool) async throws {
@@ -137,7 +138,9 @@ actor V3Pack: RecommenderPack {
         guard metadata["contract"] == contract else {
             throw ModelError.unsupportedContract(found: metadata["contract"])
         }
-        guard let constraint = model.modelDescription.inputDescriptionsByName["image"]?.imageConstraint
+        guard
+            let constraint = model.modelDescription.inputDescriptionsByName["image"]?
+                .imageConstraint
         else { throw ModelError.malformed("no image input constraint") }
 
         let side = package.appending(path: "Data/aletheia")
@@ -156,7 +159,9 @@ actor V3Pack: RecommenderPack {
             tokenizer: tokenizer, side: side, files: files, label: label)
     }
 
-    static func sideFiles(_ json: String?, in side: URL, required: [String]) throws -> [String: SideFile] {
+    static func sideFiles(_ json: String?, in side: URL, required: [String]) throws -> [String:
+        SideFile]
+    {
         guard let data = json?.data(using: .utf8) else {
             throw ModelError.malformed("no side_files in the model metadata")
         }
@@ -193,7 +198,8 @@ actor V3Pack: RecommenderPack {
         let stamp = try parts.map { part in
             let values = try package.appending(path: part)
                 .resourceValues(forKeys: [.fileSizeKey, .contentModificationDateKey])
-            return "\(values.fileSize ?? 0)-\(values.contentModificationDate?.timeIntervalSince1970 ?? 0)"
+            return
+                "\(values.fileSize ?? 0)-\(values.contentModificationDate?.timeIntervalSince1970 ?? 0)"
         }
         let revision = SHA256.hash(data: Data(stamp.joined(separator: ",").utf8))
             .prefix(8).map { String(format: "%02x", $0) }.joined()

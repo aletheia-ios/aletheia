@@ -139,7 +139,9 @@ struct V4Search: Sendable {
                 let j = i + cue.count
                 for n in stride(from: min(12, words.count - j), through: 1, by: -1) {
                     let key = words[j..<j + n].joined(separator: " ")
-                    guard let row = data.titles.row(key), data.parseKeys[key] == nil else { continue }
+                    guard let row = data.titles.row(key), data.parseKeys[key] == nil else {
+                        continue
+                    }
                     if n == 1 && data.rank[row] > s.referencePopular { continue }
                     return (row, (words[..<i] + words[(j + n)...]).joined(separator: " "))
                 }
@@ -201,7 +203,9 @@ struct V4Search: Sendable {
             let group = data.dupGroup[row]
             guard group < 0 || !groups.contains(group) else { continue }
             var pick = row
-            if group >= 0, let members = data.groups[group]?.filter({ ok[$0] }), var best = members.first {
+            if group >= 0, let members = data.groups[group]?.filter({ ok[$0] }),
+                var best = members.first
+            {
                 for member in members.dropFirst() where data.rank[member] < data.rank[best] {
                     best = member
                 }
@@ -225,10 +229,13 @@ struct V4Search: Sendable {
                 near = near.filter { !led[$0] }
                 for row in 0..<data.n where led[row] { fits[row] = false }
                 let toX = scores(
-                    offset: data.premiseOffset, rows: data.n, scale: data.premiseScale, q: premise(ref))
+                    offset: data.premiseOffset, rows: data.n, scale: data.premiseScale,
+                    q: premise(ref))
                 let wide = top((0..<data.n).map { fits[$0] ? Double(toX[$0]) : -.infinity }, s.pool)
-                let place = Dictionary(near.enumerated().map { ($1, $0) }, uniquingKeysWith: { a, _ in a })
-                let spot = Dictionary(wide.enumerated().map { ($1, $0) }, uniquingKeysWith: { a, _ in a })
+                let place = Dictionary(
+                    near.enumerated().map { ($1, $0) }, uniquingKeysWith: { a, _ in a })
+                let spot = Dictionary(
+                    wide.enumerated().map { ($1, $0) }, uniquingKeysWith: { a, _ in a })
                 let key = { (row: Int) in
                     -(1 / Double(s.rrfK + (place[row] ?? s.pool))
                         + 1 / Double(s.rrfK + (spot[row] ?? s.pool)))
@@ -240,7 +247,8 @@ struct V4Search: Sendable {
             var v = zip(premise(ref), q).map { $0 + $1 }
             let norm = max(v.reduce(0) { $0 + $1 * $1 }.squareRoot(), 1e-9)
             v = v.map { $0 / norm }
-            let sims = near.map { row in zip(premise(row), v).reduce(Float(0)) { $0 + $1.0 * $1.1 } }
+            let sims = near.map { row in zip(premise(row), v).reduce(Float(0)) { $0 + $1.0 * $1.1 }
+            }
             let order = near.indices.sorted { (sims[$0], $1) > (sims[$1], $0) }
             var bySim: [Int: Int] = [:]
             for (i, j) in order.enumerated() { bySim[near[j]] = i }
@@ -297,7 +305,8 @@ struct V4Search: Sendable {
     }
 
     private func dense(_ q: [Float]) -> [Double] {
-        var scored = scores(offset: data.premiseOffset, rows: data.n, scale: data.premiseScale, q: q)
+        var scored = scores(
+            offset: data.premiseOffset, rows: data.n, scale: data.premiseScale, q: q)
         let labelled = scores(
             offset: data.labelsOffset, rows: data.labelRows.count, scale: data.labelScale, q: q)
         for (i, row) in data.labelRows.enumerated() { scored[Int(row)] = labelled[i] }
@@ -361,7 +370,8 @@ struct V4Search: Sendable {
                         WHERE docs MATCH ? ORDER BY s DESC, rowid LIMIT ?
                         """,
                     arguments: [
-                        "{title premise synopsis} : (" + names.joined(separator: " OR ") + ")", s.depth,
+                        "{title premise synopsis} : (" + names.joined(separator: " OR ") + ")",
+                        s.depth,
                     ])
             }
             if let best: Double = found.first?[1] {

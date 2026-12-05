@@ -27,7 +27,9 @@ struct V4Catalogue: Sendable {
             path: url.path(percentEncoded: false), configuration: configuration)
         names = try reader.read { db in
             Dictionary(
-                try TagRow.fetchAll(db).map { ($0.col, TagName(name: $0.name, level: $0.level ?? 0)) },
+                try TagRow.fetchAll(db).map {
+                    ($0.col, TagName(name: $0.name, level: $0.level ?? 0))
+                },
                 uniquingKeysWith: { first, _ in first })
         }
     }
@@ -58,10 +60,12 @@ struct V4Catalogue: Sendable {
     func rows(ids: [Int64]) throws -> [Int64: Int] {
         try reader.read { db in
             let found = try Row.fetchAll(
-                db, SeriesRow.select(SeriesRow.Columns.id, SeriesRow.Columns.row)
+                db,
+                SeriesRow.select(SeriesRow.Columns.id, SeriesRow.Columns.row)
                     .filter(ids.contains(SeriesRow.Columns.id)))
             return Dictionary(
-                found.map { ($0[0] as Int64, $0[1] as Int) }, uniquingKeysWith: { first, _ in first })
+                found.map { ($0[0] as Int64, $0[1] as Int) },
+                uniquingKeysWith: { first, _ in first })
         }
     }
 
@@ -80,7 +84,8 @@ struct V4Catalogue: Sendable {
     static func tagEntries(_ blob: Data?) -> [(column: Int, tier: Int)] {
         guard let blob else { return [] }
         let bytes = [UInt8](blob)
-        return stride(from: 0, to: bytes.count - bytes.count % 3, by: 3).compactMap { i -> (column: Int, tier: Int)? in
+        return stride(from: 0, to: bytes.count - bytes.count % 3, by: 3).compactMap {
+            i -> (column: Int, tier: Int)? in
             let flags = bytes[i + 2]
             guard flags & 8 == 0 else { return nil }
 
@@ -95,16 +100,19 @@ struct V4Catalogue: Sendable {
         let shown = tagEntries(blob).enumerated()
             .compactMap { index, entry in
                 names[entry.column].map { name in
-                    (key: (rank[min(entry.tier, rank.count - 1)], -name.level, index), name: name.name)
+                    (
+                        key: (rank[min(entry.tier, rank.count - 1)], -name.level, index),
+                        name: name.name
+                    )
                 }
             }
             .sorted { $0.key < $1.key }
             .map(\.name)
 
         #if DEBUG
-        return DemoMode.visibleTags(shown)
+            return DemoMode.visibleTags(shown)
         #else
-        return shown
+            return shown
         #endif
     }
 
