@@ -27,9 +27,10 @@ yet.
 | `sh MihonRuntime/openj9/build-openj9-runtime.sh` | Compiles the shim for the device and simulator SDKs, links it against the prelinked `libopenj9.a` and creates the xcframework |
 | `sh MihonRuntime/publish-runtime.sh` | Packages and publishes a new version (maintainers only) |
 
-Fetching and checking need `jq`, `curl`, `shasum` and `tar` with xz support. Rebuilding needs a
-JDK 21 `JAVA_HOME`, Gradle (through the oneechan-runtime wrapper), ProGuard and Xcode. Publishing
-needs `rclone` with the `r2:aletheia-assets` remote and `xz`.
+`fetch-runtime.sh` needs `jq`, `curl`, `shasum` and `tar` with xz support. `check-runtime.sh` needs
+`jq` and `shasum`. Rebuilding needs a JDK 21 `JAVA_HOME`, Gradle (through the oneechan-runtime
+wrapper), ProGuard and Xcode. `publish-runtime.sh` needs `jq`, `shasum`, `tar`, `xz` (or the `XZ`
+variable pointing at one) and `rclone` with the `r2:aletheia-assets` remote.
 
 `RUNTIME_BASE` overrides the download base URL with a mirror. The lock's paths and sha256 values
 still apply, so a mirror must serve the same bytes.
