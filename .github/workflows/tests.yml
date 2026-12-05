@@ -101,6 +101,18 @@ jobs:
       - name: Xcode version
         run: xcodebuild -version
 
+      - name: Cache JVM runtime
+        uses: actions/cache@v4
+        with:
+          path: ~/Library/Caches/Aletheia/runtimes
+          key: jvm-runtime-${{ hashFiles('MihonRuntime/runtime.lock.json') }}
+
+      - name: Fetch JVM runtime
+        run: sh MihonRuntime/fetch-runtime.sh
+
+      - name: Verify JVM runtime
+        run: sh MihonRuntime/tests/tooling.sh
+
       - name: Test
         env:
           TEST_RUNNER_CI: true
