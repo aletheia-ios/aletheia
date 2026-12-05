@@ -15,6 +15,8 @@ fail() {
 
 mkdir -p "$dest"
 changed=0
+part=
+trap '[ -z "$part" ] || rm -f "$part"' EXIT HUP INT TERM
 
 for i in $(jq -r '.files | keys[]' "$lock"); do
   path=$(jq -r ".files[$i].path" "$lock")
@@ -34,9 +36,11 @@ for i in $(jq -r '.files | keys[]' "$lock"); do
 
   if [ ! -f "$file" ]; then
     mkdir -p "$cache/$sha"
-    curl -fsSL --retry 3 -o "$file.part.$$" "$url" || fail "download failed: $url"
-    [ "$(shasum -a 256 "$file.part.$$" | cut -d' ' -f1)" = "$sha" ] || { rm -f "$file.part.$$"; fail "sha256 mismatch for $path"; }
-    mv "$file.part.$$" "$file"
+    part=$file.part.$$
+    curl -fsSL --retry 3 -o "$part" "$url" || fail "download failed: $url"
+    [ "$(shasum -a 256 "$part" | cut -d' ' -f1)" = "$sha" ] || fail "sha256 mismatch for $path"
+    mv "$part" "$file"
+    part=
   fi
 
   if [ -d "$dest/$extracts_dir" ] && [ "$(cat "$dest/.extracted-$extracts_dir" 2>/dev/null)" = "$sha" ]; then
