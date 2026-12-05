@@ -94,8 +94,10 @@ struct MigrationCandidatePicker: View {
                             .transition(.opacity)
 
                     case .failed:
-                        UnavailableView("Couldn't Search", systemImage: "exclamationmark.triangle")
-                        {
+                        UnavailableView(
+                            "Couldn't Search",
+                            systemImage: "exclamationmark.triangle"
+                        ) {
                             Text(failure ?? "")
                         } actions: {
                             Button("Try Again") { onSearch(query) }

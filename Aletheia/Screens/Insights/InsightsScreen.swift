@@ -138,8 +138,13 @@ struct InsightsScreen: View {
         .environment(\.colorScheme, .dark)
         .statusBarHidden()
         .sensoryFeedback(.selection, trigger: index)
-        .task(id: Tick(index: index, pages: pages.count, paused: paused || voiceOver || onSummary))
-        {
+        .task(
+            id: Tick(
+                index: index,
+                pages: pages.count,
+                paused: paused || voiceOver || onSummary
+            )
+        ) {
             guard !paused, !voiceOver, !onSummary, !pages.isEmpty else { return }
             try? await Task.sleep(for: .seconds(max(Layout.duration - elapsed, 0)))
             guard !Task.isCancelled else { return }

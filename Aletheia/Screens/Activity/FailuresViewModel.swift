@@ -227,7 +227,8 @@ extension FailuresViewModel {
 
         case .series:
             return group(
-                entries, by: { String($0.seriesId) },
+                entries,
+                by: { String($0.seriesId) },
                 into: { id, rows in
                     Section(
                         id: id,

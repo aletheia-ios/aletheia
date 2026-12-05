@@ -394,8 +394,11 @@ struct SearchScreen: View {
             HStack(spacing: dimensions.spacing.space24) {
                 ShortcutCard(
                     title: "Search by Image", detail: "Use a panel or screenshot", start: 0)
-                ShortcutCard(title: "Search by Story", detail: "Describe what happens", start: 0.5)
-                {
+                ShortcutCard(
+                    title: "Search by Story",
+                    detail: "Describe what happens",
+                    start: 0.5
+                ) {
                     composing = false
                     showingStories = true
                 }

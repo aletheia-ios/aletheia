@@ -34,14 +34,16 @@ struct AuthChallengeView: View {
         }
         .ignoresSafeArea()
         .sheet(
-            isPresented: raised, onDismiss: { presenter.dismissed() },
+            isPresented: raised,
+            onDismiss: { presenter.dismissed() },
             content: {
                 AuthChallengeSheet(
                     page: page,
                     maneuver: presenter.maneuver,
                     onClose: { presenter.onDismiss?() }
                 )
-            })
+            }
+        )
     }
 
     private var current: Bool { presenter.generation == generation }
