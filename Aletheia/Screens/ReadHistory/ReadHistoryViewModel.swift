@@ -90,7 +90,9 @@ final class ReadHistoryViewModel {
     }
 
     var outlook: Outlook {
-        Self.outlook(read: readCount, total: totalCount, seconds: summary.seconds, chapters: summary.chapters)
+        Self.outlook(
+            read: readCount, total: totalCount, seconds: summary.seconds, chapters: summary.chapters
+        )
     }
 
     func observe() {
@@ -99,7 +101,7 @@ final class ReadHistoryViewModel {
         failure = nil
 
         #if DEBUG
-        if DemoMode.holds("history") { return }
+            if DemoMode.holds("history") { return }
         #endif
 
         stream = Task { [weak self, database, seriesId] in
@@ -107,7 +109,7 @@ final class ReadHistoryViewModel {
                 ValueObservation
                 .tracking { db in
                     #if DEBUG
-                    try DemoMode.fault("history")
+                        try DemoMode.fault("history")
                     #endif
 
                     return try Self.snapshot(for: seriesId, asOf: .now, in: db)
@@ -157,14 +159,19 @@ final class ReadHistoryViewModel {
         let events =
             try ReadingEventRecord
             .filter(lineage.contains(ReadingEventRecord.Columns.seriesId))
-            .filter(ReadingEventRecord.Columns.kind == ReadingEventRecord.Kind.chapterCompleted.rawValue)
+            .filter(
+                ReadingEventRecord.Columns.kind == ReadingEventRecord.Kind.chapterCompleted.rawValue
+            )
             .fetchAll(db)
 
         let rows = records.compactMap { record -> (day: Int, session: Session)? in
             guard let id = record.id else { return nil }
 
-            let finished = events
-                .filter { $0.occurredDate >= record.startedDate && $0.occurredDate <= record.endedDate }
+            let finished =
+                events
+                .filter {
+                    $0.occurredDate >= record.startedDate && $0.occurredDate <= record.endedDate
+                }
                 .map(\.chapterNumber)
 
             let session = Session(

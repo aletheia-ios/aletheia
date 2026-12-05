@@ -61,7 +61,11 @@ struct ReadHistoryRhythm: View {
                 case .calendar: Heatmap
                 }
             }
-            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+            .onGeometryChange(for: CGFloat.self) {
+                $0.size.width
+            } action: {
+                width = $0
+            }
             .overlay {
                 if quiet, mode == .bars {
                     Text("No reading in the last \(ReadHistoryViewModel.window / 7) weeks")
@@ -73,7 +77,10 @@ struct ReadHistoryRhythm: View {
                 }
             }
 
-            Grid(horizontalSpacing: dimensions.spacing.space8, verticalSpacing: dimensions.spacing.space8) {
+            Grid(
+                horizontalSpacing: dimensions.spacing.space8,
+                verticalSpacing: dimensions.spacing.space8
+            ) {
                 GridRow {
                     PerSession
                     PerChapter
@@ -203,7 +210,12 @@ struct ReadHistoryRhythm: View {
     }
 
     private var DaysRead: some View {
-        Insight(label: "Days read", value: CountingText(value: Double(summary.daysRead) * progress) { "\(Int($0.rounded()))" }) {
+        Insight(
+            label: "Days read",
+            value: CountingText(value: Double(summary.daysRead) * progress) {
+                "\(Int($0.rounded()))"
+            }
+        ) {
             if summary.streak > 1 {
                 Text("\(summary.streak)-day streak")
             } else if let last = summary.last, Calendar.current.isDateInToday(last) {
@@ -216,10 +228,14 @@ struct ReadHistoryRhythm: View {
         }
     }
 
-    private func Insight(label: String, seconds: Int, @ViewBuilder detail: () -> some View) -> some View {
+    private func Insight(label: String, seconds: Int, @ViewBuilder detail: () -> some View)
+        -> some View
+    {
         Insight(
             label: label,
-            value: CountingText(value: Double(seconds) * progress) { ReadingFormat.duration(Int($0.rounded())) },
+            value: CountingText(value: Double(seconds) * progress) {
+                ReadingFormat.duration(Int($0.rounded()))
+            },
             detail: detail
         )
     }
