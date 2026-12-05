@@ -98,10 +98,11 @@ extension TranslationMarkerList {
         case .reading, .translating:
             Label(
                 droplet.translates ? "Translating" : "Reading",
-                systemImage: "progress.indicator")
-                .font(.subheadline)
-                .foregroundStyle(.muted)
-                .symbolEffect(.rotate, options: .repeat(.continuous), isActive: !reduceMotion)
+                systemImage: "progress.indicator"
+            )
+            .font(.subheadline)
+            .foregroundStyle(.muted)
+            .symbolEffect(.rotate, options: .repeat(.continuous), isActive: !reduceMotion)
 
         case .blank:
             Label("No text found", systemImage: "text.badge.xmark")

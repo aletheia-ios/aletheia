@@ -223,8 +223,10 @@ final class TranslationStore {
     }
 
     @discardableResult
-    func read(_ droplet: Droplet, on page: ReaderPage, from panel: UIImage,
-        failures: AppLog.Failures) async -> String? {
+    func read(
+        _ droplet: Droplet, on page: ReaderPage, from panel: UIImage,
+        failures: AppLog.Failures
+    ) async -> String? {
         do {
             let lines = try await PanelReader.read(
                 panel,
