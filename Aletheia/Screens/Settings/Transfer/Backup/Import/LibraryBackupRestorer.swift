@@ -127,7 +127,10 @@ enum LibraryBackupRestorer {
             }
 
             let record: SourceRecord
-            if source.hasEcosystem && source.ecosystem == SourceEcosystemID.mihon && source.hasExternalID {
+            let isMihon =
+                source.hasEcosystem && source.ecosystem == SourceEcosystemID.mihon
+                && source.hasExternalID
+            if isMihon {
                 record = SourceRecord(
                     mihon: source.externalID,
                     name: source.name,
