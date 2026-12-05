@@ -68,7 +68,8 @@ struct CollectionRuleScreen: View {
                 if !issues.isEmpty {
                     Banner(
                         title: Text("^[\(issues.count) problem](inflect: true) with these filters"),
-                        message: Text(issues.values.map(\.message).sorted().joined(separator: "\n")),
+                        message: Text(
+                            issues.values.map(\.message).sorted().joined(separator: "\n")),
                         systemImage: "exclamationmark.triangle"
                     )
                 }

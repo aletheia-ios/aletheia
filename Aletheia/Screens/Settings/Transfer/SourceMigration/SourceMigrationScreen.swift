@@ -124,7 +124,8 @@ struct SourceMigrationScreen: View {
 
     private var fromSourceName: String? {
         guard let selectedFromSourceSlug else { return nil }
-        return availableSources
+        return
+            availableSources
             .first { $0.descriptor.slug == selectedFromSourceSlug }?
             .descriptor.name
     }
@@ -133,7 +134,9 @@ struct SourceMigrationScreen: View {
         composer.availableSources.filter { $0.descriptor.slug != selectedFromSourceSlug }
     }
 
-    private func makeComposer(_ mode: OriginMigrationMode) -> MigrationComposer<SourceMigrationEntry>? {
+    private func makeComposer(_ mode: OriginMigrationMode) -> MigrationComposer<
+        SourceMigrationEntry
+    >? {
         guard let selectedFromSourceSlug else { return nil }
         return MigrationComposer(
             source: SeriesOnSourceMigrationSource(

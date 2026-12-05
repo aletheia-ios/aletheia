@@ -168,8 +168,12 @@ struct TrackerRestoreSetupScreen: View {
                 .buttonStyle(.glassProminent)
             }
         } else {
-            UnavailableView("No Trackers Support Restore", systemImage: "person.crop.circle.badge.plus") {
-                Text("None of your connected trackers can share their list yet. Connect another tracker to restore from its list.")
+            UnavailableView(
+                "No Trackers Support Restore", systemImage: "person.crop.circle.badge.plus"
+            ) {
+                Text(
+                    "None of your connected trackers can share their list yet. Connect another tracker to restore from its list."
+                )
             } actions: {
                 Button("Connect an Account") {
                     pushes += 1

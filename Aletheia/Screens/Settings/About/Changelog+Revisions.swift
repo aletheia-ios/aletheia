@@ -44,7 +44,8 @@ extension Changelog {
                     date: day(2026, 2, 2),
                     notes: [
                         .init(
-                            kind: .added, symbol: "arrow.triangle.2.circlepath", title: "Source updates",
+                            kind: .added, symbol: "arrow.triangle.2.circlepath",
+                            title: "Source updates",
                             text: "Sources and their search presets update in place."
                         ),
                         .init(
@@ -62,10 +63,12 @@ extension Changelog {
                         ),
                         .init(
                             kind: .fixed, symbol: "checkmark.circle", title: "New scanlators",
-                            text: "New scanlator uploads of a chapter you already read come in as read."
+                            text:
+                                "New scanlator uploads of a chapter you already read come in as read."
                         ),
                         .init(
-                            kind: .fixed, symbol: "rectangle.on.rectangle", title: "Flicker during updates",
+                            kind: .fixed, symbol: "rectangle.on.rectangle",
+                            title: "Flicker during updates",
                             text: "A series' page no longer flickers while its chapters update."
                         ),
                         .init(
@@ -98,10 +101,12 @@ extension Changelog {
                         ),
                         .init(
                             kind: .added, symbol: "arrow.clockwise", title: "Refresh anywhere",
-                            text: "Refresh a series' details, sources and similar titles from their own sections."
+                            text:
+                                "Refresh a series' details, sources and similar titles from their own sections."
                         ),
                         .init(
-                            kind: .changed, symbol: "rectangle.stack", title: "Collection management",
+                            kind: .changed, symbol: "rectangle.stack",
+                            title: "Collection management",
                             text: "Collections are easier to create, edit and arrange."
                         ),
                         .init(
@@ -124,7 +129,8 @@ extension Changelog {
                         ),
                         .init(
                             kind: .added, symbol: "checklist", title: "Select in Library",
-                            text: "Select several series to add to or remove from a collection at once."
+                            text:
+                                "Select several series to add to or remove from a collection at once."
                         ),
                         .init(
                             kind: .added, symbol: "square.and.arrow.down", title: "Tracker details",
@@ -165,23 +171,27 @@ extension Changelog {
                             text: "Move series whose source was removed onto another source."
                         ),
                         .init(
-                            kind: .added, symbol: "clock.arrow.circlepath", title: "Sessions in backups",
+                            kind: .added, symbol: "clock.arrow.circlepath",
+                            title: "Sessions in backups",
                             text: "Backups include your reading sessions."
                         ),
                         .init(
-                            kind: .changed, symbol: "line.3.horizontal.decrease", title: "Collection filters",
+                            kind: .changed, symbol: "line.3.horizontal.decrease",
+                            title: "Collection filters",
                             text: "Collections open with the same filters as Library."
                         ),
                         .init(
                             kind: .changed, symbol: "trash", title: "Removing a source",
-                            text: "Clearer choices when removing a source with series in the library."
+                            text:
+                                "Clearer choices when removing a source with series in the library."
                         ),
                         .init(
                             kind: .fixed, symbol: "flame", title: "Streaks",
                             text: "Reading streaks count correctly."
                         ),
                         .init(
-                            kind: .fixed, symbol: "arrow.right.to.line", title: "Jumping to a chapter",
+                            kind: .fixed, symbol: "arrow.right.to.line",
+                            title: "Jumping to a chapter",
                             text: "Jumping straight to a chapter opens the right one."
                         ),
                         .init(
@@ -199,11 +209,13 @@ extension Changelog {
                             text: "Download chapters to read offline."
                         ),
                         .init(
-                            kind: .added, symbol: "line.3.horizontal.decrease.circle", title: "Quick filters",
+                            kind: .added, symbol: "line.3.horizontal.decrease.circle",
+                            title: "Quick filters",
                             text: "Library filters that include, exclude or ignore each option."
                         ),
                         .init(
-                            kind: .added, symbol: "rectangle.stack.badge.plus", title: "Add to collection",
+                            kind: .added, symbol: "rectangle.stack.badge.plus",
+                            title: "Add to collection",
                             text: "Add a series to a collection from anywhere it appears."
                         ),
                         .init(
@@ -215,7 +227,8 @@ extension Changelog {
                             text: "A new app icon, and image cache controls in Settings."
                         ),
                         .init(
-                            kind: .fixed, symbol: "exclamationmark.circle", title: "Adding a source",
+                            kind: .fixed, symbol: "exclamationmark.circle",
+                            title: "Adding a source",
                             text: "Adding another source to a series no longer shows a false error."
                         ),
                     ]
@@ -225,7 +238,8 @@ extension Changelog {
                     date: day(2025, 12, 12),
                     notes: [
                         .init(
-                            kind: .added, symbol: "person.badge.key", title: "AniList and MyAnimeList",
+                            kind: .added, symbol: "person.badge.key",
+                            title: "AniList and MyAnimeList",
                             text: "Tracker sign in, progress syncs."
                         ),
                         .init(
@@ -245,7 +259,8 @@ extension Changelog {
                             text: "A new source."
                         ),
                         .init(
-                            kind: .changed, symbol: "plus.rectangle.on.rectangle", title: "Adding to Library",
+                            kind: .changed, symbol: "plus.rectangle.on.rectangle",
+                            title: "Adding to Library",
                             text: "Add to Library is one sheet now."
                         ),
                         .init(
@@ -253,7 +268,8 @@ extension Changelog {
                             text: "Long-pressing a page opens its menu instead of scrolling."
                         ),
                         .init(
-                            kind: .fixed, symbol: "arrow.triangle.2.circlepath", title: "Tracker progress",
+                            kind: .fixed, symbol: "arrow.triangle.2.circlepath",
+                            title: "Tracker progress",
                             text: "Trackers get your last read chapter, not the one you have open."
                         ),
                     ]
@@ -268,14 +284,16 @@ extension Changelog {
                         ),
                         .init(
                             kind: .added, symbol: "square.grid.2x2", title: "Similar titles",
-                            text: "A series' page suggests similar titles, with a threshold you can set."
+                            text:
+                                "A series' page suggests similar titles, with a threshold you can set."
                         ),
                         .init(
                             kind: .added, symbol: "clock", title: "Reading history",
                             text: "A screen listing every reading session."
                         ),
                         .init(
-                            kind: .added, symbol: "exclamationmark.triangle", title: "Skipped chapters",
+                            kind: .added, symbol: "exclamationmark.triangle",
+                            title: "Skipped chapters",
                             text: "The reader warns when the next chapter skips ahead."
                         ),
                         .init(
@@ -320,7 +338,8 @@ extension Changelog {
                         ),
                         .init(
                             kind: .added, symbol: "arrow.left", title: "Right to left",
-                            text: "Reading modes for right-to-left, left-to-right and vertical series."
+                            text:
+                                "Reading modes for right-to-left, left-to-right and vertical series."
                         ),
                         .init(
                             kind: .added, symbol: "pin", title: "Pin sources",
@@ -331,7 +350,8 @@ extension Changelog {
                             text: "Renamed things to series/titles everywhere."
                         ),
                         .init(
-                            kind: .changed, symbol: "rectangle.portrait.on.rectangle.portrait", title: "Chapter changes",
+                            kind: .changed, symbol: "rectangle.portrait.on.rectangle.portrait",
+                            title: "Chapter changes",
                             text: "A transition shows between chapters, and pages load ahead."
                         ),
                     ]
@@ -379,7 +399,8 @@ extension Changelog {
                             text: "Order a series' sources and scanlators by preference."
                         ),
                         .init(
-                            kind: .added, symbol: "clock.arrow.circlepath", title: "Recent searches",
+                            kind: .added, symbol: "clock.arrow.circlepath",
+                            title: "Recent searches",
                             text: "Search remembers what you looked for."
                         ),
                         .init(
@@ -424,11 +445,13 @@ extension Changelog {
                             text: "Choose which source a series reads from first."
                         ),
                         .init(
-                            kind: .added, symbol: "arrow.up.arrow.down", title: "Reorder collections",
+                            kind: .added, symbol: "arrow.up.arrow.down",
+                            title: "Reorder collections",
                             text: "Drag collections into the order you want."
                         ),
                         .init(
-                            kind: .changed, symbol: "magnifyingglass", title: "Faster library search",
+                            kind: .changed, symbol: "magnifyingglass",
+                            title: "Faster library search",
                             text: "Library search finds titles instantly."
                         ),
                         .init(
@@ -443,7 +466,8 @@ extension Changelog {
                     notes: [
                         .init(
                             kind: .added, symbol: "rectangle.stack", title: "Manage collections",
-                            text: "Create, rename and delete collections, and move series between them."
+                            text:
+                                "Create, rename and delete collections, and move series between them."
                         ),
                         .init(
                             kind: .fixed, symbol: "arrow.up.circle", title: "Updating the app",
@@ -545,7 +569,8 @@ extension Changelog {
                     date: day(2024, 9, 25),
                     notes: [
                         .init(
-                            kind: .changed, symbol: "rectangle.on.rectangle", title: "Home carousel",
+                            kind: .changed, symbol: "rectangle.on.rectangle",
+                            title: "Home carousel",
                             text: "The home carousel loops."
                         ),
                         .init(
@@ -563,7 +588,8 @@ extension Changelog {
                             text: "A continuous vertical mode for long-strip series."
                         ),
                         .init(
-                            kind: .added, symbol: "line.3.horizontal.decrease", title: "Library filters",
+                            kind: .added, symbol: "line.3.horizontal.decrease",
+                            title: "Library filters",
                             text: "Search, filter and sort the library."
                         ),
                         .init(
@@ -585,7 +611,8 @@ extension Changelog {
                             text: "The next chapter follows on without leaving the reader."
                         ),
                         .init(
-                            kind: .added, symbol: "arrow.triangle.2.circlepath", title: "Source sync",
+                            kind: .added, symbol: "arrow.triangle.2.circlepath",
+                            title: "Source sync",
                             text: "Sources stay in sync, each with its own icon."
                         ),
                     ]

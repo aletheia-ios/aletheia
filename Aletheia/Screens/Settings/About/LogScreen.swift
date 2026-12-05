@@ -32,9 +32,10 @@ struct LogScreen: View {
                 Banner(
                     "Some logs couldn't be saved",
                     message: "The full history can't be exported",
-                    systemImage: "exclamationmark.triangle")
-                    .padding(.horizontal, dimensions.screenMargin)
-                    .padding(.vertical, dimensions.spacing.space8)
+                    systemImage: "exclamationmark.triangle"
+                )
+                .padding(.horizontal, dimensions.screenMargin)
+                .padding(.vertical, dimensions.spacing.space8)
             }
             switch phase {
             case .pending:
@@ -82,7 +83,8 @@ struct LogScreen: View {
         .navigationBarTitleDisplayMode(.inline)
         .searchable(
             text: $vm.query, placement: .navigationBarDrawer(displayMode: .always),
-            prompt: "Search logs")
+            prompt: "Search logs"
+        )
         .toolbar { Toolbar }
         .task(id: reload) { await vm.observe() }
         .onChange(of: visible.last?.id) { _, _ in
@@ -128,7 +130,8 @@ struct LogScreen: View {
                         FilterChip("No Levels") { vm.levels = Set(LogViewModel.availableLevels) }
                     } else {
                         ForEach(
-                            LogViewModel.availableLevels.filter { vm.levels.contains($0) }, id: \.self
+                            LogViewModel.availableLevels.filter { vm.levels.contains($0) },
+                            id: \.self
                         ) { level in
                             FilterChip(level.rawValue.capitalized) { vm.removeFilter(level) }
                         }
@@ -310,22 +313,30 @@ private struct LogConsoleRow: View {
     }
 
     var body: some View {
-        let layout = typeSize.isAccessibilitySize
+        let layout =
+            typeSize.isAccessibilitySize
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: dimensions.spacing.space4))
-            : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: dimensions.spacing.space12))
-        let category = Text(entry.category.rawValue).fontWeight(.semibold).foregroundStyle(.secondary)
-        let marker = entry.level.glyph.map {
-            Text("\(Image(systemName: $0)) ").foregroundStyle(entry.level.ink)
-        } ?? Text(verbatim: "")
+            : AnyLayout(
+                HStackLayout(alignment: .firstTextBaseline, spacing: dimensions.spacing.space12))
+        let category = Text(entry.category.rawValue).fontWeight(.semibold).foregroundStyle(
+            .secondary)
+        let marker =
+            entry.level.glyph.map {
+                Text("\(Image(systemName: $0)) ").foregroundStyle(entry.level.ink)
+            } ?? Text(verbatim: "")
 
         VStack(spacing: 0) {
             layout {
-                Text(entry.date, format: .verbatim(
-                    "\(hour: .twoDigits(clock: .twentyFourHour, hourCycle: .zeroBased)):\(minute: .twoDigits):\(second: .twoDigits)",
-                    locale: Locale(identifier: "en_US_POSIX"), timeZone: .current, calendar: .current))
-                    .font(.system(.caption, design: .monospaced))
-                    .foregroundStyle(.secondary)
-                    .frame(width: typeSize.isAccessibilitySize ? nil : timeWidth, alignment: .leading)
+                Text(
+                    entry.date,
+                    format: .verbatim(
+                        "\(hour: .twoDigits(clock: .twentyFourHour, hourCycle: .zeroBased)):\(minute: .twoDigits):\(second: .twoDigits)",
+                        locale: Locale(identifier: "en_US_POSIX"), timeZone: .current,
+                        calendar: .current)
+                )
+                .font(.system(.caption, design: .monospaced))
+                .foregroundStyle(.secondary)
+                .frame(width: typeSize.isAccessibilitySize ? nil : timeWidth, alignment: .leading)
                 Text("\(marker)\(category)  \(entry.message)")
                     .font(.system(.footnote, design: .monospaced))
                     .foregroundStyle(.primary)
@@ -363,8 +374,11 @@ private struct LogFilters: View {
                             vm.toggle(level)
                         } label: {
                             HStack {
-                                Image(systemName: levels.contains(level) ? "checkmark.circle.fill" : "circle")
-                                    .foregroundStyle(levels.contains(level) ? Color.brand : .secondary)
+                                Image(
+                                    systemName: levels.contains(level)
+                                        ? "checkmark.circle.fill" : "circle"
+                                )
+                                .foregroundStyle(levels.contains(level) ? Color.brand : .secondary)
                                 Label(level.rawValue.capitalized, systemImage: level.symbol)
                                     .foregroundStyle(.primary)
                                 Spacer()
@@ -436,18 +450,25 @@ private struct LogEntryInspector: View {
                 }
                 Section {
                     LabeledContent("Level") {
-                        Text("\(Image(systemName: entry.level.symbol)) \(entry.level.rawValue.capitalized)")
-                            .foregroundStyle(entry.level.ink)
+                        Text(
+                            "\(Image(systemName: entry.level.symbol)) \(entry.level.rawValue.capitalized)"
+                        )
+                        .foregroundStyle(entry.level.ink)
                     }
                     LabeledContent("Subsystem", value: entry.category.rawValue)
                     LabeledContent("Time") {
-                        Text(entry.date, format: .dateTime.day().month().year().hour().minute().second()
-                            .timeZone(.specificName(.short)))
+                        Text(
+                            entry.date,
+                            format: .dateTime.day().month().year().hour().minute().second()
+                                .timeZone(.specificName(.short)))
                     }
                     LabeledContent("UTC") {
-                        Text(entry.date.formatted(Date.ISO8601FormatStyle(includingFractionalSeconds: true)))
-                            .font(.system(.footnote, design: .monospaced))
-                            .textSelection(.enabled)
+                        Text(
+                            entry.date.formatted(
+                                Date.ISO8601FormatStyle(includingFractionalSeconds: true))
+                        )
+                        .font(.system(.footnote, design: .monospaced))
+                        .textSelection(.enabled)
                     }
                 }
             }
@@ -455,7 +476,10 @@ private struct LogEntryInspector: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
-                    Button(copied ? "Copied" : "Copy Entry", systemImage: copied ? "checkmark" : "doc.on.doc") {
+                    Button(
+                        copied ? "Copied" : "Copy Entry",
+                        systemImage: copied ? "checkmark" : "doc.on.doc"
+                    ) {
                         UIPasteboard.general.string = entry.line
                         copied = true
                     }
@@ -471,8 +495,8 @@ private struct LogEntryInspector: View {
     }
 }
 
-private extension AppLog.Level {
-    var ink: Color {
+extension AppLog.Level {
+    fileprivate var ink: Color {
         switch self {
         case .error: .dangerText
         case .warning: .warningText
@@ -480,7 +504,7 @@ private extension AppLog.Level {
         }
     }
 
-    var symbol: String {
+    fileprivate var symbol: String {
         switch self {
         case .error: "xmark.octagon"
         case .warning: "exclamationmark.triangle"
@@ -488,7 +512,7 @@ private extension AppLog.Level {
         }
     }
 
-    var glyph: String? {
+    fileprivate var glyph: String? {
         switch self {
         case .error: "xmark.octagon.fill"
         case .warning: "exclamationmark.triangle.fill"

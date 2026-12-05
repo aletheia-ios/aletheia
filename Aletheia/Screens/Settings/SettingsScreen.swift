@@ -121,7 +121,8 @@ struct SettingsScreen: View {
 
         var keywords: String {
             switch self {
-            case .reader: "reading incognito private privacy hide history progress sessions trackers stats activity"
+            case .reader:
+                "reading incognito private privacy hide history progress sessions trackers stats activity"
             case .tracking: "anilist myanimelist mangabaka sync account"
             case .translations: "translate ocr language deepl google"
             case .recommendations: "similar suggestions model download"

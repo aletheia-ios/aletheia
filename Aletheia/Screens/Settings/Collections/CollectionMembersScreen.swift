@@ -43,7 +43,8 @@ struct CollectionMembersScreen: View {
         }
         .searchable(
             text: $query, placement: .navigationBarDrawer,
-            prompt: "Search \(vm.members.count) series")
+            prompt: "Search \(vm.members.count) series"
+        )
         .autocorrectionDisabled()
         .textInputAutocapitalization(.never)
         .sensoryFeedback(.impact(weight: .medium), trigger: detailsOpens)
@@ -66,7 +67,9 @@ struct CollectionMembersScreen: View {
             }
             Button("Cancel", role: .cancel) { removing = nil }
         } message: { member in
-            Text(member.inLibrary ? "It stays in your library." : "This series is no longer in your library.")
+            Text(
+                member.inLibrary
+                    ? "It stays in your library." : "This series is no longer in your library.")
         }
     }
 

@@ -38,27 +38,35 @@ enum Changelog {
             notes: [
                 .init(
                     kind: .changed, symbol: "memorychip", title: "Lighter on memory",
-                    text: "Home covers are sized to the space they fill, and images held in memory are capped, so the app uses less memory as you browse."
+                    text:
+                        "Home covers are sized to the space they fill, and images held in memory are capped, so the app uses less memory as you browse."
                 ),
                 .init(
                     kind: .changed, symbol: "sparkles", title: "Picked for You",
-                    text: "Picked for You builds its rails in batches and keeps them. It stops working when you leave and picks up where it left off when you come back."
+                    text:
+                        "Picked for You builds its rails in batches and keeps them. It stops working when you leave and picks up where it left off when you come back."
                 ),
                 .init(
                     kind: .changed, symbol: "square.grid.3x3", title: "Source cover wall",
-                    text: "The cover wall on a source's page moves more smoothly and pauses while it's off screen."
+                    text:
+                        "The cover wall on a source's page moves more smoothly and pauses while it's off screen."
                 ),
                 .init(
-                    kind: .changed, symbol: "text.book.closed", title: "Chapter titles in the reader",
+                    kind: .changed, symbol: "text.book.closed",
+                    title: "Chapter titles in the reader",
                     text: "The reader no longer shows a title that only repeats the chapter number."
                 ),
                 .init(
-                    kind: .changed, symbol: "line.3.horizontal.decrease.circle", title: "Source search",
-                    text: "A source's search runs once you stop changing filters, and not again if they end up where they were."
+                    kind: .changed, symbol: "line.3.horizontal.decrease.circle",
+                    title: "Source search",
+                    text:
+                        "A source's search runs once you stop changing filters, and not again if they end up where they were."
                 ),
                 .init(
-                    kind: .changed, symbol: "gauge.with.dots.needle.67percent", title: "Smoother in the background",
-                    text: "Backups, reading text in saved panels and background refreshes no longer hold up the app or check in every second."
+                    kind: .changed, symbol: "gauge.with.dots.needle.67percent",
+                    title: "Smoother in the background",
+                    text:
+                        "Backups, reading text in saved panels and background refreshes no longer hold up the app or check in every second."
                 ),
                 .init(
                     kind: .fixed, symbol: "bookmark", title: "Panel notes",
@@ -66,15 +74,18 @@ enum Changelog {
                 ),
                 .init(
                     kind: .fixed, symbol: "arrow.clockwise", title: "Try Again after Reload",
-                    text: "After Reload Chapter fails, Try Again fetches the chapter fresh instead of the copy saved on your device."
+                    text:
+                        "After Reload Chapter fails, Try Again fetches the chapter fresh instead of the copy saved on your device."
                 ),
                 .init(
                     kind: .fixed, symbol: "photo", title: "Home covers",
-                    text: "Covers on Home fill their space sharply, and Recently Added covers you've seen before show at once."
+                    text:
+                        "Covers on Home fill their space sharply, and Recently Added covers you've seen before show at once."
                 ),
                 .init(
                     kind: .fixed, symbol: "cpu", title: "Recommendations",
-                    text: "The part of the app that runs recommendations is included in the install again."
+                    text:
+                        "The part of the app that runs recommendations is included in the install again."
                 ),
             ]
         ),
@@ -92,7 +103,8 @@ enum Changelog {
                 ),
                 .init(
                     kind: .changed, symbol: "cpu", title: "Recommendations settings",
-                    text: "Recommendations settings show which model is in use, what it powers and which one is recommended."
+                    text:
+                        "Recommendations settings show which model is in use, what it powers and which one is recommended."
                 ),
                 .init(
                     kind: .changed, symbol: "character.bubble", title: "Translations settings",
@@ -110,11 +122,13 @@ enum Changelog {
             notes: [
                 .init(
                     kind: .changed, symbol: "magnifyingglass", title: "Series search",
-                    text: "Series search opens as its own screen, so you can swipe back to where you were."
+                    text:
+                        "Series search opens as its own screen, so you can swipe back to where you were."
                 ),
                 .init(
                     kind: .fixed, symbol: "checkmark.shield", title: "Cloudflare checks",
-                    text: "Verification sheets could flash up and vanish with nothing to tap. Checks that clear by themselves stay out of your way."
+                    text:
+                        "Verification sheets could flash up and vanish with nothing to tap. Checks that clear by themselves stay out of your way."
                 ),
             ]
         ),
@@ -124,7 +138,8 @@ enum Changelog {
             notes: [
                 .init(
                     kind: .fixed, symbol: "internaldrive", title: "App size",
-                    text: "The App Store listed Aletheia at over 500 MB. It shows the app's real size."
+                    text:
+                        "The App Store listed Aletheia at over 500 MB. It shows the app's real size."
                 )
             ]
         ),
@@ -138,8 +153,10 @@ enum Changelog {
                         "On iOS 27, swipe a chapter right to mark it read or unread, or left to download it or delete its download."
                 ),
                 .init(
-                    kind: .changed, symbol: "eye.slash", title: "Adult covers in a source's results",
-                    text: "Covers of adult series are blurred in a source's search results until you tap Reveal. A new search blurs them again."
+                    kind: .changed, symbol: "eye.slash",
+                    title: "Adult covers in a source's results",
+                    text:
+                        "Covers of adult series are blurred in a source's search results until you tap Reveal. A new search blurs them again."
                 ),
                 .init(
                     kind: .fixed, symbol: "network", title: "MangaDex",
@@ -147,11 +164,13 @@ enum Changelog {
                 ),
                 .init(
                     kind: .fixed, symbol: "photo", title: "Covers everywhere",
-                    text: "Covers in your library, on Home and in Insights load with the same settings as the source they come from."
+                    text:
+                        "Covers in your library, on Home and in Insights load with the same settings as the source they come from."
                 ),
                 .init(
                     kind: .fixed, symbol: "pause.circle", title: "Series on hiatus",
-                    text: "With AniList linked, a series on hiatus shows as Hiatus instead of Ongoing."
+                    text:
+                        "With AniList linked, a series on hiatus shows as Hiatus instead of Ongoing."
                 ),
             ]
         ),
@@ -166,19 +185,24 @@ enum Changelog {
                 ),
                 .init(
                     kind: .changed, symbol: "info.circle", title: "Clearer source details",
-                    text: "A source's About & Settings sheet describes what it can do in plain words, and the captions under each setting say what the setting does."
+                    text:
+                        "A source's About & Settings sheet describes what it can do in plain words, and the captions under each setting say what the setting does."
                 ),
                 .init(
                     kind: .changed, symbol: "checkmark.circle", title: "Finishing a migration",
-                    text: "When nothing is left in a migration queue, an End Session button appears."
+                    text:
+                        "When nothing is left in a migration queue, an End Session button appears."
                 ),
                 .init(
-                    kind: .fixed, symbol: "shield.lefthalf.filled", title: "Verification in the Sources list",
-                    text: "A source waiting on its site check shows Verification needed in amber instead of Access denied in red."
+                    kind: .fixed, symbol: "shield.lefthalf.filled",
+                    title: "Verification in the Sources list",
+                    text:
+                        "A source waiting on its site check shows Verification needed in amber instead of Access denied in red."
                 ),
                 .init(
                     kind: .fixed, symbol: "checkmark.shield", title: "Site checks",
-                    text: "The verification checkbox some sources show is found and completed more reliably."
+                    text:
+                        "The verification checkbox some sources show is found and completed more reliably."
                 ),
                 .init(
                     kind: .fixed, symbol: "photo", title: "Covers and pages",
@@ -201,22 +225,26 @@ enum Changelog {
                 ),
                 .init(
                     kind: .added, symbol: "magnifyingglass", title: "Adult-only sources in search",
-                    text: "Choose whether global search includes adult-only sources. A source you hide stays hidden."
+                    text:
+                        "Choose whether global search includes adult-only sources. A source you hide stays hidden."
                 ),
                 .init(
                     kind: .added, symbol: "waveform", title: "Haptics",
-                    text: "Tabs, links, section folds and settings tap back, and opening a series gives a firmer tap."
+                    text:
+                        "Tabs, links, section folds and settings tap back, and opening a series gives a firmer tap."
                 ),
                 .init(
                     kind: .added, symbol: "number", title: "Source identity",
-                    text: "A source's details show its fingerprint and the list it came from. Tap it to copy the full fingerprint."
+                    text:
+                        "A source's details show its fingerprint and the list it came from. Tap it to copy the full fingerprint."
                 ),
                 .init(
                     kind: .changed, symbol: "list.bullet", title: "Source lists explained",
                     text: "The Source Lists screen says where lists come from and how to add one."
                 ),
                 .init(
-                    kind: .fixed, symbol: "arrow.triangle.2.circlepath", title: "Tracker sheet after a sync",
+                    kind: .fixed, symbol: "arrow.triangle.2.circlepath",
+                    title: "Tracker sheet after a sync",
                     text: "The tracker sheet could show stale details after a sync."
                 ),
                 .init(
@@ -228,7 +256,8 @@ enum Changelog {
                     text: "Adding a source to a series now keeps the chapters you had already read."
                 ),
                 .init(
-                    kind: .fixed, symbol: "exclamationmark.triangle", title: "Failures with many series",
+                    kind: .fixed, symbol: "exclamationmark.triangle",
+                    title: "Failures with many series",
                     text: "The Failures screen could lag when a lot of series were failing."
                 ),
             ]
@@ -253,11 +282,13 @@ enum Changelog {
                 ),
                 .init(
                     kind: .changed, symbol: "plus.magnifyingglass", title: "Taps on a zoomed page",
-                    text: "Tapping a zoomed-in page opens the menu rather than moving the page or turning it."
+                    text:
+                        "Tapping a zoomed-in page opens the menu rather than moving the page or turning it."
                 ),
                 .init(
                     kind: .changed, symbol: "lock", title: "Braille titles",
-                    text: "Series and collections hidden behind Face ID show their names in Braille."
+                    text:
+                        "Series and collections hidden behind Face ID show their names in Braille."
                 ),
                 .init(
                     kind: .changed, symbol: "circle.grid.3x3", title: "Recommendation cards",
@@ -265,7 +296,8 @@ enum Changelog {
                 ),
                 .init(
                     kind: .changed, symbol: "arrow.clockwise", title: "Smoother retries",
-                    text: "Retrying a failed source keeps its card steady and shows a spinner in place of the button."
+                    text:
+                        "Retrying a failed source keeps its card steady and shows a spinner in place of the button."
                 ),
                 .init(
                     kind: .fixed, symbol: "photo", title: "Blurry MangaBaka covers",
@@ -284,14 +316,16 @@ enum Changelog {
                 ),
                 .init(
                     kind: .added, symbol: "character.cursor.ibeam", title: "Select text on a page",
-                    text: "Select Text in a page's menu lets you select, copy or look up any words on it."
+                    text:
+                        "Select Text in a page's menu lets you select, copy or look up any words on it."
                 ),
                 .init(
                     kind: .added, symbol: "arrow.down.to.line.circle", title: "Download ahead",
                     text: "Download the next 1, 5, 10 or 25 chapters from a series' menu."
                 ),
                 .init(
-                    kind: .added, symbol: "antenna.radiowaves.left.and.right", title: "Mobile data and cleanup",
+                    kind: .added, symbol: "antenna.radiowaves.left.and.right",
+                    title: "Mobile data and cleanup",
                     text:
                         "Choose whether downloads use mobile data, ask first or wait for Wi-Fi, and have chapters deleted once you've read them. Both are in Settings > Storage."
                 ),
@@ -306,8 +340,10 @@ enum Changelog {
                         "Refreshing a series counts new chapters apart from ones it has only just found, such as copies on another source."
                 ),
                 .init(
-                    kind: .changed, symbol: "list.bullet", title: "Chapters from where you're up to",
-                    text: "A series' chapter list opens at your Continue chapter and the ones after it."
+                    kind: .changed, symbol: "list.bullet",
+                    title: "Chapters from where you're up to",
+                    text:
+                        "A series' chapter list opens at your Continue chapter and the ones after it."
                 ),
                 .init(
                     kind: .changed, symbol: "rectangle.stack", title: "Redesigned series cards",
@@ -371,7 +407,8 @@ enum Changelog {
                 ),
                 .init(
                     kind: .fixed, symbol: "puzzlepiece.extension", title: "Sources while loading",
-                    text: "Sources could briefly say you had no source lists before it finished loading."
+                    text:
+                        "Sources could briefly say you had no source lists before it finished loading."
                 ),
                 .init(
                     kind: .fixed, symbol: "photo", title: "Covers that won't load",
@@ -390,7 +427,8 @@ enum Changelog {
                         "Home appears sooner after launch and answers your first tap earlier. Library opens faster the first time too."
                 ),
                 .init(
-                    kind: .changed, symbol: "arrow.triangle.2.circlepath", title: "Restore from a tracker",
+                    kind: .changed, symbol: "arrow.triangle.2.circlepath",
+                    title: "Restore from a tracker",
                     text:
                         "Pick a tracker by its account and reading stats, then go straight to your series while they load. Skip one, or bring a skipped one back, as you go."
                 ),
@@ -400,17 +438,20 @@ enum Changelog {
                         "While moving or restoring series, the chart button shows how many are saved, already linked, skipped and still to go."
                 ),
                 .init(
-                    kind: .changed, symbol: "puzzlepiece.extension", title: "Choosing a source to move from",
+                    kind: .changed, symbol: "puzzlepiece.extension",
+                    title: "Choosing a source to move from",
                     text:
                         "Each source shows its version, an 18+ tag where it applies, how many of your series use it and how many chapters you've read there."
                 ),
                 .init(
-                    kind: .changed, symbol: "person.crop.circle.badge.checkmark", title: "Your tracker entry",
+                    kind: .changed, symbol: "person.crop.circle.badge.checkmark",
+                    title: "Your tracker entry",
                     text:
                         "Save sits at the bottom of a tracker entry, and the entry shows how long ago it last synced, kept up to date."
                 ),
                 .init(
-                    kind: .fixed, symbol: "gauge.with.dots.needle.67percent", title: "Slow tracker details",
+                    kind: .fixed, symbol: "gauge.with.dots.needle.67percent",
+                    title: "Slow tracker details",
                     text: "Opening a series' tracker entry could take a moment to appear."
                 ),
             ]
@@ -429,12 +470,14 @@ enum Changelog {
                     text: "Long-press a series in Library for the same actions on just that one."
                 ),
                 .init(
-                    kind: .changed, symbol: "character.book.closed", title: "English tracker titles",
+                    kind: .changed, symbol: "character.book.closed",
+                    title: "English tracker titles",
                     text:
                         "AniList, MangaBaka and MyAnimeList show a series' English title when they have one, not just its romanized name. Refresh Details updates series you've already linked."
                 ),
                 .init(
-                    kind: .changed, symbol: "exclamationmark.triangle", title: "When a series won't open",
+                    kind: .changed, symbol: "exclamationmark.triangle",
+                    title: "When a series won't open",
                     text:
                         "You see which source failed and why, with Try Again and Open Series in Browser."
                 ),
@@ -460,13 +503,16 @@ enum Changelog {
             date: day(2026, 10, 15),
             notes: [
                 .init(
-                    kind: .changed, symbol: "line.3.horizontal.decrease.circle", title: "Library filters",
+                    kind: .changed, symbol: "line.3.horizontal.decrease.circle",
+                    title: "Library filters",
                     text:
                         "Filters sit under Reading, Content, Sources and People tabs, with a search to find any of them. Tap once to include, twice to exclude."
                 ),
                 .init(
-                    kind: .added, symbol: "rectangle.stack.badge.plus", title: "Filters to Smart Collection",
-                    text: "Save the filters you've set in Library as a Smart Collection that keeps itself up to date."
+                    kind: .added, symbol: "rectangle.stack.badge.plus",
+                    title: "Filters to Smart Collection",
+                    text:
+                        "Save the filters you've set in Library as a Smart Collection that keeps itself up to date."
                 ),
                 .init(
                     kind: .added, symbol: "list.bullet.rectangle", title: "Section shortcuts",
@@ -503,7 +549,8 @@ enum Changelog {
                 ),
                 .init(
                     kind: .fixed, symbol: "square.on.square", title: "Duplicate marker",
-                    text: "The dot that flags a possible duplicate on a series page could hide behind its buttons."
+                    text:
+                        "The dot that flags a possible duplicate on a series page could hide behind its buttons."
                 ),
             ]
         ),
@@ -536,7 +583,8 @@ enum Changelog {
                         "Merging two series left the saved panels and reading history of the one that went away behind."
                 ),
                 .init(
-                    kind: .fixed, symbol: "line.3.horizontal.decrease.circle", title: "Last Checked filter",
+                    kind: .fixed, symbol: "line.3.horizontal.decrease.circle",
+                    title: "Last Checked filter",
                     text:
                         "The Last Checked smart filter matched when a series was first saved, not when its chapters were last checked."
                 ),
@@ -557,7 +605,8 @@ enum Changelog {
                         "See every session you've spent on a series, your reading rhythm over five weeks, and how long until you're caught up."
                 ),
                 .init(
-                    kind: .changed, symbol: "rectangle.split.3x1", title: "More on the Details page",
+                    kind: .changed, symbol: "rectangle.split.3x1",
+                    title: "More on the Details page",
                     text:
                         "Swipe the cards in a series' Details section to reach Saved Panels, Read History and Insights."
                 ),
@@ -584,7 +633,8 @@ enum Changelog {
                 ),
                 .init(
                     kind: .fixed, symbol: "internaldrive", title: "Storage freed",
-                    text: "Old copies of the recommendation model that piled up with each update are cleared on launch."
+                    text:
+                        "Old copies of the recommendation model that piled up with each update are cleared on launch."
                 ),
                 .init(
                     kind: .added, symbol: "hand.point.up.left", title: "New chapter shortcuts",
@@ -593,15 +643,20 @@ enum Changelog {
                 ),
                 .init(
                     kind: .added, symbol: "arrow.clockwise", title: "Check from New Chapters",
-                    text: "Pull down or use the refresh button on New Chapters to check your library for new chapters."
+                    text:
+                        "Pull down or use the refresh button on New Chapters to check your library for new chapters."
                 ),
                 .init(
-                    kind: .changed, symbol: "exclamationmark.triangle", title: "Why a source is down",
-                    text: "A source that isn't responding now says why, such as timed out or access denied."
+                    kind: .changed, symbol: "exclamationmark.triangle",
+                    title: "Why a source is down",
+                    text:
+                        "A source that isn't responding now says why, such as timed out or access denied."
                 ),
                 .init(
-                    kind: .changed, symbol: "checkmark.shield", title: "Verification asks before closing",
-                    text: "Closing a source's verification now asks first, since the source won't load until you verify."
+                    kind: .changed, symbol: "checkmark.shield",
+                    title: "Verification asks before closing",
+                    text:
+                        "Closing a source's verification now asks first, since the source won't load until you verify."
                 ),
                 .init(
                     kind: .changed, symbol: "text.bubble", title: "Wording",
@@ -618,15 +673,18 @@ enum Changelog {
                 ),
                 .init(
                     kind: .fixed, symbol: "rectangle.portrait", title: "Pages going black",
-                    text: "A page could turn black after scrolling back to it, or fail every time it opened. Both now load."
+                    text:
+                        "A page could turn black after scrolling back to it, or fail every time it opened. Both now load."
                 ),
                 .init(
                     kind: .changed, symbol: "arrow.clockwise", title: "Reload fetches fresh pages",
-                    text: "Reloading a chapter from the reader's menu now downloads its pages again instead of reusing saved copies."
+                    text:
+                        "Reloading a chapter from the reader's menu now downloads its pages again instead of reusing saved copies."
                 ),
                 .init(
                     kind: .changed, symbol: "hand.tap", title: "Named reader buttons",
-                    text: "Every button in the reader now has a name for VoiceOver, and Tap Zones has a hand icon."
+                    text:
+                        "Every button in the reader now has a name for VoiceOver, and Tap Zones has a hand icon."
                 ),
                 .init(
                     kind: .changed, symbol: "accessibility", title: "Easier to see, reach and hear",
@@ -634,12 +692,15 @@ enum Changelog {
                         "Home holds still with Reduce Motion or VoiceOver on, reader buttons are easier to tap, pages and chapters are read aloud, and series cards grow with larger text."
                 ),
                 .init(
-                    kind: .fixed, symbol: "person.crop.circle.badge.exclamationmark", title: "Tracker badges",
-                    text: "Tracker icons on Home now grey out when you need to sign in, instead of looking synced."
+                    kind: .fixed, symbol: "person.crop.circle.badge.exclamationmark",
+                    title: "Tracker badges",
+                    text:
+                        "Tracker icons on Home now grey out when you need to sign in, instead of looking synced."
                 ),
                 .init(
                     kind: .fixed, symbol: "arrow.left.and.right", title: "Right to left controls",
-                    text: "In right to left reading, the page slider and chapter arrows now run the same way as the pages."
+                    text:
+                        "In right to left reading, the page slider and chapter arrows now run the same way as the pages."
                 ),
             ]
         ),
@@ -673,11 +734,13 @@ enum Changelog {
                 ),
                 .init(
                     kind: .fixed, symbol: "book.pages", title: "Crashes while reading",
-                    text: "Fixed a crash that could close the app while scrolling through a chapter."
+                    text:
+                        "Fixed a crash that could close the app while scrolling through a chapter."
                 ),
                 .init(
                     kind: .fixed, symbol: "rectangle.portrait", title: "Black pages",
-                    text: "Long strips that came up as plain black pages in infinite scrolling now load properly."
+                    text:
+                        "Long strips that came up as plain black pages in infinite scrolling now load properly."
                 ),
             ]
         ),
@@ -692,7 +755,8 @@ enum Changelog {
                 ),
                 .init(
                     kind: .changed, symbol: "trash", title: "Older recommendation models",
-                    text: "Protostar and Orihime are gone. Any you downloaded are deleted to free up space."
+                    text:
+                        "Protostar and Orihime are gone. Any you downloaded are deleted to free up space."
                 ),
             ]
         ),
@@ -707,7 +771,8 @@ enum Changelog {
                 ),
                 .init(
                     kind: .added, symbol: "faceid", title: "Lock a source",
-                    text: "Face ID lock for sources. Locked ones are hidden from search until unlocked."
+                    text:
+                        "Face ID lock for sources. Locked ones are hidden from search until unlocked."
                 ),
                 .init(
                     kind: .added, symbol: "arrow.triangle.branch", title: "Split a series",
@@ -738,7 +803,8 @@ enum Changelog {
                 ),
                 .init(
                     kind: .added, symbol: "clock.arrow.circlepath", title: "Backup versions",
-                    text: "See which app version made a backup, with a warning when it does not match."
+                    text:
+                        "See which app version made a backup, with a warning when it does not match."
                 ),
                 .init(
                     kind: .added, symbol: "rectangle.compress.vertical", title: "Fold sections",
@@ -862,7 +928,8 @@ enum Changelog {
                     text: "Adjust it when it misses text or mistakes artwork for a bubble."
                 ),
                 .init(
-                    kind: .added, symbol: "externaldrive.badge.timemachine", title: "Automatic backups",
+                    kind: .added, symbol: "externaldrive.badge.timemachine",
+                    title: "Automatic backups",
                     text:
                         "Backs up to a folder of your choice. Missed backups run next time the app opens."
                 ),
@@ -873,14 +940,16 @@ enum Changelog {
                 .init(
                     kind: .added, symbol: "line.3.horizontal.decrease.circle",
                     title: "Filter by author",
-                    text: "Filter your library by author, or sort by what you read and in which language."
+                    text:
+                        "Filter your library by author, or sort by what you read and in which language."
                 ),
                 .init(
                     kind: .changed, symbol: "gearshape", title: "Settings layout",
                     text: "Regrouped, and each option has a short explanation."
                 ),
                 .init(
-                    kind: .changed, symbol: "sparkles.rectangle.stack", title: "Smart collection errors",
+                    kind: .changed, symbol: "sparkles.rectangle.stack",
+                    title: "Smart collection errors",
                     text: "Smart collections say when a rule breaks."
                 ),
                 .init(
@@ -917,7 +986,8 @@ enum Changelog {
                         "Rename a collection, edit its description, and browse it from one searchable screen."
                 ),
                 .init(
-                    kind: .added, symbol: "arrow.triangle.2.circlepath", title: "Skip chapter checks",
+                    kind: .added, symbol: "arrow.triangle.2.circlepath",
+                    title: "Skip chapter checks",
                     text:
                         "Exclude a collection from library chapter checks. Its own refresh still works."
                 ),
@@ -927,7 +997,8 @@ enum Changelog {
                 ),
                 .init(
                     kind: .added, symbol: "text.bubble", title: "Chapter comments",
-                    text: "Read per-chapter comments from supported sources, embedded media included."
+                    text:
+                        "Read per-chapter comments from supported sources, embedded media included."
                 ),
                 .init(
                     kind: .added, symbol: "lasso", title: "Translate a bubble",

@@ -102,7 +102,8 @@ final class ReconnectViewModel {
             counts[url, default: 0] += 1
         }
 
-        return counts
+        return
+            counts
             .map { url, supplies in
                 ListRow(
                     url: url,

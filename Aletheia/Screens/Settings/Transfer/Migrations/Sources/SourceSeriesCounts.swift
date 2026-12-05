@@ -16,7 +16,8 @@ enum SourceSeriesCounts {
 
     static func load(from database: DatabaseClient) async -> [String: Int] {
         let counts = try? await database.reader.read { db -> [String: Int] in
-            let slugs = try SourceRecord
+            let slugs =
+                try SourceRecord
                 .fetchAll(db)
                 .reduce(into: [SourceRecord.ID: String]()) { map, record in
                     guard let id = record.id else { return }

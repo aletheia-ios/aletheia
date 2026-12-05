@@ -73,7 +73,7 @@ struct TrackingScreen: View {
             TrackerTokenSheet(tracker: tracker) { token in
                 do {
                     #if DEBUG
-                    try DemoMode.fault("settings-tracking")
+                        try DemoMode.fault("settings-tracking")
                     #endif
 
                     try await compositor.trackers.signIn(token: token, for: tracker)
@@ -144,7 +144,7 @@ struct TrackingScreen: View {
 
             do {
                 #if DEBUG
-                try DemoMode.fault("settings-tracking")
+                    try DemoMode.fault("settings-tracking")
                 #endif
 
                 let authorization = try compositor.trackers.authorization(for: tracker)

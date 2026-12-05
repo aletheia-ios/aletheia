@@ -93,7 +93,9 @@ enum LibraryBackupBuilder {
         }
     }
 
-    private static func build(in db: Database, only mangaBakaIds: Set<Int64>?) throws -> LibraryBackup {
+    private static func build(in db: Database, only mangaBakaIds: Set<Int64>?) throws
+        -> LibraryBackup
+    {
         var request = SeriesRecord.filter(SeriesRecord.Columns.inLibrary == true)
         if let mangaBakaIds {
             let linked =
@@ -142,7 +144,8 @@ enum LibraryBackupBuilder {
         )
 
         let scanlatorPrioritiesByOriginId = Dictionary(
-            grouping: try OriginScanlatorPriorityRecord
+            grouping:
+                try OriginScanlatorPriorityRecord
                 .filter(originIds.contains(OriginScanlatorPriorityRecord.Columns.originId))
                 .fetchAll(db),
             by: \.originId
@@ -159,13 +162,15 @@ enum LibraryBackupBuilder {
         let metadataIds = metadata.compactMap(\.id)
 
         let titlesByMetadataId = Dictionary(
-            grouping: try TitleRecord
+            grouping:
+                try TitleRecord
                 .filter(metadataIds.contains(TitleRecord.Columns.metadataId))
                 .fetchAll(db),
             by: { $0.metadataId }
         )
         let coversByMetadataId = Dictionary(
-            grouping: try CoverRecord
+            grouping:
+                try CoverRecord
                 .filter(metadataIds.contains(CoverRecord.Columns.metadataId))
                 .fetchAll(db),
             by: { $0.metadataId }
@@ -325,7 +330,8 @@ enum LibraryBackupBuilder {
                     let titles = (titlesByMetadataId[row.id] ?? []).map(\.value)
                     originEntry.title = titles.first ?? ""
                     originEntry.altTitles = Array(titles.dropFirst())
-                    originEntry.covers = (coversByMetadataId[row.id] ?? []).map(\.url.absoluteString)
+                    originEntry.covers = (coversByMetadataId[row.id] ?? []).map(
+                        \.url.absoluteString)
                 }
 
                 originEntry.scanlatorPriorities = (scanlatorPrioritiesByOriginId[originId] ?? [])
@@ -402,9 +408,14 @@ enum LibraryBackupBuilder {
                     return session
                 }
 
-            entry.seriesEvents = history
+            entry.seriesEvents =
+                history
                 .flatMap { seriesEventsById[$0] ?? [] }
-                .sorted { ($0.occurredDate, $0.id?.rawValue ?? 0) < ($1.occurredDate, $1.id?.rawValue ?? 0) }
+                .sorted {
+                    ($0.occurredDate, $0.id?.rawValue ?? 0) < (
+                        $1.occurredDate, $1.id?.rawValue ?? 0
+                    )
+                }
                 .map { row in
                     var event = LibraryBackup.SeriesEntry.SeriesEvent()
                     event.kind = row.kind.rawValue
@@ -420,4 +431,3 @@ enum LibraryBackupBuilder {
         return backup
     }
 }
-

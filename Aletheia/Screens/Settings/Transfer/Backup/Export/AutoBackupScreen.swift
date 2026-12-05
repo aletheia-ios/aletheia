@@ -37,11 +37,12 @@ struct AutoBackupScreen: View {
             Section {
                 Button(action: {
                     #if DEBUG
-                    if DemoMode.faults("settings-backup-folder") {
-                        failure = Failure(
-                            CocoaError(.fileReadNoPermission), fallback: "Couldn't Use That Folder")
-                        return
-                    }
+                        if DemoMode.faults("settings-backup-folder") {
+                            failure = Failure(
+                                CocoaError(.fileReadNoPermission),
+                                fallback: "Couldn't Use That Folder")
+                            return
+                        }
                     #endif
 
                     choosing = true
@@ -150,7 +151,8 @@ struct AutoBackupScreen: View {
                 do {
                     try BackupLocation.choose(url)
                 } catch {
-                    AppLog.shared.log("backup folder selection failed - \(error)", category: .backup)
+                    AppLog.shared.log(
+                        "backup folder selection failed - \(error)", category: .backup)
                     failure = Failure(error, fallback: "Couldn't Use That Folder")
                 }
                 health = BackupLocation.health
@@ -199,6 +201,7 @@ struct AutoBackupScreen: View {
             return "Automatic backups are off. Manual export still works."
         }
 
-        return "Once a \(interval.unit), whenever iOS can run it: usually overnight, sometimes not until you next open the app. Older backups past the number you keep are deleted."
+        return
+            "Once a \(interval.unit), whenever iOS can run it: usually overnight, sometimes not until you next open the app. Older backups past the number you keep are deleted."
     }
 }

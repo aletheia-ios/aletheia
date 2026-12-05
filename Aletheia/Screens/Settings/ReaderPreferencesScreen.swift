@@ -50,9 +50,10 @@ struct ReaderPreferencesScreen: View {
                             get: { Double(prefetchCount) },
                             set: { prefetchCount = Int($0.rounded()) }
                         ),
-                        in: Double(ReaderConfiguration.Defaults.minPrefetchCount)...Double(
-                            ReaderConfiguration.Defaults.maxPrefetchCount
-                        ),
+                        in: Double(
+                            ReaderConfiguration.Defaults.minPrefetchCount)...Double(
+                                ReaderConfiguration.Defaults.maxPrefetchCount
+                            ),
                         step: 1
                     ) {
                         Text("Preload")
@@ -64,7 +65,9 @@ struct ReaderPreferencesScreen: View {
             } header: {
                 Text("Reading")
             } footer: {
-                Text("Side Padding applies to Infinite Scroll. Preloading more pages uses more data.")
+                Text(
+                    "Side Padding applies to Infinite Scroll. Preloading more pages uses more data."
+                )
             }
 
             Section {

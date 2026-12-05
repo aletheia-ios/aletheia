@@ -97,13 +97,16 @@ final class CollectionSettingsViewModel {
         isLoadingMembers = true
 
         #if DEBUG
-        var held = false
+            var held = false
 
-        defer { isLoadingMembers = held }
+            defer { isLoadingMembers = held }
 
-        do { try await DemoMode.park("settings-collection-members") } catch { held = true; return }
+            do { try await DemoMode.park("settings-collection-members") } catch {
+                held = true
+                return
+            }
         #else
-        defer { isLoadingMembers = false }
+            defer { isLoadingMembers = false }
         #endif
 
         let rows: [EntryView] =
@@ -245,7 +248,7 @@ final class CollectionSettingsViewModel {
         defer { isLoadingPreview = false }
 
         #if DEBUG
-        do { try await DemoMode.park("settings-collection-rebuild") } catch { return }
+            do { try await DemoMode.park("settings-collection-rebuild") } catch { return }
         #endif
 
         let rows: [Preview] =
@@ -452,7 +455,8 @@ final class CollectionSettingsViewModel {
         do {
             return try await database.writer.write(changes)
         } catch {
-            AppLog.shared.log("collection write failed - \(operation), \(error)", category: .library)
+            AppLog.shared.log(
+                "collection write failed - \(operation), \(error)", category: .library)
             return nil
         }
     }

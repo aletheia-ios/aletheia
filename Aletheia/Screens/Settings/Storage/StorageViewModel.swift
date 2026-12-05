@@ -34,7 +34,8 @@ final class StorageViewModel {
 
         var detail: String {
             switch self {
-            case .database: "Your series, chapters, collections and history, backed up with your device"
+            case .database:
+                "Your series, chapters, collections and history, backed up with your device"
             case .downloads: "Chapters saved for offline reading"
             case .covers: "Series artwork, fetched again if removed"
             case .panels: "Panels you saved from the reader"
@@ -82,13 +83,13 @@ final class StorageViewModel {
 
     func load() async {
         #if DEBUG
-        if DemoMode.holds("storage") { return }
+            if DemoMode.holds("storage") { return }
         #endif
 
         browsed = await compositor.db.browsedCount()
 
         #if DEBUG
-        if DemoMode.holds("storage-browsed") { browsed = 3 }
+            if DemoMode.holds("storage-browsed") { browsed = 3 }
         #endif
 
         sizes = await Task.detached(priority: .utility) {
@@ -103,7 +104,7 @@ final class StorageViewModel {
     func purge() async {
         do {
             #if DEBUG
-            try DemoMode.fault("storage-purge")
+                try DemoMode.fault("storage-purge")
             #endif
 
             purged = try await compositor.db.purge()

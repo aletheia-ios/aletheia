@@ -94,7 +94,8 @@ struct MigrationCandidatePicker: View {
                             .transition(.opacity)
 
                     case .failed:
-                        UnavailableView("Couldn't Search", systemImage: "exclamationmark.triangle") {
+                        UnavailableView("Couldn't Search", systemImage: "exclamationmark.triangle")
+                        {
                             Text(failure ?? "")
                         } actions: {
                             Button("Try Again") { onSearch(query) }
@@ -106,7 +107,8 @@ struct MigrationCandidatePicker: View {
                 .animation(.settle, value: phase)
             }
             .searchable(
-                text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: title)
+                text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: title
+            )
             .onSubmit(of: .search) { onSearch(query) }
             .autocorrectionDisabled()
             .textInputAutocapitalization(.never)
@@ -166,7 +168,8 @@ struct MigrationCandidatePicker: View {
                 .font(.caption2)
                 .fontWeight(.semibold)
                 .monospacedDigit()
-                .foregroundStyle(active ? AnyShapeStyle(Palette.brandText) : AnyShapeStyle(.secondary))
+                .foregroundStyle(
+                    active ? AnyShapeStyle(Palette.brandText) : AnyShapeStyle(.secondary))
         }
         .frame(width: Layout.tileSize, height: Layout.tileSize)
         .background(

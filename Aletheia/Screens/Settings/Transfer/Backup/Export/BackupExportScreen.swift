@@ -125,8 +125,11 @@ struct BackupExportScreen: View {
                 LibraryBackupManifestGroup(
                     title: "History",
                     rows: [
-                        ("clock.arrow.trianglehead.counterclockwise.rotate.90", "Reading Sessions",
-                            summary?.sessionCount)
+                        (
+                            "clock.arrow.trianglehead.counterclockwise.rotate.90",
+                            "Reading Sessions",
+                            summary?.sessionCount
+                        )
                     ]
                 )
 
@@ -255,8 +258,8 @@ struct BackupExportScreen: View {
 
         do {
             #if DEBUG
-            try DemoMode.fault("settings-backup-export")
-            try await DemoMode.park("settings-backup-exporting")
+                try DemoMode.fault("settings-backup-export")
+                try await DemoMode.park("settings-backup-exporting")
             #endif
 
             let backup = try await LibraryBackupBuilder.build(database: compositor.database)
@@ -275,7 +278,9 @@ struct BackupExportScreen: View {
             lastBackupDate = now
         } catch {
             AppLog.shared.log("backup export failed - \(error)", category: .backup)
-            phase = .failed(Failure(error, fallback: "Something went wrong while building the backup.").sentence)
+            phase = .failed(
+                Failure(error, fallback: "Something went wrong while building the backup.").sentence
+            )
         }
     }
 }

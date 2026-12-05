@@ -88,7 +88,8 @@ import SwiftUI
 
             do {
                 let list = try await compositor.lists.add(url: url)
-                status = "Added \(list.name) with \(list.count == 1 ? "1 source" : "\(list.count) sources")"
+                status =
+                    "Added \(list.name) with \(list.count == 1 ? "1 source" : "\(list.count) sources")"
             } catch {
                 status = String(describing: error)
             }
@@ -106,11 +107,12 @@ import SwiftUI
                     return
                 }
                 let changed = try await compositor.lists.sync(list)
-                status = switch changed {
-                case 0: "Nothing changed"
-                case 1: "Reinstalled 1 source"
-                default: "Reinstalled \(changed) sources"
-                }
+                status =
+                    switch changed {
+                    case 0: "Nothing changed"
+                    case 1: "Reinstalled 1 source"
+                    default: "Reinstalled \(changed) sources"
+                    }
             } catch {
                 status = String(describing: error)
             }

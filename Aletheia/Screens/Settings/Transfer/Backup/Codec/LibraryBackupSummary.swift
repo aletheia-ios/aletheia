@@ -23,7 +23,8 @@ struct LibraryBackupSummary: Equatable {
         }
         tagCount = Set(backup.series.flatMap(\.tags)).count
         authorCount = Set(backup.series.flatMap(\.authors)).count
-        collectionCount = Set(backup.series.flatMap(\.collections))
+        collectionCount =
+            Set(backup.series.flatMap(\.collections))
             .union(backup.collectionSettings.map(\.name)).count
         trackerLinkCount = backup.series.reduce(0) { $0 + $1.trackerLinks.count }
         sessionCount = backup.series.reduce(0) { $0 + $1.readingSessions.count }

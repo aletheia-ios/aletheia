@@ -57,7 +57,7 @@ struct ObsoleteSourceMigrationScreen: View {
         defer { isLoading = false }
 
         #if DEBUG
-        do { try await DemoMode.park("settings-replaced") } catch { return }
+            do { try await DemoMode.park("settings-replaced") } catch { return }
         #endif
 
         let found = try? await compositor.database.reader.read { db in

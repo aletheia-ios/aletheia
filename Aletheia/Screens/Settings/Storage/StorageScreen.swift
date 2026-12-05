@@ -101,7 +101,9 @@ struct StorageScreen: View {
         }
         .scrollPosition($position)
         .onChange(of: phase) { _, phase in
-            if atDownloads, phase == .content { withAnimation(.settle) { position.scrollTo(edge: .bottom) } }
+            if atDownloads, phase == .content {
+                withAnimation(.settle) { position.scrollTo(edge: .bottom) }
+            }
         }
         .navigationTitle("Storage")
         .navigationSubtitle(subtitle)
