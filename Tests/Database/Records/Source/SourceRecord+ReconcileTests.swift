@@ -96,4 +96,98 @@ struct SourceRecordReconcileTests {
         #expect(row.installed)
         #expect(row.pinned == false)
     }
+
+    @Test
+    func scopeSkipsOtherEcosystem() async throws {
+        let client = try DatabaseClient(inMemory: ())
+        try await client.writer.write { db in
+            try Seed.source("moe.test.native", in: db)
+            var mihon = SourceRecord(
+                mihon: 42, name: "Mihon", baseURL: Seed.url, referer: Seed.url)
+            try mihon.insert(db)
+        }
+
+        try await client.writer.write { db in
+            try SourceRecord.reconcile(
+                with: [], scope: { $0.ecosystem == SourceEcosystemID.aletheia }, in: db)
+        }
+
+        let native = try #require(try row("moe.test.native", in: client))
+        let mihon = try #require(try row("mihon-42", in: client))
+        #expect(native.installed == false)
+        #expect(mihon.installed)
+        #expect(mihon.externalId == 42)
+    }
+
+    @Test
+    func scopeIgnoresSlugPrefix() async throws {
+        let client = try DatabaseClient(inMemory: ())
+        try await client.writer.write { db in
+            try Seed.source("mihon-lookalike", in: db)
+            var mihon = SourceRecord(
+                mihon: 42, name: "Mihon", baseURL: Seed.url, referer: Seed.url)
+            try mihon.insert(db)
+        }
+
+        try await client.writer.write { db in
+            try SourceRecord.reconcile(
+                with: [], scope: { $0.ecosystem == SourceEcosystemID.mihon }, in: db)
+        }
+
+        let lookalike = try #require(try row("mihon-lookalike", in: client))
+        let mihon = try #require(try row("mihon-42", in: client))
+        #expect(lookalike.installed)
+        #expect(mihon.installed == false)
+    }
+
+    @Test
+    func scopeUpdatesMihonMetadata() async throws {
+        let client = try DatabaseClient(inMemory: ())
+        try await client.writer.write { db in
+            var row = SourceRecord(
+                mihon: 42, name: "Old", baseURL: Seed.url, referer: Seed.url,
+                packageName: "old", lang: "en", extensionVersionCode: 1)
+            try row.insert(db)
+        }
+
+        try await client.writer.write { db in
+            let incoming = SourceRecord(
+                mihon: 42, name: "New", baseURL: Seed.url, referer: Seed.url,
+                packageName: "new", lang: "zh-Hant", extensionVersionCode: 9)
+            try SourceRecord.reconcile(
+                with: [incoming], scope: { $0.ecosystem == SourceEcosystemID.mihon }, in: db)
+        }
+
+        let row = try #require(try row("mihon-42", in: client))
+        #expect(row.name == "New")
+        #expect(row.packageName == "new")
+        #expect(row.lang == "zh-Hant")
+        #expect(row.extensionVersionCode == 9)
+        #expect(row.ecosystem == SourceEcosystemID.mihon)
+        #expect(row.externalId == 42)
+        #expect(row.installed)
+    }
+
+    @Test
+    func updateKeepsIdentity() async throws {
+        let client = try DatabaseClient(inMemory: ())
+        try await client.writer.write { db in
+            var row = SourceRecord(
+                mihon: 42, name: "Old", baseURL: Seed.url, referer: Seed.url)
+            try row.insert(db)
+        }
+
+        try await client.writer.write { db in
+            var incoming = SourceRecord(
+                mihon: 43, name: "Other", baseURL: Seed.url, referer: Seed.url)
+            incoming.slug = "mihon-42"
+            try SourceRecord.reconcile(
+                with: [incoming], scope: { $0.ecosystem == SourceEcosystemID.mihon }, in: db)
+        }
+
+        let row = try #require(try row("mihon-42", in: client))
+        #expect(row.name == "Other")
+        #expect(row.ecosystem == SourceEcosystemID.mihon)
+        #expect(row.externalId == 42)
+    }
 }
