@@ -138,6 +138,13 @@ final class LibraryBackupRestorerTests {
         try Seed.origin("right", series: right, source: new, in: db)
     }
 
+    private nonisolated static func mihonSource(in db: Database) throws {
+        var mihon = SourceRecord(mihon: 42, name: "Mihon", baseURL: Seed.url, referer: Seed.url)
+        try mihon.insert(db)
+        let series = try Seed.series(title: "Mihon Series", in: db)
+        try Seed.origin("mihon-origin", series: series, source: mihon, in: db)
+    }
+
     @Test
     func seriesState() async throws {
         let backup = try await Self.backup(Self.library)
@@ -419,6 +426,132 @@ final class LibraryBackupRestorerTests {
         #expect(sources.map(\.slug) == ["moe.test.new", "moe.test.old"])
         #expect(sources.map(\.installed) == [true, false])
         #expect(summary.restoredCount == 2)
+    }
+
+    @Test
+    func sourceIdentityRestored() async throws {
+        let backup = try await Self.backup(Self.mihonSource)
+        let client = try DatabaseClient(inMemory: ())
+
+        let summary = await restore(backup, into: client, installed: [])
+
+        let source = try #require(try await client.reader.read { try SourceRecord.fetchOne($0) })
+        #expect(source.slug == "mihon-42")
+        #expect(source.ecosystem == SourceEcosystemID.mihon)
+        #expect(source.externalId == 42)
+        #expect(source.hash == "")
+        #expect(source.installed == false)
+        #expect(summary.failures.isEmpty)
+    }
+
+    @Test
+    func nativeSourceRestored() async throws {
+        let backup = try await Self.backup(Self.library)
+        #expect(backup.sources.first?.ecosystem == "aletheia")
+        let client = try DatabaseClient(inMemory: ())
+
+        _ = await restore(backup, into: client, installed: [])
+
+        let source = try #require(try await client.reader.read { try SourceRecord.fetchOne($0) })
+        #expect(source.slug == "moe.test.source")
+        #expect(source.ecosystem == SourceEcosystemID.aletheia)
+        #expect(source.externalId == nil)
+    }
+
+    @Test
+    func legacySourceRestoredNative() async throws {
+        var backup = try await Self.backup(Self.mihonSource)
+        for index in backup.sources.indices {
+            backup.sources[index].clearEcosystem()
+            backup.sources[index].clearExternalID()
+        }
+        let client = try DatabaseClient(inMemory: ())
+
+        _ = await restore(backup, into: client, installed: [])
+
+        let source = try #require(try await client.reader.read { try SourceRecord.fetchOne($0) })
+        #expect(source.slug == "mihon-42")
+        #expect(source.ecosystem == SourceEcosystemID.aletheia)
+        #expect(source.externalId == nil)
+    }
+
+    @Test
+    func mihonSourceWithoutIDSkipped() async throws {
+        var backup = try await Self.backup(Self.mihonSource)
+        for index in backup.sources.indices {
+            backup.sources[index].clearExternalID()
+        }
+        let client = try DatabaseClient(inMemory: ())
+
+        let summary = await restore(backup, into: client, installed: [])
+
+        let sources = try await client.reader.read { try SourceRecord.fetchAll($0) }
+        let origins = try await client.reader.read { try OriginRecord.fetchAll($0) }
+        #expect(sources.isEmpty)
+        #expect(summary.disconnectedCount == 1)
+        #expect(summary.restoredCount == 0)
+        #expect(origins.count == 1)
+        #expect(origins.first?.sourceId == nil)
+    }
+
+    @Test
+    func mismatchedMihonSlugRestored() async throws {
+        var backup = try await Self.backup(Self.mihonSource)
+        for index in backup.sources.indices {
+            backup.sources[index].slug = "mihon-7"
+        }
+        for seriesIndex in backup.series.indices {
+            for originIndex in backup.series[seriesIndex].origins.indices
+            where backup.series[seriesIndex].origins[originIndex].sourceSlug == "mihon-42" {
+                backup.series[seriesIndex].origins[originIndex].sourceSlug = "mihon-7"
+            }
+        }
+        let client = try DatabaseClient(inMemory: ())
+
+        let summary = await restore(backup, into: client, installed: [])
+
+        let sources = try await client.reader.read { try SourceRecord.fetchAll($0) }
+        let origins = try await client.reader.read { try OriginRecord.fetchAll($0) }
+        let source = try #require(sources.first)
+        #expect(sources.count == 1)
+        #expect(source.slug == "mihon-42")
+        #expect(source.externalId == 42)
+        #expect(source.ecosystem == SourceEcosystemID.mihon)
+        #expect(summary.restoredCount == 1)
+        #expect(summary.disconnectedCount == 0)
+        #expect(summary.failures.isEmpty)
+        #expect(origins.count == 1)
+        #expect(origins.first?.sourceId == source.id)
+    }
+
+    @Test
+    func mismatchedMihonSlugMatchesExisting() async throws {
+        var backup = try await Self.backup(Self.mihonSource)
+        for index in backup.sources.indices {
+            backup.sources[index].slug = "mihon-7"
+        }
+        for seriesIndex in backup.series.indices {
+            for originIndex in backup.series[seriesIndex].origins.indices
+            where backup.series[seriesIndex].origins[originIndex].sourceSlug == "mihon-42" {
+                backup.series[seriesIndex].origins[originIndex].sourceSlug = "mihon-7"
+            }
+        }
+        var named = backup.sources[0]
+        named.slug = "mihon-42"
+        backup.sources.insert(named, at: 0)
+        let client = try DatabaseClient(inMemory: ())
+
+        let summary = await restore(backup, into: client, installed: [])
+
+        let sources = try await client.reader.read { try SourceRecord.fetchAll($0) }
+        let origins = try await client.reader.read { try OriginRecord.fetchAll($0) }
+        let source = try #require(sources.first)
+        #expect(sources.count == 1)
+        #expect(source.slug == "mihon-42")
+        #expect(summary.restoredCount == 1)
+        #expect(summary.failures.isEmpty)
+        #expect(origins.count == 1)
+        #expect(origins.first?.sourceId == source.id)
     }
 
     @Test

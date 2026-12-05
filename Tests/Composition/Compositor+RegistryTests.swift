@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import GRDB
 import Synchronization
 import Testing
 
@@ -30,5 +31,33 @@ struct CompositorRegistryTests {
         registry.reload()
 
         #expect(handed.withLock { $0 } == [true, true, false])
+    }
+
+    @Test
+    func reconcileLeavesOtherEcosystems() async throws {
+        let client = try DatabaseClient(inMemory: ())
+        try await client.writer.write { db in
+            try Seed.source("moe.test.native", in: db)
+            var mihon = SourceRecord(
+                mihon: 42, name: "Mihon", baseURL: Seed.url, referer: Seed.url)
+            try mihon.insert(db)
+        }
+        let registry = Compositor.Registry(
+            loading: { _ in [] },
+            packages: [],
+            database: client)
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+
+        await registry.reconcile(root: root)
+
+        let (native, mihon) = try await client.reader.read { db in
+            (
+                try SourceRecord.filter(SourceRecord.Columns.slug == "moe.test.native")
+                    .fetchOne(db),
+                try SourceRecord.filter(SourceRecord.Columns.slug == "mihon-42").fetchOne(db)
+            )
+        }
+        #expect(native?.installed == false)
+        #expect(mihon?.installed == true)
     }
 }

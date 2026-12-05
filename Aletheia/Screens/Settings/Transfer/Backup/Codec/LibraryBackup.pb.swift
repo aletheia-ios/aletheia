@@ -52,9 +52,26 @@ nonisolated struct LibraryBackup: Sendable {
 
     var replacedBy: String = String()
 
+    var ecosystem: String {
+      get {_ecosystem ?? String()}
+      set {_ecosystem = newValue}
+    }
+    var hasEcosystem: Bool {self._ecosystem != nil}
+    mutating func clearEcosystem() {self._ecosystem = nil}
+
+    var externalID: Int64 {
+      get {_externalID ?? 0}
+      set {_externalID = newValue}
+    }
+    var hasExternalID: Bool {self._externalID != nil}
+    mutating func clearExternalID() {self._externalID = nil}
+
     var unknownFields = SwiftProtobuf.UnknownStorage()
 
     init() {}
+
+    fileprivate var _ecosystem: String? = nil
+    fileprivate var _externalID: Int64? = nil
   }
 
   nonisolated struct CollectionSettings: Sendable {
@@ -401,7 +418,7 @@ nonisolated extension LibraryBackup: SwiftProtobuf.Message, SwiftProtobuf._Messa
 
 nonisolated extension LibraryBackup.SourceEntry: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   static let protoMessageName: String = LibraryBackup.protoMessageName + ".SourceEntry"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}slug\0\u{1}name\0\u{1}version\0\u{3}list_url\0\u{3}base_url\0\u{1}referer\0\u{1}adult\0\u{3}replaced_by\0")
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}slug\0\u{1}name\0\u{1}version\0\u{3}list_url\0\u{3}base_url\0\u{1}referer\0\u{1}adult\0\u{3}replaced_by\0\u{1}ecosystem\0\u{3}external_id\0")
 
   mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -414,6 +431,8 @@ nonisolated extension LibraryBackup.SourceEntry: SwiftProtobuf.Message, SwiftPro
       case 6: try { try decoder.decodeSingularStringField(value: &self.referer) }()
       case 7: try { try decoder.decodeSingularBoolField(value: &self.adult) }()
       case 8: try { try decoder.decodeSingularStringField(value: &self.replacedBy) }()
+      case 9: try { try decoder.decodeSingularStringField(value: &self._ecosystem) }()
+      case 10: try { try decoder.decodeSingularInt64Field(value: &self._externalID) }()
       default: break
       }
     }
@@ -444,6 +463,12 @@ nonisolated extension LibraryBackup.SourceEntry: SwiftProtobuf.Message, SwiftPro
     if !self.replacedBy.isEmpty {
       try visitor.visitSingularStringField(value: self.replacedBy, fieldNumber: 8)
     }
+    try { if let v = self._ecosystem {
+      try visitor.visitSingularStringField(value: v, fieldNumber: 9)
+    } }()
+    try { if let v = self._externalID {
+      try visitor.visitSingularInt64Field(value: v, fieldNumber: 10)
+    } }()
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -456,6 +481,8 @@ nonisolated extension LibraryBackup.SourceEntry: SwiftProtobuf.Message, SwiftPro
     if lhs.referer != rhs.referer {return false}
     if lhs.adult != rhs.adult {return false}
     if lhs.replacedBy != rhs.replacedBy {return false}
+    if lhs._ecosystem != rhs._ecosystem {return false}
+    if lhs._externalID != rhs._externalID {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

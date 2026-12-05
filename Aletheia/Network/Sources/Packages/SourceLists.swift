@@ -79,7 +79,7 @@ actor SourceLists {
 extension SourceLists {
     func all() async throws -> [SourceList] {
         let records = try await database.reader.read { db in
-            try SourceListRecord
+            try SourceListRecord.native
                 .order(SourceListRecord.Columns.addedDate)
                 .fetchAll(db)
         }

@@ -20,6 +20,9 @@ message LibraryBackup {
     bool adult = 7;
 
     string replaced_by = 8;
+
+    optional string ecosystem = 9;
+    optional int64 external_id = 10;
   }
 
   message CollectionSettings {

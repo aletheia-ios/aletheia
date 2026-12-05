@@ -21,6 +21,7 @@ enum Migrations {
         registerV1_6_0_seriesEvent(with: &migrator)
         registerV1_6_0_visibility(with: &migrator)
         registerV1_6_4_chapterRank(with: &migrator)
+        registerSourceIdentity(with: &migrator)
     }
 
     // MARK: - v1.0.0: initial schema (all tables + views). CLOSED - do not edit
@@ -142,6 +143,33 @@ enum Migrations {
             try BestChapterView.rebuild(db: db)
             try EntryView.rebuild(db: db)
             try RichfulEntryView.rebuild(db: db)
+        }
+    }
+
+    private static func registerSourceIdentity(with migrator: inout DatabaseMigrator) {
+        let name = DatabaseVersion(1, 6, 4).createMigrationName(description: "source_identity")
+        migrator.registerMigration(name) { db in
+            let source = SourceRecord.Columns.self
+
+            try add(source.ecosystem, to: SourceRecord.databaseTableName, in: db) {
+                $0.notNull().defaults(to: SourceEcosystemID.aletheia)
+            }
+            try add(
+                source.externalId, as: .integer, to: SourceRecord.databaseTableName, in: db
+            ) { _ in }
+            try add(source.packageName, to: SourceRecord.databaseTableName, in: db) { _ in }
+            try add(source.lang, to: SourceRecord.databaseTableName, in: db) { _ in }
+            try add(
+                source.extensionVersionCode, as: .integer, to: SourceRecord.databaseTableName,
+                in: db
+            ) { _ in }
+            try add(
+                SourceListRecord.Columns.kind, to: SourceListRecord.databaseTableName, in: db
+            ) {
+                $0.notNull().defaults(to: SourceEcosystemID.aletheia)
+            }
+
+            try SourceRecord.createIdentityIndexes(db: db)
         }
     }
 

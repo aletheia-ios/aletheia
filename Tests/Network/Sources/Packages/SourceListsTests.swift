@@ -295,6 +295,25 @@ struct SourceListsTests {
     }
 
     @Test
+    func allReturnsNativeOnly() async throws {
+        let harness = try Harness()
+        defer { harness.cleanup() }
+        let nativeURL = URL(string: "https://native.example.test/index.json")!
+        let otherURL = URL(string: "https://other.example.test/index.json")!
+        try await harness.client.writer.write { db in
+            var native = SourceListRecord(url: nativeURL, name: "Native")
+            try native.insert(db)
+            var other = SourceListRecord(
+                url: otherURL, name: "Other", kind: SourceEcosystemID.mihon)
+            try other.insert(db)
+        }
+
+        let lists = try await harness.lists.all()
+
+        #expect(lists.map(\.id) == [nativeURL])
+    }
+
+    @Test
     func updates() async throws {
         let harness = try Harness()
         defer { harness.cleanup() }

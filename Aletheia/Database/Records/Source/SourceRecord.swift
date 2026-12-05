@@ -40,6 +40,12 @@ struct SourceRecord: Codable, DatabaseRecord {
     var insightsVisibility: Visibility = .unset
     var hideFromRecommendations: Visibility = .unset
 
+    private(set) var ecosystem: String = SourceEcosystemID.aletheia
+    private(set) var externalId: Int64?
+    var packageName: String?
+    var lang: String?
+    var extensionVersionCode: Int64?
+
     init(
         slug: String,
         name: String,
@@ -121,6 +127,35 @@ extension SourceRecord {
     }
 }
 
+extension SourceRecord {
+    init(
+        mihon externalId: Int64, name: String, baseURL: URL, referer: URL,
+        packageName: String? = nil, lang: String? = nil, extensionVersionCode: Int64? = nil,
+        version: String = "", contractVersion: String = "", adult: Bool = false,
+        hash: String = "", listURL: URL? = nil, installedDate: Date? = nil, installed: Bool = true
+    ) {
+        self.init(
+            slug: "mihon-\(externalId)",
+            name: name,
+            hash: hash,
+            baseURL: baseURL,
+            referer: referer,
+            version: version,
+            contractVersion: contractVersion,
+            adult: adult,
+            listURL: listURL,
+            installedDate: installedDate,
+            installed: installed
+        )
+
+        self.ecosystem = SourceEcosystemID.mihon
+        self.externalId = externalId
+        self.packageName = packageName
+        self.lang = lang
+        self.extensionVersionCode = extensionVersionCode
+    }
+}
+
 // MARK: - DatabaseRecord
 
 extension SourceRecord {
@@ -150,6 +185,11 @@ extension SourceRecord {
         static let activityVisibility = Column(CodingKeys.activityVisibility)
         static let insightsVisibility = Column(CodingKeys.insightsVisibility)
         static let hideFromRecommendations = Column(CodingKeys.hideFromRecommendations)
+        static let ecosystem = Column(CodingKeys.ecosystem)
+        static let externalId = Column(CodingKeys.externalId)
+        static let packageName = Column(CodingKeys.packageName)
+        static let lang = Column(CodingKeys.lang)
+        static let extensionVersionCode = Column(CodingKeys.extensionVersionCode)
     }
 
     static func createTable(db: Database) throws {
@@ -179,6 +219,13 @@ extension SourceRecord {
             ] {
                 t.column(column.name, .text).notNull().defaults(to: Visibility.unset.rawValue)
             }
+
+            t.column(Columns.ecosystem.name, .text).notNull().defaults(
+                to: SourceEcosystemID.aletheia)
+            t.column(Columns.externalId.name, .integer)
+            t.column(Columns.packageName.name, .text)
+            t.column(Columns.lang.name, .text)
+            t.column(Columns.extensionVersionCode.name, .integer)
         }
     }
 
@@ -186,6 +233,17 @@ extension SourceRecord {
         try db.create(
             index: "idx_source_slug", on: databaseTableName, columns: [Columns.slug.name],
             ifNotExists: true)
+    }
+
+    static func createIdentityIndexes(db: Database) throws {
+        try db.create(
+            index: "idx_source_ecosystem_external_id", on: databaseTableName,
+            columns: [Columns.ecosystem.name, Columns.externalId.name], unique: true,
+            ifNotExists: true, condition: Columns.externalId != nil)
+        try db.create(
+            index: "idx_source_package_name", on: databaseTableName,
+            columns: [Columns.packageName.name], ifNotExists: true,
+            condition: Columns.packageName != nil)
     }
 
     mutating func didInsert(_ inserted: InsertionSuccess) {
