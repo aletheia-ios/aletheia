@@ -34,7 +34,8 @@ private struct OnScreenTracker: ViewModifier {
             .onDisappear { appeared = false }
             .onScrollVisibilityChange(threshold: OnScreen.threshold) { scrolledOn = $0 }
             .onChange(
-                of: OnScreen.isOnScreen(appeared: appeared, scrolledOn: scrolledOn, scene: scenePhase),
+                of: OnScreen.isOnScreen(
+                    appeared: appeared, scrolledOn: scrolledOn, scene: scenePhase),
                 initial: true
             ) { _, onScreen in
                 action(onScreen)

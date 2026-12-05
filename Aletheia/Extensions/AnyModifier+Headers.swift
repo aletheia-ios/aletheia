@@ -27,7 +27,8 @@ extension AnyModifier {
     ) -> AnyModifier {
         AnyModifier { request in
             let resolved = SourceHeaders.for(
-                slug: slug ?? sourceID.flatMap { registry.slug(forSourceID: $0) }, kind: .covers, url: request.url, registry: registry, referer: referer)
+                slug: slug ?? sourceID.flatMap { registry.slug(forSourceID: $0) }, kind: .covers,
+                url: request.url, registry: registry, referer: referer)
             return headers(resolved).modified(for: request)
         }
     }
