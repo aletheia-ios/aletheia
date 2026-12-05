@@ -79,7 +79,8 @@ actor AuthRequester {
         }
 
         log.log("[\(slug)] got challenged, refresh + retry", level: .debug, category: .auth)
-        let fresh = try await refresh(for: source, targeting: request.url, clearingStore: carriedCredential)
+        let fresh = try await refresh(
+            for: source, targeting: request.url, clearingStore: carriedCredential)
         var retry = request
         fresh.apply(to: &retry)
         return try await network.send(retry)

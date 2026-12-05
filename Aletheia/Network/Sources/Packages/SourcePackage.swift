@@ -115,11 +115,15 @@ struct SourcePackage: Sendable {
         guard let slug = try? SourceManifest.validated(slug) else { return nil }
         let failures = AppLog.Failures()
         defer { failures.finish(category: .sources, log: log) }
-        return versions(in: root.appendingPathComponent(slug, isDirectory: true), log: log, failures: failures)
-            .dropFirst().first
+        return versions(
+            in: root.appendingPathComponent(slug, isDirectory: true), log: log, failures: failures
+        )
+        .dropFirst().first
     }
 
-    private static func versions(in home: URL, log: AppLog, failures: AppLog.Failures) -> [SourcePackage] {
+    private static func versions(in home: URL, log: AppLog, failures: AppLog.Failures)
+        -> [SourcePackage]
+    {
         let manager = FileManager.default
         guard
             let directories = try? manager.contentsOfDirectory(

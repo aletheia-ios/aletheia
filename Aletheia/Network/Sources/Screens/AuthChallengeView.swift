@@ -82,9 +82,13 @@ struct AuthChallengeSheet: View {
                 Button("Keep Verifying", role: .cancel) {}
             } message: {
                 if let host = page.url?.host() {
-                    Text("\(host) won't load until you verify. It asks again the next time you use it.")
+                    Text(
+                        "\(host) won't load until you verify. It asks again the next time you use it."
+                    )
                 } else {
-                    Text("This source won't load until you verify. It asks again the next time you use it.")
+                    Text(
+                        "This source won't load until you verify. It asks again the next time you use it."
+                    )
                 }
             }
         }

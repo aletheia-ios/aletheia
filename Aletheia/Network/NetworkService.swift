@@ -68,7 +68,7 @@ final class NetworkService: NetworkConfiguration {
 
         let configuration = Self.requestConfiguration()
         #if DEBUG
-        DemoURLProtocol.install(on: configuration)
+            DemoURLProtocol.install(on: configuration)
         #endif
         self.session = URLSession(configuration: configuration)
 
@@ -80,7 +80,7 @@ final class NetworkService: NetworkConfiguration {
         transfer.httpCookieStorage = nil
         transfer.urlCache = nil
         #if DEBUG
-        DemoURLProtocol.install(on: transfer)
+            DemoURLProtocol.install(on: transfer)
         #endif
         self.transfers = URLSession(configuration: transfer)
 
@@ -316,7 +316,8 @@ private final class FileTransfer: NSObject, URLSessionDataDelegate, @unchecked S
                 handle = try FileHandle(forWritingTo: file)
                 try handle?.seekToEnd()
             case 200:
-                FileManager.default.createFile(atPath: file.path(percentEncoded: false), contents: nil)
+                FileManager.default.createFile(
+                    atPath: file.path(percentEncoded: false), contents: nil)
                 handle = try FileHandle(forWritingTo: file)
                 written = 0
             default:
@@ -341,7 +342,8 @@ private final class FileTransfer: NSObject, URLSessionDataDelegate, @unchecked S
         }
     }
 
-    func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: Error?) {
+    func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: Error?)
+    {
         try? handle?.close()
         handle = nil
         if let failure = failure ?? error {

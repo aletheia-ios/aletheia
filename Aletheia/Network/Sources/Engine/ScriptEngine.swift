@@ -53,10 +53,10 @@ actor ScriptEngine {
         }
 
         #if DEBUG
-        if let demo = DemoScripts.shared {
-            let key = DemoScripts.key(slug: slug, export: export, arguments: argsJSON)
-            return try decode(try await demo.payload(key: key, live: live), as: Result.self)
-        }
+            if let demo = DemoScripts.shared {
+                let key = DemoScripts.key(slug: slug, export: export, arguments: argsJSON)
+                return try decode(try await demo.payload(key: key, live: live), as: Result.self)
+            }
         #endif
 
         return try decode(try await live(), as: Result.self)
@@ -279,7 +279,8 @@ extension ScriptEngine {
     ) throws -> Result {
         let envelope: Envelope<Result>
         do {
-            envelope = try ScriptEngine.decoder.decode(Envelope<Result>.self, from: Data(payload.utf8))
+            envelope = try ScriptEngine.decoder.decode(
+                Envelope<Result>.self, from: Data(payload.utf8))
         } catch {
             log.log(
                 "[\(slug)] script result invalid - \(error)", level: .debug, category: .sources)

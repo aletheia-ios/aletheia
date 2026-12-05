@@ -104,4 +104,3 @@ final class AuthPresenter {
         teardown()
     }
 }
-

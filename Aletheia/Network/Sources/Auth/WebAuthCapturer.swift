@@ -186,8 +186,9 @@ final class WebAuthCapturer: NSObject, AuthCapturing {
         return !(200..<300).contains(response.statusCode)
     }
 
-    private func watchFirstLoad(_ navigations: some AsyncSequence<WebPage.NavigationEvent, any Error>)
-    {
+    private func watchFirstLoad(
+        _ navigations: some AsyncSequence<WebPage.NavigationEvent, any Error>
+    ) {
         loadTask?.cancel()
         loadTask = Task { [weak self] in
             var finished = false
@@ -345,7 +346,9 @@ final class WebAuthCapturer: NSObject, AuthCapturing {
         }
 
         presented = true
-        log.log("\(host) auth window raised - \(reason) (\(elapsed)) - \(challengeTrace())", category: .auth)
+        log.log(
+            "\(host) auth window raised - \(reason) (\(elapsed)) - \(challengeTrace())",
+            category: .auth)
         presenter.show(maneuver: specification.maneuver) { [weak self] in
             self?.fail(.cancelled)
         }
@@ -413,7 +416,9 @@ final class WebAuthCapturer: NSObject, AuthCapturing {
 
         switch result {
         case .success:
-            log.log("\(host) credential capture completed - \(elapsed) - \(challengeTrace())", category: .auth)
+            log.log(
+                "\(host) credential capture completed - \(elapsed) - \(challengeTrace())",
+                category: .auth)
         case .failure(let error):
             log.log("\(host) credential capture failed - \(error) (\(elapsed))", category: .auth)
         }
@@ -443,7 +448,8 @@ final class WebAuthCapturer: NSObject, AuthCapturing {
 private struct ResponseWatcher: WebPage.NavigationDeciding {
     let onResponse: @MainActor (HTTPURLResponse) -> Void
 
-    func decidePolicy(for response: WebPage.NavigationResponse) async -> WKNavigationResponsePolicy {
+    func decidePolicy(for response: WebPage.NavigationResponse) async -> WKNavigationResponsePolicy
+    {
         if let http = response.response as? HTTPURLResponse {
             onResponse(http)
         }

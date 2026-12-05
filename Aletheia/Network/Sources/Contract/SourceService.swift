@@ -37,14 +37,17 @@ extension SourceService {
     }
 
     func coverHeaders(for url: URL) -> [String: String] {
-        let declared = url.host().map { SourceDescriptor.declares($0, in: descriptor.hosts) } ?? false
+        let declared =
+            url.host().map { SourceDescriptor.declares($0, in: descriptor.hosts) } ?? false
 
         return withLogin(descriptor.headers(for: .covers), sharingSession: declared)
     }
 
     private func withLogin(_ base: [String: String], sharingSession: Bool) -> [String: String] {
         let credential: SourceCredential? =
-            if capabilities.contains(.authentication), let source = self as? any AuthenticatingSource {
+            if capabilities.contains(.authentication),
+                let source = self as? any AuthenticatingSource
+            {
                 try? Keychain.sources.load(SourceCredential.self, account: source.descriptor.slug)
             } else {
                 nil

@@ -305,7 +305,7 @@ actor TrackerAuthority {
 
     private func exchange(fields: [String: String]) async throws -> TokenResponse {
         #if DEBUG
-        if DemoStore.shared != nil { throw TrackerError.unavailable }
+            if DemoStore.shared != nil { throw TrackerError.unavailable }
         #endif
         var request = URLRequest(url: Constants.Trackers.malToken)
         request.httpMethod = "POST"

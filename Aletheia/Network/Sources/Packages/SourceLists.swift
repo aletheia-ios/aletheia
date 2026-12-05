@@ -113,7 +113,8 @@ extension SourceLists {
 
     func remove(_ list: SourceList) async throws {
         try await database.writer.write { db in
-            _ = try SourceListRecord
+            _ =
+                try SourceListRecord
                 .filter(SourceListRecord.Columns.url == list.record.url)
                 .deleteAll(db)
         }
@@ -343,7 +344,8 @@ extension SourceLists {
     private func touch(_ url: URL, name: String?, etag: String?) async throws {
         try await database.writer.write { db in
             guard
-                var record = try SourceListRecord
+                var record =
+                    try SourceListRecord
                     .filter(SourceListRecord.Columns.url == url).fetchOne(db)
             else { return }
 
