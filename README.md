@@ -125,6 +125,38 @@ xcodebuild test -project Aletheia.xcodeproj -scheme Aletheia \
   -destination 'platform=iOS Simulator,name=iPhone 17 Pro'
 ```
 
+### JVM runtime
+
+The app does not load the runtime yet, so an ordinary Xcode build and `xcodebuild test` do not
+need it. Nothing in this section is required to build or test the app.
+
+To install the pinned runtime, run `sh MihonRuntime/fetch-runtime.sh`. To check that it is
+installed and matches the lock, run `sh MihonRuntime/check-runtime.sh`, which exits 0 only when it
+matches.
+
+The pin is `MihonRuntime/runtime.lock.json`, runtime version `2026-11-19-4a414a0`, with a sha256
+for each archive. Archives are cached under `~/Library/Caches/Aletheia/runtimes` and are only used
+when their sha256 matches the lock.
+
+To rebuild the runtime from source, run, in this order:
+
+```sh
+sh MihonRuntime/host/build-host.sh
+sh MihonRuntime/openj9/build-all.sh
+sh MihonRuntime/openj9/build-openj9-runtime.sh
+```
+
+Doing so needs a JDK 21, Gradle (through the oneechan-runtime checkout's wrapper), ProGuard and
+Xcode.
+
+`ONEECHAN_RUNTIME_DIR` is the oneechan-runtime `jvm-ios` checkout the OpenJ9 build runs from. Its
+default is `MihonRuntime/.build/oneechan-runtime/jvm-ios`, which `host/build-host.sh` clones at the
+pinned commit. If you point it at another checkout, that checkout must be at the same commit.
+
+Xcode Cloud fetches the runtime through `ci_scripts/ci_post_clone.sh`.
+
+Licensing and provenance are in `MihonRuntime/THIRD_PARTY_NOTICES.md`.
+
 ### Git hooks
 
 ```sh
@@ -143,6 +175,7 @@ Scripts/Hooks/      git hooks, installed by lefthook
 Scripts/Perf/       runs the Performance tests and records results
 Scripts/Demo/       records demo videos against a fixture source
 Scripts/ScreenMap/  captures the screen map and website clips
+MihonRuntime/       native JVM runtime: pinned fetch, check, publish and source builds
 .github/scripts/    checks run in CI and by the hooks
 ```
 
