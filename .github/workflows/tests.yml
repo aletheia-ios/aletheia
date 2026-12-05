@@ -77,6 +77,9 @@ jobs:
       - name: Cover pipeline
         run: .github/scripts/cover-pipeline.sh
 
+      - name: Cover pipeline self-test
+        run: .github/scripts/cover-pipeline-selftest.sh
+
       - name: Held network timeouts
         run: .github/scripts/held-network-timeout.sh
 
