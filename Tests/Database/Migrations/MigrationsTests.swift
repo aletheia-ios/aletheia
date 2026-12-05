@@ -108,12 +108,35 @@ struct MigrationsTests {
     }
 
     @Test
+    func earlySchemaUpgrade() throws {
+        let (queue, migrator) = try database(
+            at: DatabaseVersion(1, 0, 0), description: "initial_schema")
+        try queue.write { db in
+            for column in [
+                "ecosystem", "externalId", "packageName", "lang", "extensionVersionCode",
+            ] {
+                try db.execute(
+                    sql: "ALTER TABLE \(SourceRecord.databaseTableName) DROP COLUMN \(column)")
+            }
+            try db.execute(
+                sql: "ALTER TABLE \(SourceListRecord.databaseTableName) DROP COLUMN kind")
+        }
+
+        try migrator.migrate(queue)
+
+        let indexes = try queue.read { db in
+            try db.indexes(on: SourceRecord.databaseTableName)
+        }
+        let names = Set(indexes.map(\.name))
+        #expect(names.contains("idx_source_ecosystem_external_id"))
+        #expect(names.contains("idx_source_package_name"))
+    }
+
+    @Test
     func sourceIdentityUpgrade() throws {
         let (queue, migrator) = try database(
             at: DatabaseVersion(1, 6, 4), description: "chapter_rank")
         try queue.write { db in
-            try db.drop(index: "idx_source_ecosystem_external_id")
-            try db.drop(index: "idx_source_package_name")
             for column in [
                 "ecosystem", "externalId", "packageName", "lang", "extensionVersionCode",
             ] {
@@ -160,8 +183,6 @@ struct MigrationsTests {
         let (queue, migrator) = try database(
             at: DatabaseVersion(1, 6, 4), description: "chapter_rank")
         try queue.write { db in
-            try db.drop(index: "idx_source_ecosystem_external_id")
-            try db.drop(index: "idx_source_package_name")
             for column in [
                 "ecosystem", "externalId", "packageName", "lang", "extensionVersionCode",
             ] {

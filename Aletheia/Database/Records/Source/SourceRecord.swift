@@ -233,6 +233,9 @@ extension SourceRecord {
         try db.create(
             index: "idx_source_slug", on: databaseTableName, columns: [Columns.slug.name],
             ifNotExists: true)
+    }
+
+    static func createIdentityIndexes(db: Database) throws {
         try db.create(
             index: "idx_source_ecosystem_external_id", on: databaseTableName,
             columns: [Columns.ecosystem.name, Columns.externalId.name], unique: true,

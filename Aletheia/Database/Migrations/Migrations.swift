@@ -169,7 +169,7 @@ enum Migrations {
                 $0.notNull().defaults(to: SourceEcosystemID.aletheia)
             }
 
-            try SourceRecord.createIndexes(db: db)
+            try SourceRecord.createIdentityIndexes(db: db)
         }
     }
 
