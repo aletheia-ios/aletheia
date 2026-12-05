@@ -810,7 +810,9 @@ actor ChapterDownloader {
     }
 
     func cancelAll() {
-        running.values.forEach { $0.cancel() }
+        for task in running.values {
+            task.cancel()
+        }
     }
 
     func forget(_ ids: [ChapterRecord.ID]) async {

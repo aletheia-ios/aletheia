@@ -41,7 +41,9 @@ struct PageGeometry {
     }
 
     mutating func forget(_ pages: [ReaderPage]) {
-        pages.forEach { sizes[$0] = nil }
+        for page in pages {
+            sizes[page] = nil
+        }
     }
 
     mutating func reset() {

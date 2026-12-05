@@ -182,8 +182,14 @@ actor CoverDownloader {
         }
         guard !queued.isEmpty else { return }
 
-        queued.forEach { inFlight.insert($0.id) }
-        defer { queued.forEach { inFlight.remove($0.id) } }
+        for asset in queued {
+            inFlight.insert(asset.id)
+        }
+        defer {
+            for asset in queued {
+                inFlight.remove(asset.id)
+            }
+        }
 
         var written: [Int64: String] = [:]
         let failureLog = AppLog.Failures()

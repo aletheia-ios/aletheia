@@ -463,7 +463,9 @@ extension ReaderController: UICollectionViewDelegate {
             content: mode.axis(of: collectionView.contentSize),
             threshold: configuration.preloadThreshold
         )
-        needed.forEach { events?.needsChapter(at: $0) }
+        for index in needed {
+            events?.needsChapter(at: index)
+        }
     }
 
     private func updatePrefetch() {

@@ -31,7 +31,9 @@ final class NeighbourPreloader {
     }
 
     func cancel() {
-        preloads.values.forEach { $0.task.cancel() }
+        for preload in preloads.values {
+            preload.task.cancel()
+        }
         preloads.removeAll()
     }
 
