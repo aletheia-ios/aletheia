@@ -21,7 +21,7 @@ enum Migrations {
         registerV1_6_0_seriesEvent(with: &migrator)
         registerV1_6_0_visibility(with: &migrator)
         registerV1_6_4_chapterRank(with: &migrator)
-        registerV1_6_4_sourceIdentity(with: &migrator)
+        registerSourceIdentity(with: &migrator)
     }
 
     // MARK: - v1.0.0: initial schema (all tables + views). CLOSED - do not edit
@@ -146,7 +146,7 @@ enum Migrations {
         }
     }
 
-    private static func registerV1_6_4_sourceIdentity(with migrator: inout DatabaseMigrator) {
+    private static func registerSourceIdentity(with migrator: inout DatabaseMigrator) {
         let name = DatabaseVersion(1, 6, 4).createMigrationName(description: "source_identity")
         migrator.registerMigration(name) { db in
             let source = SourceRecord.Columns.self
