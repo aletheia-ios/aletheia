@@ -40,8 +40,8 @@ struct SourceRecord: Codable, DatabaseRecord {
     var insightsVisibility: Visibility = .unset
     var hideFromRecommendations: Visibility = .unset
 
-    var ecosystem: String = SourceEcosystemID.aletheia
-    var externalId: Int64?
+    private(set) var ecosystem: String = SourceEcosystemID.aletheia
+    private(set) var externalId: Int64?
     var packageName: String?
     var lang: String?
     var extensionVersionCode: Int64?
