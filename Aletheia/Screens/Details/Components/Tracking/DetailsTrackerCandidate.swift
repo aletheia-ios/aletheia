@@ -188,7 +188,7 @@ struct DetailsTrackerCandidate: View {
 
     private var Hero: some View {
         HStack(alignment: .top, spacing: dimensions.spacing.space16) {
-            CoverImage(url: subject.cover, decode: .fit(Layout.coverTarget))
+            CoverImage(url: subject.cover, decode: .fill(Layout.coverTarget))
                 .frame(
                     width: Layout.coverWidth,
                     height: Layout.coverWidth / Layout.coverAspect

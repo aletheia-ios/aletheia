@@ -213,7 +213,7 @@ struct DetailsTracking: View {
 
         case .found(let candidate):
             if let cover = candidate.cover {
-                CoverImage(url: cover, decode: .fit(Layout.coverTarget))
+                CoverImage(url: cover, decode: .fill(Layout.coverTarget))
                     .frame(width: Layout.coverWidth, height: Layout.coverHeight)
                     .clipShape(.rect(cornerRadius: dimensions.radius.radius8))
             } else {

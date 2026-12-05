@@ -295,7 +295,7 @@ struct DetailsTrackerLink: View {
     }
 
     private func Cover(_ candidate: TrackerCandidate) -> some View {
-        CoverImage(url: candidate.cover, decode: .fit(Layout.coverTarget))
+        CoverImage(url: candidate.cover, decode: .fill(Layout.coverTarget))
             .frame(
                 width: Layout.coverWidth,
                 height: Layout.coverWidth / Layout.coverAspect
