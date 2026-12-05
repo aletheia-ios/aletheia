@@ -9,6 +9,7 @@ import Foundation
 import GRDB
 import Tagged
 import Testing
+
 @testable import Aletheia
 
 @Suite("ChapterRankRecord")
@@ -31,10 +32,12 @@ struct ChapterRankRecordTests {
         return Fixture(live: live, other: other, series: series, a: a, b: b)
     }
 
-    private func winner(_ series: SeriesRecord, _ number: Double, in db: Database) throws -> Int64? {
+    private func winner(_ series: SeriesRecord, _ number: Double, in db: Database) throws -> Int64?
+    {
         try Int64.fetchOne(
             db,
-            sql: "SELECT chapterId FROM best_chapter WHERE seriesId = ? AND number = ? AND rank = 1",
+            sql:
+                "SELECT chapterId FROM best_chapter WHERE seriesId = ? AND number = ? AND rank = 1",
             arguments: [series.id!.rawValue, number])
     }
 
@@ -52,14 +55,18 @@ struct ChapterRankRecordTests {
         _ number: Double, origin: OriginRecord, scanlator name: String, in db: Database
     ) throws -> ChapterRecord {
         var chapter = ChapterRecord(
-            id: nil, originId: origin.id!, scanlatorId: ScanlatorRecord.ID(rawValue: try scanlator(name, in: db)),
-            slug: "\(origin.slug)-\(name)-\(number)", title: "", number: number, publishedDate: .now,
+            id: nil, originId: origin.id!,
+            scanlatorId: ScanlatorRecord.ID(rawValue: try scanlator(name, in: db)),
+            slug: "\(origin.slug)-\(name)-\(number)", title: "", number: number,
+            publishedDate: .now,
             language: .english, progress: 0, lastReadDate: nil, url: Seed.url, path: nil)
         try chapter.insert(db)
         return chapter
     }
 
-    private func expectOracle(_ db: Database, sourceLocation: SourceLocation = #_sourceLocation) throws {
+    private func expectOracle(_ db: Database, sourceLocation: SourceLocation = #_sourceLocation)
+        throws
+    {
         let mismatches = try BestChapterOracle.mismatches(in: db)
         #expect(mismatches.isEmpty, "\(mismatches)", sourceLocation: sourceLocation)
     }
@@ -69,7 +76,8 @@ struct ChapterRankRecordTests {
         let client = try DatabaseClient(inMemory: ())
 
         let present = try client.reader.read { db in
-            try Set(String.fetchAll(db, sql: "SELECT name FROM sqlite_master WHERE type = 'trigger'"))
+            try Set(
+                String.fetchAll(db, sql: "SELECT name FROM sqlite_master WHERE type = 'trigger'"))
         }
 
         #expect(ChapterRankRecord.triggerNames.isSubset(of: present))
@@ -160,7 +168,8 @@ struct ChapterRankRecordTests {
         try client.writer.write { db in
             let f = try fixture(db)
             let dead = try Seed.source("dead", disabled: true, in: db)
-            let deadOrigin = try Seed.origin("dead", series: f.series, source: dead, priority: -1, in: db)
+            let deadOrigin = try Seed.origin(
+                "dead", series: f.series, source: dead, priority: -1, in: db)
             let live = try Seed.chapter(1, origin: f.b, in: db)
 
             try Seed.chapter(1, origin: deadOrigin, in: db)
@@ -177,7 +186,8 @@ struct ChapterRankRecordTests {
         try client.writer.write { db in
             let f = try fixture(db)
             let dead = try Seed.source("dead", disabled: true, in: db)
-            let deadOrigin = try Seed.origin("dead", series: f.series, source: dead, priority: -1, in: db)
+            let deadOrigin = try Seed.origin(
+                "dead", series: f.series, source: dead, priority: -1, in: db)
             try Seed.chapter(1, origin: f.b, in: db)
 
             let downloaded = try Seed.chapter(1, origin: deadOrigin, path: "file", in: db)
@@ -215,7 +225,8 @@ struct ChapterRankRecordTests {
             let staying = try Seed.chapter(1, origin: f.b, in: db)
             try Seed.chapter(2, origin: f.b, in: db)
 
-            try db.execute(sql: "UPDATE chapter SET number = 2 WHERE id = ?", arguments: [moving.id!.rawValue])
+            try db.execute(
+                sql: "UPDATE chapter SET number = 2 WHERE id = ?", arguments: [moving.id!.rawValue])
 
             #expect(try winner(f.series, 1, in: db) == staying.id!.rawValue)
             #expect(try winner(f.series, 2, in: db) == moving.id!.rawValue)
@@ -230,16 +241,21 @@ struct ChapterRankRecordTests {
         try client.writer.write { db in
             let f = try fixture(db)
             let dead = try Seed.source("dead", disabled: true, in: db)
-            let deadOrigin = try Seed.origin("dead", series: f.series, source: dead, priority: -1, in: db)
+            let deadOrigin = try Seed.origin(
+                "dead", series: f.series, source: dead, priority: -1, in: db)
             let offline = try Seed.chapter(1, origin: deadOrigin, in: db)
             let live = try Seed.chapter(1, origin: f.b, in: db)
 
-            try db.execute(sql: "UPDATE chapter SET path = 'file' WHERE id = ?", arguments: [offline.id!.rawValue])
+            try db.execute(
+                sql: "UPDATE chapter SET path = 'file' WHERE id = ?",
+                arguments: [offline.id!.rawValue])
 
             #expect(try winner(f.series, 1, in: db) == offline.id!.rawValue)
             try expectOracle(db)
 
-            try db.execute(sql: "UPDATE chapter SET path = NULL WHERE id = ?", arguments: [offline.id!.rawValue])
+            try db.execute(
+                sql: "UPDATE chapter SET path = NULL WHERE id = ?",
+                arguments: [offline.id!.rawValue])
             #expect(try winner(f.series, 1, in: db) == live.id!.rawValue)
             #expect(try ranked(f.series, in: db) == 1)
             try expectOracle(db)
@@ -255,7 +271,8 @@ struct ChapterRankRecordTests {
             let second = try copy(1, origin: f.a, scanlator: "Second", in: db)
             let preferred = try scanlator("Preferred", in: db)
             var priority = OriginScanlatorPriorityRecord(
-                originId: f.a.id!, scanlatorId: ScanlatorRecord.ID(rawValue: preferred), priority: -1)
+                originId: f.a.id!, scanlatorId: ScanlatorRecord.ID(rawValue: preferred),
+                priority: -1)
             try priority.insert(db)
             #expect(try winner(f.series, 1, in: db) == first.id!.rawValue)
 
@@ -277,7 +294,9 @@ struct ChapterRankRecordTests {
             let second = try Seed.chapter(1, origin: f.b, language: .english, in: db)
             try db.execute(sql: "DELETE FROM series_language_priority WHERE language = 'ko'")
 
-            try db.execute(sql: "UPDATE chapter SET language = 'ko' WHERE id = ?", arguments: [first.id!.rawValue])
+            try db.execute(
+                sql: "UPDATE chapter SET language = 'ko' WHERE id = ?",
+                arguments: [first.id!.rawValue])
 
             #expect(try winner(f.series, 1, in: db) == second.id!.rawValue)
             try expectOracle(db)
@@ -290,7 +309,8 @@ struct ChapterRankRecordTests {
         try client.writer.write { db in
             let f = try fixture(db)
             let elsewhere = try Seed.series(in: db)
-            let target = try Seed.origin("x", series: elsewhere, source: f.live, priority: 0, in: db)
+            let target = try Seed.origin(
+                "x", series: elsewhere, source: f.live, priority: 0, in: db)
             let moving = try Seed.chapter(1, origin: f.a, in: db)
             let staying = try Seed.chapter(1, origin: f.b, in: db)
 
@@ -313,7 +333,9 @@ struct ChapterRankRecordTests {
             try Seed.chapter(1, origin: f.b, in: db)
             let before = db.totalChangesCount
 
-            try db.execute(sql: "UPDATE chapter SET number = number WHERE id = ?", arguments: [chapter.id!.rawValue])
+            try db.execute(
+                sql: "UPDATE chapter SET number = number WHERE id = ?",
+                arguments: [chapter.id!.rawValue])
 
             #expect(db.totalChangesCount - before == 1)
         }
@@ -328,10 +350,13 @@ struct ChapterRankRecordTests {
             try Seed.chapter(1, origin: f.b, in: db)
             let before = db.totalChangesCount
 
-            try ChapterRecord.apply(progress: 1, readDate: .now, toNumbers: [1], in: f.series.id!, db: db)
+            try ChapterRecord.apply(
+                progress: 1, readDate: .now, toNumbers: [1], in: f.series.id!, db: db)
 
             #expect(db.totalChangesCount - before == 2)
-            #expect(try Double.fetchOne(db, sql: "SELECT progress FROM best_chapter WHERE rank = 1") == 1)
+            #expect(
+                try Double.fetchOne(db, sql: "SELECT progress FROM best_chapter WHERE rank = 1")
+                    == 1)
             try expectOracle(db)
         }
     }
@@ -392,7 +417,10 @@ struct ChapterRankRecordTests {
             #expect(try winner(f.series, 1, in: db) == staying.id!.rawValue)
             #expect(try winner(target, 1, in: db) == theirs.id!.rawValue)
             #expect(try ranked(target, in: db) == 2)
-            #expect(try Int64.fetchOne(db, sql: "SELECT seriesId FROM chapter_rank WHERE chapterId = ?", arguments: [moving.id!.rawValue]) == target.id!.rawValue)
+            #expect(
+                try Int64.fetchOne(
+                    db, sql: "SELECT seriesId FROM chapter_rank WHERE chapterId = ?",
+                    arguments: [moving.id!.rawValue]) == target.id!.rawValue)
             try expectOracle(db)
         }
     }
@@ -438,12 +466,16 @@ struct ChapterRankRecordTests {
             let onB = try Seed.chapter(1, origin: f.b, in: db)
             let off = column == "disabled" ? 1 : 0
 
-            try db.execute(sql: "UPDATE source SET \(column) = ? WHERE id = ?", arguments: [off, f.live.id!.rawValue])
+            try db.execute(
+                sql: "UPDATE source SET \(column) = ? WHERE id = ?",
+                arguments: [off, f.live.id!.rawValue])
 
             #expect(try winner(f.series, 1, in: db) == onB.id!.rawValue)
             try expectOracle(db)
 
-            try db.execute(sql: "UPDATE source SET \(column) = ? WHERE id = ?", arguments: [1 - off, f.live.id!.rawValue])
+            try db.execute(
+                sql: "UPDATE source SET \(column) = ? WHERE id = ?",
+                arguments: [1 - off, f.live.id!.rawValue])
             #expect(try winner(f.series, 1, in: db) == onA.id!.rawValue)
             try expectOracle(db)
         }
@@ -477,7 +509,8 @@ struct ChapterRankRecordTests {
             let secondId = try scanlator("Second", in: db)
 
             try db.execute(
-                sql: "INSERT INTO origin_scanlator_priority (originId, scanlatorId, priority) VALUES (?, ?, 0), (?, ?, 1)",
+                sql:
+                    "INSERT INTO origin_scanlator_priority (originId, scanlatorId, priority) VALUES (?, ?, 0), (?, ?, 1)",
                 arguments: [f.a.id!.rawValue, secondId, f.a.id!.rawValue, firstId])
 
             #expect(try winner(f.series, 1, in: db) == second.id!.rawValue)
@@ -487,7 +520,9 @@ struct ChapterRankRecordTests {
             #expect(try winner(f.series, 1, in: db) == first.id!.rawValue)
             try expectOracle(db)
 
-            try db.execute(sql: "DELETE FROM origin_scanlator_priority WHERE scanlatorId = ?", arguments: [firstId])
+            try db.execute(
+                sql: "DELETE FROM origin_scanlator_priority WHERE scanlatorId = ?",
+                arguments: [firstId])
             #expect(try winner(f.series, 1, in: db) == second.id!.rawValue)
             try expectOracle(db)
         }
@@ -503,18 +538,22 @@ struct ChapterRankRecordTests {
             #expect(try winner(f.series, 1, in: db) == english.id!.rawValue)
 
             try db.execute(
-                sql: "UPDATE series_language_priority SET priority = -1 WHERE seriesId = ? AND language = 'ja'",
+                sql:
+                    "UPDATE series_language_priority SET priority = -1 WHERE seriesId = ? AND language = 'ja'",
                 arguments: [f.series.id!.rawValue])
 
             #expect(try winner(f.series, 1, in: db) == japanese.id!.rawValue)
             try expectOracle(db)
 
-            try db.execute(sql: "DELETE FROM series_language_priority WHERE seriesId = ?", arguments: [f.series.id!.rawValue])
+            try db.execute(
+                sql: "DELETE FROM series_language_priority WHERE seriesId = ?",
+                arguments: [f.series.id!.rawValue])
             #expect(try winner(f.series, 1, in: db) == japanese.id!.rawValue)
             try expectOracle(db)
 
             try db.execute(
-                sql: "INSERT INTO series_language_priority (seriesId, language, priority) VALUES (?, 'en', 0)",
+                sql:
+                    "INSERT INTO series_language_priority (seriesId, language, priority) VALUES (?, 'en', 0)",
                 arguments: [f.series.id!.rawValue])
             #expect(try winner(f.series, 1, in: db) == english.id!.rawValue)
             try expectOracle(db)
@@ -530,11 +569,15 @@ struct ChapterRankRecordTests {
             try Seed.chapter(3.5, origin: f.a, in: db)
             let before = db.totalChangesCount
 
-            try db.execute(sql: "UPDATE series SET numbering = 'split' WHERE id = ?", arguments: [f.series.id!.rawValue])
+            try db.execute(
+                sql: "UPDATE series SET numbering = 'split' WHERE id = ?",
+                arguments: [f.series.id!.rawValue])
 
             #expect(db.totalChangesCount - before == 1)
             try expectOracle(db)
-            try db.execute(sql: "UPDATE series SET showAllChapters = 1 WHERE id = ?", arguments: [f.series.id!.rawValue])
+            try db.execute(
+                sql: "UPDATE series SET showAllChapters = 1 WHERE id = ?",
+                arguments: [f.series.id!.rawValue])
             try expectOracle(db)
         }
     }
@@ -557,7 +600,9 @@ struct ChapterRankRecordTests {
             counts.append(count)
             if counts.count == 1 {
                 try await client.writer.write { db in
-                    try db.execute(sql: "UPDATE source SET disabled = 1 WHERE id = ?", arguments: [live.id!.rawValue])
+                    try db.execute(
+                        sql: "UPDATE source SET disabled = 1 WHERE id = ?",
+                        arguments: [live.id!.rawValue])
                 }
             } else {
                 break

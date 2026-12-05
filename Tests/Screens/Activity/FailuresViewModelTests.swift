@@ -8,6 +8,7 @@
 import Foundation
 import GRDB
 import Testing
+
 @testable import Aletheia
 
 @MainActor
@@ -27,7 +28,8 @@ struct FailuresViewModelTests {
     }
 
     private nonisolated static func failing(
-        _ slug: String, series: SeriesRecord, source: SourceRecord, attempted: TimeInterval, in db: Database
+        _ slug: String, series: SeriesRecord, source: SourceRecord, attempted: TimeInterval,
+        in db: Database
     ) throws {
         var origin = try Seed.origin(slug, series: series, source: source, in: db)
         origin.fetchError = "offline"
@@ -111,7 +113,8 @@ struct FailuresViewModelTests {
         #expect(vm.sections == vm.sections(by: .series))
 
         try await client.writer.write { db in
-            let one = try #require(try SourceRecord.filter(Column("slug") == "moe.test.one").fetchOne(db))
+            let one = try #require(
+                try SourceRecord.filter(Column("slug") == "moe.test.one").fetchOne(db))
             let delta = try Seed.series(title: "Delta", in: db)
             try Self.failing("delta-one", series: delta, source: one, attempted: 500, in: db)
         }
@@ -142,7 +145,9 @@ struct FailuresViewModelTests {
         let bySeries = vm.sections(by: .series)
 
         let marked = { (sections: [FailuresViewModel.Section]) in
-            Set(sections.flatMap { section in section.entries.compactMap { section.markers[$0.id] } })
+            Set(
+                sections.flatMap { section in section.entries.compactMap { section.markers[$0.id] }
+                })
         }
         #expect(marked(bySource) == ["y1YN", "Ockd"])
         #expect(marked(bySeries) == ["y1YN", "Ockd"])

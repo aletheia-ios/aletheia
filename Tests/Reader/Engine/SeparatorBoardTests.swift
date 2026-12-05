@@ -6,6 +6,7 @@
 //
 
 import Testing
+
 @testable import Aletheia
 
 @MainActor
@@ -52,6 +53,8 @@ struct SeparatorBoardTests {
 
         #expect(first)
         #expect(!second)
-        #expect(board.separator(for: .after(1), direction: .forward, residency: ChapterResidency()).crossed)
+        #expect(
+            board.separator(for: .after(1), direction: .forward, residency: ChapterResidency())
+                .crossed)
     }
 }

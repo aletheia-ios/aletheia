@@ -8,6 +8,7 @@
 import Foundation
 import GRDB
 import Testing
+
 @testable import Aletheia
 
 private enum Baka {
@@ -48,7 +49,8 @@ struct TrackerSyncerTests {
 
         func viewer(token: String) async throws -> TrackerViewer { throw TrackerError.unavailable }
 
-        func search(_ query: String, adult: Bool, token: String) async throws -> [TrackerCandidate] {
+        func search(_ query: String, adult: Bool, token: String) async throws -> [TrackerCandidate]
+        {
             throw TrackerError.unavailable
         }
 
@@ -78,7 +80,9 @@ struct TrackerSyncerTests {
             log: .shared)
     }
 
-    private func baka(_ database: DatabaseClient, _ network: RouteNetwork, _ keychain: KeychainStore)
+    private func baka(
+        _ database: DatabaseClient, _ network: RouteNetwork, _ keychain: KeychainStore
+    )
         -> TrackerSyncer
     {
         syncer(
@@ -215,7 +219,8 @@ struct TrackerSyncerTests {
         try await syncer(client, services: [.anilist: Unreachable()])
             .edit(row, update: TrackerUpdate(remoteId: 7))
 
-        let stored = try #require(try await client.reader.read { try SeriesTrackerRecord.fetchOne($0) })
+        let stored = try #require(
+            try await client.reader.read { try SeriesTrackerRecord.fetchOne($0) })
         #expect(stored.pendingProgress == nil)
         #expect(stored.pendingStatus == nil)
         #expect(stored.syncError == nil)
@@ -320,7 +325,8 @@ struct TrackerSyncerTests {
         }
         let network = RouteNetwork()
         network.serve("GET", "/v1/series/7", json: Baka.series())
-        network.serve("GET", "/v1/my/library/7", Baka.listing(progress: 2), Baka.listing(progress: 5))
+        network.serve(
+            "GET", "/v1/my/library/7", Baka.listing(progress: 2), Baka.listing(progress: 5))
         network.serve("PATCH", "/v1/my/library/7", json: #"{"status":200,"data":true}"#)
         let keychain = try Baka.keychain()
         defer { keychain.deleteAll() }
@@ -401,7 +407,8 @@ struct TrackerSyncerTests {
         let keychain = try Baka.keychain()
         defer { keychain.deleteAll() }
 
-        try await baka(client, network, keychain).edit(row, update: TrackerUpdate(remoteId: 7, score: 80))
+        try await baka(client, network, keychain).edit(
+            row, update: TrackerUpdate(remoteId: 7, score: 80))
 
         let body = try #require(network.requests("PATCH", "/v1/my/library/7").first).jsonBody
         #expect(Set(body.keys) == ["rating"])
@@ -467,7 +474,9 @@ struct TrackerSyncerTests {
             .remote(.mangaBaka, remoteId: 7)
 
         #expect(entry.progress == 3)
-        #expect(network.requests("GET", "/v1/my/library/7").first?.value(forHTTPHeaderField: "x-api-key") == "k")
+        #expect(
+            network.requests("GET", "/v1/my/library/7").first?.value(
+                forHTTPHeaderField: "x-api-key") == "k")
     }
 
     @Test
@@ -495,7 +504,8 @@ struct TrackerSyncerTests {
         let network = RouteNetwork()
         network.serve(
             "GET", "/v2/manga/7", StubNetwork.Reply(status: 401),
-            StubNetwork.Reply(body: Data(#"{"id":7,"title":"T","num_chapters":24,"nsfw":"white"}"#.utf8)))
+            StubNetwork.Reply(
+                body: Data(#"{"id":7,"title":"T","num_chapters":24,"nsfw":"white"}"#.utf8)))
         network.serve(
             "POST", "/v1/oauth2/token",
             json: #"{"access_token":"new","refresh_token":"r2","expires_in":3600}"#)
@@ -514,8 +524,12 @@ struct TrackerSyncerTests {
 
         let reads = network.requests("GET", "/v2/manga/7")
         #expect(entry.title == "T")
-        #expect(reads.map { $0.value(forHTTPHeaderField: "Authorization") } == ["Bearer old", "Bearer new"])
-        #expect(try keychain.load(TrackerCredential.self, account: "myanimelist")?.refreshToken == "r2")
+        #expect(
+            reads.map { $0.value(forHTTPHeaderField: "Authorization") } == [
+                "Bearer old", "Bearer new",
+            ])
+        #expect(
+            try keychain.load(TrackerCredential.self, account: "myanimelist")?.refreshToken == "r2")
     }
 
     @Test
@@ -582,10 +596,14 @@ struct TrackerSyncerTests {
 @MainActor
 struct CompositorTrackersTests {
 
-    private func trackers(_ client: DatabaseClient, _ network: RouteNetwork, _ keychain: KeychainStore)
+    private func trackers(
+        _ client: DatabaseClient, _ network: RouteNetwork, _ keychain: KeychainStore
+    )
         -> Compositor.Trackers
     {
-        let services: [Tracker: any TrackerService] = [.mangaBaka: MangaBakaService(network: network)]
+        let services: [Tracker: any TrackerService] = [
+            .mangaBaka: MangaBakaService(network: network)
+        ]
         let trackers = Compositor.Trackers(
             database: client,
             authority: TrackerAuthority(network: network, services: services, keychain: keychain),
@@ -625,7 +643,8 @@ struct CompositorTrackersTests {
         #expect(bodies.first?["progress_chapter"] as? Int == 5)
         #expect(bodies.last?["state"] as? String == "reading")
 
-        let row = try #require(try await client.reader.read { try SeriesTrackerRecord.fetchOne($0) })
+        let row = try #require(
+            try await client.reader.read { try SeriesTrackerRecord.fetchOne($0) })
         #expect(row.remoteProgress == 5)
         #expect(row.remoteStatus == .reading)
         #expect(row.pendingStatus == nil)
@@ -644,7 +663,9 @@ struct CompositorTrackersTests {
             }
         }
         let network = RouteNetwork()
-        for path in ["/v1/series/7", "/v1/series/8"] { network.serve("GET", path, json: Baka.series()) }
+        for path in ["/v1/series/7", "/v1/series/8"] {
+            network.serve("GET", path, json: Baka.series())
+        }
         for path in ["/v1/my/library/7", "/v1/my/library/8"] {
             network.serve("GET", path, status: 401, json: "{}")
         }
@@ -656,7 +677,9 @@ struct CompositorTrackersTests {
         await until { subject.needingSignIn.contains(.mangaBaka) }
 
         let rows = try await client.reader.read { try SeriesTrackerRecord.fetchAll($0) }
-        let listings = network.requests.filter { $0.url?.path().hasPrefix("/v1/my/library") == true }
+        let listings = network.requests.filter {
+            $0.url?.path().hasPrefix("/v1/my/library") == true
+        }
         #expect(subject.needingSignIn == [.mangaBaka])
         #expect(listings.count == 1)
         #expect(rows.allSatisfy { $0.pendingProgress == 5 && $0.syncError == nil })

@@ -7,13 +7,16 @@
 
 import Foundation
 import Testing
+
 @testable import Aletheia
 
 @Suite("ReadingStreak")
 struct ReadingStreakTests {
 
     private func noon(_ year: Int, _ month: Int, _ day: Int) throws -> Date {
-        try #require(Calendar.current.date(from: DateComponents(year: year, month: month, day: day, hour: 12)))
+        try #require(
+            Calendar.current.date(
+                from: DateComponents(year: year, month: month, day: day, hour: 12)))
     }
 
     @Test

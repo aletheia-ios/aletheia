@@ -7,6 +7,7 @@
 
 import CoreGraphics
 import Testing
+
 @testable import Aletheia
 
 @Suite("Droplet")
@@ -15,7 +16,12 @@ struct DropletTests {
     private static let size = CGSize(width: 100, height: 100)
 
     private static let lasso = Droplet(
-        strokes: [[CGPoint(x: 0.1, y: 0.1), CGPoint(x: 0.9, y: 0.1), CGPoint(x: 0.9, y: 0.9), CGPoint(x: 0.1, y: 0.9)]],
+        strokes: [
+            [
+                CGPoint(x: 0.1, y: 0.1), CGPoint(x: 0.9, y: 0.1), CGPoint(x: 0.9, y: 0.9),
+                CGPoint(x: 0.1, y: 0.9),
+            ]
+        ],
         brush: 0.01, origin: .drawn)
 
     @Test
@@ -45,13 +51,19 @@ struct DropletTests {
             .failed(.offline),
         ].map(\.name)
 
-        #expect(names == ["reading", "read", "translating", "done", "blank", "unavailable", "failed(offline)"])
+        #expect(
+            names == [
+                "reading", "read", "translating", "done", "blank", "unavailable", "failed(offline)",
+            ])
     }
 
     @Test(arguments: [
-            (["THE BALL BOUNCED", "AWAY BEFORE IT"], "THE BALL BOUNCED AWAY BEFORE IT"),
-            (["\u{3053}\u{308C}\u{306F}\u{4F55}", "\u{3067}\u{3059}\u{304B}"], "\u{3053}\u{308C}\u{306F}\u{4F55}\u{3067}\u{3059}\u{304B}"),
-        ])
+        (["THE BALL BOUNCED", "AWAY BEFORE IT"], "THE BALL BOUNCED AWAY BEFORE IT"),
+        (
+            ["\u{3053}\u{308C}\u{306F}\u{4F55}", "\u{3067}\u{3059}\u{304B}"],
+            "\u{3053}\u{308C}\u{306F}\u{4F55}\u{3067}\u{3059}\u{304B}"
+        ),
+    ])
     func joinsLines(lines: [String], expected: String) {
         var droplet = Self.lasso
         droplet.lines = lines

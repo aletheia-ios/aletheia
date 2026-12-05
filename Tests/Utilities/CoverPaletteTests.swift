@@ -7,6 +7,7 @@
 
 import CoreGraphics
 import Testing
+
 @testable import Aletheia
 
 @Suite("CoverPalette")
@@ -18,8 +19,10 @@ struct CoverPaletteTests {
         let context = try #require(
             CGContext(
                 data: nil, width: side, height: side, bitsPerComponent: 8, bytesPerRow: side * 4,
-                space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
-        let pixels = try #require(context.data?.bindMemory(to: UInt8.self, capacity: side * side * 4))
+                space: CGColorSpaceCreateDeviceRGB(),
+                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+        let pixels = try #require(
+            context.data?.bindMemory(to: UInt8.self, capacity: side * side * 4))
         for row in 0..<side {
             for column in 0..<side {
                 let (red, green, blue) = colour(row)

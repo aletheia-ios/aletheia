@@ -8,6 +8,7 @@
 import Foundation
 import GRDB
 import Testing
+
 @testable import Aletheia
 
 @Suite("DetailsComposer.Recommendations")
@@ -17,11 +18,13 @@ struct DetailsComposerRecommendationsTests {
     func seed() async throws {
         let client = try DatabaseClient(inMemory: ())
         let earliest = try #require(
-            Calendar(identifier: .gregorian).date(from: DateComponents(year: 2019, month: 3, day: 1)))
+            Calendar(identifier: .gregorian).date(
+                from: DateComponents(year: 2019, month: 3, day: 1)))
         let id = try await client.writer.write { db in
             let series = try Seed.series(title: "Omniscient Reader", in: db)
             _ = try TitleRecord.findOrCreate(
-                TitleRecord(id: nil, seriesId: series.id!, metadataId: nil, value: "Alt Title"), in: db)
+                TitleRecord(id: nil, seriesId: series.id!, metadataId: nil, value: "Alt Title"),
+                in: db)
             let origin = try Seed.origin(series: series, source: try Seed.source(in: db), in: db)
             var dated = try Seed.chapter(1, origin: origin, in: db)
             dated.publishedDate = earliest

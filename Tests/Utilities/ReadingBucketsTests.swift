@@ -7,6 +7,7 @@
 
 import Foundation
 import Testing
+
 @testable import Aletheia
 
 @Suite("ReadingBuckets")
@@ -25,11 +26,13 @@ struct ReadingBucketsTests {
     }
 
     private func session(
-        _ id: Int64 = 1, from start: TimeInterval, to end: TimeInterval, pages: Int, chapters: Int = 0
+        _ id: Int64 = 1, from start: TimeInterval, to end: TimeInterval, pages: Int,
+        chapters: Int = 0
     ) -> ReadingSessionEntry {
         ReadingSessionEntry(
             id: id, seriesId: 1, seriesTitle: "Alpha", pagesRead: pages, chaptersRead: chapters,
-            startedDate: monday.addingTimeInterval(start), endedDate: monday.addingTimeInterval(end),
+            startedDate: monday.addingTimeInterval(start),
+            endedDate: monday.addingTimeInterval(end),
             localDayKey: 0, alive: true, cover: nil, path: nil)
     }
 
@@ -37,13 +40,25 @@ struct ReadingBucketsTests {
     func hourlySplit() {
         let sittings = [session(from: 13.5 * hour, to: 14.5 * hour, pages: 60, chapters: 2)]
 
-        let buckets = ReadingBuckets.hourly(sittings, on: monday.addingTimeInterval(10 * hour), calendar: calendar)
+        let buckets = ReadingBuckets.hourly(
+            sittings, on: monday.addingTimeInterval(10 * hour), calendar: calendar)
 
         #expect(buckets.count == 24)
         #expect(buckets.first?.start == monday)
-        #expect(buckets[13] == ReadingBuckets.Bucket(start: monday.addingTimeInterval(13 * hour), pages: 30, chapters: 1, seconds: 1_800))
-        #expect(buckets[14] == ReadingBuckets.Bucket(start: monday.addingTimeInterval(14 * hour), pages: 30, chapters: 1, seconds: 1_800))
-        #expect(buckets.enumerated().filter { ![13, 14].contains($0.offset) }.allSatisfy { $0.element.isEmpty })
+        #expect(
+            buckets[13]
+                == ReadingBuckets.Bucket(
+                    start: monday.addingTimeInterval(13 * hour), pages: 30, chapters: 1,
+                    seconds: 1_800))
+        #expect(
+            buckets[14]
+                == ReadingBuckets.Bucket(
+                    start: monday.addingTimeInterval(14 * hour), pages: 30, chapters: 1,
+                    seconds: 1_800))
+        #expect(
+            buckets.enumerated().filter { ![13, 14].contains($0.offset) }.allSatisfy {
+                $0.element.isEmpty
+            })
     }
 
     @Test
@@ -62,7 +77,8 @@ struct ReadingBucketsTests {
     func dailyAcrossMidnight() {
         let sittings = [session(from: 23 * hour, to: 25 * hour, pages: 20)]
 
-        let buckets = ReadingBuckets.daily(sittings, weekOf: monday.addingTimeInterval(2 * day), calendar: calendar)
+        let buckets = ReadingBuckets.daily(
+            sittings, weekOf: monday.addingTimeInterval(2 * day), calendar: calendar)
 
         #expect(buckets.count == 7)
         #expect(buckets.first?.start == monday)
@@ -77,7 +93,9 @@ struct ReadingBucketsTests {
             session(2, from: 2 * day, to: 2 * day + hour, pages: 7),
         ]
 
-        let bucket = try #require(ReadingBuckets.day(sittings, on: monday.addingTimeInterval(day + hour), calendar: calendar))
+        let bucket = try #require(
+            ReadingBuckets.day(
+                sittings, on: monday.addingTimeInterval(day + hour), calendar: calendar))
 
         #expect(bucket.start == monday.addingTimeInterval(day))
         #expect(bucket.pages == 10)
@@ -91,7 +109,9 @@ struct ReadingBucketsTests {
             session(3, from: -day, to: -day + hour, pages: 100),
         ]
 
-        let bucket = try #require(ReadingBuckets.week(sittings, weekOf: monday.addingTimeInterval(4 * day), calendar: calendar))
+        let bucket = try #require(
+            ReadingBuckets.week(
+                sittings, weekOf: monday.addingTimeInterval(4 * day), calendar: calendar))
 
         #expect(bucket.start == monday)
         #expect(bucket.value(.pages) == 10)
@@ -106,7 +126,8 @@ struct ReadingBucketsTests {
             session(2, from: 12 * hour, to: 12.5 * hour, pages: 20),
         ]
 
-        let average = ReadingBuckets.averageActive(sittings, of: .hour, metric: .pages, calendar: calendar)
+        let average = ReadingBuckets.averageActive(
+            sittings, of: .hour, metric: .pages, calendar: calendar)
 
         #expect(average == 15)
     }
@@ -115,8 +136,11 @@ struct ReadingBucketsTests {
     func averageEmpty() {
         let sittings = [session(from: hour, to: 2 * hour, pages: 10, chapters: 0)]
 
-        #expect(ReadingBuckets.averageActive([], of: .day, metric: .pages, calendar: calendar) == nil)
-        #expect(ReadingBuckets.averageActive(sittings, of: .day, metric: .chapters, calendar: calendar) == nil)
+        #expect(
+            ReadingBuckets.averageActive([], of: .day, metric: .pages, calendar: calendar) == nil)
+        #expect(
+            ReadingBuckets.averageActive(sittings, of: .day, metric: .chapters, calendar: calendar)
+                == nil)
     }
 
     @Test
@@ -124,9 +148,11 @@ struct ReadingBucketsTests {
         let onTheHour = session(1, from: 14 * hour, to: 14.5 * hour, pages: 1)
         let straddler = session(2, from: 13.5 * hour, to: 14.5 * hour, pages: 1)
         let instant = session(3, from: 13.25 * hour, to: 13.25 * hour, pages: 1)
-        let bucket = ReadingBuckets.Bucket(start: monday.addingTimeInterval(13 * hour), pages: 0, chapters: 0, seconds: 0)
+        let bucket = ReadingBuckets.Bucket(
+            start: monday.addingTimeInterval(13 * hour), pages: 0, chapters: 0, seconds: 0)
 
-        let listed = ReadingBuckets.sittings([onTheHour, straddler, instant], in: bucket, of: .hour, calendar: calendar)
+        let listed = ReadingBuckets.sittings(
+            [onTheHour, straddler, instant], in: bucket, of: .hour, calendar: calendar)
 
         #expect(listed.map(\.id) == [2, 3])
     }

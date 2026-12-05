@@ -8,6 +8,7 @@
 import Foundation
 import JavaScriptCore
 import Testing
+
 @testable import Aletheia
 
 @Suite("WebAuthCapturer")
@@ -38,7 +39,8 @@ struct WebAuthCapturerTests {
     @Test
     func interactiveBeginIsForwarded() throws {
         let context = try listening()
-        context.evaluateScript(#"post({ source: "cloudflare-challenge", event: "interactiveBegin" })"#)
+        context.evaluateScript(
+            #"post({ source: "cloudflare-challenge", event: "interactiveBegin" })"#)
 
         #expect(context.exception == nil)
         #expect(forwarded(context) == ["interactiveBegin"])

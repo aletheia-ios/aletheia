@@ -9,6 +9,7 @@ import Foundation
 import GRDB
 import Tagged
 import Testing
+
 @testable import Aletheia
 
 @MainActor
@@ -81,7 +82,8 @@ struct OriginMigrationCommitterTests {
         }
     }
 
-    private func progress(onSlug slug: String, in client: DatabaseClient) throws -> [Double: Double] {
+    private func progress(onSlug slug: String, in client: DatabaseClient) throws -> [Double: Double]
+    {
         try client.reader.read { db in
             let origin = try #require(
                 try OriginRecord.filter(OriginRecord.Columns.slug == slug).fetchOne(db))
@@ -124,7 +126,8 @@ struct OriginMigrationCommitterTests {
         let client = try DatabaseClient(inMemory: ())
         let seeded = try await seeded(in: client)
         _ = try await client.writer.write { db in
-            try Seed.origin(Self.slug, series: seeded.series, source: seeded.target, priority: 1, in: db)
+            try Seed.origin(
+                Self.slug, series: seeded.series, source: seeded.target, priority: 1, in: db)
         }
         let committer = committer(client, mode: .copy)
 

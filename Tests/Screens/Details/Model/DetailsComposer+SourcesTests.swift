@@ -9,6 +9,7 @@ import Foundation
 import GRDB
 import Tagged
 import Testing
+
 @testable import Aletheia
 
 @MainActor
@@ -83,7 +84,10 @@ struct DetailsComposerSourcesTests {
         await model.scanlators()
 
         #expect(model.origins.map(\.marker) == ["y1YN", "Ockd", nil])
-        #expect(model.origins.map(\.label) == ["moe.test.one (y1YN)", "moe.test.one (Ockd)", "moe.test.two"])
+        #expect(
+            model.origins.map(\.label) == [
+                "moe.test.one (y1YN)", "moe.test.one (Ockd)", "moe.test.two",
+            ])
         #expect(model.scanlatorOrder.map(\.marker) == ["y1YN", "Ockd", nil])
     }
 

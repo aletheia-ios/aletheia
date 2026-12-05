@@ -9,6 +9,7 @@ import Foundation
 import GRDB
 import Tagged
 import Testing
+
 @testable import Aletheia
 
 @Suite("ContinueTarget")
@@ -31,7 +32,9 @@ struct ContinueTargetTests {
 
             let targets = try ContinueTarget.resolve(for: [series.id!.rawValue], in: db)
 
-            #expect(targets[series.id!.rawValue] == .resume(chapterId: newer.id!, number: 2, progress: 0.5))
+            #expect(
+                targets[series.id!.rawValue]
+                    == .resume(chapterId: newer.id!, number: 2, progress: 0.5))
         }
     }
 
@@ -58,8 +61,10 @@ struct ContinueTargetTests {
         try client.writer.write { db in
             let source = try Seed.source(in: db)
             let series = try Seed.series(in: db)
-            let first = try Seed.origin("first", series: series, source: source, priority: 0, in: db)
-            let second = try Seed.origin("second", series: series, source: source, priority: 1, in: db)
+            let first = try Seed.origin(
+                "first", series: series, source: source, priority: 0, in: db)
+            let second = try Seed.origin(
+                "second", series: series, source: source, priority: 1, in: db)
             try Seed.chapter(1, origin: first, progress: 1, in: db)
             try Seed.chapter(2, origin: first, progress: 1, in: db)
             try Seed.chapter(3, origin: first, in: db)
@@ -69,7 +74,8 @@ struct ContinueTargetTests {
 
             let tally = try ContinueTarget.tallied(for: [id], in: db).tallies[id]
 
-            let rich = try RichfulEntryView.filter(RichfulEntryView.Columns.seriesId == id).fetchOne(db)
+            let rich = try RichfulEntryView.filter(RichfulEntryView.Columns.seriesId == id)
+                .fetchOne(db)
             #expect(tally == ContinueTarget.Tally(total: 4, read: 2))
             #expect(tally?.total == rich?.totalChapterCount)
             #expect(tally?.read == rich?.readChapterCount)
@@ -124,7 +130,9 @@ struct ContinueTargetTests {
 
     @Test
     func pickLowestUnfinished() {
-        let candidates = [candidate(5), candidate(1, progress: 1), candidate(3), candidate(2, progress: 1)]
+        let candidates = [
+            candidate(5), candidate(1, progress: 1), candidate(3), candidate(2, progress: 1),
+        ]
 
         let target = ContinueTarget.pick(candidates)
 
@@ -144,7 +152,10 @@ struct ContinueTargetTests {
             candidate(2, progress: 0.3, read: 1_000),
             candidate(3),
         ]
-        let noPartial = [candidate(1, progress: 0.5, read: 9_000, canRead: false), candidate(2, canRead: false), candidate(3)]
+        let noPartial = [
+            candidate(1, progress: 0.5, read: 9_000, canRead: false), candidate(2, canRead: false),
+            candidate(3),
+        ]
 
         let resumed = ContinueTarget.pick(candidates)
         let started = ContinueTarget.pick(noPartial)
@@ -155,7 +166,9 @@ struct ContinueTargetTests {
 
     @Test
     func pickNoneWhenUnreadable() {
-        let candidates = [candidate(1, progress: 0.5, read: 1_000, canRead: false), candidate(2, canRead: false)]
+        let candidates = [
+            candidate(1, progress: 0.5, read: 1_000, canRead: false), candidate(2, canRead: false),
+        ]
 
         #expect(ContinueTarget.pick(candidates) == nil)
     }
@@ -176,7 +189,8 @@ struct ContinueTargetTests {
             let source = try Seed.source("moe.test.connected", in: db)
             let series = try Seed.series(in: db)
             let connected = try Seed.origin("a", series: series, source: source, in: db)
-            let disconnected = try Seed.origin("b", series: series, source: nil, priority: 1, in: db)
+            let disconnected = try Seed.origin(
+                "b", series: series, source: nil, priority: 1, in: db)
             try Seed.chapter(1, origin: disconnected, path: "1", in: db)
             let next = try Seed.chapter(2, origin: connected, in: db)
             var slugs: [String?] = []

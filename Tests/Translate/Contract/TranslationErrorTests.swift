@@ -6,25 +6,26 @@
 //
 
 import Testing
+
 @testable import Aletheia
 
 @Suite("TranslationError")
 struct TranslationErrorTests {
 
     @Test(arguments: [
-            (TranslationError.quotaExhausted, true), (.tooLong, true), (.notDrawable, true),
-            (.outsidePanel, true), (.offline, false), (.throttled, false), (.untranslatable, false),
-            (.unreadable, false), (.undetectable, false),
-        ])
+        (TranslationError.quotaExhausted, true), (.tooLong, true), (.notDrawable, true),
+        (.outsidePanel, true), (.offline, false), (.throttled, false), (.untranslatable, false),
+        (.unreadable, false), (.undetectable, false),
+    ])
     func terminal(error: TranslationError, expected: Bool) {
         #expect(error.isTerminal == expected)
     }
 
     @Test(arguments: [
-            (TranslationError.offline, true), (.throttled, true), (.untranslatable, true),
-            (.quotaExhausted, false), (.tooLong, false), (.notDrawable, false),
-            (.outsidePanel, false), (.unreadable, false), (.undetectable, false),
-        ])
+        (TranslationError.offline, true), (.throttled, true), (.untranslatable, true),
+        (.quotaExhausted, false), (.tooLong, false), (.notDrawable, false),
+        (.outsidePanel, false), (.unreadable, false), (.undetectable, false),
+    ])
     func retryable(error: TranslationError, expected: Bool) {
         #expect(error.isRetryable == expected)
     }

@@ -8,6 +8,7 @@
 import Foundation
 import GRDB
 import Testing
+
 @testable import Aletheia
 
 @Suite("SeriesRecord+Matching")
@@ -103,7 +104,8 @@ struct SeriesRecordMatchingTests {
             return (alpha, beta)
         }
 
-        let matches = try match([stub("z", "Nothing"), stub("beta", "?"), stub("y", "alpha")], in: client)
+        let matches = try match(
+            [stub("z", "Nothing"), stub("beta", "?"), stub("y", "alpha")], in: client)
 
         #expect(
             matches == [

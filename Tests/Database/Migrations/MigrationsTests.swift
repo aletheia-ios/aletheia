@@ -9,6 +9,7 @@ import Foundation
 import GRDB
 import Tagged
 import Testing
+
 @testable import Aletheia
 
 @Suite("Migrations")
@@ -38,7 +39,11 @@ struct MigrationsTests {
         try queue.write { db in
             try db.drop(table: SeriesEventRecord.databaseTableName)
             try Seed.series(
-                title: "Alpha", configure: { $0.addedDate = added; $0.status = .reading }, in: db)
+                title: "Alpha",
+                configure: {
+                    $0.addedDate = added
+                    $0.status = .reading
+                }, in: db)
             try Seed.series(title: "Beta", configure: { $0.addedDate = added }, in: db)
             try Seed.series(title: "Gamma", inLibrary: false, in: db)
         }
@@ -79,7 +84,8 @@ struct MigrationsTests {
                 }
             }
             try db.execute(
-                sql: "INSERT INTO \(CollectionRecord.databaseTableName) (name, createdDate, updatedDate) VALUES ('Old', ?, ?)",
+                sql:
+                    "INSERT INTO \(CollectionRecord.databaseTableName) (name, createdDate, updatedDate) VALUES ('Old', ?, ?)",
                 arguments: [Date.now, Date.now])
             try db.execute(
                 sql: """
@@ -102,11 +108,15 @@ struct MigrationsTests {
     }
 
     private func database163() throws -> (DatabaseQueue, DatabaseMigrator) {
-        let (queue, migrator) = try database(at: DatabaseVersion(1, 6, 0), description: "visibility")
+        let (queue, migrator) = try database(
+            at: DatabaseVersion(1, 6, 0), description: "visibility")
         try queue.write { db in
             try db.drop(table: ChapterRankRecord.databaseTableName)
             try db.drop(view: BestChapterView.databaseTableName)
-            try db.execute(sql: "CREATE VIEW \(BestChapterView.databaseTableName) AS \(BestChapterOracle.definition)")
+            try db.execute(
+                sql:
+                    "CREATE VIEW \(BestChapterView.databaseTableName) AS \(BestChapterOracle.definition)"
+            )
         }
         return (queue, migrator)
     }
@@ -142,7 +152,8 @@ struct MigrationsTests {
             #expect(try ChapterRankRecord.fetchCount(db) == 5)
             #expect(try BestChapterOracle.mismatches(in: db).isEmpty)
             #expect(try Row.fetchOne(db, sql: counts) == before)
-            let triggers = try Set(String.fetchAll(db, sql: "SELECT name FROM sqlite_master WHERE type = 'trigger'"))
+            let triggers = try Set(
+                String.fetchAll(db, sql: "SELECT name FROM sqlite_master WHERE type = 'trigger'"))
             #expect(ChapterRankRecord.triggerNames.isSubset(of: triggers))
         }
     }
@@ -155,7 +166,10 @@ struct MigrationsTests {
             let series = try Seed.series(in: db)
             let late = try Seed.origin("late", series: series, source: source, priority: 1, in: db)
             try Seed.chapter(1, origin: late, in: db)
-            return (series, try Seed.origin("early", series: series, source: source, priority: 0, in: db))
+            return (
+                series,
+                try Seed.origin("early", series: series, source: source, priority: 0, in: db)
+            )
         }
         try migrator.migrate(queue)
 
@@ -178,7 +192,8 @@ struct MigrationsTests {
 
         try queue.read { db in
             #expect(try ChapterRankRecord.fetchCount(db) == 0)
-            let triggers = try Set(String.fetchAll(db, sql: "SELECT name FROM sqlite_master WHERE type = 'trigger'"))
+            let triggers = try Set(
+                String.fetchAll(db, sql: "SELECT name FROM sqlite_master WHERE type = 'trigger'"))
             #expect(ChapterRankRecord.triggerNames.isSubset(of: triggers))
         }
     }

@@ -9,6 +9,7 @@ import Foundation
 import GRDB
 import Tagged
 import Testing
+
 @testable import Aletheia
 
 @Suite("HomeViewModel")
@@ -21,13 +22,15 @@ struct HomeViewModelTests {
     private nonisolated static func series(
         _ title: String, inLibrary: Bool = true, source: SourceRecord, in db: Database
     ) throws -> (SeriesRecord, OriginRecord) {
-        let series = try Seed.series(title: title, inLibrary: inLibrary, configure: { $0.addedDate = added }, in: db)
+        let series = try Seed.series(
+            title: title, inLibrary: inLibrary, configure: { $0.addedDate = added }, in: db)
         return (series, try Seed.origin(title.lowercased(), series: series, source: source, in: db))
     }
 
     @discardableResult
     private nonisolated static func chapter(
-        _ number: Double, of origin: OriginRecord, days: Double, progress: Double = 0, in db: Database
+        _ number: Double, of origin: OriginRecord, days: Double, progress: Double = 0,
+        in db: Database
     ) throws -> ChapterRecord {
         var chapter = try Seed.chapter(number, origin: origin, progress: progress, in: db)
         chapter.publishedDate = added.addingTimeInterval(days * day)
@@ -66,7 +69,8 @@ struct HomeViewModelTests {
             try Self.chapter(1, of: origin, days: -1, progress: 1, in: db)
             try Self.chapter(2, of: origin, days: 1, in: db)
             try Self.chapter(3, of: origin, days: 2, in: db)
-            let author = try AuthorRecord.findOrCreate(AuthorRecord(id: nil, name: "Writer"), in: db)
+            let author = try AuthorRecord.findOrCreate(
+                AuthorRecord(id: nil, name: "Writer"), in: db)
             var credit = SeriesAuthorRecord(seriesId: series.id!, authorId: author.id!)
             try credit.insert(db)
             return series
@@ -125,7 +129,8 @@ struct HomeViewModelTests {
         }
 
         let rows = try client.reader.read { db in
-            try HomeViewModel.updating(excluded: [a.id!.rawValue], limit: 2, canRead: { _ in true }, in: db)
+            try HomeViewModel.updating(
+                excluded: [a.id!.rawValue], limit: 2, canRead: { _ in true }, in: db)
         }
 
         #expect(rows.map(\.entry.seriesId) == [b.id!.rawValue, c.id!.rawValue])
@@ -135,7 +140,8 @@ struct HomeViewModelTests {
     func updatingLibraryOnly() throws {
         let client = try DatabaseClient(inMemory: ())
         try client.writer.write { db in
-            let (_, origin) = try Self.series("Alpha", inLibrary: false, source: try Seed.source(in: db), in: db)
+            let (_, origin) = try Self.series(
+                "Alpha", inLibrary: false, source: try Seed.source(in: db), in: db)
             try Self.chapter(1, of: origin, days: 1, in: db)
         }
 
@@ -150,8 +156,10 @@ struct HomeViewModelTests {
     func updatingCanRead() throws {
         let client = try DatabaseClient(inMemory: ())
         let readable = try client.writer.write { db in
-            let (readable, ra) = try Self.series("Alpha", source: try Seed.source("moe.test.a", in: db), in: db)
-            let (_, rb) = try Self.series("Beta", source: try Seed.source("moe.test.b", in: db), in: db)
+            let (readable, ra) = try Self.series(
+                "Alpha", source: try Seed.source("moe.test.a", in: db), in: db)
+            let (_, rb) = try Self.series(
+                "Beta", source: try Seed.source("moe.test.b", in: db), in: db)
             try Self.chapter(1, of: ra, days: 1, in: db)
             try Self.chapter(1, of: rb, days: 2, in: db)
             return readable
@@ -161,7 +169,10 @@ struct HomeViewModelTests {
         let rows = try client.reader.read { db in
             try HomeViewModel.updating(
                 excluded: [], limit: 5,
-                canRead: { asked.insert($0); return $0 == "moe.test.a" }, in: db)
+                canRead: {
+                    asked.insert($0)
+                    return $0 == "moe.test.a"
+                }, in: db)
         }
 
         #expect(rows.map(\.entry.seriesId) == [readable.id!.rawValue])
@@ -209,10 +220,15 @@ struct HomeViewModelTests {
         }
 
         let dates = try client.reader.read { db in
-            try HomeViewModel.activity(excluded: [], since: Self.added.addingTimeInterval(2 * Self.day), in: db)
+            try HomeViewModel.activity(
+                excluded: [], since: Self.added.addingTimeInterval(2 * Self.day), in: db)
         }
 
-        #expect(Set(dates) == [Self.added.addingTimeInterval(5 * Self.day), Self.added.addingTimeInterval(6 * Self.day)])
+        #expect(
+            Set(dates) == [
+                Self.added.addingTimeInterval(5 * Self.day),
+                Self.added.addingTimeInterval(6 * Self.day),
+            ])
     }
 
     @Test

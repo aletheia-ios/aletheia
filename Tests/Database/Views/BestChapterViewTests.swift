@@ -8,6 +8,7 @@
 import GRDB
 import Tagged
 import Testing
+
 @testable import Aletheia
 
 @Suite("BestChapterView")
@@ -46,7 +47,8 @@ struct BestChapterViewTests {
     func unavailableSourceHidden(state: (disabled: Bool, installed: Bool)) throws {
         let client = try DatabaseClient(inMemory: ())
         try client.writer.write { db in
-            let source = try Seed.source(disabled: state.disabled, installed: state.installed, in: db)
+            let source = try Seed.source(
+                disabled: state.disabled, installed: state.installed, in: db)
             let series = try Seed.series(in: db)
             let origin = try Seed.origin(series: series, source: source, in: db)
             try Seed.chapter(1, origin: origin, in: db)
@@ -117,10 +119,11 @@ struct BestChapterViewTests {
         let client = try DatabaseClient(inMemory: ())
         try client.writer.write { db in
             let source = try Seed.source(in: db)
-            let series = try Seed.series(configure: {
-                $0.numbering = numbering
-                $0.showAllChapters = showAll
-            }, in: db)
+            let series = try Seed.series(
+                configure: {
+                    $0.numbering = numbering
+                    $0.showAllChapters = showAll
+                }, in: db)
             let origin = try Seed.origin(series: series, source: source, in: db)
             try Seed.chapter(3, origin: origin, in: db)
             try Seed.chapter(3.1, origin: origin, in: db)

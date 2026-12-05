@@ -7,6 +7,7 @@
 
 import Foundation
 import Testing
+
 @testable import Aletheia
 
 @Suite("PerformanceReports")
@@ -38,18 +39,24 @@ struct PerformanceReportsTests {
 
     @Test
     func emptyHistogram() {
-        #expect(PerformanceReport.total([PerformanceReport.Bucket(start: 0, end: 1, count: 0)]) == nil)
+        #expect(
+            PerformanceReport.total([PerformanceReport.Bucket(start: 0, end: 1, count: 0)]) == nil)
         #expect(PerformanceReport.average([]) == nil)
     }
 
     @Test
     func byVersion() {
         let reports = [
-            report("1.6.0", day: 1, launch: .milliseconds(400), frozen: .seconds(2), peak: 100, hitches: 1),
-            report("1.7.0", day: 3, launch: .milliseconds(900), frozen: .seconds(8), peak: 300, hitches: 3,
-                   timings: ["Home Ready": .milliseconds(600)]),
-            report("1.7.0", day: 2, launch: .milliseconds(700), frozen: .seconds(4), peak: 500,
-                   timings: ["Home Ready": .milliseconds(800)]),
+            report(
+                "1.6.0", day: 1, launch: .milliseconds(400), frozen: .seconds(2), peak: 100,
+                hitches: 1),
+            report(
+                "1.7.0", day: 3, launch: .milliseconds(900), frozen: .seconds(8), peak: 300,
+                hitches: 3,
+                timings: ["Home Ready": .milliseconds(600)]),
+            report(
+                "1.7.0", day: 2, launch: .milliseconds(700), frozen: .seconds(4), peak: 500,
+                timings: ["Home Ready": .milliseconds(800)]),
         ]
 
         let summaries = PerformanceSummary.byVersion(reports)
@@ -70,7 +77,9 @@ struct PerformanceReportsTests {
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: folder) }
         let store = PerformanceReports(folder: folder)
-        let saved = report("1.7.0", day: 5, launch: .milliseconds(450), timings: ["Details Open": .milliseconds(120)])
+        let saved = report(
+            "1.7.0", day: 5, launch: .milliseconds(450),
+            timings: ["Details Open": .milliseconds(120)])
 
         store.save(saved, raw: Data("{}".utf8))
 

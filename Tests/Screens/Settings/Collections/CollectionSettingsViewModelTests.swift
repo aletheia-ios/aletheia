@@ -9,6 +9,7 @@ import Foundation
 import GRDB
 import Tagged
 import Testing
+
 @testable import Aletheia
 
 @MainActor
@@ -16,12 +17,14 @@ import Testing
 struct CollectionSettingsViewModelTests {
 
     private func model(
-        _ client: DatabaseClient, rules: Compositor.Rules = Compositor.Rules(), lists: SourceLists? = nil
+        _ client: DatabaseClient, rules: Compositor.Rules = Compositor.Rules(),
+        lists: SourceLists? = nil
     ) -> CollectionSettingsViewModel {
         let registry = Seed.registry(client)
         return CollectionSettingsViewModel(
             database: client,
-            assets: Compositor.Assets(database: client, registry: registry, network: NetworkService()),
+            assets: Compositor.Assets(
+                database: client, registry: registry, network: NetworkService()),
             rules: rules,
             lists: lists)
     }
@@ -34,15 +37,23 @@ struct CollectionSettingsViewModelTests {
         .condition(RuleCondition(field: .tag, comparator: .is, value: .reference(name)))
     }
 
-    private func draft(_ name: String, hidden: Bool = false, faceId: Bool = false) -> CollectionForm.Draft {
-        CollectionForm.Draft(name: name, description: nil, hideFromHome: hidden, requiresFaceId: faceId)
+    private func draft(_ name: String, hidden: Bool = false, faceId: Bool = false)
+        -> CollectionForm.Draft
+    {
+        CollectionForm.Draft(
+            name: name, description: nil, hideFromHome: hidden, requiresFaceId: faceId)
     }
 
-    private func record(_ id: CollectionRecord.ID, in client: DatabaseClient) throws -> CollectionRecord {
-        try #require(try client.reader.read { db in try CollectionRecord.fetchOne(db, key: id.rawValue) })
+    private func record(_ id: CollectionRecord.ID, in client: DatabaseClient) throws
+        -> CollectionRecord
+    {
+        try #require(
+            try client.reader.read { db in try CollectionRecord.fetchOne(db, key: id.rawValue) })
     }
 
-    private func members(of id: CollectionRecord.ID, in client: DatabaseClient) throws -> Set<SeriesRecord.ID> {
+    private func members(of id: CollectionRecord.ID, in client: DatabaseClient) throws -> Set<
+        SeriesRecord.ID
+    > {
         try client.reader.read { db in
             try Set(
                 SeriesCollectionRecord
@@ -127,13 +138,17 @@ struct CollectionSettingsViewModelTests {
 
         #expect(vm.collections.isEmpty)
         #expect(try members(of: collection.id!, in: client).isEmpty)
-        #expect(try await client.reader.read { db in try SeriesRecord.exists(db, key: series.id!.rawValue) })
+        #expect(
+            try await client.reader.read { db in
+                try SeriesRecord.exists(db, key: series.id!.rawValue)
+            })
     }
 
     @Test
     func toggles() async throws {
         let client = try DatabaseClient(inMemory: ())
-        let collection = try await client.writer.write { db in try Seed.collection("Shelf", in: db) }
+        let collection = try await client.writer.write { db in try Seed.collection("Shelf", in: db)
+        }
         let vm = model(client)
 
         await vm.setHideFromHome(true, for: collection.id!)
@@ -200,7 +215,8 @@ struct CollectionSettingsViewModelTests {
     @Test
     func clearRule() async throws {
         let client = try DatabaseClient(inMemory: ())
-        let collection = try await client.writer.write { db in try Seed.collection("Smart", in: db) }
+        let collection = try await client.writer.write { db in try Seed.collection("Smart", in: db)
+        }
         let rules = Compositor.Rules()
         let vm = model(client, rules: rules)
         await vm.setRule(Self.tag("Missing"), for: collection.id!)
@@ -235,7 +251,10 @@ struct CollectionSettingsViewModelTests {
         let client = try DatabaseClient(inMemory: ())
         let (collection, alpha) = try await client.writer.write { db in
             let alpha = try Seed.series(title: "Alpha", in: db)
-            return (try Seed.collection("Smart", rule: Self.title("Alpha"), ruleEnabled: false, in: db), alpha)
+            return (
+                try Seed.collection("Smart", rule: Self.title("Alpha"), ruleEnabled: false, in: db),
+                alpha
+            )
         }
         let vm = model(client)
 
@@ -248,7 +267,8 @@ struct CollectionSettingsViewModelTests {
     func preview() async throws {
         let client = try DatabaseClient(inMemory: ())
         let (collection, kept, added, removed) = try await client.writer.write { db in
-            let collection = try Seed.collection("Smart", rule: Self.title("Al"), ruleEnabled: false, in: db)
+            let collection = try Seed.collection(
+                "Smart", rule: Self.title("Al"), ruleEnabled: false, in: db)
             let kept = try Seed.series(title: "Alpha", in: db)
             let added = try Seed.series(title: "Alder", in: db)
             let removed = try Seed.series(title: "Beta", in: db)
@@ -272,7 +292,8 @@ struct CollectionSettingsViewModelTests {
     @Test
     func previewNoRule() async throws {
         let client = try DatabaseClient(inMemory: ())
-        let collection = try await client.writer.write { db in try Seed.collection("Plain", in: db) }
+        let collection = try await client.writer.write { db in try Seed.collection("Plain", in: db)
+        }
         let vm = model(client)
 
         await vm.loadPreview(for: collection.id!)
@@ -319,7 +340,9 @@ struct CollectionSettingsViewModelTests {
             secrets: KeychainStore(service: "moe.aletheia.tests.\(UUID())"))
         let lists = SourceLists(database: client, network: network, installer: installer)
         let url = URL(string: "https://list.example.test/aletheia/index.json")!
-        let entries: [[String: Any]] = [("moe.test.gone", "Gone Source"), ("moe.test.tagged", "Tagged Source")].map {
+        let entries: [[String: Any]] = [
+            ("moe.test.gone", "Gone Source"), ("moe.test.tagged", "Tagged Source"),
+        ].map {
             [
                 "slug": $0.0, "name": $0.1, "version": "1.0", "minAppVersion": "0.0",
                 "contractVersion": "1.0", "contentRating": "mixed", "languages": ["en"],
@@ -391,7 +414,9 @@ struct CollectionSettingsViewModelTests {
             let installed = try Seed.source("moe.test.on", in: db)
             try Seed.source("moe.test.off", installed: false, in: db)
             let series = try Seed.series(in: db)
-            try Seed.chapter(1, origin: Seed.origin(series: series, source: installed, in: db), scanlator: "Crew", in: db)
+            try Seed.chapter(
+                1, origin: Seed.origin(series: series, source: installed, in: db),
+                scanlator: "Crew", in: db)
             try Seed.collection("Plain", in: db)
             try Seed.collection("Smart", rule: Self.title("A"), in: db)
         }

@@ -7,6 +7,7 @@
 
 import Foundation
 import Testing
+
 @testable import Aletheia
 
 private actor ScriptedPages: ReaderPageSource {
@@ -20,14 +21,19 @@ private actor ScriptedPages: ReaderPageSource {
     func pages(for chapter: ReaderChapter.ID) async throws -> [ReaderPage] {
         calls.append(chapter)
         if failures.contains(calls.count) { throw URLError(.timedOut) }
-        return (0..<10).map { ReaderPage(chapter: chapter, index: $0, url: Seed.url.appending(path: "\(chapter)/\($0)")) }
+        return (0..<10).map {
+            ReaderPage(
+                chapter: chapter, index: $0, url: Seed.url.appending(path: "\(chapter)/\($0)"))
+        }
     }
 }
 
 @MainActor
 @Suite("NavigationRunner.replay", .timeLimit(.minutes(1)))
 struct NavigationReplayTests {
-    private func engine(failingCalls: [Int], canvas: FakeCanvas? = nil) -> (ReaderEngine, ScriptedPages) {
+    private func engine(failingCalls: [Int], canvas: FakeCanvas? = nil) -> (
+        ReaderEngine, ScriptedPages
+    ) {
         let source = ScriptedPages(failingCalls: failingCalls)
         let engine = ReaderEngine(
             chapters: [ReaderChapter(id: 1, number: 1, title: "")],

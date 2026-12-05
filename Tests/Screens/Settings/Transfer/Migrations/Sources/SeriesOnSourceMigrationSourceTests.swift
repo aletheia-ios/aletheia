@@ -9,6 +9,7 @@ import Foundation
 import GRDB
 import Tagged
 import Testing
+
 @testable import Aletheia
 
 @Suite("SeriesOnSourceMigrationSource")
@@ -24,7 +25,8 @@ struct SeriesOnSourceMigrationSourceTests {
             let origin = try Seed.origin("a1", series: one, source: alpha, in: db)
             try Seed.chapter(1, origin: origin, in: db)
             try Seed.chapter(2, origin: origin, in: db)
-            try Seed.origin("b1", series: try Seed.series(title: "Two", in: db), source: beta, in: db)
+            try Seed.origin(
+                "b1", series: try Seed.series(title: "Two", in: db), source: beta, in: db)
             return (alpha, one, origin)
         }
         let source = SeriesOnSourceMigrationSource(sourceSlug: "alpha", database: client)
@@ -45,7 +47,8 @@ struct SeriesOnSourceMigrationSourceTests {
         try await client.writer.write { db in
             let alpha = try Seed.source("alpha", in: db)
             try Seed.origin(
-                "a1", series: try Seed.series(title: "One", inLibrary: false, in: db), source: alpha,
+                "a1", series: try Seed.series(title: "One", inLibrary: false, in: db),
+                source: alpha,
                 in: db)
         }
         let source = SeriesOnSourceMigrationSource(sourceSlug: "alpha", database: client)
@@ -60,7 +63,8 @@ struct SeriesOnSourceMigrationSourceTests {
         let client = try DatabaseClient(inMemory: ())
         try await client.writer.write { db in
             let alpha = try Seed.source("alpha", in: db)
-            try Seed.origin("a1", series: try Seed.series(title: "One", in: db), source: alpha, in: db)
+            try Seed.origin(
+                "a1", series: try Seed.series(title: "One", in: db), source: alpha, in: db)
         }
         let source = SeriesOnSourceMigrationSource(sourceSlug: "missing", database: client)
 

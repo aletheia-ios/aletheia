@@ -7,6 +7,7 @@
 
 import Foundation
 import Testing
+
 @testable import Aletheia
 
 @MainActor
@@ -52,7 +53,8 @@ struct PickedForYouModelTests {
 
     private func model() throws -> PickedForYouModel {
         PickedForYouModel(
-            service: RecommendationsService(options: []), database: try DatabaseClient(inMemory: ()))
+            service: RecommendationsService(options: []), database: try DatabaseClient(inMemory: ())
+        )
     }
 
     private func model(_ source: CutSource) throws -> PickedForYouModel {

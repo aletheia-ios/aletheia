@@ -8,22 +8,27 @@
 import GRDB
 import Tagged
 import Testing
+
 @testable import Aletheia
 
 @Suite("EntryView")
 struct EntryViewTests {
 
     private func entry(for series: SeriesRecord, in db: Database) throws -> EntryView {
-        try #require(try EntryView.filter(EntryView.Columns.seriesId == series.id!.rawValue).fetchOne(db))
+        try #require(
+            try EntryView.filter(EntryView.Columns.seriesId == series.id!.rawValue).fetchOne(db))
     }
 
     @discardableResult
-    private func metadataTitle(_ value: String, origin: OriginRecord, in db: Database) throws -> TitleRecord {
+    private func metadataTitle(_ value: String, origin: OriginRecord, in db: Database) throws
+        -> TitleRecord
+    {
         var metadata = MetadataRecord(
             seriesId: origin.seriesId, originId: origin.id, supplier: origin.slug, synopsis: "",
             classification: .Unknown, publication: .Unknown)
         try metadata.insert(db)
-        var title = TitleRecord(id: nil, seriesId: origin.seriesId, metadataId: metadata.id, value: value)
+        var title = TitleRecord(
+            id: nil, seriesId: origin.seriesId, metadataId: metadata.id, value: value)
         try title.insert(db)
         return title
     }
@@ -34,7 +39,8 @@ struct EntryViewTests {
         try client.writer.write { db in
             let source = try Seed.source(in: db)
             let series = try Seed.series(title: "Picked", in: db)
-            try metadataTitle("Primary", origin: Seed.origin(series: series, source: source, in: db), in: db)
+            try metadataTitle(
+                "Primary", origin: Seed.origin(series: series, source: source, in: db), in: db)
 
             let row = try entry(for: series, in: db)
 
@@ -50,7 +56,8 @@ struct EntryViewTests {
             let series = try Seed.series(in: db)
             var loose = TitleRecord(id: nil, seriesId: series.id!, metadataId: nil, value: "Loose")
             try loose.insert(db)
-            try metadataTitle("Primary", origin: Seed.origin(series: series, source: source, in: db), in: db)
+            try metadataTitle(
+                "Primary", origin: Seed.origin(series: series, source: source, in: db), in: db)
 
             let row = try entry(for: series, in: db)
 
@@ -127,7 +134,8 @@ struct EntryViewTests {
             try Seed.origin("a", series: series, source: source, priority: 0, in: db)
             try Seed.origin("b", series: series, source: source, priority: 0, in: db)
 
-            let count = try EntryView.filter(EntryView.Columns.seriesId == series.id!.rawValue).fetchCount(db)
+            let count = try EntryView.filter(EntryView.Columns.seriesId == series.id!.rawValue)
+                .fetchCount(db)
 
             #expect(count == 1)
         }

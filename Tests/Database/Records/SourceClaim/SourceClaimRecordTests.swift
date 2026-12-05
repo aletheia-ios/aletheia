@@ -8,6 +8,7 @@
 import Foundation
 import GRDB
 import Testing
+
 @testable import Aletheia
 
 @Suite("SourceClaimRecord")
@@ -35,7 +36,9 @@ struct SourceClaimRecordTests {
         let client = try DatabaseClient(inMemory: ())
         try await seeded(in: client)
 
-        let successors = try await client.reader.read { db in try SourceClaimRecord.successors(in: db) }
+        let successors = try await client.reader.read { db in
+            try SourceClaimRecord.successors(in: db)
+        }
 
         #expect(successors == ["moe.test.old": "moe.test.second"])
     }

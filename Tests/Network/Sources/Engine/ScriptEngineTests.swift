@@ -7,6 +7,7 @@
 
 import Foundation
 import Testing
+
 @testable import Aletheia
 
 @Suite("ScriptEngine")
@@ -57,7 +58,8 @@ struct ScriptEngineTests {
 
     @Test
     func call() async throws {
-        let engine = engine("globalThis.__source = { echo: function (value) { return value * 2; } };")
+        let engine = engine(
+            "globalThis.__source = { echo: function (value) { return value * 2; } };")
 
         let value = try await engine.call("echo", arguments: [21], settings: [:], as: Int.self)
 

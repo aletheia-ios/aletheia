@@ -9,6 +9,7 @@ import Foundation
 import GRDB
 import Tagged
 import Testing
+
 @testable import Aletheia
 
 @MainActor
@@ -40,7 +41,8 @@ final class LibraryViewModelTests {
         let registry = Seed.registry(client)
         return LibraryViewModel(
             database: client,
-            assets: Compositor.Assets(database: client, registry: registry, network: NetworkService()),
+            assets: Compositor.Assets(
+                database: client, registry: registry, network: NetworkService()),
             registry: registry,
             privacy: Compositor.Privacy(),
             defaults: defaults
@@ -52,21 +54,28 @@ final class LibraryViewModelTests {
             let alpha = try Seed.source("moe.test.alpha", in: db)
             let beta = try Seed.source("moe.test.beta", in: db)
 
-            let solo = try Seed.series(title: "Solo Leveling", configure: {
-                $0.status = .reading
-                $0.addedDate = Date(timeIntervalSince1970: 3)
-            }, in: db)
-            let omniscient = try Seed.series(title: "Omniscient Reader", configure: {
-                $0.addedDate = Date(timeIntervalSince1970: 2)
-            }, in: db)
-            let tower = try Seed.series(title: "Tower of God", configure: {
-                $0.addedDate = Date(timeIntervalSince1970: 1)
-            }, in: db)
+            let solo = try Seed.series(
+                title: "Solo Leveling",
+                configure: {
+                    $0.status = .reading
+                    $0.addedDate = Date(timeIntervalSince1970: 3)
+                }, in: db)
+            let omniscient = try Seed.series(
+                title: "Omniscient Reader",
+                configure: {
+                    $0.addedDate = Date(timeIntervalSince1970: 2)
+                }, in: db)
+            let tower = try Seed.series(
+                title: "Tower of God",
+                configure: {
+                    $0.addedDate = Date(timeIntervalSince1970: 1)
+                }, in: db)
             let outside = try Seed.series(title: "Outside Story", inLibrary: false, in: db)
 
             let soloOrigin = try Seed.origin("solo", series: solo, source: alpha, in: db)
             try Seed.chapter(1, origin: soloOrigin, path: "chapters/1", in: db)
-            let omniscientOrigin = try Seed.origin("omniscient", series: omniscient, source: beta, in: db)
+            let omniscientOrigin = try Seed.origin(
+                "omniscient", series: omniscient, source: beta, in: db)
             try Seed.chapter(1, origin: omniscientOrigin, in: db)
             try Seed.origin("tower", series: tower, source: nil, in: db)
             try Seed.origin("outside", series: outside, source: alpha, in: db)
@@ -142,7 +151,8 @@ final class LibraryViewModelTests {
 
         await vm.load()
 
-        #expect(vm.sources.map(\.id) == [library.alpha, library.beta, LibraryFilter.detachedSource])
+        #expect(
+            vm.sources.map(\.id) == [library.alpha, library.beta, LibraryFilter.detachedSource])
         #expect(vm.sources.map(\.name) == ["moe.test.alpha", "moe.test.beta", "Disconnected"])
         #expect(vm.sources.map(\.count) == [1, 1, 1])
     }
@@ -340,8 +350,12 @@ final class LibraryViewModelTests {
         let library = try await seed(client)
         try await client.writer.write { db in
             let favourites = try Seed.collection("Favourites", in: db)
-            try Seed.member(try #require(try SeriesRecord.fetchOne(db, key: library.solo.rawValue)), of: favourites, in: db)
-            try Seed.member(try #require(try SeriesRecord.fetchOne(db, key: library.omniscient.rawValue)), of: favourites, in: db)
+            try Seed.member(
+                try #require(try SeriesRecord.fetchOne(db, key: library.solo.rawValue)),
+                of: favourites, in: db)
+            try Seed.member(
+                try #require(try SeriesRecord.fetchOne(db, key: library.omniscient.rawValue)),
+                of: favourites, in: db)
             var empty = try Seed.collection("Empty", in: db)
             empty.order = 1
             try empty.update(db)
@@ -350,7 +364,11 @@ final class LibraryViewModelTests {
 
         await vm.load()
 
-        #expect(vm.sections.map(\.id) == [.uncategorized, .collection(vm.collections[0].id), .collection(vm.collections[1].id)])
+        #expect(
+            vm.sections.map(\.id) == [
+                .uncategorized, .collection(vm.collections[0].id),
+                .collection(vm.collections[1].id),
+            ])
         #expect(vm.sections.map(\.name) == ["Uncategorised", "Favourites", "Empty"])
         #expect(vm.sections[0].entries.map(\.id) == [library.tower])
         #expect(Set(vm.sections[1].entries.map(\.id)) == [library.solo, library.omniscient])
@@ -364,7 +382,9 @@ final class LibraryViewModelTests {
         let library = try await seed(client)
         try await client.writer.write { db in
             let favourites = try Seed.collection("Favourites", in: db)
-            try Seed.member(try #require(try SeriesRecord.fetchOne(db, key: library.solo.rawValue)), of: favourites, in: db)
+            try Seed.member(
+                try #require(try SeriesRecord.fetchOne(db, key: library.solo.rawValue)),
+                of: favourites, in: db)
         }
         let vm = model(client)
         await vm.load()
@@ -383,10 +403,14 @@ final class LibraryViewModelTests {
         let library = try await seed(client)
         try await client.writer.write { db in
             let favourites = try Seed.collection("Favourites", in: db)
-            try Seed.member(try #require(try SeriesRecord.fetchOne(db, key: library.omniscient.rawValue)), of: favourites, in: db)
+            try Seed.member(
+                try #require(try SeriesRecord.fetchOne(db, key: library.omniscient.rawValue)),
+                of: favourites, in: db)
             try Seed.collection("Empty", in: db)
             let reading = try Seed.collection("Reading", in: db)
-            try Seed.member(try #require(try SeriesRecord.fetchOne(db, key: library.solo.rawValue)), of: reading, in: db)
+            try Seed.member(
+                try #require(try SeriesRecord.fetchOne(db, key: library.solo.rawValue)),
+                of: reading, in: db)
         }
         let vm = model(client)
         await vm.load()
@@ -406,7 +430,9 @@ final class LibraryViewModelTests {
         let library = try await seed(client)
         try await client.writer.write { db in
             let favourites = try Seed.collection("Favourites", in: db)
-            try Seed.member(try #require(try SeriesRecord.fetchOne(db, key: library.omniscient.rawValue)), of: favourites, in: db)
+            try Seed.member(
+                try #require(try SeriesRecord.fetchOne(db, key: library.omniscient.rawValue)),
+                of: favourites, in: db)
         }
         let vm = model(client)
         await vm.load()
@@ -442,9 +468,13 @@ final class LibraryViewModelTests {
             var hidden = try Seed.collection("Hidden", in: db)
             hidden.requiresFaceId = true
             try hidden.update(db)
-            try Seed.member(try #require(try SeriesRecord.fetchOne(db, key: library.omniscient.rawValue)), of: hidden, in: db)
+            try Seed.member(
+                try #require(try SeriesRecord.fetchOne(db, key: library.omniscient.rawValue)),
+                of: hidden, in: db)
             let open = try Seed.collection("Open", in: db)
-            try Seed.member(try #require(try SeriesRecord.fetchOne(db, key: library.solo.rawValue)), of: open, in: db)
+            try Seed.member(
+                try #require(try SeriesRecord.fetchOne(db, key: library.solo.rawValue)), of: open,
+                in: db)
         }
         let vm = model(client)
 
@@ -489,7 +519,8 @@ final class LibraryViewModelTests {
     @Test
     func persistenceRemovedOption() throws {
         let client = try DatabaseClient(inMemory: ())
-        let stored = #"{"trackers":{"included":["kitsu"],"excluded":[]},"statuses":{"included":["reading"],"excluded":[]}}"#
+        let stored =
+            #"{"trackers":{"included":["kitsu"],"excluded":[]},"statuses":{"included":["reading"],"excluded":[]}}"#
         defaults.set(Data(stored.utf8), forKey: Preferences.Key.libraryFilter)
         defaults.set("removed", forKey: Preferences.Key.librarySort)
 
@@ -548,7 +579,8 @@ final class LibraryViewModelTests {
         await vm.load()
 
         await vm.createCollection(
-            CollectionForm.Draft(name: "Later", description: "notes", hideFromHome: true, requiresFaceId: true))
+            CollectionForm.Draft(
+                name: "Later", description: "notes", hideFromHome: true, requiresFaceId: true))
 
         let rows = try collections(client)
         #expect(rows.map(\.name) == ["First", "Later"])
@@ -565,7 +597,8 @@ final class LibraryViewModelTests {
         let (vm, _, client) = try await loaded()
 
         await vm.createCollection(
-            CollectionForm.Draft(name: "Library", description: nil, hideFromHome: false, requiresFaceId: false))
+            CollectionForm.Draft(
+                name: "Library", description: nil, hideFromHome: false, requiresFaceId: false))
 
         #expect(vm.actionFailure?.title == "Couldn't Create Collection")
         #expect(vm.failure == nil)
@@ -579,8 +612,12 @@ final class LibraryViewModelTests {
         let library = try await seed(client)
         try await client.writer.write { db in
             let favourites = try Seed.collection("Favourites", in: db)
-            try Seed.member(try #require(try SeriesRecord.fetchOne(db, key: library.solo.rawValue)), of: favourites, in: db)
-            try Seed.member(try #require(try SeriesRecord.fetchOne(db, key: library.tower.rawValue)), of: favourites, in: db)
+            try Seed.member(
+                try #require(try SeriesRecord.fetchOne(db, key: library.solo.rawValue)),
+                of: favourites, in: db)
+            try Seed.member(
+                try #require(try SeriesRecord.fetchOne(db, key: library.tower.rawValue)),
+                of: favourites, in: db)
         }
         let vm = model(client)
         await vm.load()
@@ -609,7 +646,10 @@ final class LibraryViewModelTests {
         #expect(vm.ascending)
         #expect(defaults.string(forKey: Preferences.Key.librarySort) == LibrarySort.title.rawValue)
         #expect(defaults.bool(forKey: Preferences.Key.librarySortAscending))
-        #expect(vm.sections[0].entries.map(\.title) == ["Omniscient Reader", "Solo Leveling", "Tower of God"])
+        #expect(
+            vm.sections[0].entries.map(\.title) == [
+                "Omniscient Reader", "Solo Leveling", "Tower of God",
+            ])
         #expect(try collections(client).isEmpty)
     }
 
@@ -641,7 +681,9 @@ final class LibraryViewModelTests {
         let library = try await seed(client)
         try await client.writer.write { db in
             let favourites = try Seed.collection("Favourites", in: db)
-            try Seed.member(try #require(try SeriesRecord.fetchOne(db, key: library.solo.rawValue)), of: favourites, in: db)
+            try Seed.member(
+                try #require(try SeriesRecord.fetchOne(db, key: library.solo.rawValue)),
+                of: favourites, in: db)
         }
         let vm = model(client)
         await vm.load()
@@ -651,8 +693,12 @@ final class LibraryViewModelTests {
 
         #expect(try collections(client).isEmpty)
         #expect(vm.collections.isEmpty)
-        #expect(try await client.reader.read { db in try SeriesCollectionRecord.fetchCount(db) } == 0)
-        #expect(try await client.reader.read { db in try SeriesRecord.fetchOne(db, key: library.solo.rawValue)?.inLibrary } == true)
+        #expect(
+            try await client.reader.read { db in try SeriesCollectionRecord.fetchCount(db) } == 0)
+        #expect(
+            try await client.reader.read { db in
+                try SeriesRecord.fetchOne(db, key: library.solo.rawValue)?.inLibrary
+            } == true)
         #expect(vm.sections.map(\.id) == [.uncategorized])
         #expect(vm.sections[0].entries.count == 3)
     }
@@ -663,7 +709,8 @@ final class LibraryViewModelTests {
         let library = try await seed(client)
         try await client.writer.write { db in
             let origin = try #require(
-                try OriginRecord.filter(OriginRecord.Columns.seriesId == library.solo.rawValue).fetchOne(db))
+                try OriginRecord.filter(OriginRecord.Columns.seriesId == library.solo.rawValue)
+                    .fetchOne(db))
             try Seed.chapter(2, origin: origin, progress: 1, in: db)
         }
         let vm = model(client)
@@ -688,7 +735,9 @@ final class LibraryViewModelTests {
         let library = try await seed(client)
         try await client.writer.write { db in
             let origin = try #require(
-                try OriginRecord.filter(OriginRecord.Columns.seriesId == library.omniscient.rawValue).fetchOne(db))
+                try OriginRecord.filter(
+                    OriginRecord.Columns.seriesId == library.omniscient.rawValue
+                ).fetchOne(db))
             try Seed.chapter(2, origin: origin, scanlator: "Reset", language: .korean, in: db)
         }
         let vm = model(client)
@@ -726,7 +775,9 @@ final class LibraryViewModelTests {
         let library = try await seed(client)
         try await client.writer.write { db in
             let favourites = try Seed.collection("Favourites", in: db)
-            try Seed.member(try #require(try SeriesRecord.fetchOne(db, key: library.solo.rawValue)), of: favourites, in: db)
+            try Seed.member(
+                try #require(try SeriesRecord.fetchOne(db, key: library.solo.rawValue)),
+                of: favourites, in: db)
         }
         let vm = model(client)
         await vm.load()
@@ -744,14 +795,17 @@ final class LibraryViewModelTests {
         let (vm, library, client) = try await loaded()
         vm.filter.tags.set(library.action, to: .included)
         let rule = try #require(LibraryFilterMenu(filter: vm.filter, tags: vm.tags).rule)
-        let draft = CollectionForm.Draft(name: "Action", description: nil, hideFromHome: false, requiresFaceId: false)
+        let draft = CollectionForm.Draft(
+            name: "Action", description: nil, hideFromHome: false, requiresFaceId: false)
 
         let frozen = await vm.createSmartCollection(draft, rule: rule)
 
         let record = try #require(try collections(client).first)
         let members = try await client.reader.read { db in
-            try SeriesCollectionRecord.filter(SeriesCollectionRecord.Columns.collectionId == record.id!.rawValue)
-                .fetchAll(db).map(\.seriesId)
+            try SeriesCollectionRecord.filter(
+                SeriesCollectionRecord.Columns.collectionId == record.id!.rawValue
+            )
+            .fetchAll(db).map(\.seriesId)
         }
         #expect(frozen == [])
         #expect(record.name == "Action")
@@ -761,7 +815,9 @@ final class LibraryViewModelTests {
         #expect(vm.collections.map(\.name) == ["Action"])
     }
 
-    private func members(of collection: CollectionRecord.ID, _ client: DatabaseClient) throws -> [SeriesCollectionRecord] {
+    private func members(of collection: CollectionRecord.ID, _ client: DatabaseClient) throws
+        -> [SeriesCollectionRecord]
+    {
         try client.reader.read { db in
             try SeriesCollectionRecord
                 .filter(SeriesCollectionRecord.Columns.collectionId == collection)
@@ -778,9 +834,13 @@ final class LibraryViewModelTests {
             var hidden = try Seed.collection("Hidden", in: db)
             hidden.requiresFaceId = true
             try hidden.update(db)
-            try Seed.member(try #require(try SeriesRecord.fetchOne(db, key: library.omniscient.rawValue)), of: hidden, in: db)
+            try Seed.member(
+                try #require(try SeriesRecord.fetchOne(db, key: library.omniscient.rawValue)),
+                of: hidden, in: db)
             let open = try Seed.collection("Open", in: db)
-            try Seed.member(try #require(try SeriesRecord.fetchOne(db, key: library.solo.rawValue)), of: open, in: db)
+            try Seed.member(
+                try #require(try SeriesRecord.fetchOne(db, key: library.solo.rawValue)), of: open,
+                in: db)
         }
         let vm = model(client)
         await vm.load()
@@ -807,7 +867,8 @@ final class LibraryViewModelTests {
 
         try await client.writer.write { db in
             let origin = try #require(
-                try OriginRecord.filter(OriginRecord.Columns.seriesId == library.solo.rawValue).fetchOne(db))
+                try OriginRecord.filter(OriginRecord.Columns.seriesId == library.solo.rawValue)
+                    .fetchOne(db))
             try Seed.chapter(2, origin: origin, in: db)
         }
         await vm.load()
@@ -820,7 +881,8 @@ final class LibraryViewModelTests {
     func smartTargets() async throws {
         let client = try DatabaseClient(inMemory: ())
         let library = try await seed(client)
-        let rule = Rule.condition(RuleCondition(field: .tag, comparator: .is, value: .reference("Action")))
+        let rule = Rule.condition(
+            RuleCondition(field: .tag, comparator: .is, value: .reference("Action")))
         try await client.writer.write { db in
             try Seed.collection("Plain", in: db)
             try Seed.collection("Smart", rule: rule, in: db)
@@ -841,7 +903,9 @@ final class LibraryViewModelTests {
         let library = try await seed(client)
         let favourites = try await client.writer.write { db in
             let favourites = try Seed.collection("Favourites", in: db)
-            try Seed.member(try #require(try SeriesRecord.fetchOne(db, key: library.tower.rawValue)), of: favourites, in: db)
+            try Seed.member(
+                try #require(try SeriesRecord.fetchOne(db, key: library.tower.rawValue)),
+                of: favourites, in: db)
             return try #require(favourites.id)
         }
         let vm = model(client)
@@ -886,7 +950,8 @@ final class LibraryViewModelTests {
         let library = try await seed(client)
         try await client.writer.write { db in
             let origin = try #require(
-                try OriginRecord.filter(OriginRecord.Columns.seriesId == library.solo.rawValue).fetchOne(db))
+                try OriginRecord.filter(OriginRecord.Columns.seriesId == library.solo.rawValue)
+                    .fetchOne(db))
             try Seed.chapter(2, origin: origin, progress: 1, in: db)
         }
         let vm = model(client)
@@ -908,7 +973,9 @@ final class LibraryViewModelTests {
         let library = try await seed(client)
         let favourites = try await client.writer.write { db in
             let favourites = try Seed.collection("Favourites", in: db)
-            try Seed.member(try #require(try SeriesRecord.fetchOne(db, key: library.solo.rawValue)), of: favourites, in: db)
+            try Seed.member(
+                try #require(try SeriesRecord.fetchOne(db, key: library.solo.rawValue)),
+                of: favourites, in: db)
             return try #require(favourites.id)
         }
         let vm = model(client)

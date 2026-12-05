@@ -7,6 +7,7 @@
 
 import Foundation
 import Testing
+
 @testable import Aletheia
 
 @Suite("SourceManifest")
@@ -37,9 +38,9 @@ struct SourceManifestTests {
     }
 
     @Test(arguments: [
-            "mangadex", "Moe.aletheia.x", "../x", "moe/aletheia", "moe..x", "moe.x-", "-moe.x",
-            "moe.x.", "moe. x", "", String(repeating: "a.", count: 64) + "ab",
-        ])
+        "mangadex", "Moe.aletheia.x", "../x", "moe/aletheia", "moe..x", "moe.x-", "-moe.x",
+        "moe.x.", "moe. x", "", String(repeating: "a.", count: 64) + "ab",
+    ])
     func invalidSlug(slug: String) {
         #expect(throws: PackageError.self) { try SourceManifest.validated(slug) }
     }
@@ -62,15 +63,18 @@ struct SourceManifestTests {
     }
 
     @Test(arguments: [
-            ("moe.aletheia.new", "moe.aletheia.old", SourceManifest.Takeover.sameNamespace("moe.aletheia.old")),
-            ("com.evil.x", "moe.aletheia.y", .refused("moe.aletheia.y")),
-            ("moe.aletheia.new", "moe.other.old", .refused("moe.other.old")),
-            ("moe.aletheia.new", "mangadex", .needsConfirmation("mangadex")),
-            ("moe.aletheia.new", "../x", .refused("../x")),
-            ("moe.aletheia.new", "moe.aletheia/../x", .refused("moe.aletheia/../x")),
-            ("moe.aletheia.new", "", .refused("")),
-            ("moe.aletheia.new", "Mangadex", .refused("Mangadex")),
-        ])
+        (
+            "moe.aletheia.new", "moe.aletheia.old",
+            SourceManifest.Takeover.sameNamespace("moe.aletheia.old")
+        ),
+        ("com.evil.x", "moe.aletheia.y", .refused("moe.aletheia.y")),
+        ("moe.aletheia.new", "moe.other.old", .refused("moe.other.old")),
+        ("moe.aletheia.new", "mangadex", .needsConfirmation("mangadex")),
+        ("moe.aletheia.new", "../x", .refused("../x")),
+        ("moe.aletheia.new", "moe.aletheia/../x", .refused("moe.aletheia/../x")),
+        ("moe.aletheia.new", "", .refused("")),
+        ("moe.aletheia.new", "Mangadex", .refused("Mangadex")),
+    ])
     func takeover(owner: String, target: String, expected: SourceManifest.Takeover) throws {
         let manifest = try manifest(slug: owner)
 

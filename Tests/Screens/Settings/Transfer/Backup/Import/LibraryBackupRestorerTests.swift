@@ -8,6 +8,7 @@
 import Foundation
 import GRDB
 import Testing
+
 @testable import Aletheia
 
 @MainActor
@@ -365,8 +366,10 @@ final class LibraryBackupRestorerTests {
         let summary = await restore(backup, into: client)
 
         let (seriesCount, origins) = try await client.reader.read { db in
-            (try SeriesRecord.fetchCount(db),
-             try OriginRecord.order(OriginRecord.Columns.slug).fetchAll(db))
+            (
+                try SeriesRecord.fetchCount(db),
+                try OriginRecord.order(OriginRecord.Columns.slug).fetchAll(db)
+            )
         }
         #expect(summary.restoredCount == 1)
         #expect(summary.disconnectedCount == 0)
@@ -406,7 +409,8 @@ final class LibraryBackupRestorerTests {
         let backup = try await Self.backup(Self.twoSources)
         let client = try DatabaseClient(inMemory: ())
 
-        let summary = await restore(backup, into: client, installed: [FakeSource(slug: "moe.test.new")])
+        let summary = await restore(
+            backup, into: client, installed: [FakeSource(slug: "moe.test.new")])
 
         let sources = try await client.reader.read { db in
             try SourceRecord.order(SourceRecord.Columns.slug).fetchAll(db)
@@ -424,7 +428,9 @@ final class LibraryBackupRestorerTests {
 
         _ = await restore(backup, into: client, installed: [FakeSource(slug: "moe.test.new")])
 
-        let successors = try await client.reader.read { db in try SourceClaimRecord.successors(in: db) }
+        let successors = try await client.reader.read { db in
+            try SourceClaimRecord.successors(in: db)
+        }
         #expect(successors == ["moe.test.old": "moe.test.new"])
     }
 
@@ -451,9 +457,11 @@ final class LibraryBackupRestorerTests {
         var backup = try await Self.backup { db in
             let source = try Seed.source(in: db)
             let kept = try Seed.series(title: "Kept", in: db)
-            try Seed.chapter(1, origin: Seed.origin("kept", series: kept, source: source, in: db), in: db)
+            try Seed.chapter(
+                1, origin: Seed.origin("kept", series: kept, source: source, in: db), in: db)
             let broken = try Seed.series(title: "Broken", in: db)
-            try Seed.chapter(1, origin: Seed.origin("broken", series: broken, source: nil, in: db), in: db)
+            try Seed.chapter(
+                1, origin: Seed.origin("broken", series: broken, source: nil, in: db), in: db)
         }
         let index = try #require(backup.series.firstIndex { $0.preferredTitle == "Broken" })
         backup.series[index].origins[0].chapters.append(backup.series[index].origins[0].chapters[0])
@@ -472,7 +480,8 @@ final class LibraryBackupRestorerTests {
         var backup = try await Self.backup { db in
             let source = try Seed.source(in: db)
             let broken = try Seed.series(title: "Broken", in: db)
-            try Seed.chapter(1, origin: Seed.origin("broken", series: broken, source: source, in: db), in: db)
+            try Seed.chapter(
+                1, origin: Seed.origin("broken", series: broken, source: source, in: db), in: db)
         }
         backup.series[0].origins[0].chapters.append(backup.series[0].origins[0].chapters[0])
         let client = try DatabaseClient(inMemory: ())

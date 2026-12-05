@@ -7,6 +7,7 @@
 
 import Foundation
 import Testing
+
 @testable import Aletheia
 
 @MainActor
@@ -14,7 +15,8 @@ import Testing
 struct ReaderContentTests {
     private func pages(_ chapter: ReaderChapter.ID, count: Int = 2) -> [ReaderPage] {
         (0..<count).map {
-            ReaderPage(chapter: chapter, index: $0, url: Seed.url.appending(path: "\(chapter)/\($0)"))
+            ReaderPage(
+                chapter: chapter, index: $0, url: Seed.url.appending(path: "\(chapter)/\($0)"))
         }
     }
 

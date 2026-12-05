@@ -7,6 +7,7 @@
 
 import GRDB
 import Testing
+
 @testable import Aletheia
 
 @Suite("DatabaseClient")
@@ -27,7 +28,9 @@ struct ClientTests {
         let first = try DatabaseClient(inMemory: ())
         let second = try DatabaseClient(inMemory: ())
 
-        try first.writer.write { try $0.create(table: "probe") { $0.autoIncrementedPrimaryKey("id") } }
+        try first.writer.write {
+            try $0.create(table: "probe") { $0.autoIncrementedPrimaryKey("id") }
+        }
 
         #expect(try second.reader.read { try $0.tableExists("probe") } == false)
     }

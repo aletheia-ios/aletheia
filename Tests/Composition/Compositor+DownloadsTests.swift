@@ -10,6 +10,7 @@ import GRDB
 import Synchronization
 import Tagged
 import Testing
+
 @testable import Aletheia
 
 @MainActor
@@ -55,7 +56,8 @@ final class CompositorDownloadsTests {
         private func park() async throws {
             let id = UUID()
             try await withTaskCancellationHandler {
-                try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, any Error>) in
+                try await withCheckedThrowingContinuation {
+                    (continuation: CheckedContinuation<Void, any Error>) in
                     let cancelled = parked.withLock { waiting -> Bool in
                         guard !Task.isCancelled else { return true }
                         waiting[id] = continuation
@@ -64,7 +66,8 @@ final class CompositorDownloadsTests {
                     if cancelled { continuation.resume(throwing: CancellationError()) }
                 }
             } onCancel: {
-                parked.withLock { $0.removeValue(forKey: id) }?.resume(throwing: CancellationError())
+                parked.withLock { $0.removeValue(forKey: id) }?.resume(
+                    throwing: CancellationError())
             }
         }
 
@@ -78,7 +81,8 @@ final class CompositorDownloadsTests {
     private struct TempStore: AssetStoring {
         let base: AssetStore
 
-        func store(_ asset: Asset, progress: (@Sendable (Int, Int) -> Void)?) async throws -> String {
+        func store(_ asset: Asset, progress: (@Sendable (Int, Int) -> Void)?) async throws -> String
+        {
             try await base.store(asset, progress: progress)
         }
 
@@ -111,7 +115,9 @@ final class CompositorDownloadsTests {
             let series = try Seed.series(title: "Tower", in: db)
             let origin = try Seed.origin(series: series, source: source, in: db)
             let ids = try chapters.map {
-                try Seed.chapter($0.number, origin: origin, progress: $0.progress, path: $0.path, in: db).id!
+                try Seed.chapter(
+                    $0.number, origin: origin, progress: $0.progress, path: $0.path, in: db
+                ).id!
             }
             return Seeded(series: series, source: source, chapters: ids)
         }
@@ -137,13 +143,16 @@ final class CompositorDownloadsTests {
     }
 
     private func files() -> [URL] {
-        let walk = FileManager.default.enumerator(at: root, includingPropertiesForKeys: [.isRegularFileKey])
+        let walk = FileManager.default.enumerator(
+            at: root, includingPropertiesForKeys: [.isRegularFileKey])
         return (walk?.allObjects as? [URL] ?? []).filter {
             (try? $0.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile) == true
         }
     }
 
-    private func drain(_ downloads: Compositor.Downloads, after enqueued: Task<Void, Never>? = nil) async {
+    private func drain(_ downloads: Compositor.Downloads, after enqueued: Task<Void, Never>? = nil)
+        async
+    {
         await enqueued?.value
         while let run = downloads.run { await run.value }
     }
@@ -198,12 +207,14 @@ final class CompositorDownloadsTests {
     @Test
     func enqueueUnread() async throws {
         let client = try DatabaseClient(inMemory: ())
-        let seeded = try seed(in: client, [(1, 1, nil), (2, 0.5, nil), (3, 0, nil), (4, 0, "kept")])
+        let seeded = try seed(
+            in: client, [(1, 1, nil), (2, 0.5, nil), (3, 0, nil), (4, 0, "kept")])
         let downloads = queue(client)
         let ids = seeded.chapters
 
         try await settled(
-            downloads, [ids[1], ids[2]], in: client, after: downloads.enqueue(unreadFor: seeded.series.id!))
+            downloads, [ids[1], ids[2]], in: client,
+            after: downloads.enqueue(unreadFor: seeded.series.id!))
 
         #expect(try paths([ids[0], ids[3]], in: client) == [nil, "kept"])
         #expect(network.base.requests.count == 4)
@@ -217,7 +228,8 @@ final class CompositorDownloadsTests {
         let ids = seeded.chapters
 
         try await settled(
-            downloads, [ids[0], ids[1]], in: client, after: downloads.enqueue(allFor: seeded.series.id!))
+            downloads, [ids[0], ids[1]], in: client,
+            after: downloads.enqueue(allFor: seeded.series.id!))
 
         #expect(try paths([ids[2]], in: client) == ["kept"])
         #expect(network.base.requests.count == 4)
@@ -304,7 +316,9 @@ final class CompositorDownloadsTests {
         let client = try DatabaseClient(inMemory: ())
         let seeded = try seed(in: client, [(1, 0, nil), (2, 0, nil)])
         let downloads = queue(client)
-        try await settled(downloads, seeded.chapters, in: client, after: downloads.enqueue(chapters: seeded.chapters))
+        try await settled(
+            downloads, seeded.chapters, in: client,
+            after: downloads.enqueue(chapters: seeded.chapters))
 
         await downloads.delete(for: seeded.series.id!).value
 
@@ -324,7 +338,8 @@ final class CompositorDownloadsTests {
             var source = seeded.source
             source.disabled = true
             try source.update(db)
-            return try BestChapterView
+            return
+                try BestChapterView
                 .filter(Column("seriesId") == seeded.series.id!.rawValue)
                 .fetchAll(db)
                 .filter { $0.rank == 1 && $0.isVisible }
@@ -341,7 +356,8 @@ final class CompositorDownloadsTests {
         let ids = seeded.chapters
 
         try await settled(
-            downloads, [ids[1], ids[2]], in: client, after: downloads.enqueue(next: 2, for: seeded.series.id!))
+            downloads, [ids[1], ids[2]], in: client,
+            after: downloads.enqueue(next: 2, for: seeded.series.id!))
 
         #expect(try paths([ids[0], ids[3]], in: client) == [nil, nil])
     }
@@ -352,7 +368,8 @@ final class CompositorDownloadsTests {
         let seeded = try seed(in: client, [(1, 0, nil)])
         let downloads = queue(client)
         let id = seeded.chapters[0]
-        defaults.set(MobileDataDownloads.wifiOnly.rawValue, forKey: Preferences.Key.downloadsMobileData)
+        defaults.set(
+            MobileDataDownloads.wifiOnly.rawValue, forKey: Preferences.Key.downloadsMobileData)
         downloads.network(metered: true)
 
         await downloads.enqueue(chapter: id)?.value
@@ -392,7 +409,8 @@ final class CompositorDownloadsTests {
         let seeded = try seed(in: client, [(1, 0, nil)])
         let downloads = queue(client)
         let id = seeded.chapters[0]
-        defaults.set(MobileDataDownloads.wifiOnly.rawValue, forKey: Preferences.Key.downloadsMobileData)
+        defaults.set(
+            MobileDataDownloads.wifiOnly.rawValue, forKey: Preferences.Key.downloadsMobileData)
         network.held.withLock { $0 = [Self.pages[1]] }
         downloads.enqueue(chapter: id)
         await until { downloads.index[id]?.pagesDone == 1 }
@@ -412,9 +430,12 @@ final class CompositorDownloadsTests {
         #expect(downloads.order.isEmpty)
     }
 
-    @Test(arguments: [(0, Set<Double>([3, 4])), (1, Set<Double>([2, 3])), (2, Set<Double>([1, 2]))])
+    @Test(arguments: [
+        (0, Set<Double>([3, 4])), (1, Set<Double>([2, 3])), (2, Set<Double>([1, 2])),
+    ])
     func targets(keep: Int, expected: Set<Double>) {
-        let targets = Compositor.Downloads.targets(finished: [3, 4], among: [1, 2, 3, 4, 5], keep: keep)
+        let targets = Compositor.Downloads.targets(
+            finished: [3, 4], among: [1, 2, 3, 4, 5], keep: keep)
 
         #expect(targets == expected)
     }
@@ -424,8 +445,12 @@ final class CompositorDownloadsTests {
         let client = try DatabaseClient(inMemory: ())
         let seeded = try seed(in: client, [(1, 1, nil), (2, 1, nil), (3, 1, nil), (4, 0, nil)])
         let downloads = queue(client)
-        try await settled(downloads, seeded.chapters, in: client, after: downloads.enqueue(chapters: seeded.chapters))
-        defaults.set(DeleteAfterReading.keepLast.rawValue, forKey: Preferences.Key.downloadsDeleteAfterReading)
+        try await settled(
+            downloads, seeded.chapters, in: client,
+            after: downloads.enqueue(chapters: seeded.chapters))
+        defaults.set(
+            DeleteAfterReading.keepLast.rawValue,
+            forKey: Preferences.Key.downloadsDeleteAfterReading)
 
         await downloads.deleteAfterReading(series: seeded.series.id!, finished: [3])?.value
 

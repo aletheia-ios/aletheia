@@ -10,6 +10,7 @@ import GRDB
 import Kingfisher
 import Tagged
 import Testing
+
 @testable import Aletheia
 
 @Suite("SourceHeaders")
@@ -42,8 +43,8 @@ struct SourceHeadersTests {
     }
 
     @Test(arguments: [
-            SourceDescriptor.HeaderKind.api, .pages, .covers, .ping,
-        ])
+        SourceDescriptor.HeaderKind.api, .pages, .covers, .ping,
+    ])
     func kindBeatsAll(kind: SourceDescriptor.HeaderKind) throws {
         let scoped: [String: Any] = [
             "all": ["User-Agent": "All/1", "X-All": "1"],
@@ -73,7 +74,8 @@ struct SourceHeadersTests {
     @Test
     func placeholderResolved() throws {
         let headers = try descriptor(
-            headers: ["pages": ["Referer": "${server}/app"]], settings: ["server": "https://komga.test"]
+            headers: ["pages": ["Referer": "${server}/app"]],
+            settings: ["server": "https://komga.test"]
         ).headers(for: .pages)
 
         #expect(headers["Referer"] == "https://komga.test/app")
@@ -94,7 +96,8 @@ struct SourceHeadersTests {
         let covers = ["covers": ["Referer": "https://covers.test"]]
         let pages = ["pages": ["Referer": "https://pages.test"]]
 
-        let all = try descriptor(referer: "https://legacy.test", headers: covers.merging(pages) { $1 })
+        let all = try descriptor(
+            referer: "https://legacy.test", headers: covers.merging(pages) { $1 })
         let withoutCovers = try descriptor(referer: "https://legacy.test", headers: pages)
         let legacyOnly = try descriptor(referer: "https://legacy.test")
         let none = try descriptor()
@@ -152,7 +155,8 @@ struct SourceHeadersTests {
     func undeclaredCoverHost() {
         let source = FakeSource(
             headers: SourceHeaderScopes(
-                all: ["User-Agent": "Aletheia/1.0"], pages: ["X-Page": "1"], covers: ["X-Cover": "1"]))
+                all: ["User-Agent": "Aletheia/1.0"], pages: ["X-Page": "1"],
+                covers: ["X-Cover": "1"]))
 
         let headers = source.coverHeaders(for: cover)
 
@@ -166,7 +170,8 @@ struct SourceHeadersTests {
         let client = try DatabaseClient(inMemory: ())
         let source = FakeSource(
             headers: SourceHeaderScopes(
-                all: ["User-Agent": "Aletheia/1.0"], pages: ["X-Page": "1"], covers: ["X-Cover": "1"]))
+                all: ["User-Agent": "Aletheia/1.0"], pages: ["X-Page": "1"],
+                covers: ["X-Cover": "1"]))
         let registry = Compositor.Registry(sources: [source], database: client)
 
         let headers = SourceHeaders.for(
@@ -195,9 +200,11 @@ struct SourceHeadersTests {
         let record = try await client.writer.write { db in try Seed.source("moe.test.one", in: db) }
         let id = try #require(record.id).rawValue
         let one = FakeSource(
-            slug: "moe.test.one", hosts: ["other.test"], headers: SourceHeaderScopes(covers: ["X-One": "1"]))
+            slug: "moe.test.one", hosts: ["other.test"],
+            headers: SourceHeaderScopes(covers: ["X-One": "1"]))
         let two = FakeSource(
-            slug: "moe.test.two", hosts: ["other.test"], headers: SourceHeaderScopes(covers: ["X-Two": "1"]))
+            slug: "moe.test.two", hosts: ["other.test"],
+            headers: SourceHeaderScopes(covers: ["X-Two": "1"]))
         let registry = Compositor.Registry(sources: [one, two], database: client)
 
         registry.replace([one, two])
@@ -215,9 +222,11 @@ struct SourceHeadersTests {
     func ambiguousHost() throws {
         let client = try DatabaseClient(inMemory: ())
         let published = FakeSource(
-            slug: "moe.test.one", hosts: ["other.test"], headers: SourceHeaderScopes(covers: ["X-One": "1"]))
+            slug: "moe.test.one", hosts: ["other.test"],
+            headers: SourceHeaderScopes(covers: ["X-One": "1"]))
         let dev = FakeSource(
-            slug: "moe.test.two", hosts: ["other.test"], headers: SourceHeaderScopes(covers: ["X-Two": "1"]))
+            slug: "moe.test.two", hosts: ["other.test"],
+            headers: SourceHeaderScopes(covers: ["X-Two": "1"]))
         let registry = Compositor.Registry(sources: [published, dev], database: client)
         let referer = try #require(URL(string: "https://legacy.test/x"))
 
@@ -234,7 +243,8 @@ struct SourceHeadersTests {
         let referer = try #require(URL(string: "https://legacy.test/x"))
 
         let headers = SourceHeaders.for(
-            slug: "moe.gone.source", kind: .covers, url: cover, registry: registry, referer: referer)
+            slug: "moe.gone.source", kind: .covers, url: cover, registry: registry, referer: referer
+        )
 
         #expect(headers == ["Referer": "https://legacy.test/x", "Origin": "https://legacy.test"])
     }

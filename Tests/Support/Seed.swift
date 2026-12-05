@@ -7,6 +7,7 @@
 
 import Foundation
 import GRDB
+
 @testable import Aletheia
 
 enum Seed {
@@ -71,7 +72,8 @@ enum Seed {
         path: String? = nil,
         in db: Database
     ) throws -> ChapterRecord {
-        let group = try ScanlatorRecord.findOrCreate(ScanlatorRecord(id: nil, name: scanlator), in: db)
+        let group = try ScanlatorRecord.findOrCreate(
+            ScanlatorRecord(id: nil, name: scanlator), in: db)
         var chapter = ChapterRecord(
             id: nil, originId: origin.id!, scanlatorId: group.id!,
             slug: "\(origin.slug)-\(language)-\(number)", title: "", number: number,

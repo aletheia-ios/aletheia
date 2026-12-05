@@ -7,6 +7,7 @@
 
 import CoreGraphics
 import Testing
+
 @testable import Aletheia
 
 @Suite("ReaderTapZones")
@@ -32,10 +33,10 @@ struct ReaderTapZonesTests {
     }
 
     @Test(arguments: [
-            (CGPoint(x: 5, y: 50), ReaderTapZones.Action.previous),
-            (CGPoint(x: 50, y: 50), .menu),
-            (CGPoint(x: 95, y: 50), .next),
-        ])
+        (CGPoint(x: 5, y: 50), ReaderTapZones.Action.previous),
+        (CGPoint(x: 50, y: 50), .menu),
+        (CGPoint(x: 95, y: 50), .next),
+    ])
     func unzoomedTapsUseZones(point: CGPoint, expected: ReaderTapZones.Action) {
         let action = ReaderTapZones.action(
             at: point, in: Self.size, layout: .edge, reversed: false, zoomed: false)

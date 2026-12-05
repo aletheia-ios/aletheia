@@ -10,6 +10,7 @@ import Foundation
 import GRDB
 import Tagged
 import Testing
+
 @testable import Aletheia
 
 @Suite("SourceInstaller")
@@ -63,7 +64,9 @@ struct SourceInstallerTests {
 
         func builds(_ slug: String) throws -> [String] {
             try FileManager.default
-                .contentsOfDirectory(atPath: root.appendingPathComponent(slug).path(percentEncoded: false))
+                .contentsOfDirectory(
+                    atPath: root.appendingPathComponent(slug).path(percentEncoded: false)
+                )
                 .sorted()
         }
 
@@ -240,7 +243,8 @@ struct SourceInstallerTests {
 
         harness.installer.discard(staged)
 
-        #expect(!FileManager.default.fileExists(atPath: staged.directory.path(percentEncoded: false)))
+        #expect(
+            !FileManager.default.fileExists(atPath: staged.directory.path(percentEncoded: false)))
     }
 
     @Test
@@ -315,7 +319,8 @@ struct SourceInstallerTests {
             FileManager.default.fileExists(
                 atPath: build.appendingPathComponent(SourcePackage.File.installation)
                     .path(percentEncoded: false)))
-        #expect(!FileManager.default.fileExists(atPath: staged.directory.path(percentEncoded: false)))
+        #expect(
+            !FileManager.default.fileExists(atPath: staged.directory.path(percentEncoded: false)))
     }
 
     @Test

@@ -9,6 +9,7 @@ import Foundation
 import GRDB
 import Tagged
 import Testing
+
 @testable import Aletheia
 
 @Suite("ChapterFill")
@@ -21,7 +22,9 @@ struct ChapterFillTests {
 
     @Test
     func normalisedKeepsOtherRow() {
-        #expect(ChapterFill.normalised(ChapterRecord.ID(rawValue: 8), for: 7) == ChapterRecord.ID(rawValue: 8))
+        #expect(
+            ChapterFill.normalised(ChapterRecord.ID(rawValue: 8), for: 7)
+                == ChapterRecord.ID(rawValue: 8))
     }
 
     @Test

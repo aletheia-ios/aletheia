@@ -62,20 +62,25 @@ enum BestChapterOracle {
         """
 
     static func mismatches(in db: Database) throws -> [String] {
-        let missing = try Row.fetchAll(db, sql: """
-            WITH \(viewName) AS (\(definition))
-            SELECT \(columns) FROM \(viewName)
-            EXCEPT SELECT \(columns) FROM best_chapter
-            """)
-        let extra = try Row.fetchAll(db, sql: """
-            WITH \(viewName) AS (\(definition))
-            SELECT \(columns) FROM best_chapter
-            EXCEPT SELECT \(columns) FROM \(viewName)
-            """)
+        let missing = try Row.fetchAll(
+            db,
+            sql: """
+                WITH \(viewName) AS (\(definition))
+                SELECT \(columns) FROM \(viewName)
+                EXCEPT SELECT \(columns) FROM best_chapter
+                """)
+        let extra = try Row.fetchAll(
+            db,
+            sql: """
+                WITH \(viewName) AS (\(definition))
+                SELECT \(columns) FROM best_chapter
+                EXCEPT SELECT \(columns) FROM \(viewName)
+                """)
         return missing.map { "expected \($0)" } + extra.map { "stored \($0)" }
     }
 
     static func rowCount(in db: Database) throws -> Int {
-        try Int.fetchOne(db, sql: "WITH \(viewName) AS (\(definition)) SELECT COUNT(*) FROM \(viewName)") ?? 0
+        try Int.fetchOne(
+            db, sql: "WITH \(viewName) AS (\(definition)) SELECT COUNT(*) FROM \(viewName)") ?? 0
     }
 }

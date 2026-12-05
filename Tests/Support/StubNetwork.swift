@@ -7,6 +7,7 @@
 
 import Foundation
 import Synchronization
+
 @testable import Aletheia
 
 final class StubNetwork: NetworkConfiguration {

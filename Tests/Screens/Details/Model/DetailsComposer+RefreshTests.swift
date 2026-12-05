@@ -8,6 +8,7 @@
 import Foundation
 import GRDB
 import Testing
+
 @testable import Aletheia
 
 @MainActor
@@ -43,6 +44,9 @@ struct DetailsComposerRefreshTests {
 
         model.apply(stored)
 
-        #expect(model.origins.map(\.name) == ["moe.test.one (y1YN)", "moe.test.one (Ockd)", "moe.test.two"])
+        #expect(
+            model.origins.map(\.name) == [
+                "moe.test.one (y1YN)", "moe.test.one (Ockd)", "moe.test.two",
+            ])
     }
 }

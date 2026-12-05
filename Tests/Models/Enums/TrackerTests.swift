@@ -7,16 +7,17 @@
 
 import Foundation
 import Testing
+
 @testable import Aletheia
 
 @Suite("Tracker")
 struct TrackerTests {
 
     @Test(arguments: [
-            (Tracker.anilist, "https://anilist.co/manga/42"),
-            (.myAnimeList, "https://myanimelist.net/manga/42"),
-            (.mangaBaka, "https://mangabaka.org/42"),
-        ])
+        (Tracker.anilist, "https://anilist.co/manga/42"),
+        (.myAnimeList, "https://myanimelist.net/manga/42"),
+        (.mangaBaka, "https://mangabaka.org/42"),
+    ])
     func url(tracker: Tracker, expected: String) {
         #expect(tracker.url(for: 42)?.absoluteString == expected)
     }
@@ -35,11 +36,14 @@ struct TrackerTests {
     @Test
     func slugBesideId() {
         #expect(
-            Tracker.anilist.remoteId(in: "  https://anilist.co/manga/101177/86-eighty-six?x=1#top \n")
+            Tracker.anilist.remoteId(
+                in: "  https://anilist.co/manga/101177/86-eighty-six?x=1#top \n")
                 == 101_177)
     }
 
-    @Test(arguments: ["86", "1984", "https://example.com/manga/5", "https://myanimelist.net/manga/5"])
+    @Test(arguments: [
+        "86", "1984", "https://example.com/manga/5", "https://myanimelist.net/manga/5",
+    ])
     func notAnAnilistUrl(text: String) {
         #expect(Tracker.anilist.remoteId(in: text) == nil)
     }

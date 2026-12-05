@@ -6,6 +6,7 @@
 //
 
 import Testing
+
 @testable import Aletheia
 
 @Suite("RuleValidation")
@@ -18,12 +19,13 @@ struct RuleValidationTests {
     }
 
     @Test(arguments: [
-            (RuleField.unknown, RuleComparator.is, RuleValue.choice("x")),
-            (.title, .unknown, .text("x")),
-            (.title, .contains, .unknown),
-        ])
+        (RuleField.unknown, RuleComparator.is, RuleValue.choice("x")),
+        (.title, .unknown, .text("x")),
+        (.title, .contains, .unknown),
+    ])
     func unknownCondition(field: RuleField, comparator: RuleComparator, value: RuleValue) throws {
-        let root = EditableGroup(.group(RuleGroup(op: .all, children: [condition(field, comparator, value)])))
+        let root = EditableGroup(
+            .group(RuleGroup(op: .all, children: [condition(field, comparator, value)])))
         let node = try #require(root.children.first)
 
         let issues = RuleValidation.issues(in: root)
@@ -52,12 +54,18 @@ struct RuleValidationTests {
     }
 
     @Test(arguments: [
-            (RuleField.source, "moe.test.gone", ["moe.test.gone": "Gone Source"], "Gone Source is no longer installed."),
-            (.source, "moe.test.gone", [:], "moe.test.gone is no longer installed."),
-            (.tag, "Action", ["Action": "Ignored"], "Action is no longer in your library."),
-        ])
-    func missingReference(field: RuleField, name: String, names: [String: String], expected: String) throws {
-        let root = EditableGroup(.group(RuleGroup(op: .all, children: [condition(field, .is, .reference(name))])))
+        (
+            RuleField.source, "moe.test.gone", ["moe.test.gone": "Gone Source"],
+            "Gone Source is no longer installed."
+        ),
+        (.source, "moe.test.gone", [:], "moe.test.gone is no longer installed."),
+        (.tag, "Action", ["Action": "Ignored"], "Action is no longer in your library."),
+    ])
+    func missingReference(field: RuleField, name: String, names: [String: String], expected: String)
+        throws
+    {
+        let root = EditableGroup(
+            .group(RuleGroup(op: .all, children: [condition(field, .is, .reference(name))])))
         let node = try #require(root.children.first)
         let reference = try #require(field.reference)
 
@@ -74,7 +82,8 @@ struct EditableConditionTests {
 
     @Test
     func statusSentence() {
-        let condition = EditableCondition(RuleCondition(field: .status, comparator: .is, value: .choice("planning")))
+        let condition = EditableCondition(
+            RuleCondition(field: .status, comparator: .is, value: .choice("planning")))
 
         let sentence = condition.sentence
 

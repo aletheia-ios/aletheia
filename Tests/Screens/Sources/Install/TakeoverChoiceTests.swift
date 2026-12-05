@@ -7,6 +7,7 @@
 
 import Foundation
 import Testing
+
 @testable import Aletheia
 
 @Suite("TakeoverChoice")
@@ -29,7 +30,9 @@ struct TakeoverChoiceTests {
             directory: FileManager.default.temporaryDirectory, manifest: manifest, auth: nil,
             capabilities: [], sha256: "", size: 0, installedVersion: nil)
         staged.adopting = adopting.mapValues { ids in
-            ids.map { SourceInstaller.Staged.Candidate(seriesId: $0, title: "", cover: nil, path: nil) }
+            ids.map {
+                SourceInstaller.Staged.Candidate(seriesId: $0, title: "", cover: nil, path: nil)
+            }
         }
         return staged
     }
@@ -60,7 +63,8 @@ struct TakeoverChoiceTests {
 
     @Test
     func sameNamespaceOffered() throws {
-        let staged = try staged(replaces: ["moe.aletheia.old"], adopting: ["moe.aletheia.old": [1, 2]])
+        let staged = try staged(
+            replaces: ["moe.aletheia.old"], adopting: ["moe.aletheia.old": [1, 2]])
         let takeover = try #require(TakeoverChoice.offered(in: staged).first)
 
         let candidates = TakeoverChoice().candidates(for: takeover, in: staged)

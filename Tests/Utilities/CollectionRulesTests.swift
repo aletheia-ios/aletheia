@@ -9,6 +9,7 @@ import Foundation
 import GRDB
 import Tagged
 import Testing
+
 @testable import Aletheia
 
 @Suite("CollectionRules")
@@ -128,7 +129,9 @@ struct CollectionRulesTests {
             try Seed.series(title: "Read", configure: { [now] in $0.lastReadDate = now }, in: db)
             return try Seed.series(title: "Never", in: db)
         }
-        let rule = Rule.condition(RuleCondition(field: .lastReadDate, comparator: .never, value: RuleField.lastReadDate.value))
+        let rule = Rule.condition(
+            RuleCondition(
+                field: .lastReadDate, comparator: .never, value: RuleField.lastReadDate.value))
 
         let matched = try matches(rule, in: client)
 
@@ -139,7 +142,8 @@ struct CollectionRulesTests {
         _ title: String, daysAgo: Double?, source: SourceRecord, in db: Database
     ) throws -> SeriesRecord {
         let series = try Seed.series(
-            title: title, configure: { $0.lastFetchedDate = Date(timeIntervalSince1970: 0) }, in: db)
+            title: title, configure: { $0.lastFetchedDate = Date(timeIntervalSince1970: 0) }, in: db
+        )
         if let daysAgo {
             var origin = try Seed.origin(title, series: series, source: source, in: db)
             origin.chaptersFetchedDate = now.addingTimeInterval(-daysAgo * 86_400)
@@ -158,7 +162,8 @@ struct CollectionRulesTests {
             _ = try checked("Never", daysAgo: nil, source: source, in: db)
             return recent
         }
-        let rule = Rule.condition(RuleCondition(field: .lastCheckedDate, comparator: .within, value: .days(7)))
+        let rule = Rule.condition(
+            RuleCondition(field: .lastCheckedDate, comparator: .within, value: .days(7)))
 
         let matched = try matches(rule, in: client)
 
@@ -174,7 +179,9 @@ struct CollectionRulesTests {
             return try checked("Never", daysAgo: nil, source: source, in: db)
         }
         let rule = Rule.condition(
-            RuleCondition(field: .lastCheckedDate, comparator: .never, value: RuleField.lastCheckedDate.value))
+            RuleCondition(
+                field: .lastCheckedDate, comparator: .never, value: RuleField.lastCheckedDate.value)
+        )
 
         let matched = try matches(rule, in: client)
 
@@ -184,7 +191,9 @@ struct CollectionRulesTests {
     @Test
     func libraryOnly() throws {
         let client = try DatabaseClient(inMemory: ())
-        try client.writer.write { db in _ = try Seed.series(title: "Alpha", inLibrary: false, in: db) }
+        try client.writer.write { db in
+            _ = try Seed.series(title: "Alpha", inLibrary: false, in: db)
+        }
 
         let matched = try matches(title(.contains, "Alpha"), in: client)
 
@@ -242,7 +251,9 @@ struct CollectionRulesTests {
             return (second, smart)
         }
 
-        try client.writer.write { db in _ = try CollectionRules.reconcile(series: second.id!, in: db) }
+        try client.writer.write { db in
+            _ = try CollectionRules.reconcile(series: second.id!, in: db)
+        }
 
         #expect(try members(of: smart, in: client) == [second.id!])
     }
@@ -276,7 +287,8 @@ struct CollectionRulesTests {
                 op: .any,
                 children: [
                     title(.contains, "Alpha"),
-                    .condition(RuleCondition(field: .unknown, comparator: .is, value: .choice("x"))),
+                    .condition(
+                        RuleCondition(field: .unknown, comparator: .is, value: .choice("x"))),
                 ]))
         let smart = try client.writer.write { db in
             try Seed.series(title: "Alpha", in: db)
@@ -297,7 +309,8 @@ struct CollectionRulesTests {
     @Test
     func unsupportedRebuildKeepsMembers() throws {
         let client = try DatabaseClient(inMemory: ())
-        let rule = Rule.condition(RuleCondition(field: .unknown, comparator: .is, value: .choice("x")))
+        let rule = Rule.condition(
+            RuleCondition(field: .unknown, comparator: .is, value: .choice("x")))
         let (alpha, smart) = try client.writer.write { db in
             let alpha = try Seed.series(title: "Alpha", in: db)
             let smart = try Seed.collection("Smart", rule: rule, in: db)
@@ -318,7 +331,8 @@ struct CollectionRulesTests {
                 op: .any,
                 children: [
                     title(.contains, "Alpha"),
-                    .condition(RuleCondition(field: .tag, comparator: .is, value: .reference("Gone"))),
+                    .condition(
+                        RuleCondition(field: .tag, comparator: .is, value: .reference("Gone"))),
                 ]))
         let smart = try client.writer.write { db in
             try Seed.series(title: "Alpha", in: db)
@@ -344,7 +358,8 @@ struct CollectionRulesTests {
             try TagRecord.attach("Action", to: tagged.id!, in: db)
             return tagged
         }
-        let rule = Rule.condition(RuleCondition(field: .tag, comparator: .is, value: .reference("action")))
+        let rule = Rule.condition(
+            RuleCondition(field: .tag, comparator: .is, value: .reference("action")))
 
         let matched = try matches(rule, in: client)
 

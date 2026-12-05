@@ -8,6 +8,7 @@
 import Foundation
 import GRDB
 import Testing
+
 @testable import Aletheia
 
 @MainActor
@@ -50,7 +51,8 @@ struct CorrelatorTests {
         await until { correlator[alpha]?.outcome == .unmatched }
 
         let series = try await client.writer.write { [slug] db in
-            let source = try #require(try SourceRecord.filter(SourceRecord.Columns.slug == slug).fetchOne(db))
+            let source = try #require(
+                try SourceRecord.filter(SourceRecord.Columns.slug == slug).fetchOne(db))
             let series = try Seed.series(title: "Alpha", in: db)
             try Seed.origin("alpha", series: series, source: source, in: db)
             return series

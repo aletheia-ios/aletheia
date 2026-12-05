@@ -8,6 +8,7 @@
 import Kingfisher
 import Testing
 import UIKit
+
 @testable import Aletheia
 
 @Suite("DownloadedBytesSerializer")
@@ -50,7 +51,8 @@ struct DownloadedBytesSerializerTests {
             .scaleFactor(1),
         ])
 
-        let image = try #require(serializer.image(with: Self.png(width: 400, height: 800), options: options))
+        let image = try #require(
+            serializer.image(with: Self.png(width: 400, height: 800), options: options))
 
         #expect(max(image.size.width, image.size.height) <= 20)
     }

@@ -8,6 +8,7 @@
 import CoreGraphics
 import Foundation
 import Testing
+
 @testable import Aletheia
 
 @MainActor
@@ -17,7 +18,8 @@ struct PageGeometryTests {
         mode: .infinite, width: 100, viewport: CGSize(width: 100, height: 800))
 
     private func page(_ chapter: ReaderChapter.ID, _ index: Int) -> ReaderPage {
-        ReaderPage(chapter: chapter, index: index, url: Seed.url.appending(path: "\(chapter)/\(index)"))
+        ReaderPage(
+            chapter: chapter, index: index, url: Seed.url.appending(path: "\(chapter)/\(index)"))
     }
 
     @Test

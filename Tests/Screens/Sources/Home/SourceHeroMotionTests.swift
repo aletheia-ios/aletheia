@@ -9,6 +9,7 @@ import Foundation
 import QuartzCore
 import Testing
 import UIKit
+
 @testable import Aletheia
 
 @MainActor
@@ -53,7 +54,6 @@ struct SourceHeroMotionTests {
         configure(view, covers: [nil, nil])
         #expect(view.strip.subviews.count == 2 * SourceHeroMotion.copies(strip: 320, width: 400))
     }
-
 
     private let start = Date(timeIntervalSinceReferenceDate: 1000)
 
@@ -203,11 +203,15 @@ struct SourceHeroMotionTests {
     }
 
     @Test func animationsAreDriftAndBreathe() {
-        #expect(Set(SourceHeroMotion.animations(strip: 300, cycle: 15, played: 7).keys) == ["drift", "breathe"])
+        #expect(
+            Set(SourceHeroMotion.animations(strip: 300, cycle: 15, played: 7).keys) == [
+                "drift", "breathe",
+            ])
     }
 
     @Test func driftAnimation() throws {
-        let drift = try #require(SourceHeroMotion.animations(strip: 300, cycle: 15, played: 7)["drift"])
+        let drift = try #require(
+            SourceHeroMotion.animations(strip: 300, cycle: 15, played: 7)["drift"])
         #expect(drift.keyPath == SourceHeroMotion.keyPath)
         #expect(drift.duration == 15)
         #expect(drift.timeOffset == 7)
@@ -221,7 +225,8 @@ struct SourceHeroMotionTests {
     }
 
     @Test func breatheAnimation() throws {
-        let breathe = try #require(SourceHeroMotion.animations(strip: 300, cycle: 15, played: 7)["breathe"])
+        let breathe = try #require(
+            SourceHeroMotion.animations(strip: 300, cycle: 15, played: 7)["breathe"])
         #expect(breathe.keyPath == SourceHeroMotion.keyPath)
         #expect(breathe.duration == SourceHeroMotion.breathePeriod)
         #expect(breathe.timeOffset == 7)
@@ -241,7 +246,8 @@ struct SourceHeroMotionTests {
 
     @Test func breatheKeyframesFollowBreathe() {
         for k in [0, 10, 30, 45] {
-            let played = SourceHeroMotion.breathePeriod * Double(k) / Double(SourceHeroMotion.keyframes)
+            let played =
+                SourceHeroMotion.breathePeriod * Double(k) / Double(SourceHeroMotion.keyframes)
             let value = SourceHeroMotion.breatheValues(strip: 300)[k]
             #expect(abs(value - (-300 * CGFloat(SourceHeroMotion.breathe(played: played)))) < 1e-9)
         }

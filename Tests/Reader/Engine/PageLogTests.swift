@@ -6,6 +6,7 @@
 //
 
 import Testing
+
 @testable import Aletheia
 
 @MainActor
@@ -51,10 +52,11 @@ struct PageLogTests {
 
         let lines = log.flush()
 
-        #expect(lines == [
-            "chapter 3 pages - 1 too large",
-            "chapter 9 pages - 12 failed, 1 left the screen without loading, 3 not logged individually",
-        ])
+        #expect(
+            lines == [
+                "chapter 3 pages - 1 too large",
+                "chapter 9 pages - 12 failed, 1 left the screen without loading, 3 not logged individually",
+            ])
         #expect(log.flush().isEmpty)
     }
 }

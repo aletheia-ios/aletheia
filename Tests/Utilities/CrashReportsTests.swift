@@ -7,6 +7,7 @@
 
 import Foundation
 import Testing
+
 @testable import Aletheia
 
 @Suite("CrashReports")
@@ -51,10 +52,10 @@ struct CrashReportsTests {
     }
 
     @Test(arguments: [
-            (NSNumber(value: 1), NSNumber(value: 11), "SIGSEGV EXC_BAD_ACCESS"),
-            (NSNumber(value: 10), NSNumber(value: 6), "SIGABRT EXC_CRASH"),
-            (NSNumber(value: 6), NSNumber(value: 5), "SIGTRAP EXC_BREAKPOINT"),
-        ])
+        (NSNumber(value: 1), NSNumber(value: 11), "SIGSEGV EXC_BAD_ACCESS"),
+        (NSNumber(value: 10), NSNumber(value: 6), "SIGABRT EXC_CRASH"),
+        (NSNumber(value: 6), NSNumber(value: 5), "SIGTRAP EXC_BREAKPOINT"),
+    ])
     func namesCause(exception: NSNumber, signal: NSNumber, expected: String) {
         #expect(CrashReports.names(exception: exception, signal: signal) == expected)
     }

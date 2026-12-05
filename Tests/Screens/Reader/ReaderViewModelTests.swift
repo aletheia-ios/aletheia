@@ -9,6 +9,7 @@ import Foundation
 import GRDB
 import Tagged
 import Testing
+
 @testable import Aletheia
 
 @Suite("ReaderViewModel")
@@ -24,9 +25,11 @@ struct ReaderViewModelTests {
     private func library(in client: DatabaseClient) throws -> Library {
         try client.writer.write { db in
             let series = try Seed.series(in: db)
-            let first = try Seed.origin("first", series: series, source: Seed.source("moe.test.a", in: db), in: db)
+            let first = try Seed.origin(
+                "first", series: series, source: Seed.source("moe.test.a", in: db), in: db)
             let second = try Seed.origin(
-                "second", series: series, source: Seed.source("moe.test.b", in: db), priority: 1, in: db)
+                "second", series: series, source: Seed.source("moe.test.b", in: db), priority: 1,
+                in: db)
             return Library(
                 series: series, first: first, second: second,
                 chapters: [
@@ -43,7 +46,8 @@ struct ReaderViewModelTests {
         language: LanguageCode = .english
     ) -> ReaderQueries.StoredChapter {
         ReaderQueries.StoredChapter(
-            id: id, number: number, title: "", progress: 0, language: language, scanlator: scanlator,
+            id: id, number: number, title: "", progress: 0, language: language,
+            scanlator: scanlator,
             sourceSlug: source, sourceName: source)
     }
 
@@ -63,10 +67,16 @@ struct ReaderViewModelTests {
         let client = try DatabaseClient(inMemory: ())
         let library = try library(in: client)
 
-        let chapters = try client.reader.read { db in try ReaderQueries.chapters(for: library.series.id!, in: db) }
+        let chapters = try client.reader.read { db in
+            try ReaderQueries.chapters(for: library.series.id!, in: db)
+        }
 
         #expect(chapters.map(\.number) == [1, 2, 3])
-        #expect(chapters.map(\.id) == [library.chapters["1a"]!.id!.rawValue, library.chapters["2b"]!.id!.rawValue, library.chapters["3a"]!.id!.rawValue])
+        #expect(
+            chapters.map(\.id) == [
+                library.chapters["1a"]!.id!.rawValue, library.chapters["2b"]!.id!.rawValue,
+                library.chapters["3a"]!.id!.rawValue,
+            ])
         #expect(chapters.map(\.sourceSlug) == ["moe.test.a", "moe.test.b", "moe.test.a"])
         #expect(chapters.map(\.scanlator) == ["Group", "Other", "Group"])
         #expect(chapters[0].progress == 0.5)
@@ -81,7 +91,9 @@ struct ReaderViewModelTests {
                 .updateAll(db, SourceRecord.Columns.disabled.set(to: true))
         }
 
-        let chapters = try client.reader.read { db in try ReaderQueries.chapters(for: library.series.id!, in: db) }
+        let chapters = try client.reader.read { db in
+            try ReaderQueries.chapters(for: library.series.id!, in: db)
+        }
 
         #expect(chapters.map(\.number) == [1, 2])
         #expect(chapters.allSatisfy { $0.sourceSlug == "moe.test.b" })
@@ -92,13 +104,16 @@ struct ReaderViewModelTests {
         let client = try DatabaseClient(inMemory: ())
         let series = try client.writer.write { db in
             let series = try Seed.series(in: db)
-            let origin = try Seed.origin(series: series, source: Seed.source(disabled: true, in: db), in: db)
+            let origin = try Seed.origin(
+                series: series, source: Seed.source(disabled: true, in: db), in: db)
             try Seed.chapter(1, origin: origin, path: "chapters/1", in: db)
             try Seed.chapter(2, origin: origin, in: db)
             return series
         }
 
-        let chapters = try client.reader.read { db in try ReaderQueries.chapters(for: series.id!, in: db) }
+        let chapters = try client.reader.read { db in
+            try ReaderQueries.chapters(for: series.id!, in: db)
+        }
 
         #expect(chapters.map(\.number) == [1])
     }
@@ -115,7 +130,9 @@ struct ReaderViewModelTests {
             return series
         }
 
-        let chapters = try client.reader.read { db in try ReaderQueries.chapters(for: series.id!, in: db) }
+        let chapters = try client.reader.read { db in
+            try ReaderQueries.chapters(for: series.id!, in: db)
+        }
 
         #expect(chapters.map(\.number) == [1, 2])
     }
@@ -127,7 +144,8 @@ struct ReaderViewModelTests {
         let tapped = library.chapters["1a"]!.id!
 
         let opening = try client.reader.read { db in
-            try ReaderQueries.resolve(tapped, among: ReaderQueries.chapters(for: library.series.id!, in: db), in: db)
+            try ReaderQueries.resolve(
+                tapped, among: ReaderQueries.chapters(for: library.series.id!, in: db), in: db)
         }
 
         #expect(opening == tapped.rawValue)
@@ -140,7 +158,8 @@ struct ReaderViewModelTests {
 
         let opening = try client.reader.read { db in
             try ReaderQueries.resolve(
-                library.chapters["1b"]!.id!, among: ReaderQueries.chapters(for: library.series.id!, in: db), in: db)
+                library.chapters["1b"]!.id!,
+                among: ReaderQueries.chapters(for: library.series.id!, in: db), in: db)
         }
 
         #expect(opening == library.chapters["1a"]!.id!.rawValue)
@@ -153,7 +172,8 @@ struct ReaderViewModelTests {
 
         let opening = try client.reader.read { db in
             try ReaderQueries.resolve(
-                ChapterRecord.ID(rawValue: 9_999), among: ReaderQueries.chapters(for: library.series.id!, in: db),
+                ChapterRecord.ID(rawValue: 9_999),
+                among: ReaderQueries.chapters(for: library.series.id!, in: db),
                 in: db)
         }
 
@@ -162,14 +182,19 @@ struct ReaderViewModelTests {
 
     @Test
     func boundariesQuiet() {
-        let boundaries = ReaderQueries.boundaries(across: [stored(1, number: 1), stored(2, number: 2)])
+        let boundaries = ReaderQueries.boundaries(across: [
+            stored(1, number: 1), stored(2, number: 2),
+        ])
 
         #expect(boundaries.isEmpty)
     }
 
     @Test
     func boundariesContinuity() {
-        let chapters = [stored(1, number: 1), stored(2, number: 2, source: "B", scanlator: "Other", language: .japanese)]
+        let chapters = [
+            stored(1, number: 1),
+            stored(2, number: 2, source: "B", scanlator: "Other", language: .japanese),
+        ]
 
         let boundaries = ReaderQueries.boundaries(across: chapters)
 
@@ -210,7 +235,9 @@ struct ReaderViewModelTests {
         let client = try DatabaseClient(inMemory: ())
         let library = try library(in: client)
 
-        let rows = try client.reader.read { db in try ReaderQueries.slotRows(for: library.series.id!, in: db) }
+        let rows = try client.reader.read { db in
+            try ReaderQueries.slotRows(for: library.series.id!, in: db)
+        }
 
         #expect(rows.map(\.number) == [1, 1, 2, 3])
         #expect(rows.map(\.originSlug) == ["first", "second", "second", "first"])
@@ -221,12 +248,17 @@ struct ReaderViewModelTests {
     func slotRowsGrouped() throws {
         let client = try DatabaseClient(inMemory: ())
         let library = try library(in: client)
-        let rows = try client.reader.read { db in try ReaderQueries.slotRows(for: library.series.id!, in: db) }
+        let rows = try client.reader.read { db in
+            try ReaderQueries.slotRows(for: library.series.id!, in: db)
+        }
 
         let slots = ChapterSlot.group(rows) { _ in nil }
 
         #expect(slots.map(\.number) == [1, 2, 3])
-        #expect(slots[0].options.map(\.id) == [library.chapters["1a"]!.id!, library.chapters["1b"]!.id!])
+        #expect(
+            slots[0].options.map(\.id) == [
+                library.chapters["1a"]!.id!, library.chapters["1b"]!.id!,
+            ])
         #expect(slots[0].progress == 0.5)
     }
 
@@ -234,7 +266,8 @@ struct ReaderViewModelTests {
     func completableMissing() throws {
         let client = try DatabaseClient(inMemory: ())
 
-        let completable = try client.reader.read { db in try ReaderQueries.completable(nil, in: db) }
+        let completable = try client.reader.read { db in try ReaderQueries.completable(nil, in: db)
+        }
 
         #expect(!completable)
     }
@@ -250,7 +283,8 @@ struct ReaderViewModelTests {
         let series = try client.writer.write { db in
             var series = try Seed.series(configure: { $0.status = status }, in: db)
             let origin = try Seed.origin(
-                "primary", series: series, source: Seed.source("moe.test.a", disabled: primaryDisabled, in: db), in: db)
+                "primary", series: series,
+                source: Seed.source("moe.test.a", disabled: primaryDisabled, in: db), in: db)
             if let primary {
                 var metadata = MetadataRecord(
                     seriesId: series.id!, originId: origin.id, supplier: "primary", synopsis: "",
@@ -259,7 +293,8 @@ struct ReaderViewModelTests {
             }
             if let fallback {
                 let other = try Seed.origin(
-                    "fallback", series: series, source: Seed.source("moe.test.b", in: db), priority: 1, in: db)
+                    "fallback", series: series, source: Seed.source("moe.test.b", in: db),
+                    priority: 1, in: db)
                 var metadata = MetadataRecord(
                     seriesId: series.id!, originId: other.id, supplier: "fallback", synopsis: "",
                     classification: .Unknown, publication: fallback)
@@ -267,7 +302,8 @@ struct ReaderViewModelTests {
             }
             if let preferred {
                 var metadata = MetadataRecord(
-                    seriesId: series.id!, supplier: "picked", synopsis: "", classification: .Unknown,
+                    seriesId: series.id!, supplier: "picked", synopsis: "",
+                    classification: .Unknown,
                     publication: preferred)
                 try metadata.insert(db)
                 series.preferredPublicationId = metadata.id
@@ -304,20 +340,27 @@ struct ReaderViewModelTests {
     }
 
     @Test(arguments: [
-            (String?("expired"), Int?.none, true, ReaderSeparatorModel.Tracker.State.errored("expired")),
-            (nil, 5, true, .signedOut),
-            (nil, 5, false, .loading),
-            (nil, nil, false, .skipped),
-        ])
-    func initialState(error: String?, pending: Int?, stalled: Bool, expected: ReaderSeparatorModel.Tracker.State) {
-        let state = ReaderTrackers.initialState(of: link(pending: pending, error: error), stalled: stalled)
+        (
+            String?("expired"), Int?.none, true,
+            ReaderSeparatorModel.Tracker.State.errored("expired")
+        ),
+        (nil, 5, true, .signedOut),
+        (nil, 5, false, .loading),
+        (nil, nil, false, .skipped),
+    ])
+    func initialState(
+        error: String?, pending: Int?, stalled: Bool, expected: ReaderSeparatorModel.Tracker.State
+    ) {
+        let state = ReaderTrackers.initialState(
+            of: link(pending: pending, error: error), stalled: stalled)
 
         #expect(state == expected)
     }
 
     @Test(arguments: [(44, 44.0, true), (44, 44.5, true), (43, 44.0, false), (45, 44.0, true)])
     func settledState(remote: Int, chapter: Double, tracked: Bool) {
-        let state = ReaderTrackers.state(of: link(progress: remote), forChapter: chapter, stalled: false)
+        let state = ReaderTrackers.state(
+            of: link(progress: remote), forChapter: chapter, stalled: false)
 
         #expect(state == (tracked ? .tracked : .skipped))
     }
@@ -368,12 +411,14 @@ struct ReaderViewModelProgressTests {
         now: @escaping () -> Date = { .now }
     ) async throws -> Reader {
         let client = try DatabaseClient(inMemory: ())
-        let seeded = try await client.writer.write { db -> (SeriesRecord, [String: ChapterRecord]) in
+        let seeded = try await client.writer.write {
+            db -> (SeriesRecord, [String: ChapterRecord]) in
             let series = try Seed.series(title: "Test Series", in: db)
             let first = try Seed.origin(
                 "first", series: series, source: Seed.source("moe.test.a", in: db), in: db)
             let second = try Seed.origin(
-                "second", series: series, source: Seed.source("moe.test.b", in: db), priority: 1, in: db)
+                "second", series: series, source: Seed.source("moe.test.b", in: db), priority: 1,
+                in: db)
             if tracked {
                 var link = SeriesTrackerRecord(
                     seriesId: series.id!, tracker: .anilist, remoteId: 1, remoteTitle: "")
@@ -394,7 +439,9 @@ struct ReaderViewModelProgressTests {
         ReaderSettings(defaults: defaults).incognitoMode = incognito
         let sources = ["moe.test.a", "moe.test.b"].map { slug -> FakeSource in
             var source = FakeSource(slug: slug)
-            source.pages = (0..<(pages[slug] ?? 5)).map { PageURL(index: $0, url: Seed.url.appending(path: "\($0)")) }
+            source.pages = (0..<(pages[slug] ?? 5)).map {
+                PageURL(index: $0, url: Seed.url.appending(path: "\($0)"))
+            }
             return source
         }
         let registry = Compositor.Registry(sources: sources, database: client)
@@ -407,7 +454,8 @@ struct ReaderViewModelProgressTests {
             database: client,
             registry: registry,
             trackers: Compositor.Trackers(database: client, authority: authority, services: [:]),
-            assets: Compositor.Assets(database: client, registry: registry, network: NetworkService()),
+            assets: Compositor.Assets(
+                database: client, registry: registry, network: NetworkService()),
             settings: ReaderSettings(defaults: defaults),
             now: now
         )
@@ -628,12 +676,17 @@ struct ReaderViewModelProgressTests {
         await reader.model.background()
 
         #expect(try reader.progress("1a") == 0)
-        let events = try await reader.client.reader.read { db in try ReadingEventRecord.fetchCount(db) }
-        let sessions = try await reader.client.reader.read { db in try ReadingSessionRecord.fetchCount(db) }
+        let events = try await reader.client.reader.read { db in
+            try ReadingEventRecord.fetchCount(db)
+        }
+        let sessions = try await reader.client.reader.read { db in
+            try ReadingSessionRecord.fetchCount(db)
+        }
         #expect(events == 0)
         #expect(sessions == 0)
         let engine = try #require(reader.model.engine)
-        let trackers = engine.separator(for: .after(reader.chapter.id), direction: .forward).trackers
+        let trackers = engine.separator(for: .after(reader.chapter.id), direction: .forward)
+            .trackers
         #expect(trackers.map(\.state) == [.paused])
     }
 
@@ -647,8 +700,12 @@ struct ReaderViewModelProgressTests {
         await reader.model.background()
 
         #expect(try reader.progress("1a") == 1)
-        let events = try await reader.client.reader.read { db in try ReadingEventRecord.fetchCount(db) }
-        let sessions = try await reader.client.reader.read { db in try ReadingSessionRecord.fetchCount(db) }
+        let events = try await reader.client.reader.read { db in
+            try ReadingEventRecord.fetchCount(db)
+        }
+        let sessions = try await reader.client.reader.read { db in
+            try ReadingSessionRecord.fetchCount(db)
+        }
         #expect(events == 0)
         #expect(sessions == 0)
     }
@@ -682,7 +739,8 @@ struct ReaderViewModelLoadTests {
             database: client,
             registry: registry,
             trackers: Compositor.Trackers(database: client, authority: authority, services: [:]),
-            assets: Compositor.Assets(database: client, registry: registry, network: NetworkService()),
+            assets: Compositor.Assets(
+                database: client, registry: registry, network: NetworkService()),
             settings: ReaderSettings(defaults: defaults)
         )
         await model.load()

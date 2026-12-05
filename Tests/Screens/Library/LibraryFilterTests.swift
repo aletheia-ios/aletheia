@@ -8,6 +8,7 @@
 import Foundation
 import Tagged
 import Testing
+
 @testable import Aletheia
 
 @Suite("TriSet")
@@ -83,12 +84,12 @@ struct TrackerFilterTests {
     }
 
     @Test(arguments: [
-            ("anilist", TrackerFilter.linked(.anilist)),
-            ("myanimelist", .linked(.myAnimeList)),
-            ("myAnimeList", .linked(.myAnimeList)),
-            ("mangabaka", .linked(.mangaBaka)),
-            ("untracked", .untracked),
-        ])
+        ("anilist", TrackerFilter.linked(.anilist)),
+        ("myanimelist", .linked(.myAnimeList)),
+        ("myAnimeList", .linked(.myAnimeList)),
+        ("mangabaka", .linked(.mangaBaka)),
+        ("untracked", .untracked),
+    ])
     func decodes(raw: String, expected: TrackerFilter) throws {
         let filter = try decode(raw)
 
@@ -398,7 +399,8 @@ struct LibraryFilterTests {
         filter.scanlators.set(ScanlatorRecord.ID(rawValue: 2), to: .included)
         filter.languages.set(.japanese, to: .included)
 
-        let decoded = try JSONDecoder().decode(LibraryFilter.self, from: JSONEncoder().encode(filter))
+        let decoded = try JSONDecoder().decode(
+            LibraryFilter.self, from: JSONEncoder().encode(filter))
         filter.clear()
 
         #expect(decoded.count == 4)

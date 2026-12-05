@@ -8,6 +8,7 @@
 import Foundation
 import Observation
 import Testing
+
 @testable import Aletheia
 
 @MainActor
@@ -38,7 +39,8 @@ struct SearchGridViewModelTests {
     }
 
     private func model(_ source: FakeSource, query: String = "solo") throws -> SearchGridViewModel {
-        SearchGridViewModel(source: source, query: query, database: try DatabaseClient(inMemory: ()))
+        SearchGridViewModel(
+            source: source, query: query, database: try DatabaseClient(inMemory: ()))
     }
 
     @Test
@@ -57,7 +59,8 @@ struct SearchGridViewModelTests {
         let vm = try model(source())
 
         vm.setSelection(
-            .multiSelect(id: "genre", included: ["action", "ecchi"], excluded: ["hentai"]), for: "genre")
+            .multiSelect(id: "genre", included: ["action", "ecchi"], excluded: ["hentai"]),
+            for: "genre")
 
         #expect(vm.activeFilterCount == 3)
         #expect(vm.applied.map(\.name) == ["Action", "Ecchi", "Hentai"])
@@ -98,7 +101,8 @@ struct SearchGridViewModelTests {
     @Test
     func removeOneChip() throws {
         let vm = try model(source())
-        vm.setSelection(.multiSelect(id: "genre", included: ["action", "ecchi"], excluded: []), for: "genre")
+        vm.setSelection(
+            .multiSelect(id: "genre", included: ["action", "ecchi"], excluded: []), for: "genre")
         let chip = try #require(vm.applied.first { $0.optionID == "action" })
 
         vm.remove(chip)
@@ -213,7 +217,8 @@ struct SearchGridViewModelTests {
     @Test
     func removingAdultChipShutsGate() throws {
         let vm = try model(source())
-        vm.setSelection(.multiSelect(id: "genre", included: ["hentai", "action"], excluded: []), for: "genre")
+        vm.setSelection(
+            .multiSelect(id: "genre", included: ["hentai", "action"], excluded: []), for: "genre")
         let chip = try #require(vm.applied.first { $0.optionID == "hentai" })
 
         vm.remove(chip)
@@ -370,7 +375,9 @@ struct SearchGridViewModelTests {
         vm.stopObserving()
     }
 
-    private func observing(_ fake: FakeSource, through gate: Gate) async throws -> SearchGridViewModel {
+    private func observing(_ fake: FakeSource, through gate: Gate) async throws
+        -> SearchGridViewModel
+    {
         let vm = try model(fake)
         vm.debounce = { await gate.wait() }
         vm.startObserving()

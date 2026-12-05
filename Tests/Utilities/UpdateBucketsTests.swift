@@ -7,6 +7,7 @@
 
 import Foundation
 import Testing
+
 @testable import Aletheia
 
 @Suite("UpdateBuckets")
@@ -24,7 +25,8 @@ struct UpdateBucketsTests {
 
     @Test
     func emptyWeek() {
-        let buckets = UpdateBuckets.week([], ending: monday.addingTimeInterval(15 * hour), calendar: calendar)
+        let buckets = UpdateBuckets.week(
+            [], ending: monday.addingTimeInterval(15 * hour), calendar: calendar)
 
         #expect(buckets.count == 7)
         #expect(buckets.first?.start == monday.addingTimeInterval(-6 * day))

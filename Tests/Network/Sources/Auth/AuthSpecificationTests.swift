@@ -7,6 +7,7 @@
 
 import Foundation
 import Testing
+
 @testable import Aletheia
 
 @Suite("AuthSpecification")
@@ -64,7 +65,8 @@ struct AuthSpecificationTests {
     func pinnedIgnoresTargeting() throws {
         let decoded = try manifest(
             minimal.replacingOccurrences(
-                of: "\"interactive\": true", with: "\"interactive\": true, \"pinChallengeURL\": true"))
+                of: "\"interactive\": true",
+                with: "\"interactive\": true, \"pinChallengeURL\": true"))
         let specification = AuthSpecification(
             manifest: decoded, challengeURL: URL(string: "https://example.com")!)
 
@@ -74,12 +76,17 @@ struct AuthSpecificationTests {
     }
 
     @Test(arguments: [
-            ([AuthRequirement.cookie(name: "cf_clearance", optional: true)], true),
-            ([], true),
-            ([.cookie(name: "cf_clearance")], false),
-            ([.cookie(name: "cf_clearance"), .cookie(name: "session", optional: true)], false),
-            ([.cookie(name: "cf_clearance", optional: true), .meta(name: "csrf-token", header: "X-CSRF-TOKEN")], false),
-        ])
+        ([AuthRequirement.cookie(name: "cf_clearance", optional: true)], true),
+        ([], true),
+        ([.cookie(name: "cf_clearance")], false),
+        ([.cookie(name: "cf_clearance"), .cookie(name: "session", optional: true)], false),
+        (
+            [
+                .cookie(name: "cf_clearance", optional: true),
+                .meta(name: "csrf-token", header: "X-CSRF-TOKEN"),
+            ], false
+        ),
+    ])
     func requiresNothing(requirements: [AuthRequirement], expected: Bool) {
         let specification = AuthSpecification(
             requirements: requirements,

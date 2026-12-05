@@ -9,17 +9,21 @@ import Foundation
 import GRDB
 import Tagged
 import Testing
+
 @testable import Aletheia
 
 @MainActor
 @Suite("PanelBookmarksViewModel", .timeLimit(.minutes(1)))
 struct PanelBookmarksViewModelTests {
 
-    private func model(_ client: DatabaseClient, seriesId: SeriesRecord.ID? = nil) -> PanelBookmarksViewModel {
+    private func model(_ client: DatabaseClient, seriesId: SeriesRecord.ID? = nil)
+        -> PanelBookmarksViewModel
+    {
         let registry = Seed.registry(client)
         return PanelBookmarksViewModel(
             database: client,
-            assets: Compositor.Assets(database: client, registry: registry, network: NetworkService()),
+            assets: Compositor.Assets(
+                database: client, registry: registry, network: NetworkService()),
             seriesId: seriesId)
     }
 
@@ -129,12 +133,15 @@ struct PanelBookmarksViewModelTests {
     func columns() throws {
         let panels = (1...4).map { number in
             PanelBookmarkRecord(
-                seriesId: SeriesRecord.ID(rawValue: 1), seriesTitle: "Alpha", chapterNumber: Double(number),
+                seriesId: SeriesRecord.ID(rawValue: 1), seriesTitle: "Alpha",
+                chapterNumber: Double(number),
                 chapterTitle: "", index: 0, path: "")
         }
         let aspects: [Double: CGFloat] = [1: 0.5, 2: 2, 3: 2, 4: 2]
 
-        let columns = PanelBookmarksViewModel.columns(panels, count: 2) { aspects[$0.chapterNumber] ?? 1 }
+        let columns = PanelBookmarksViewModel.columns(panels, count: 2) {
+            aspects[$0.chapterNumber] ?? 1
+        }
 
         #expect(columns.map { $0.map(\.chapterNumber) } == [[1], [2, 3, 4]])
     }
@@ -143,12 +150,15 @@ struct PanelBookmarksViewModelTests {
     func columnsBalance() throws {
         let panels = (1...4).map { number in
             PanelBookmarkRecord(
-                seriesId: SeriesRecord.ID(rawValue: 1), seriesTitle: "Alpha", chapterNumber: Double(number),
+                seriesId: SeriesRecord.ID(rawValue: 1), seriesTitle: "Alpha",
+                chapterNumber: Double(number),
                 chapterTitle: "", index: 0, path: "")
         }
         let aspects: [Double: CGFloat] = [1: 1, 2: 1, 3: 0.5, 4: 1]
 
-        let columns = PanelBookmarksViewModel.columns(panels, count: 2) { aspects[$0.chapterNumber] ?? 1 }
+        let columns = PanelBookmarksViewModel.columns(panels, count: 2) {
+            aspects[$0.chapterNumber] ?? 1
+        }
 
         #expect(columns.map { $0.map(\.chapterNumber) } == [[1, 3], [2, 4]])
     }
@@ -157,12 +167,15 @@ struct PanelBookmarksViewModelTests {
     func columnsNearTie() throws {
         let panels = (1...3).map { number in
             PanelBookmarkRecord(
-                seriesId: SeriesRecord.ID(rawValue: 1), seriesTitle: "Alpha", chapterNumber: Double(number),
+                seriesId: SeriesRecord.ID(rawValue: 1), seriesTitle: "Alpha",
+                chapterNumber: Double(number),
                 chapterTitle: "", index: 0, path: "")
         }
         let aspects: [Double: CGFloat] = [1: 0.709, 2: 0.711, 3: 0.71]
 
-        let columns = PanelBookmarksViewModel.columns(panels, count: 2) { aspects[$0.chapterNumber] ?? 1 }
+        let columns = PanelBookmarksViewModel.columns(panels, count: 2) {
+            aspects[$0.chapterNumber] ?? 1
+        }
 
         #expect(columns.map { $0.map(\.chapterNumber) } == [[1, 3], [2]])
     }

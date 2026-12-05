@@ -7,6 +7,7 @@
 
 import Foundation
 import Testing
+
 @testable import Aletheia
 
 @Suite("AuthenticatingSource")
@@ -41,7 +42,8 @@ struct AuthenticatingSourceTests {
     private struct Walled: AuthenticatingSource {
         let base = FakeSource()
         let specification = AuthSpecification(
-            requirements: [], challengeURL: Seed.url, userAgent: nil, maneuver: "", interactive: false)
+            requirements: [], challengeURL: Seed.url, userAgent: nil, maneuver: "",
+            interactive: false)
         let requester = AuthRequester(network: Offline(), capturer: NoCapture(), log: .shared)
 
         var descriptor: SourceDescriptor { base.descriptor }
@@ -73,12 +75,12 @@ struct AuthenticatingSourceTests {
     }
 
     @Test(arguments: [
-            (200, ["cf-mitigated": "Challenge"], ""),
-            (403, ["Server": "cloudflare"], ""),
-            (503, ["Server": "Cloudflare-NGINX"], ""),
-            (200, [:], "<title>Just a moment...</title>"),
-            (200, [:], "<script src=\"/cdn-cgi/challenge-platform/h/b\"></script>"),
-        ])
+        (200, ["cf-mitigated": "Challenge"], ""),
+        (403, ["Server": "cloudflare"], ""),
+        (503, ["Server": "Cloudflare-NGINX"], ""),
+        (200, [:], "<title>Just a moment...</title>"),
+        (200, [:], "<script src=\"/cdn-cgi/challenge-platform/h/b\"></script>"),
+    ])
     func challenge(status: Int, headers: [String: String], body: String) {
         let isChallenge = Walled().isCloudflareChallenge(
             response: response(status: status, headers: headers), body: Data(body.utf8))
@@ -87,11 +89,11 @@ struct AuthenticatingSourceTests {
     }
 
     @Test(arguments: [
-            (200, ["Server": "cloudflare"], "<html>ok</html>"),
-            (403, ["Server": "nginx"], "forbidden"),
-            (404, [:], ""),
-            (200, ["Server": "cloudflare"], "a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js'"),
-        ])
+        (200, ["Server": "cloudflare"], "<html>ok</html>"),
+        (403, ["Server": "nginx"], "forbidden"),
+        (404, [:], ""),
+        (200, ["Server": "cloudflare"], "a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js'"),
+    ])
     func notChallenge(status: Int, headers: [String: String], body: String) {
         let isChallenge = Walled().isCloudflareChallenge(
             response: response(status: status, headers: headers), body: Data(body.utf8))
@@ -100,10 +102,10 @@ struct AuthenticatingSourceTests {
     }
 
     @Test(arguments: [
-            (200, ["cf-mitigated": "Challenge"], "", "cf-mitigated"),
-            (200, [:], "<title>Just a moment...</title>", "body:Just a moment"),
-            (403, ["Server": "cloudflare"], "", "status:403"),
-        ])
+        (200, ["cf-mitigated": "Challenge"], "", "cf-mitigated"),
+        (200, [:], "<title>Just a moment...</title>", "body:Just a moment"),
+        (403, ["Server": "cloudflare"], "", "status:403"),
+    ])
     func signal(status: Int, headers: [String: String], body: String, expected: String) {
         let signal = Walled().challengeSignal(
             response: response(status: status, headers: headers), body: Data(body.utf8))

@@ -8,6 +8,7 @@
 import Foundation
 import GRDB
 import Testing
+
 @testable import Aletheia
 
 @Suite("V4Catalogue.tagEntries")
@@ -34,7 +35,8 @@ struct V4CatalogueTagEntriesTests {
 @Suite(
     "V4Catalogue",
     .enabled(
-        if: FileManager.default.fileExists(atPath: V4Reference.catalogue.path(percentEncoded: false)),
+        if: FileManager.default.fileExists(
+            atPath: V4Reference.catalogue.path(percentEncoded: false)),
         "needs ml-models' v4 export on disk"))
 struct V4CatalogueTests {
 

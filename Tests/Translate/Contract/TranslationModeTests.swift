@@ -6,14 +6,16 @@
 //
 
 import Testing
+
 @testable import Aletheia
 
 @Suite("TranslationMode")
 struct TranslationModeTests {
 
     @Test(arguments: [
-            (TranslationMode.off, TranslationMode.off), (.painting, .scrolling), (.scrolling, .painting),
-        ])
+        (TranslationMode.off, TranslationMode.off), (.painting, .scrolling),
+        (.scrolling, .painting),
+    ])
     func toggled(mode: TranslationMode, expected: TranslationMode) {
         #expect(mode.toggled == expected)
     }

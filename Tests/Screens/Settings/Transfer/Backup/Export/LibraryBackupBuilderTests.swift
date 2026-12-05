@@ -9,6 +9,7 @@ import Foundation
 import GRDB
 import Tagged
 import Testing
+
 @testable import Aletheia
 
 @Suite("LibraryBackupBuilder")
@@ -17,7 +18,8 @@ struct LibraryBackupBuilderTests {
     private let readDate = Date(timeIntervalSince1970: 1_700_000_000)
 
     private func export(_ client: DatabaseClient) async throws -> LibraryBackup {
-        try LibraryBackupCodec.decode(LibraryBackupCodec.encode(await LibraryBackupBuilder.build(database: client)))
+        try LibraryBackupCodec.decode(
+            LibraryBackupCodec.encode(await LibraryBackupBuilder.build(database: client)))
     }
 
     @Test
@@ -39,11 +41,12 @@ struct LibraryBackupBuilderTests {
         try await client.writer.write { db in
             let kept = try Seed.series(title: "Kept", in: db)
             let gone = try Seed.series(title: "Gone", inLibrary: false, in: db)
-            let rows: [(SeriesEventRecord.Kind, SeriesRecord.ID, String, SeriesRecord.ID?, Double)] = [
-                (.added, kept.id!, "Kept", nil, 300),
-                (.status, gone.id!, "Gone", nil, 100),
-                (.merged, kept.id!, "Kept", gone.id, 400),
-            ]
+            let rows:
+                [(SeriesEventRecord.Kind, SeriesRecord.ID, String, SeriesRecord.ID?, Double)] = [
+                    (.added, kept.id!, "Kept", nil, 300),
+                    (.status, gone.id!, "Gone", nil, 100),
+                    (.merged, kept.id!, "Kept", gone.id, 400),
+                ]
             for (kind, id, title, related, seconds) in rows {
                 var event = SeriesEventRecord(
                     kind: kind, seriesId: id, seriesTitle: title, status: .reading,
@@ -73,12 +76,14 @@ struct LibraryBackupBuilderTests {
                     startedDate: start, endedDate: start.addingTimeInterval(60))
                 try session.insert(db)
                 var event = ReadingEventRecord(
-                    kind: .chapterCompleted, seriesId: series, seriesTitle: "", chapterNumber: seconds,
+                    kind: .chapterCompleted, seriesId: series, seriesTitle: "",
+                    chapterNumber: seconds,
                     occurredDate: start)
                 try event.insert(db)
             }
             var merged = SeriesEventRecord(
-                kind: .merged, seriesId: kept.id!, seriesTitle: "Kept", status: .reading, relatedId: gone)
+                kind: .merged, seriesId: kept.id!, seriesTitle: "Kept", status: .reading,
+                relatedId: gone)
             try merged.insert(db)
         }
 
@@ -95,7 +100,8 @@ struct LibraryBackupBuilderTests {
         let readDate = readDate
         try await client.writer.write { db in
             let source = try Seed.source(in: db)
-            let series = try Seed.series(title: "Read", configure: { $0.lastReadDate = readDate }, in: db)
+            let series = try Seed.series(
+                title: "Read", configure: { $0.lastReadDate = readDate }, in: db)
             let origin = try Seed.origin(series: series, source: source, in: db)
             var chapter = try Seed.chapter(3, origin: origin, progress: 0.75, in: db)
             chapter.lastReadDate = readDate

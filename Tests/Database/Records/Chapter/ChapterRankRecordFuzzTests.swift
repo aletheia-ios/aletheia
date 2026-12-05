@@ -9,6 +9,7 @@ import Foundation
 import GRDB
 import Tagged
 import Testing
+
 @testable import Aletheia
 
 @Suite("ChapterRankRecord fuzz")
@@ -79,7 +80,8 @@ struct ChapterRankRecordFuzzTests {
                 VALUES (?, ?, ?, '', ?, ?, ?)
                 """,
             arguments: [
-                series, run.chance(15) ? nil : source, run.nextSlug(), run.pick(Pool.priorities), Date(), Date(),
+                series, run.chance(15) ? nil : source, run.nextSlug(), run.pick(Pool.priorities),
+                Date(), Date(),
             ])
     }
 
@@ -92,7 +94,8 @@ struct ChapterRankRecordFuzzTests {
                 VALUES (?, ?, ?, '', ?, ?, '', ?, ?, ?, ?)
                 """,
             arguments: [
-                origin, scanlator, run.nextSlug(), run.pick(Pool.numbers), Date(), run.pick(Pool.languages),
+                origin, scanlator, run.nextSlug(), run.pick(Pool.numbers), Date(),
+                run.pick(Pool.languages),
                 run.pick([0, 0.5, 1]), run.chance(25) ? "file" : nil, Date(),
             ])
     }
@@ -115,44 +118,55 @@ struct ChapterRankRecordFuzzTests {
             return "delete chapter \(chapter ?? -1)"
         case 3:
             let number = run.pick(Pool.numbers)
-            try db.execute(sql: "UPDATE chapter SET number = ? WHERE id = ?", arguments: [number, chapter])
+            try db.execute(
+                sql: "UPDATE chapter SET number = ? WHERE id = ?", arguments: [number, chapter])
             return "chapter \(chapter ?? -1) number \(number ?? -1)"
         case 4:
             try db.execute(
-                sql: "UPDATE chapter SET path = CASE WHEN path IS NULL THEN 'file' END WHERE id = ?",
+                sql:
+                    "UPDATE chapter SET path = CASE WHEN path IS NULL THEN 'file' END WHERE id = ?",
                 arguments: [chapter])
             return "chapter \(chapter ?? -1) toggle download"
         case 5:
             let scanlator = run.pick(scanlators)
-            try db.execute(sql: "UPDATE chapter SET scanlatorId = ? WHERE id = ?", arguments: [scanlator, chapter])
+            try db.execute(
+                sql: "UPDATE chapter SET scanlatorId = ? WHERE id = ?",
+                arguments: [scanlator, chapter])
             return "chapter \(chapter ?? -1) scanlator \(scanlator ?? -1)"
         case 6:
             let language = run.pick(Pool.languages)
-            try db.execute(sql: "UPDATE chapter SET language = ? WHERE id = ?", arguments: [language, chapter])
+            try db.execute(
+                sql: "UPDATE chapter SET language = ? WHERE id = ?", arguments: [language, chapter])
             return "chapter \(chapter ?? -1) language \(language ?? "")"
         case 7:
             let target = run.pick(origins)
             let number = run.pick(Pool.numbers)
             try db.execute(
-                sql: "UPDATE chapter SET originId = ?, number = ? WHERE id = ?", arguments: [target, number, chapter])
+                sql: "UPDATE chapter SET originId = ?, number = ? WHERE id = ?",
+                arguments: [target, number, chapter])
             return "chapter \(chapter ?? -1) to origin \(target ?? -1) number \(number ?? -1)"
         case 8:
-            guard let id = run.pick(series), let number = run.pick(Pool.numbers) else { return "skip" }
+            guard let id = run.pick(series), let number = run.pick(Pool.numbers) else {
+                return "skip"
+            }
             try ChapterRecord.apply(
                 progress: run.pick([0.5, 1]), readDate: .now, toNumbers: [number],
                 in: SeriesRecord.ID(rawValue: id), monotonic: run.chance(50), db: db)
             return "apply progress to series \(id) number \(number)"
         case 9:
             let priority = run.pick(Pool.priorities)
-            try db.execute(sql: "UPDATE origin SET priority = ? WHERE id = ?", arguments: [priority, origin])
+            try db.execute(
+                sql: "UPDATE origin SET priority = ? WHERE id = ?", arguments: [priority, origin])
             return "origin \(origin ?? -1) priority \(priority ?? 0)"
         case 10:
             let source = run.chance(25) ? nil : run.pick(sources)
-            try db.execute(sql: "UPDATE origin SET sourceId = ? WHERE id = ?", arguments: [source, origin])
+            try db.execute(
+                sql: "UPDATE origin SET sourceId = ? WHERE id = ?", arguments: [source, origin])
             return "origin \(origin ?? -1) source \(source ?? -1)"
         case 11:
             let target = run.pick(series)
-            try db.execute(sql: "UPDATE origin SET seriesId = ? WHERE id = ?", arguments: [target, origin])
+            try db.execute(
+                sql: "UPDATE origin SET seriesId = ? WHERE id = ?", arguments: [target, origin])
             return "origin \(origin ?? -1) to series \(target ?? -1)"
         case 12:
             if run.chance(50), let target = run.pick(series) {
@@ -166,7 +180,8 @@ struct ChapterRankRecordFuzzTests {
             let priority = run.pick(Pool.priorities)
             if run.chance(30) {
                 try db.execute(
-                    sql: "DELETE FROM origin_scanlator_priority WHERE originId = ? AND scanlatorId = ?",
+                    sql:
+                        "DELETE FROM origin_scanlator_priority WHERE originId = ? AND scanlatorId = ?",
                     arguments: [origin, scanlator])
                 return "delete scanlator priority \(origin ?? -1)/\(scanlator ?? -1)"
             }
@@ -196,11 +211,14 @@ struct ChapterRankRecordFuzzTests {
             return "language priority \(target ?? -1)/\(language ?? "") = \(priority ?? 0)"
         case 15:
             let source = run.pick(sources)
-            try db.execute(sql: "UPDATE source SET disabled = 1 - disabled WHERE id = ?", arguments: [source])
+            try db.execute(
+                sql: "UPDATE source SET disabled = 1 - disabled WHERE id = ?", arguments: [source])
             return "toggle source \(source ?? -1) disabled"
         case 16:
             let source = run.pick(sources)
-            try db.execute(sql: "UPDATE source SET installed = 1 - installed WHERE id = ?", arguments: [source])
+            try db.execute(
+                sql: "UPDATE source SET installed = 1 - installed WHERE id = ?", arguments: [source]
+            )
             return "toggle source \(source ?? -1) installed"
         case 17:
             let target = run.pick(series)
@@ -224,7 +242,8 @@ struct ChapterRankRecordFuzzTests {
                 return "delete source \(source)"
             }
             try db.execute(
-                sql: "UPDATE chapter SET progress = ? WHERE id = ?", arguments: [run.pick([0, 0.3, 1]), chapter])
+                sql: "UPDATE chapter SET progress = ? WHERE id = ?",
+                arguments: [run.pick([0, 0.3, 1]), chapter])
             return "chapter \(chapter ?? -1) progress"
         }
     }
@@ -246,7 +265,10 @@ struct ChapterRankRecordFuzzTests {
 
         for _ in 0..<Pool.steps {
             let (described, mismatches, rows) = try client.writer.write { db in
-                (try step(&run, in: db), try BestChapterOracle.mismatches(in: db), try BestChapterOracle.rowCount(in: db))
+                (
+                    try step(&run, in: db), try BestChapterOracle.mismatches(in: db),
+                    try BestChapterOracle.rowCount(in: db)
+                )
             }
             history.append(described)
             outcome.checked += rows
@@ -263,7 +285,9 @@ struct ChapterRankRecordFuzzTests {
         let outcome = try fuzz(seed: seed)
 
         #expect(outcome.failure == nil, "\(outcome.failure ?? "")")
-        #expect(outcome.checked > Pool.steps, "seed \(seed) ranked almost nothing, so it tested almost nothing")
+        #expect(
+            outcome.checked > Pool.steps,
+            "seed \(seed) ranked almost nothing, so it tested almost nothing")
     }
 
     @Test(arguments: ChapterRankRecord.triggerNames.sorted())

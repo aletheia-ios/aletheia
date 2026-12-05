@@ -6,6 +6,7 @@
 //
 
 import Foundation
+
 @testable import Aletheia
 
 actor FakePages: ReaderPageSource {
@@ -35,7 +36,9 @@ actor FakePages: ReaderPageSource {
         }
         guard !empty.contains(chapter) else { return [] }
         return (0..<count).map { index in
-            ReaderPage(chapter: chapter, index: index, url: Seed.url.appending(path: "\(chapter)/\(index)"), size: sizes[chapter])
+            ReaderPage(
+                chapter: chapter, index: index,
+                url: Seed.url.appending(path: "\(chapter)/\(index)"), size: sizes[chapter])
         }
     }
 }

@@ -8,6 +8,7 @@
 import Foundation
 import GRDB
 import Testing
+
 @testable import Aletheia
 
 @Suite("RulePredicate")
@@ -44,9 +45,11 @@ struct RulePredicateTests {
             RuleGroup(
                 op: .all,
                 children: [
-                    .condition(RuleCondition(field: .status, comparator: .is, value: .choice("reading"))),
                     .condition(
-                        RuleCondition(field: .publication, comparator: .isNot, value: .choice("Ongoing"))),
+                        RuleCondition(field: .status, comparator: .is, value: .choice("reading"))),
+                    .condition(
+                        RuleCondition(
+                            field: .publication, comparator: .isNot, value: .choice("Ongoing"))),
                 ]))
 
         let fragment = RulePredicate.build(rule, resolution: RuleResolver.Resolution())
@@ -56,7 +59,8 @@ struct RulePredicateTests {
 
     @Test
     func unsatisfiable() {
-        let rule = Rule.condition(RuleCondition(field: .unknown, comparator: .is, value: .choice("x")))
+        let rule = Rule.condition(
+            RuleCondition(field: .unknown, comparator: .is, value: .choice("x")))
 
         let fragment = RulePredicate.build(rule, resolution: RuleResolver.Resolution())
 
@@ -69,7 +73,10 @@ struct RulePredicateTests {
         let rule = Rule.group(
             RuleGroup(
                 op: .unknown,
-                children: [.condition(RuleCondition(field: .title, comparator: .contains, value: .text("a")))]))
+                children: [
+                    .condition(
+                        RuleCondition(field: .title, comparator: .contains, value: .text("a")))
+                ]))
 
         let fragment = RulePredicate.build(rule, resolution: RuleResolver.Resolution())
 

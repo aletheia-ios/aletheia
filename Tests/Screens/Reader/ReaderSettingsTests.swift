@@ -7,6 +7,7 @@
 
 import Foundation
 import Testing
+
 @testable import Aletheia
 
 @Suite("IncognitoMode")
@@ -80,7 +81,8 @@ struct IncognitoModeTests {
 struct ReaderSettingsTests {
 
     @Test(arguments: [
-        "reader.dim", "reader.grayscale", "reader.warmth", "reader.keepScreenOn", "reader.chromeTint",
+        "reader.dim", "reader.grayscale", "reader.warmth", "reader.keepScreenOn",
+        "reader.chromeTint",
         "reader.horizontalPadding", "reader.autoScrollSpeed", "reader.autoAdvanceInterval",
         "reader.prefetchCount", "reader.tapZone", "reader.tapZonesReversed",
     ])
@@ -131,14 +133,17 @@ struct ReaderSettingsTests {
             defaults.set(10.0, forKey: key)
             #expect(settings.autoScrollSpeed == ReaderConfiguration.Defaults.minAutoScrollSpeed)
         case "reader.autoAdvanceInterval":
-            #expect(settings.autoAdvanceInterval == ReaderConfiguration.Defaults.autoAdvanceInterval)
+            #expect(
+                settings.autoAdvanceInterval == ReaderConfiguration.Defaults.autoAdvanceInterval)
             settings.autoAdvanceInterval = 7
             #expect(defaults.double(forKey: key) == 7)
             #expect(settings.autoAdvanceInterval == 7)
             defaults.set(60.0, forKey: key)
-            #expect(settings.autoAdvanceInterval == ReaderConfiguration.Defaults.maxAutoAdvanceInterval)
+            #expect(
+                settings.autoAdvanceInterval == ReaderConfiguration.Defaults.maxAutoAdvanceInterval)
             defaults.set(0.0, forKey: key)
-            #expect(settings.autoAdvanceInterval == ReaderConfiguration.Defaults.minAutoAdvanceInterval)
+            #expect(
+                settings.autoAdvanceInterval == ReaderConfiguration.Defaults.minAutoAdvanceInterval)
         case "reader.prefetchCount":
             #expect(settings.prefetchCount == ReaderConfiguration.Defaults.prefetchCount)
             settings.prefetchCount = 6

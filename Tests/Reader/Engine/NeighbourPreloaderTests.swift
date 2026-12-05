@@ -7,6 +7,7 @@
 
 import Foundation
 import Testing
+
 @testable import Aletheia
 
 @MainActor
@@ -19,14 +20,16 @@ struct NeighbourPreloaderTests {
     private let preloader: NeighbourPreloader
 
     init() {
-        preloader = Self.preloader(source: source, chapters: chapters, runner: runner, canvas: canvas)
+        preloader = Self.preloader(
+            source: source, chapters: chapters, runner: runner, canvas: canvas)
     }
 
     private static func preloader(
         source: FakePages, chapters: [ReaderChapter], runner: NavigationRunner, canvas: FakeCanvas
     ) -> NeighbourPreloader {
         let window = ChapterWindow(source: source, order: chapters.map(\.id), limit: 3)
-        let preloader = NeighbourPreloader(window: window, order: ChapterOrder(chapters), runner: runner)
+        let preloader = NeighbourPreloader(
+            window: window, order: ChapterOrder(chapters), runner: runner)
         preloader.canvas = canvas
         return preloader
     }
@@ -117,7 +120,8 @@ struct NeighbourPreloaderTests {
     @Test
     func landEvictsTheDisplacedChapter() async {
         preloader.admit(1)
-        let load = ChapterWindow.Load(pages: [ReaderPage(chapter: 3, index: 0, url: Seed.url)], evicted: 1)
+        let load = ChapterWindow.Load(
+            pages: [ReaderPage(chapter: 3, index: 0, url: Seed.url)], evicted: 1)
 
         await preloader.land(load, for: 3)
 
@@ -147,10 +151,16 @@ struct NeighbourPreloaderTests {
         #expect(flaky.canvas.applied == [2])
     }
 
-    private func preloaderFailing(chapter: ReaderChapter.ID) -> (preloader: NeighbourPreloader, canvas: FakeCanvas) {
+    private func preloaderFailing(chapter: ReaderChapter.ID) -> (
+        preloader: NeighbourPreloader, canvas: FakeCanvas
+    ) {
         let canvas = FakeCanvas()
         let source = FakePages(count: 4, failing: [chapter: 1])
-        return (Self.preloader(source: source, chapters: chapters, runner: NavigationRunner(), canvas: canvas), canvas)
+        return (
+            Self.preloader(
+                source: source, chapters: chapters, runner: NavigationRunner(), canvas: canvas),
+            canvas
+        )
     }
 }
 

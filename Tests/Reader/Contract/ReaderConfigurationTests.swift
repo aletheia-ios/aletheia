@@ -7,6 +7,7 @@
 
 import Foundation
 import Testing
+
 @testable import Aletheia
 
 @Suite("ReaderConfiguration")
@@ -24,7 +25,8 @@ struct ReaderConfigurationTests {
         #expect(configuration.warmth == 0)
         #expect(!configuration.keepScreenOn)
         #expect(configuration.autoScrollSpeed == ReaderConfiguration.Defaults.autoScrollSpeed)
-        #expect(configuration.autoAdvanceInterval == ReaderConfiguration.Defaults.autoAdvanceInterval)
+        #expect(
+            configuration.autoAdvanceInterval == ReaderConfiguration.Defaults.autoAdvanceInterval)
         #expect(configuration.prefetchCount == ReaderConfiguration.Defaults.prefetchCount)
         #expect(configuration.windowSize == ReaderConfiguration.Defaults.windowSize)
         #expect(configuration.preloadThreshold == ReaderConfiguration.Defaults.preloadThreshold)
@@ -34,10 +36,15 @@ struct ReaderConfigurationTests {
     func defaultsInRange() {
         typealias Defaults = ReaderConfiguration.Defaults
 
-        #expect((Defaults.minAutoScrollSpeed...Defaults.maxAutoScrollSpeed).contains(Defaults.autoScrollSpeed))
         #expect(
-            (Defaults.minAutoAdvanceInterval...Defaults.maxAutoAdvanceInterval).contains(Defaults.autoAdvanceInterval))
-        #expect((Defaults.minPrefetchCount...Defaults.maxPrefetchCount).contains(Defaults.prefetchCount))
+            (Defaults.minAutoScrollSpeed...Defaults.maxAutoScrollSpeed).contains(
+                Defaults.autoScrollSpeed))
+        #expect(
+            (Defaults.minAutoAdvanceInterval...Defaults.maxAutoAdvanceInterval).contains(
+                Defaults.autoAdvanceInterval))
+        #expect(
+            (Defaults.minPrefetchCount...Defaults.maxPrefetchCount).contains(Defaults.prefetchCount)
+        )
         #expect(Defaults.chromeTint <= Defaults.maxChromeTint)
     }
 
@@ -63,12 +70,12 @@ struct ReaderConfigurationTests {
     }
 
     @Test(arguments: [
-            (Orientation.infinite, true, true),
-            (.vertical, true, false),
-            (.leftToRight, false, false),
-            (.rightToLeft, false, false),
-            (.unknown, false, false),
-        ])
+        (Orientation.infinite, true, true),
+        (.vertical, true, false),
+        (.leftToRight, false, false),
+        (.rightToLeft, false, false),
+        (.unknown, false, false),
+    ])
     func axis(mode: Orientation, vertical: Bool, continuous: Bool) {
         #expect(mode.isVertical == vertical)
         #expect(mode.isHorizontal == !vertical)
@@ -86,8 +93,11 @@ struct ReaderConfigurationTests {
 
     @Test
     func fallbackRatio() {
-        #expect(Orientation.infinite.fallbackPageRatio == ReaderConfiguration.Defaults.stripPageRatio)
-        #expect(Orientation.rightToLeft.fallbackPageRatio == ReaderConfiguration.Defaults.pagedPageRatio)
+        #expect(
+            Orientation.infinite.fallbackPageRatio == ReaderConfiguration.Defaults.stripPageRatio)
+        #expect(
+            Orientation.rightToLeft.fallbackPageRatio == ReaderConfiguration.Defaults.pagedPageRatio
+        )
     }
 
     @Test

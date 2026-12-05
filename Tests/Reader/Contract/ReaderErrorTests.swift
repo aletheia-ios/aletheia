@@ -6,18 +6,19 @@
 //
 
 import Testing
+
 @testable import Aletheia
 
 @Suite("ReaderError")
 struct ReaderErrorTests {
 
     @Test(arguments: [
-            (ReaderError.notFound(4), false),
-            (.noPages(4), false),
-            (.unavailable(4), false),
-            (.fetchFailed(4, reason: "boom"), true),
-            (.offline(4), true),
-        ])
+        (ReaderError.notFound(4), false),
+        (.noPages(4), false),
+        (.unavailable(4), false),
+        (.fetchFailed(4, reason: "boom"), true),
+        (.offline(4), true),
+    ])
     func retryable(error: ReaderError, retryable: Bool) {
         #expect(error.chapter == 4)
         #expect(error.isRetryable == retryable)

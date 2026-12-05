@@ -9,6 +9,7 @@ import Foundation
 import GRDB
 import Tagged
 import Testing
+
 @testable import Aletheia
 
 @MainActor
@@ -24,24 +25,31 @@ struct CompositorRefreshTests {
     private nonisolated static let read = Date(timeIntervalSince1970: 2_000_000)
     private nonisolated static let added = Date(timeIntervalSince1970: 3_000_000)
 
-    private static func entry(_ number: Double, slug: String? = nil, title: String = "",
-        published: Date = published) -> ChapterEntry
-    {
+    private static func entry(
+        _ number: Double, slug: String? = nil, title: String = "",
+        published: Date = published
+    ) -> ChapterEntry {
         ChapterEntry(
             slug: slug ?? "c\(number)", title: title, number: number, language: .english,
             scanlator: "Group", url: Seed.url, publishedDate: published)
     }
 
-    private static func detail(title: String = "Tower", altTitles: [String] = ["Torre"]) -> SeriesDetail {
+    private static func detail(title: String = "Tower", altTitles: [String] = ["Torre"])
+        -> SeriesDetail
+    {
         SeriesDetail(
             slug: "tower", title: title, altTitles: altTitles, synopsis: "A tower.", url: Seed.url,
-            classification: .Safe, publication: .Ongoing, covers: [URL(string: "https://example.test/c.jpg")!],
+            classification: .Safe, publication: .Ongoing,
+            covers: [URL(string: "https://example.test/c.jpg")!],
             tags: ["Action"], authors: ["Ann"])
     }
 
-    private func seeded(in client: DatabaseClient, updatedDate: Date = .distantPast) throws -> Seeded {
+    private func seeded(in client: DatabaseClient, updatedDate: Date = .distantPast) throws
+        -> Seeded
+    {
         try client.writer.write { db in
-            let series = try Seed.series(title: "Tower", configure: { $0.updatedDate = updatedDate }, in: db)
+            let series = try Seed.series(
+                title: "Tower", configure: { $0.updatedDate = updatedDate }, in: db)
             let origin = try Seed.origin(series: series, source: Seed.source(in: db), in: db)
             return Seeded(series: series, origin: origin)
         }
@@ -52,10 +60,13 @@ struct CompositorRefreshTests {
     {
         let refresh = Compositor.Refresh(
             database: client, registry: Compositor.Registry(sources: [source], database: client))
-        return await refresh.chapters(source: source, seriesSlug: "tower", originId: seeded.origin.id!)
+        return await refresh.chapters(
+            source: source, seriesSlug: "tower", originId: seeded.origin.id!)
     }
 
-    private func chapters(of origin: OriginRecord, in client: DatabaseClient) throws -> [ChapterRecord] {
+    private func chapters(of origin: OriginRecord, in client: DatabaseClient) throws
+        -> [ChapterRecord]
+    {
         try client.reader.read { db in
             try ChapterRecord
                 .filter(ChapterRecord.Columns.originId == origin.id!.rawValue)
@@ -65,11 +76,15 @@ struct CompositorRefreshTests {
     }
 
     private func reload(_ origin: OriginRecord, in client: DatabaseClient) throws -> OriginRecord {
-        try client.reader.read { db in try #require(try OriginRecord.fetchOne(db, key: origin.id!.rawValue)) }
+        try client.reader.read { db in
+            try #require(try OriginRecord.fetchOne(db, key: origin.id!.rawValue))
+        }
     }
 
     private func reload(_ series: SeriesRecord, in client: DatabaseClient) throws -> SeriesRecord {
-        try client.reader.read { db in try #require(try SeriesRecord.fetchOne(db, key: series.id!.rawValue)) }
+        try client.reader.read { db in
+            try #require(try SeriesRecord.fetchOne(db, key: series.id!.rawValue))
+        }
     }
 
     @Test
@@ -92,9 +107,11 @@ struct CompositorRefreshTests {
         let client = try DatabaseClient(inMemory: ())
         let seeded = try seeded(in: client)
         try await client.writer.write { db in
-            let sibling = try Seed.origin("sibling", series: seeded.series, source: nil, priority: 1, in: db)
+            let sibling = try Seed.origin(
+                "sibling", series: seeded.series, source: nil, priority: 1, in: db)
             try Seed.chapter(1, origin: sibling, progress: 0.4, in: db)
-            var furthest = try Seed.chapter(1, origin: sibling, language: .japanese, progress: 1, in: db)
+            var furthest = try Seed.chapter(
+                1, origin: sibling, language: .japanese, progress: 1, in: db)
             furthest.lastReadDate = Self.read
             try furthest.update(db)
         }
@@ -136,7 +153,8 @@ struct CompositorRefreshTests {
     func keepsRemovedUpstream() async throws {
         let client = try DatabaseClient(inMemory: ())
         let seeded = try seeded(in: client)
-        try await client.writer.write { db in _ = try Seed.chapter(1, origin: seeded.origin, in: db) }
+        try await client.writer.write { db in _ = try Seed.chapter(1, origin: seeded.origin, in: db)
+        }
         var source = FakeSource()
         source.entries = [Self.entry(2)]
 
@@ -150,7 +168,8 @@ struct CompositorRefreshTests {
     func copiesAreFound() async throws {
         let client = try DatabaseClient(inMemory: ())
         let seeded = try seeded(in: client)
-        try await client.writer.write { db in _ = try Seed.chapter(1, origin: seeded.origin, in: db) }
+        try await client.writer.write { db in _ = try Seed.chapter(1, origin: seeded.origin, in: db)
+        }
         var source = FakeSource()
         source.entries = [
             Self.entry(1, slug: "c1-other"), Self.entry(2), Self.entry(2, slug: "c2-other"),
@@ -167,7 +186,8 @@ struct CompositorRefreshTests {
         let seeded = try seeded(in: client)
         try await client.writer.write { db in
             _ = try Seed.chapter(1, origin: seeded.origin, in: db)
-            let sibling = try Seed.origin("sibling", series: seeded.series, source: nil, priority: 1, in: db)
+            let sibling = try Seed.origin(
+                "sibling", series: seeded.series, source: nil, priority: 1, in: db)
             _ = try Seed.chapter(2, origin: sibling, in: db)
         }
         var source = FakeSource()
@@ -194,7 +214,9 @@ struct CompositorRefreshTests {
     func keepsUpdatedDate() async throws {
         let client = try DatabaseClient(inMemory: ())
         let seeded = try seeded(in: client)
-        let slug = try await client.writer.write { db in try Seed.chapter(1, origin: seeded.origin, in: db).slug }
+        let slug = try await client.writer.write { db in
+            try Seed.chapter(1, origin: seeded.origin, in: db).slug
+        }
         var source = FakeSource()
         source.entries = [Self.entry(1, slug: slug)]
 
@@ -214,7 +236,10 @@ struct CompositorRefreshTests {
         let outcome = await refresh(seeded, from: source, in: client)
 
         let origin = try reload(seeded.origin, in: client)
-        guard case .failed = outcome else { Issue.record("expected failed, got \(outcome)"); return }
+        guard case .failed = outcome else {
+            Issue.record("expected failed, got \(outcome)")
+            return
+        }
         #expect(origin.fetchError != nil)
         #expect(origin.fetchAttemptedDate > .distantPast)
         #expect(origin.chaptersFetchedDate == .distantPast)
@@ -273,8 +298,11 @@ struct CompositorRefreshTests {
     func reconcilesCollections() async throws {
         let client = try DatabaseClient(inMemory: ())
         let seeded = try seeded(in: client)
-        let rule = Rule.condition(RuleCondition(field: .unread, comparator: .atLeast, value: .number(1)))
-        let collection = try await client.writer.write { db in try Seed.collection("Unread", rule: rule, in: db) }
+        let rule = Rule.condition(
+            RuleCondition(field: .unread, comparator: .atLeast, value: .number(1)))
+        let collection = try await client.writer.write { db in
+            try Seed.collection("Unread", rule: rule, in: db)
+        }
         var source = FakeSource()
         source.entries = [Self.entry(1)]
 
@@ -298,17 +326,21 @@ struct CompositorRefreshTests {
         let refresh = Compositor.Refresh(
             database: client, registry: Compositor.Registry(sources: [source], database: client))
 
-        let outcome = await refresh.metadata(source: source, seriesSlug: "tower", originId: seeded.origin.id!)
+        let outcome = await refresh.metadata(
+            source: source, seriesSlug: "tower", originId: seeded.origin.id!)
 
         #expect(outcome == .updated)
         try await client.reader.read { db in
             let metadata = try #require(
-                try MetadataRecord.filter(MetadataRecord.Columns.seriesId == seeded.series.id!).fetchOne(db))
+                try MetadataRecord.filter(MetadataRecord.Columns.seriesId == seeded.series.id!)
+                    .fetchOne(db))
             #expect(metadata.synopsis == "A tower.")
             #expect(metadata.originId == seeded.origin.id)
             #expect(try Set(Self.titles(of: seeded.series, in: db)) == ["Tower", "Torre"])
             #expect(
-                try CoverRecord.filter(CoverRecord.Columns.seriesId == seeded.series.id!).fetchAll(db).map(\.url)
+                try CoverRecord.filter(CoverRecord.Columns.seriesId == seeded.series.id!).fetchAll(
+                    db
+                ).map(\.url)
                     == [URL(string: "https://example.test/c.jpg")!])
             #expect(try seeded.series.authors.fetchAll(db).map(\.name) == ["Ann"])
             #expect(try seeded.series.tags.fetchAll(db).map(\.displayName) == ["Action"])
@@ -328,7 +360,8 @@ struct CompositorRefreshTests {
 
         _ = await refresh.metadata(source: source, seriesSlug: "tower", originId: seeded.origin.id!)
 
-        let stored = try await client.reader.read { db in try Self.titles(of: seeded.series, in: db) }
+        let stored = try await client.reader.read { db in try Self.titles(of: seeded.series, in: db)
+        }
         #expect(Set(stored) == ["Tower", "Torre", "Spire"])
     }
 
@@ -341,13 +374,19 @@ struct CompositorRefreshTests {
         let refresh = Compositor.Refresh(
             database: client, registry: Compositor.Registry(sources: [source], database: client))
 
-        let outcome = await refresh.metadata(source: source, seriesSlug: "tower", originId: seeded.origin.id!)
+        let outcome = await refresh.metadata(
+            source: source, seriesSlug: "tower", originId: seeded.origin.id!)
 
-        guard case .failed = outcome else { Issue.record("expected failed, got \(outcome)"); return }
+        guard case .failed = outcome else {
+            Issue.record("expected failed, got \(outcome)")
+            return
+        }
         #expect(try await client.reader.read { db in try MetadataRecord.fetchCount(db) } == 0)
     }
 
-    nonisolated private static func titles(of series: SeriesRecord, in db: Database) throws -> [String] {
+    nonisolated private static func titles(of series: SeriesRecord, in db: Database) throws
+        -> [String]
+    {
         try TitleRecord.filter(TitleRecord.Columns.seriesId == series.id!).fetchAll(db).map(\.value)
     }
 }
