@@ -30,12 +30,15 @@ struct SourceRecordIdentityTests {
             #expect(packageName.columns == ["packageName"])
             #expect(!packageName.isUnique)
 
-            for name in ["idx_source_ecosystem_external_id", "idx_source_package_name"] {
-                let sql = try String.fetchOne(
-                    db, sql: "SELECT sql FROM sqlite_master WHERE type = 'index' AND name = ?",
-                    arguments: [name])
-                #expect(try #require(sql).contains("WHERE"))
-            }
+            let ecosystemSQL = try String.fetchOne(
+                db, sql: "SELECT sql FROM sqlite_master WHERE type = 'index' AND name = ?",
+                arguments: ["idx_source_ecosystem_external_id"])
+            #expect(try #require(ecosystemSQL).contains(#"WHERE "externalId" IS NOT NULL"#))
+
+            let packageNameSQL = try String.fetchOne(
+                db, sql: "SELECT sql FROM sqlite_master WHERE type = 'index' AND name = ?",
+                arguments: ["idx_source_package_name"])
+            #expect(try #require(packageNameSQL).contains(#"WHERE "packageName" IS NOT NULL"#))
         }
     }
 
