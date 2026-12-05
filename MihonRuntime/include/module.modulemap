@@ -1,0 +1,4 @@
+module AletheiaJVM {
+    header "aletheia_jvm.h"
+    export *
+}
