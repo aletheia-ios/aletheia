@@ -48,7 +48,7 @@ final class PanelBookmarksViewModel {
 
     func isBlurred(_ bookmark: PanelBookmarkRecord) -> Bool {
         #if DEBUG
-        if DemoMode.holds("bookmarks-blurred") { return true }
+            if DemoMode.holds("bookmarks-blurred") { return true }
         #endif
 
         return blurred.contains(bookmark.seriesId.rawValue)
@@ -78,7 +78,7 @@ final class PanelBookmarksViewModel {
         failure = nil
 
         #if DEBUG
-        if DemoMode.holds("bookmarks") { return }
+            if DemoMode.holds("bookmarks") { return }
         #endif
 
         stream = Task { [weak self, database, assets, seriesId] in
@@ -86,12 +86,14 @@ final class PanelBookmarksViewModel {
                 ValueObservation
                 .tracking { db in
                     #if DEBUG
-                    try DemoMode.fault("bookmarks")
+                        try DemoMode.fault("bookmarks")
                     #endif
 
-                    var request = PanelBookmarkRecord.order(PanelBookmarkRecord.Columns.createdDate.desc)
+                    var request = PanelBookmarkRecord.order(
+                        PanelBookmarkRecord.Columns.createdDate.desc)
                     if let seriesId {
-                        request = request.filter(PanelBookmarkRecord.Columns.seriesId == seriesId.rawValue)
+                        request = request.filter(
+                            PanelBookmarkRecord.Columns.seriesId == seriesId.rawValue)
                         return Wall(rows: try request.fetchAll(db))
                     }
 
@@ -169,7 +171,8 @@ final class PanelBookmarksViewModel {
             guard let id = bookmark.id,
                 let url = assets.local(for: bookmark.path),
                 let source = CGImageSourceCreateWithURL(url as CFURL, nil),
-                let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
+                let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil)
+                    as? [CFString: Any],
                 let width = properties[kCGImagePropertyPixelWidth] as? Double,
                 let height = properties[kCGImagePropertyPixelHeight] as? Double,
                 height > 0
@@ -182,7 +185,7 @@ final class PanelBookmarksViewModel {
 
     func resolveContext(for bookmark: PanelBookmarkRecord) async -> PanelContext {
         #if DEBUG
-        try? await DemoMode.park("bookmarks-context")
+            try? await DemoMode.park("bookmarks-context")
         #endif
 
         do {
@@ -196,7 +199,8 @@ final class PanelBookmarksViewModel {
                     .select(Column("chapterId"), as: ChapterRecord.ID.self)
                     .fetchOne(db)
 
-                let entry = try EntryView
+                let entry =
+                    try EntryView
                     .filter(EntryView.Columns.seriesId == bookmark.seriesId.rawValue)
                     .fetchOne(db)
 
@@ -225,7 +229,8 @@ final class PanelBookmarksViewModel {
     func setNote(_ note: String?, for id: PanelBookmarkRecord.ID) async {
         do {
             try await database.writer.write { db in
-                _ = try PanelBookmarkRecord
+                _ =
+                    try PanelBookmarkRecord
                     .filter(key: id.rawValue)
                     .updateAll(db, PanelBookmarkRecord.Columns.note.set(to: note))
             }

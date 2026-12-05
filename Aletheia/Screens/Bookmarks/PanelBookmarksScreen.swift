@@ -199,7 +199,8 @@ struct PanelBookmarksScreen: View {
         }
     }
 
-    private func Wall(_ bookmarks: [PanelBookmarkRecord], vm: PanelBookmarksViewModel) -> some View {
+    private func Wall(_ bookmarks: [PanelBookmarkRecord], vm: PanelBookmarksViewModel) -> some View
+    {
         let columns = PanelBookmarksViewModel.columns(bookmarks, count: Layout.columns) {
             vm.aspect(for: $0) ?? Layout.fallbackAspect
         }
@@ -229,7 +230,9 @@ struct PanelBookmarksScreen: View {
             Art(bookmark, vm: vm)
                 .obscured(vm.isBlurred(bookmark))
                 .clipShape(RoundedRectangle(cornerRadius: dimensions.radius.radius12))
-                .overlay(alignment: .bottomLeading) { Tag(bookmark, blurred: vm.isBlurred(bookmark)) }
+                .overlay(alignment: .bottomLeading) {
+                    Tag(bookmark, blurred: vm.isBlurred(bookmark))
+                }
                 .overlay(alignment: .topTrailing) {
                     if let note = bookmark.note, !note.isEmpty {
                         Image(systemName: "text.quote")
@@ -250,7 +253,8 @@ struct PanelBookmarksScreen: View {
             }
         }
         .accessibilityLabel(
-            vm.isBlurred(bookmark) ? Text("Blurred panel") : Text(cardLabel(bookmark)))
+            vm.isBlurred(bookmark) ? Text("Blurred panel") : Text(cardLabel(bookmark))
+        )
         .accessibilityHint("Opens saved panel")
         .accessibilityIdentifier("panels.tile")
     }
@@ -342,7 +346,8 @@ struct PanelBookmarksScreen: View {
 
     private func visible(_ bookmarks: [PanelBookmarkRecord]) -> [PanelBookmarkRecord] {
         let needle = query.trimmingCharacters(in: .whitespacesAndNewlines)
-        let matching = needle.isEmpty
+        let matching =
+            needle.isEmpty
             ? bookmarks
             : bookmarks.filter {
                 $0.seriesTitle.localizedCaseInsensitiveContains(needle)
