@@ -19,7 +19,9 @@ enum StoryProgressMotion {
     static let popDuration: TimeInterval = 0.45
     static let popBounce: CGFloat = 0.4
 
-    static func played(elapsed: TimeInterval, resumed: Date, playing: Bool, at date: Date) -> TimeInterval {
+    static func played(elapsed: TimeInterval, resumed: Date, playing: Bool, at date: Date)
+        -> TimeInterval
+    {
         playing ? elapsed + max(0, date.timeIntervalSince(resumed)) : elapsed
     }
 
@@ -42,9 +44,12 @@ enum StoryProgressMotion {
         CGFloat(fill - 1) * width
     }
 
-    static func fillAnimation(played: TimeInterval, duration: TimeInterval, width: CGFloat) -> CABasicAnimation {
+    static func fillAnimation(played: TimeInterval, duration: TimeInterval, width: CGFloat)
+        -> CABasicAnimation
+    {
         let animation = CABasicAnimation(keyPath: keyPath)
-        animation.fromValue = Double(offset(fill: progress(played: played, duration: duration), width: width))
+        animation.fromValue = Double(
+            offset(fill: progress(played: played, duration: duration), width: width))
         animation.toValue = 0.0
         animation.duration = remaining(played: played, duration: duration)
         animation.fillMode = .forwards
@@ -53,7 +58,9 @@ enum StoryProgressMotion {
         return animation
     }
 
-    static func pop(keyPath: String, from: Double, to: Double, isAdditive: Bool) -> CASpringAnimation {
+    static func pop(keyPath: String, from: Double, to: Double, isAdditive: Bool)
+        -> CASpringAnimation
+    {
         let animation = CASpringAnimation(perceptualDuration: popDuration, bounce: popBounce)
         animation.keyPath = keyPath
         animation.fromValue = from
@@ -172,13 +179,16 @@ final class StoryProgressBarsView: UIView {
     override func layoutSubviews() {
         super.layoutSubviews()
         let count = CGFloat(tracks.count)
-        let width = count > 0 ? (bounds.width - StoryProgressMotion.barSpacing * (count - 1)) / count : 0
+        let width =
+            count > 0 ? (bounds.width - StoryProgressMotion.barSpacing * (count - 1)) / count : 0
         let height = bounds.height
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         for (bar, track) in tracks.enumerated() {
             track.bounds = CGRect(x: 0, y: 0, width: width, height: height)
-            track.position = CGPoint(x: CGFloat(bar) * (width + StoryProgressMotion.barSpacing) + width / 2, y: height / 2)
+            track.position = CGPoint(
+                x: CGFloat(bar) * (width + StoryProgressMotion.barSpacing) + width / 2,
+                y: height / 2)
             fills[bar].bounds = track.bounds
             fills[bar].position = CGPoint(x: 0, y: height / 2)
         }
@@ -195,7 +205,8 @@ final class StoryProgressBarsView: UIView {
         tracks.forEach { $0.removeFromSuperlayer() }
         tracks = (0..<count).map { _ in
             let track = CALayer()
-            track.backgroundColor = UIColor.white.withAlphaComponent(StoryProgressMotion.trackOpacity).cgColor
+            track.backgroundColor =
+                UIColor.white.withAlphaComponent(StoryProgressMotion.trackOpacity).cgColor
             track.cornerRadius = StoryProgressMotion.barHeight / 2
             track.masksToBounds = true
             return track
@@ -226,8 +237,10 @@ final class StoryProgressBarsView: UIView {
         let shownScales = tracks.map { shown($0, StoryProgressMotion.popKeyPath) }
 
         let newOffsets = tracks.indices.map { bar in
-            Double(StoryProgressMotion.offset(
-                fill: StoryProgressMotion.fill(bar: bar, index: state.index, progress: progress), width: trackWidth))
+            Double(
+                StoryProgressMotion.offset(
+                    fill: StoryProgressMotion.fill(
+                        bar: bar, index: state.index, progress: progress), width: trackWidth))
         }
         let newScales = tracks.indices.map { bar in
             state.pop && bar == state.index ? Double(StoryProgressMotion.activeScale) : 1
@@ -245,7 +258,8 @@ final class StoryProgressBarsView: UIView {
 
         if running && state.playing && progress < 1 && fills.indices.contains(state.index) {
             fills[state.index].add(
-                StoryProgressMotion.fillAnimation(played: played, duration: state.duration, width: trackWidth),
+                StoryProgressMotion.fillAnimation(
+                    played: played, duration: state.duration, width: trackWidth),
                 forKey: "fill")
         }
 
@@ -255,7 +269,8 @@ final class StoryProgressBarsView: UIView {
                 if abs(delta) > 0.5 {
                     fills[bar].add(
                         StoryProgressMotion.pop(
-                            keyPath: StoryProgressMotion.keyPath, from: delta, to: 0, isAdditive: true),
+                            keyPath: StoryProgressMotion.keyPath, from: delta, to: 0,
+                            isAdditive: true),
                         forKey: "pop")
                 }
             }
@@ -264,7 +279,8 @@ final class StoryProgressBarsView: UIView {
                 if abs(delta) > 0.001 {
                     tracks[bar].add(
                         StoryProgressMotion.pop(
-                            keyPath: StoryProgressMotion.popKeyPath, from: delta, to: 0, isAdditive: true),
+                            keyPath: StoryProgressMotion.popKeyPath, from: delta, to: 0,
+                            isAdditive: true),
                         forKey: "pop")
                 }
             }

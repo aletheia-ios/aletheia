@@ -9,6 +9,7 @@ import Foundation
 import QuartzCore
 import Testing
 import UIKit
+
 @testable import Aletheia
 
 @MainActor
@@ -19,11 +20,13 @@ struct StoryProgressBarsTests {
     private let trackWidth: CGFloat = 97
 
     private func state(
-        index: Int = 0, elapsed: TimeInterval = 0, resumed: Date = .now, playing: Bool = true, pop: Bool = false,
+        index: Int = 0, elapsed: TimeInterval = 0, resumed: Date = .now, playing: Bool = true,
+        pop: Bool = false,
         animated: Bool = true
     ) -> StoryProgressBarsView.State {
         StoryProgressBarsView.State(
-            count: 4, index: index, elapsed: elapsed, resumed: resumed, playing: playing, duration: 10, pop: pop,
+            count: 4, index: index, elapsed: elapsed, resumed: resumed, playing: playing,
+            duration: 10, pop: pop,
             animated: animated)
     }
 
@@ -68,11 +71,15 @@ struct StoryProgressBarsTests {
     }
 
     @Test func pausedPlayedIsElapsed() {
-        #expect(StoryProgressMotion.played(elapsed: 3, resumed: start, playing: false, at: start + 100) == 3)
+        #expect(
+            StoryProgressMotion.played(elapsed: 3, resumed: start, playing: false, at: start + 100)
+                == 3)
     }
 
     @Test func playedAfterBackgroundMatchesStoryClock() {
-        #expect(StoryProgressMotion.played(elapsed: 2, resumed: start, playing: true, at: start + 5) == 7)
+        #expect(
+            StoryProgressMotion.played(elapsed: 2, resumed: start, playing: true, at: start + 5)
+                == 7)
     }
 
     @Test func remainingIsDurationMinusPlayed() {
@@ -93,12 +100,19 @@ struct StoryProgressBarsTests {
     @Test func frameRateIsCappedAt30() {
         let range = StoryProgressMotion.frameRate
 
-        let fill = StoryProgressMotion.fillAnimation(played: 4, duration: 10, width: 100).preferredFrameRateRange
-        #expect(fill.minimum == range.minimum && fill.maximum == range.maximum && fill.preferred == range.preferred)
-
-        let pop = StoryProgressMotion.pop(keyPath: StoryProgressMotion.popKeyPath, from: 1, to: 1.6, isAdditive: false)
+        let fill = StoryProgressMotion.fillAnimation(played: 4, duration: 10, width: 100)
             .preferredFrameRateRange
-        #expect(pop.minimum == range.minimum && pop.maximum == range.maximum && pop.preferred == range.preferred)
+        #expect(
+            fill.minimum == range.minimum && fill.maximum == range.maximum
+                && fill.preferred == range.preferred)
+
+        let pop = StoryProgressMotion.pop(
+            keyPath: StoryProgressMotion.popKeyPath, from: 1, to: 1.6, isAdditive: false
+        )
+        .preferredFrameRateRange
+        #expect(
+            pop.minimum == range.minimum && pop.maximum == range.maximum
+                && pop.preferred == range.preferred)
     }
 
     @Test func noAnimationOutsideWindow() {
@@ -125,7 +139,9 @@ struct StoryProgressBarsTests {
         view.setRunning(true)
         view.update(state(index: 1, elapsed: 4, playing: false))
         #expect(keys(view.fills[1]).isEmpty)
-        #expect(value(view.fills[1]) == Double(StoryProgressMotion.offset(fill: 0.4, width: trackWidth)))
+        #expect(
+            value(view.fills[1]) == Double(StoryProgressMotion.offset(fill: 0.4, width: trackWidth))
+        )
         withExtendedLifetime(window) {}
     }
 
@@ -243,7 +259,8 @@ struct StoryProgressBarsTests {
         view.frame = CGRect(x: 0, y: 0, width: 200, height: 3)
         view.layoutIfNeeded()
         let narrow = (200 - StoryProgressMotion.barSpacing * 3) / 4
-        #expect(value(view.fills[1]) == Double(StoryProgressMotion.offset(fill: 0.4, width: narrow)))
+        #expect(
+            value(view.fills[1]) == Double(StoryProgressMotion.offset(fill: 0.4, width: narrow)))
         #expect(value(view.fills[2]) == Double(-narrow))
         withExtendedLifetime(window) {}
     }

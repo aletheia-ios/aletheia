@@ -10,6 +10,7 @@ import Kingfisher
 import QuartzCore
 import Testing
 import UIKit
+
 @testable import Aletheia
 
 @MainActor
@@ -56,7 +57,9 @@ struct InsightsCoverMotionTests {
                 (animations["swayX"]?.timeOffset ?? -1)
                     - 1000.truncatingRemainder(dividingBy: 2 * Double.pi / 0.6)) < 1e-9)
         #expect(
-            abs(InsightsCoverMotion.glareAnimation(now: 1000).timeOffset - 1000.truncatingRemainder(dividingBy: 4.5))
+            abs(
+                InsightsCoverMotion.glareAnimation(now: 1000).timeOffset
+                    - 1000.truncatingRemainder(dividingBy: 4.5))
                 < 1e-9)
     }
 
@@ -91,7 +94,9 @@ struct InsightsCoverMotionTests {
 
         let starts = (start.values as? [NSValue])?.map(\.cgPointValue) ?? []
         let ends = (end.values as? [NSValue])?.map(\.cgPointValue) ?? []
-        let expectedStarts = [CGPoint(x: -0.3, y: -0.3), CGPoint(x: -0.3, y: -0.3), CGPoint(x: 1, y: 1)]
+        let expectedStarts = [
+            CGPoint(x: -0.3, y: -0.3), CGPoint(x: -0.3, y: -0.3), CGPoint(x: 1, y: 1),
+        ]
         let expectedEnds = [CGPoint(x: 0, y: 0), CGPoint(x: 0, y: 0), CGPoint(x: 1.3, y: 1.3)]
         #expect(starts.count == 3 && ends.count == 3)
         for (value, expected) in zip(starts + ends, expectedStarts + expectedEnds) {
@@ -146,7 +151,8 @@ struct InsightsCoverMotionTests {
     @Test func noAnimationWithReduceMotion() {
         let view = cover()
         let window = host(view)
-        view.setRunning(InsightsCoverMotion.isRunning(shown: true, reduceMotion: true, onScreen: true))
+        view.setRunning(
+            InsightsCoverMotion.isRunning(shown: true, reduceMotion: true, onScreen: true))
         #expect(cardKeys(view).isEmpty)
         #expect(glareKeys(view).isEmpty)
         #expect(view.glare.position.x == InsightsCoverMotion.glareStart)
@@ -156,7 +162,8 @@ struct InsightsCoverMotionTests {
     @Test func noAnimationUntilShown() {
         let view = cover()
         let window = host(view)
-        view.setRunning(InsightsCoverMotion.isRunning(shown: false, reduceMotion: false, onScreen: true))
+        view.setRunning(
+            InsightsCoverMotion.isRunning(shown: false, reduceMotion: false, onScreen: true))
         #expect(cardKeys(view).isEmpty)
         #expect(glareKeys(view).isEmpty)
         withExtendedLifetime(window) {}
@@ -178,7 +185,8 @@ struct InsightsCoverMotionTests {
         let view = cover()
         let window = host(view)
         view.setRunning(true)
-        view.setRunning(InsightsCoverMotion.isRunning(shown: true, reduceMotion: false, onScreen: false))
+        view.setRunning(
+            InsightsCoverMotion.isRunning(shown: true, reduceMotion: false, onScreen: false))
         #expect(cardKeys(view).isEmpty)
         #expect(glareKeys(view).isEmpty)
         withExtendedLifetime(window) {}
@@ -276,7 +284,8 @@ struct InsightsCoverMotionTests {
         let view = loadingCover(fake)
         let window = host(view)
         view.setReduceMotion(true)
-        view.setRunning(InsightsCoverMotion.isRunning(shown: true, reduceMotion: true, onScreen: true))
+        view.setRunning(
+            InsightsCoverMotion.isRunning(shown: true, reduceMotion: true, onScreen: true))
         #expect(shimmerKeys(view).isEmpty)
         #expect(view.placeholder.layer.mask == nil)
         #expect(abs(view.placeholder.alpha - 0.55) < 1e-6)

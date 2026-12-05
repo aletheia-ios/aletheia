@@ -77,7 +77,8 @@ final class HalftoneView: UIView {
         super.init(frame: frame)
         isUserInteractionEnabled = false
         backgroundColor = .clear
-        registerForTraitChanges([UITraitUserInterfaceStyle.self, UITraitAccessibilityContrast.self]) {
+        registerForTraitChanges([UITraitUserInterfaceStyle.self, UITraitAccessibilityContrast.self])
+        {
             (view: HalftoneView, _) in
             view.build()
         }
@@ -129,14 +130,16 @@ final class HalftoneView: UIView {
         let r = HalftoneMotion.lightRadius(size: next.size)
         let count = resolvedTints.count
         for (index, tint) in resolvedTints.enumerated() {
-            let center = HalftoneMotion.base(index: index, count: count, seed: seed, size: next.size)
+            let center = HalftoneMotion.base(
+                index: index, count: count, seed: seed, size: next.size)
             let reach = r * HalftoneMotion.glowReach
             let glow = CAGradientLayer()
             glow.type = .radial
             glow.startPoint = CGPoint(x: 0.5, y: 0.5)
             glow.endPoint = CGPoint(x: 1, y: 1)
             glow.colors = [
-                tint.color.withAlphaComponent(CGFloat(HalftoneMotion.glowOpacity * strength)).cgColor,
+                tint.color.withAlphaComponent(CGFloat(HalftoneMotion.glowOpacity * strength))
+                    .cgColor,
                 tint.color.withAlphaComponent(0).cgColor,
             ]
             glow.bounds = CGRect(x: 0, y: 0, width: reach * 2, height: reach * 2)
@@ -148,27 +151,31 @@ final class HalftoneView: UIView {
         if let tint = resolvedTints.first {
             let far = CALayer()
             far.frame = bounds
-            far.backgroundColor = UIColor(
-                patternImage: HalftoneTiles.tile(
-                    radius: HalftoneMotion.dotRadius(field: HalftoneMotion.farField),
-                    tint: tint, scale: scale)
-            ).cgColor
+            far.backgroundColor =
+                UIColor(
+                    patternImage: HalftoneTiles.tile(
+                        radius: HalftoneMotion.dotRadius(field: HalftoneMotion.farField),
+                        tint: tint, scale: scale)
+                ).cgColor
             far.opacity = Float(HalftoneMotion.faint * strength)
             layer.addSublayer(far)
             self.far = far
         }
 
         for (index, tint) in resolvedTints.enumerated() {
-            let center = HalftoneMotion.base(index: index, count: count, seed: seed, size: next.size)
+            let center = HalftoneMotion.base(
+                index: index, count: count, seed: seed, size: next.size)
             var lightMasks: [CAGradientLayer] = []
             for band in 0..<HalftoneMotion.nearBands {
                 let pattern = CALayer()
                 pattern.frame = bounds
-                pattern.backgroundColor = UIColor(
-                    patternImage: HalftoneTiles.tile(
-                        radius: HalftoneMotion.dotRadius(field: HalftoneMotion.bandFields[band]),
-                        tint: tint, scale: scale)
-                ).cgColor
+                pattern.backgroundColor =
+                    UIColor(
+                        patternImage: HalftoneTiles.tile(
+                            radius: HalftoneMotion.dotRadius(
+                                field: HalftoneMotion.bandFields[band]),
+                            tint: tint, scale: scale)
+                    ).cgColor
                 pattern.opacity = Float(strength)
 
                 let spec = HalftoneMotion.mask(band: band, radius: r)

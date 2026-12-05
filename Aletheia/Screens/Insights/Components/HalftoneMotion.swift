@@ -67,7 +67,8 @@ enum HalftoneMotion {
         let origin = base(index: index, count: count, seed: seed, size: size)
         return CGPoint(
             x: origin.x + driftX(index: index, seed: seed, size: size, time: time),
-            y: origin.y + driftY(index: index, seed: seed, size: size, time: time) - offset * parallax)
+            y: origin.y + driftY(index: index, seed: seed, size: size, time: time) - offset
+                * parallax)
     }
 
     static var driftXPeriod: TimeInterval { 2 * .pi / driftXRate }
@@ -129,7 +130,9 @@ enum HalftoneMotion {
     ) -> [String: CAKeyframeAnimation] {
         let x = CAKeyframeAnimation(keyPath: "transform.translation.x")
         x.values = (0...keyframes).map { k in
-            driftX(index: index, seed: seed, size: size, time: driftXPeriod * Double(k) / Double(keyframes))
+            driftX(
+                index: index, seed: seed, size: size,
+                time: driftXPeriod * Double(k) / Double(keyframes))
         }
         x.duration = driftXPeriod
         x.timeOffset = now.truncatingRemainder(dividingBy: driftXPeriod)
@@ -140,7 +143,9 @@ enum HalftoneMotion {
 
         let y = CAKeyframeAnimation(keyPath: "transform.translation.y")
         y.values = (0...keyframes).map { k in
-            driftY(index: index, seed: seed, size: size, time: driftYPeriod * Double(k) / Double(keyframes))
+            driftY(
+                index: index, seed: seed, size: size,
+                time: driftYPeriod * Double(k) / Double(keyframes))
         }
         y.duration = driftYPeriod
         y.timeOffset = now.truncatingRemainder(dividingBy: driftYPeriod)
@@ -196,13 +201,15 @@ enum HalftoneTiles {
         format.scale = scale
         format.opaque = false
         let side = HalftoneMotion.spacing
-        let image = UIGraphicsImageRenderer(size: CGSize(width: side, height: side), format: format).image { _ in
-            tint.color.setFill()
-            UIBezierPath(
-                ovalIn: CGRect(
-                    x: side / 2 - radius, y: side / 2 - radius, width: radius * 2, height: radius * 2)
-            ).fill()
-        }
+        let image = UIGraphicsImageRenderer(size: CGSize(width: side, height: side), format: format)
+            .image { _ in
+                tint.color.setFill()
+                UIBezierPath(
+                    ovalIn: CGRect(
+                        x: side / 2 - radius, y: side / 2 - radius, width: radius * 2,
+                        height: radius * 2)
+                ).fill()
+            }
         cache[key] = image
         return image
     }

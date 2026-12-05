@@ -9,6 +9,7 @@ import QuartzCore
 import SwiftUI
 import Testing
 import UIKit
+
 @testable import Aletheia
 
 @MainActor
@@ -47,7 +48,9 @@ struct InsightsHintTests {
         #expect(breathe.duration == 1.2)
         #expect(breathe.autoreverses)
         #expect(breathe.repeatCount == .infinity)
-        #expect(controlPoints(breathe.timingFunction) == controlPoints(CAMediaTimingFunction(name: .easeInEaseOut)))
+        #expect(
+            controlPoints(breathe.timingFunction)
+                == controlPoints(CAMediaTimingFunction(name: .easeInEaseOut)))
     }
 
     @Test func breathesInWindowWhenRunning() {

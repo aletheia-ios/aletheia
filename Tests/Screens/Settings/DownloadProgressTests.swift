@@ -8,6 +8,7 @@
 import Foundation
 import SwiftUI
 import Testing
+
 @testable import Aletheia
 
 @Suite("Download progress")
@@ -34,6 +35,7 @@ struct DownloadProgressTests {
     @Test
     func noAnimationWithReduceMotion() {
         #expect(DownloadProgress.animation(glide: 0.5, reduceMotion: true) == nil)
-        #expect(DownloadProgress.animation(glide: 0.5, reduceMotion: false) == .linear(duration: 0.5))
+        #expect(
+            DownloadProgress.animation(glide: 0.5, reduceMotion: false) == .linear(duration: 0.5))
     }
 }

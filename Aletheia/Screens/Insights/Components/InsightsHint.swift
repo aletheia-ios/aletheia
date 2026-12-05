@@ -108,7 +108,9 @@ private struct InsightsHintLayer: UIViewRepresentable {
         view.setRunning(running)
     }
 
-    func sizeThatFits(_ proposal: ProposedViewSize, uiView: InsightsHintView, context: Context) -> CGSize? {
+    func sizeThatFits(_ proposal: ProposedViewSize, uiView: InsightsHintView, context: Context)
+        -> CGSize?
+    {
         uiView.host.sizeThatFits(
             in: CGSize(
                 width: proposal.width ?? .greatestFiniteMagnitude,

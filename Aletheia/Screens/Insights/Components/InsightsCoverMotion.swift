@@ -97,7 +97,10 @@ enum InsightsCoverMotion {
     }
 
     static var shimmerKeyTimes: [NSNumber] {
-        [NSNumber(value: 0), NSNumber(value: ShimmerStyle.rest / ShimmerStyle.period), NSNumber(value: 1)]
+        [
+            NSNumber(value: 0), NSNumber(value: ShimmerStyle.rest / ShimmerStyle.period),
+            NSNumber(value: 1),
+        ]
     }
 
     static var shimmerStarts: [CGPoint] {

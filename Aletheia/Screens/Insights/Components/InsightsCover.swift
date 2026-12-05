@@ -30,7 +30,8 @@ struct InsightsCover: View {
     var body: some View {
         InsightsCoverLayer(
             url: url,
-            modifier: AnyModifier.cover(slug: slug, registry: compositor.registry, referer: referer),
+            modifier: AnyModifier.cover(
+                slug: slug, registry: compositor.registry, referer: referer),
             running: InsightsCoverMotion.isRunning(
                 shown: shown, reduceMotion: reduceMotion, onScreen: onScreen),
             reduceMotion: reduceMotion
@@ -39,7 +40,8 @@ struct InsightsCover: View {
         .onScreenChange { onScreen = $0 }
         .rotation3DEffect(
             .degrees(shown || reduceMotion ? 0 : Layout.flip),
-            axis: (x: 0, y: 1, z: 0), perspective: Self.perspective)
+            axis: (x: 0, y: 1, z: 0), perspective: Self.perspective
+        )
         .rotationEffect(.degrees(shown ? Layout.tilt : Layout.tilt * 3))
         .offset(y: shown || reduceMotion ? 0 : Layout.drop)
         .opacity(shown ? 1 : 0)
@@ -74,7 +76,7 @@ struct CoverLoader {
     let cached: (URL, KingfisherOptionsInfo) -> UIImage?
     let retrieve:
         (URL, KingfisherOptionsInfo, @escaping (Result<UIImage, KingfisherError>) -> Void)
-        -> DownloadTask?
+            -> DownloadTask?
 
     static let kingfisher = CoverLoader(
         cached: { url, options in
@@ -142,7 +144,8 @@ final class InsightsCoverView: UIView {
 
         missing.image = UIImage(
             systemName: "photo",
-            withConfiguration: UIImage.SymbolConfiguration(pointSize: InsightsCoverMotion.missingGlyph))
+            withConfiguration: UIImage.SymbolConfiguration(
+                pointSize: InsightsCoverMotion.missingGlyph))
         missing.tintColor = .tertiaryLabel
         missing.contentMode = .center
         missing.frame = card.bounds
@@ -157,8 +160,10 @@ final class InsightsCoverView: UIView {
         glare.startPoint = CGPoint(x: 0, y: 0.5)
         glare.endPoint = CGPoint(x: 1, y: 0.5)
         glare.bounds = CGRect(
-            x: 0, y: 0, width: InsightsCoverMotion.glareWidth, height: InsightsCoverMotion.glareHeight)
-        glare.position = CGPoint(x: InsightsCoverMotion.glareStart, y: InsightsCoverMotion.size.height / 2)
+            x: 0, y: 0, width: InsightsCoverMotion.glareWidth,
+            height: InsightsCoverMotion.glareHeight)
+        glare.position = CGPoint(
+            x: InsightsCoverMotion.glareStart, y: InsightsCoverMotion.size.height / 2)
         glare.transform = CATransform3DMakeRotation(InsightsCoverMotion.glareAngle, 0, 0, 1)
         glare.compositingFilter = InsightsCoverMotion.glareBlend
         card.layer.addSublayer(glare)

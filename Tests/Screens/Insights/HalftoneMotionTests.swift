@@ -9,6 +9,7 @@ import Foundation
 import QuartzCore
 import Testing
 import UIKit
+
 @testable import Aletheia
 
 @MainActor
@@ -22,7 +23,8 @@ struct HalftoneMotionTests {
             for index in 0..<2 {
                 let phase = Double(index) * 2.1 + 3 * 1.7
                 let anchor = 0.1 + 0.8 * Double(index)
-                let x = 440 * (((index + 3) % 2 == 0) ? 0.3 : 0.72) + 440 * 0.18 * sin(t * 0.35 + phase)
+                let x =
+                    440 * (((index + 3) % 2 == 0) ? 0.3 : 0.72) + 440 * 0.18 * sin(t * 0.35 + phase)
                 let y = 956 * anchor + 956 * 0.06 * cos(t * 0.28 + phase) - 50 * 0.3
                 let center = HalftoneMotion.center(
                     index: index, count: 2, seed: 3, size: size, time: t, offset: 50)
@@ -94,7 +96,9 @@ struct HalftoneMotionTests {
         let xValues = x?.values as? [CGFloat] ?? []
         for k in [0, 13, 60] {
             let time = (2 * Double.pi / 0.35) * Double(k) / 60
-            #expect(abs(xValues[k] - HalftoneMotion.driftX(index: 1, seed: 2, size: size, time: time)) < 1e-6)
+            #expect(
+                abs(xValues[k] - HalftoneMotion.driftX(index: 1, seed: 2, size: size, time: time))
+                    < 1e-6)
         }
     }
 
@@ -103,8 +107,12 @@ struct HalftoneMotionTests {
         let animations = HalftoneMotion.driftAnimations(index: 1, seed: 2, size: size, now: now)
         let x = animations["driftX"]!
         let y = animations["driftY"]!
-        #expect(abs(x.timeOffset - now.truncatingRemainder(dividingBy: HalftoneMotion.driftXPeriod)) < 1e-9)
-        #expect(abs(y.timeOffset - now.truncatingRemainder(dividingBy: HalftoneMotion.driftYPeriod)) < 1e-9)
+        #expect(
+            abs(x.timeOffset - now.truncatingRemainder(dividingBy: HalftoneMotion.driftXPeriod))
+                < 1e-9)
+        #expect(
+            abs(y.timeOffset - now.truncatingRemainder(dividingBy: HalftoneMotion.driftYPeriod))
+                < 1e-9)
         #expect(
             abs(
                 HalftoneMotion.driftX(index: 1, seed: 2, size: size, time: x.timeOffset)
@@ -116,8 +124,12 @@ struct HalftoneMotionTests {
     }
 
     @Test func frameRateIsCapped15to30() {
-        for animation in HalftoneMotion.driftAnimations(index: 0, seed: 0, size: size, now: 0).values {
-            #expect(animation.preferredFrameRateRange == CAFrameRateRange(minimum: 15, maximum: 30, preferred: 30))
+        for animation in HalftoneMotion.driftAnimations(index: 0, seed: 0, size: size, now: 0)
+            .values
+        {
+            #expect(
+                animation.preferredFrameRateRange
+                    == CAFrameRateRange(minimum: 15, maximum: 30, preferred: 30))
         }
     }
 
@@ -160,7 +172,8 @@ struct HalftoneMotionTests {
         view.layoutIfNeeded()
         let light = UITraitCollection(userInterfaceStyle: .light)
         let dark = UITraitCollection(userInterfaceStyle: .dark)
-        #expect(view.resolvedTints[0] == HalftoneTint(UIColor.systemBlue.resolvedColor(with: light)))
+        #expect(
+            view.resolvedTints[0] == HalftoneTint(UIColor.systemBlue.resolvedColor(with: light)))
 
         let before = view.patterns
         view.traitOverrides.userInterfaceStyle = .dark
@@ -176,7 +189,8 @@ struct HalftoneMotionTests {
         view.setRunning(true)
         let far = try? #require(view.far)
         #expect(far != nil)
-        #expect(view.layer.sublayers?.filter { $0.opacity == Float(HalftoneMotion.faint) }.count == 1)
+        #expect(
+            view.layer.sublayers?.filter { $0.opacity == Float(HalftoneMotion.faint) }.count == 1)
         #expect(far?.mask == nil)
         #expect(far?.frame == view.bounds)
         #expect(far.map { ($0.animationKeys() ?? []).isEmpty } == true)
@@ -237,7 +251,8 @@ struct HalftoneMotionTests {
 
     @Test func layerCountIsBounded() {
         let two = halftone().layer.sublayers?.count ?? 0
-        let three = halftone(colors: [.systemRed, .systemBlue, .systemGreen, .systemTeal, .systemPink])
+        let three =
+            halftone(colors: [.systemRed, .systemBlue, .systemGreen, .systemTeal, .systemPink])
             .layer.sublayers?.count ?? 0
         let twoExpected = 2 * HalftoneMotion.nearBands + 2 + 1
         let threeExpected = 3 * HalftoneMotion.nearBands + 3 + 1
@@ -328,12 +343,14 @@ struct HalftoneMotionTests {
     @Test func sameSetupKeepsLayers() {
         let view = halftone()
         let before = view.layer.sublayers ?? []
-        view.configure(tints: [.systemRed, .systemBlue], seed: 0, strength: 1, scale: 3, style: .unspecified)
+        view.configure(
+            tints: [.systemRed, .systemBlue], seed: 0, strength: 1, scale: 3, style: .unspecified)
         view.setOffset(80)
         let same = view.layer.sublayers ?? []
         #expect(zip(before, same).allSatisfy { $0 === $1 })
 
-        view.configure(tints: [.systemRed, .systemBlue], seed: 1, strength: 1, scale: 3, style: .unspecified)
+        view.configure(
+            tints: [.systemRed, .systemBlue], seed: 1, strength: 1, scale: 3, style: .unspecified)
         let changed = view.layer.sublayers ?? []
         #expect(zip(same, changed).allSatisfy { $0 !== $1 })
     }
