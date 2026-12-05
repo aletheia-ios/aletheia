@@ -60,6 +60,11 @@ if check "$removed" || ! grep -q 'DetailsCovers.swift' "$removed.out"; then
     echo "cover-pipeline.sh did not name DetailsCovers.swift after one of its two sites was removed."
     exit 1
 fi
+# Only an allowance is too high here, so no site is beyond the list: the header for those must not print.
+if grep -q 'beyond the allowed list' "$removed.out"; then
+    echo "cover-pipeline.sh printed the 'beyond the allowed list' header with no site beyond it (ALE-26)."
+    exit 1
+fi
 
 same_line="$tmp/same-line"
 copy_tree "$same_line" || exit 1
