@@ -43,8 +43,14 @@ enum OriginMarker {
                     : captions[i]
             }
 
+            let numbered = rebuilt.indices.map { i -> String? in
+                guard let caption = rebuilt[i] else { return nil }
+                guard rebuilt.count(where: { $0 == caption }) > 1 else { return caption }
+                return "\(caption) · \(rebuilt[...i].count(where: { $0 == caption }))"
+            }
+
             for (offset, peer) in group.enumerated() {
-                result[peer.id] = rebuilt[offset]
+                result[peer.id] = numbered[offset]
             }
         }
 
@@ -76,7 +82,7 @@ enum OriginMarker {
     private static func hostPart(_ host: String?) -> String {
         guard let host else { return manual }
         let bare = host.hasPrefix("www.") ? String(host.dropFirst(4)) : host
-        return bare.count > hostLength ? String(bare.prefix(hostLength)) + "…" : bare
+        return bare.count > hostLength ? String(bare.prefix(hostLength)) + "..." : bare
     }
 
     private static func seriesParts<ID>(_ group: [Peer<ID>]) -> [String?] {
@@ -96,8 +102,8 @@ enum OriginMarker {
 
     private static func fragments(_ slugs: [String]) -> [String] {
         let forms: [(String) -> String] = [
-            { String($0.prefix(length)) + "…" },
-            { "…" + String($0.suffix(length)) },
+            { String($0.prefix(length)) + "..." },
+            { "..." + String($0.suffix(length)) },
             { $0 },
         ]
 
