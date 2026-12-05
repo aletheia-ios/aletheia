@@ -1445,6 +1445,9 @@
     "Clear Search" : {
 
     },
+    "Clear Text" : {
+
+    },
     "Clear Translations" : {
 
     },
@@ -1930,6 +1933,9 @@
 
     },
     "Find a series" : {
+
+    },
+    "Find Text" : {
 
     },
     "Find these series on another source and link them to it. The disconnected link is replaced." : {
@@ -3315,6 +3321,9 @@
     "Reload Chapter?" : {
 
     },
+    "Reload Page" : {
+
+    },
     "Remove" : {
 
     },
@@ -3475,6 +3484,9 @@
     "Save to %@" : {
 
     },
+    "Save to Panels" : {
+
+    },
     "Save to Photos" : {
 
     },
@@ -3622,6 +3634,9 @@
 
     },
     "Select None" : {
+
+    },
+    "Select Text" : {
 
     },
     "Sends chapter %lld to every tracker this series is linked to. You can change their entries back on their own websites." : {

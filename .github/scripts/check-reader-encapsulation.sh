@@ -1,5 +1,5 @@
 #!/bin/sh
-# Guards the reader refactor's encapsulation. Run from the repo root.
+# Guards the reader's structure, presentation and localization rules. Run from the repo root.
 status=0
 fail() { echo "reader-encapsulation: $1"; status=1; }
 
@@ -57,5 +57,34 @@ $bad"
 bad=$(grep -rnE 'UIAction\(title: ("|[a-z])' Aletheia/Screens/Reader --include='*.swift')
 [ -n "$bad" ] && fail "UIAction titles are not localized by UIKit: wrap each title in String(localized:) so the string catalog carries it (see ReaderOverlay.swift, the incognito menu):
 $bad"
+
+# UIKit draws a UIAction or UIMenu title verbatim, so a plain String literal is never
+# looked up and Xcode extracts no key for it. Wrap it in String(localized:) so the title
+# resolves through the catalog, as PageCopy.title(index:) does for the page menu title.
+bad=$(grep -rnE --include='*.swift' 'UIAction\(title: *"[^"]|UIMenu\(title: *"[^"]' Aletheia)
+[ -n "$bad" ] && fail "a UIKit menu title is a plain string literal and can never be translated; wrap it in String(localized):
+$bad"
+
+# swift-format puts a long title: argument on its own line, where the rule above cannot
+# see it. Catch the literal form on the line right after `UIAction(` or `UIMenu(` inside the reader.
+bad=$(grep -rnE -A1 --include='*.swift' '(UIAction|UIMenu)\([[:space:]]*$' Aletheia/Reader | grep -E '^[^:]+-[0-9]+-[[:space:]]*title: *"[^"]')
+[ -n "$bad" ] && fail "a reader menu title on its own line is a plain string literal; wrap it in String(localized):
+$bad"
+
+# String(localized:) falls back to the English literal when its key is missing from the
+# catalog, and nothing else in CI reads the catalog, so an unregistered key ships English
+# with no error. Xcode writes keys only on a build; check the committed file instead.
+# Interpolated keys such as "Page \(…)" are not checked.
+catalog=Aletheia/Resources/Localizable.xcstrings
+missing=$(
+    grep -rhoE 'String\(localized: "[^"\\]*"' Aletheia/Reader --include='*.swift' \
+        | sed -E 's/.*String\(localized: "([^"]*)"/\1/' \
+        | sort -u \
+        | while IFS= read -r key; do
+            grep -qF "\"$key\" : {" "$catalog" || printf '  %s\n' "$key"
+        done
+)
+[ -n "$missing" ] && fail "a reader String(localized:) key is not in $catalog, so it falls back to English in every language:
+$missing"
 
 exit $status

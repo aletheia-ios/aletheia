@@ -42,7 +42,9 @@ extension PageContextMenu: UIContextMenuInteractionDelegate {
         guard let cell, !cell.isTranslating, let page = cell.page else { return nil }
         guard !cell.liveText.hasInteractiveItem(at: location) else { return nil }
 
-        let reload = UIAction(title: "Reload Page", image: UIImage(systemName: "arrow.clockwise")) {
+        let reload = UIAction(
+            title: String(localized: "Reload Page"), image: UIImage(systemName: "arrow.clockwise")
+        ) {
             [weak cell] _ in cell?.reload()
         }
 
@@ -68,13 +70,21 @@ extension PageContextMenu: UIContextMenuInteractionDelegate {
                 options: .displayInline,
                 preferredElementSize: .medium,
                 children: [
-                    UIAction(title: "Copy", image: UIImage(systemName: "doc.on.doc")) { _ in
+                    UIAction(
+                        title: String(localized: "Copy"), image: UIImage(systemName: "doc.on.doc")
+                    ) { _ in
                         UIPasteboard.general.image = payload
                     },
-                    UIAction(title: "Save", image: UIImage(systemName: "square.and.arrow.down")) { _ in
+                    UIAction(
+                        title: String(localized: "Save"),
+                        image: UIImage(systemName: "square.and.arrow.down")
+                    ) { _ in
                         cell?.onSave?(payload)
                     },
-                    UIAction(title: "Share", image: UIImage(systemName: "square.and.arrow.up")) { _ in
+                    UIAction(
+                        title: String(localized: "Share"),
+                        image: UIImage(systemName: "square.and.arrow.up")
+                    ) { _ in
                         cell?.onShare?(payload, page)
                     },
                 ])
@@ -82,23 +92,35 @@ extension PageContextMenu: UIContextMenuInteractionDelegate {
             let keep = UIMenu(
                 options: .displayInline,
                 children: [
-                    UIAction(title: "Save to Panels", image: UIImage(systemName: "bookmark")) { _ in
+                    UIAction(
+                        title: String(localized: "Save to Panels"),
+                        image: UIImage(systemName: "bookmark")
+                    ) { _ in
                         cell?.onBookmark?(page, payload)
                     }
                 ])
 
             let found = cell?.translationHost.translation?.droplets(for: page).isEmpty == false
-            let select = UIAction(title: "Select Text", image: UIImage(systemName: "character.cursor.ibeam")) { _ in
+            let select = UIAction(
+                title: String(localized: "Select Text"),
+                image: UIImage(systemName: "character.cursor.ibeam")
+            ) { _ in
                 cell?.selectText(on: page)
             }
             let text = UIMenu(
                 options: .displayInline,
                 children: (ImageAnalyzer.isSupported ? [select] : []) + [
                     found
-                        ? UIAction(title: "Clear Text", image: UIImage(systemName: "text.badge.xmark")) { _ in
+                        ? UIAction(
+                            title: String(localized: "Clear Text"),
+                            image: UIImage(systemName: "text.badge.xmark")
+                        ) { _ in
                             cell?.translationHost.translation?.remove(from: page)
                         }
-                        : UIAction(title: "Find Text", image: UIImage(systemName: "text.viewfinder")) { _ in
+                        : UIAction(
+                            title: String(localized: "Find Text"),
+                            image: UIImage(systemName: "text.viewfinder")
+                        ) { _ in
                             cell?.attachTranslation(for: page, force: true)
                             cell?.onFindText?(page)
                         }
@@ -148,7 +170,8 @@ extension PageContextMenu: UIContextMenuInteractionDelegate {
 
     private func pressed(in contentView: UIView) -> CGRect {
         let bounds = imageView.bounds
-        let center = anchor.map { contentView.convert($0, to: imageView) }
+        let center =
+            anchor.map { contentView.convert($0, to: imageView) }
             ?? CGPoint(x: bounds.midX, y: bounds.midY)
         let size = CGSize(
             width: min(bounds.width, Layout.emptyPreview),
