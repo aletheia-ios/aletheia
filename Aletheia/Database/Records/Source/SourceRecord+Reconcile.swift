@@ -9,10 +9,13 @@ import Foundation
 import GRDB
 
 extension SourceRecord {
-    static func reconcile(with sources: [SourceRecord], in db: Database) throws {
+    static func reconcile(
+        with sources: [SourceRecord], scope: ((SourceRecord) -> Bool)? = nil,
+        in db: Database
+    ) throws {
         let incoming = Dictionary(
             sources.map { ($0.slug, $0) }, uniquingKeysWith: { first, _ in first })
-        let existing = try SourceRecord.fetchAll(db)
+        let existing = try SourceRecord.fetchAll(db).filter { scope?($0) ?? true }
         let existingBySlug = Dictionary(
             existing.map { ($0.slug, $0) }, uniquingKeysWith: { first, _ in first })
 
@@ -36,6 +39,9 @@ extension SourceRecord {
                     $0.listURL = source.listURL
                     $0.installedDate = source.installedDate
                     $0.packagePath = source.packagePath
+                    $0.packageName = source.packageName
+                    $0.lang = source.lang
+                    $0.extensionVersionCode = source.extensionVersionCode
                     $0.installed = true
                 }
             } else {

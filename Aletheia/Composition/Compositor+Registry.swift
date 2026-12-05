@@ -121,7 +121,9 @@ extension Compositor {
 
             do {
                 try await database.writer.write { db in
-                    try SourceRecord.reconcile(with: records, in: db)
+                    try SourceRecord.reconcile(
+                        with: records, scope: { $0.ecosystem == SourceEcosystemID.aletheia },
+                        in: db)
                 }
                 AppLog.shared.log(
                     "reconciled \(records.count) installed source(s)", category: .sources)
