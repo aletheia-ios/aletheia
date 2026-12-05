@@ -8,6 +8,7 @@
 import Foundation
 import GRDB
 import Testing
+
 @testable import Aletheia
 
 @MainActor
@@ -22,9 +23,12 @@ struct ActivityViewModelTests {
         vm.observe()
 
         await until { vm.snapshot != nil }
-        #expect(vm.snapshot == ActivityViewModel.Snapshot(
-            lastChecked: nil, downloadedChapters: 0, downloadedBytes: 0, failingSources: 0, bookmarkedPanels: 0,
-            concealed: VisibilityGate.Concealed()))
+        #expect(
+            vm.snapshot
+                == ActivityViewModel.Snapshot(
+                    lastChecked: nil, downloadedChapters: 0, downloadedBytes: 0, failingSources: 0,
+                    bookmarkedPanels: 0,
+                    concealed: VisibilityGate.Concealed()))
     }
 
     @Test

@@ -8,6 +8,7 @@
 import Foundation
 import GRDB
 import Testing
+
 @testable import Aletheia
 
 @Suite("DemoLibrary")
@@ -35,7 +36,11 @@ final class DemoLibraryTests {
                 seriesId: series.id!, seriesTitle: "A", pagesRead: 5, chaptersRead: 1,
                 startedDate: read, endedDate: read)
             try session.insert(db)
-            try Seed.series(configure: { $0.lastReadDate = .distantPast; $0.addedDate = .distantPast }, in: db)
+            try Seed.series(
+                configure: {
+                    $0.lastReadDate = .distantPast
+                    $0.addedDate = .distantPast
+                }, in: db)
             try Seed.series(configure: { $0.addedDate = read }, in: db)
         }
 
@@ -51,7 +56,9 @@ final class DemoLibraryTests {
         #expect(moved.localDayKey == now.localDayKey)
         #expect(Self.calendar.isDate(session.endedDate, inSameDayAs: now))
         #expect(session.localDayKey == now.localDayKey)
-        #expect(all.filter { $0.addedDate == .distantPast && $0.lastReadDate == .distantPast }.count == 2)
+        #expect(
+            all.filter { $0.addedDate == .distantPast && $0.lastReadDate == .distantPast }.count
+                == 2)
         let real = try #require(all.first { $0.addedDate != .distantPast })
         #expect(Self.calendar.isDate(real.addedDate, inSameDayAs: now))
         #expect(real.addedDate <= now)
@@ -66,9 +73,13 @@ final class DemoLibraryTests {
             try scanlator.insert(db)
         }
 
-        try await client.writer.write { db in try DemoLibrary.scrubScanlators(in: db, with: scrubber) }
+        try await client.writer.write { db in
+            try DemoLibrary.scrubScanlators(in: db, with: scrubber)
+        }
 
-        let names = try await client.reader.read { db in try ScanlatorRecord.fetchAll(db).map(\.name) }
+        let names = try await client.reader.read { db in
+            try ScanlatorRecord.fetchAll(db).map(\.name)
+        }
         #expect(names == [scrubber.group("Real Scans")])
     }
 
@@ -84,9 +95,13 @@ final class DemoLibraryTests {
             try second.insert(db)
         }
 
-        try await client.writer.write { db in try DemoLibrary.scrubScanlators(in: db, with: scrubber) }
+        try await client.writer.write { db in
+            try DemoLibrary.scrubScanlators(in: db, with: scrubber)
+        }
 
-        let names = try await client.reader.read { db in try ScanlatorRecord.fetchAll(db).map(\.name) }
+        let names = try await client.reader.read { db in
+            try ScanlatorRecord.fetchAll(db).map(\.name)
+        }
         #expect(names.count == 2)
         #expect(Set(names).count == 2)
     }

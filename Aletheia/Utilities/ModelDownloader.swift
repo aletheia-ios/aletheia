@@ -113,7 +113,7 @@ struct ModelDownloader: Sendable {
                     try await network.download(
                         url: manifest.base.appending(path: file.path), to: target
                     ) { written in progress(before + written) }
-                } catch where !Failure.isCancellation(error) {
+                } catch  where !Failure.isCancellation(error) {
                     throw ModelError.download(
                         file: name, done: before + Self.size(of: target), total: manifest.bytes,
                         underlying: error)
@@ -179,7 +179,8 @@ struct ModelDownloader: Sendable {
     static func summary(_ model: some DownloadableModel, _ manifest: Manifest) -> String {
         let size = manifest.bytes.formatted(.byteCount(style: .file))
         let staged = staged(model, manifest)
-        let resumed = staged > 0 ? ", \(staged.formatted(.byteCount(style: .file))) already on device" : ""
+        let resumed =
+            staged > 0 ? ", \(staged.formatted(.byteCount(style: .file))) already on device" : ""
         return "\(manifest.files.count) files, \(size)\(resumed)"
     }
 
@@ -217,7 +218,8 @@ struct ModelDownloader: Sendable {
     }
 
     private static func packages(_ model: some DownloadableModel) throws -> URL {
-        let packages = try model.directory().appending(path: "packages", directoryHint: .isDirectory)
+        let packages = try model.directory().appending(
+            path: "packages", directoryHint: .isDirectory)
         try FileManager.default.createDirectory(at: packages, withIntermediateDirectories: true)
         return packages
     }

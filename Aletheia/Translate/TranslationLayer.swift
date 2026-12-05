@@ -122,10 +122,15 @@ struct TranslationLayer: View {
                 }
             }
 
-            let translation = if case .done(let translation) = droplet.phase { translation } else { String?.none }
+            let translation =
+                if case .done(let translation) = droplet.phase { translation } else { String?.none }
             Section {
-                Button("Read Aloud", systemImage: "speaker.wave.2") { store.speak(translation ?? text) }
-                Button(translation == nil ? "Copy Text" : "Copy Translation", systemImage: "doc.on.doc") {
+                Button("Read Aloud", systemImage: "speaker.wave.2") {
+                    store.speak(translation ?? text)
+                }
+                Button(
+                    translation == nil ? "Copy Text" : "Copy Translation", systemImage: "doc.on.doc"
+                ) {
                     UIPasteboard.general.string = translation ?? text
                 }
                 Button("Copy Raw Text", systemImage: "text.alignleft") {
@@ -287,15 +292,16 @@ struct TranslationLayer: View {
             let strokes: [[CGPoint]]
             do {
                 #if DEBUG
-                try DemoMode.fault("wand-run")
-                try await DemoMode.park("wand-running")
+                    try DemoMode.fault("wand-run")
+                    try await DemoMode.park("wand-running")
                 #endif
 
                 strokes = try await found(in: panel)
             } catch {
                 store.endWand()
                 guard store.generation == generation, !translates || store.mode.isActive,
-                      !Failure.isCancellation(error) else { return }
+                    !Failure.isCancellation(error)
+                else { return }
                 AppLog.shared.log("wand failed - \(error)", level: .error, category: .translate)
                 store.wandFailed = true
                 return
@@ -368,7 +374,9 @@ struct TranslationLayer: View {
         let name = TranslationConfiguration.name(of: language)
 
         guard status == .installed else {
-            AppLog.shared.log("translation unavailable - language pack missing", level: .warning, category: .translate)
+            AppLog.shared.log(
+                "translation unavailable - language pack missing", level: .warning,
+                category: .translate)
             for id in ids { store.update(id, on: page, to: .unavailable(name)) }
             return
         }

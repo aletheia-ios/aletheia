@@ -102,8 +102,8 @@ final class ReaderViewModel {
 
         do {
             #if DEBUG
-            try await DemoMode.park("reader")
-            try DemoMode.fault("reader")
+                try await DemoMode.park("reader")
+                try DemoMode.fault("reader")
             #endif
 
             let snapshot = try await database.reader.read { [seriesId, startingChapter] db in
@@ -136,7 +136,8 @@ final class ReaderViewModel {
                 },
                 series: seriesTitle,
                 boundaries: ReaderQueries.boundaries(across: loaded),
-                source: SeriesPageSource(database: database, registry: registry, fill: sources.fill),
+                source: SeriesPageSource(
+                    database: database, registry: registry, fill: sources.fill),
                 configuration: ReaderConfiguration(
                     settings: settings,
                     mode: snapshot.orientation.resolved(tags: snapshot.tags)
@@ -182,7 +183,7 @@ final class ReaderViewModel {
 
     func info() async -> Info? {
         #if DEBUG
-        do { try await DemoMode.park("reader-info") } catch { return nil }
+            do { try await DemoMode.park("reader-info") } catch { return nil }
         #endif
 
         return try? await database.reader.read { [seriesId, assets] db in
@@ -205,7 +206,9 @@ final class ReaderViewModel {
     // MARK: Sources
 
     func slot(for number: Double?) -> ChapterSlot? { sources.slot(for: number) }
-    func activeRow(for chapter: ReaderChapter.ID) -> ChapterRecord.ID { sources.activeRow(for: chapter) }
+    func activeRow(for chapter: ReaderChapter.ID) -> ChapterRecord.ID {
+        sources.activeRow(for: chapter)
+    }
 
     func swap(to option: ChapterSlot.Option, for chapter: ReaderChapter.ID) async {
         guard let engine, await sources.swap(to: option, for: chapter) else { return }
@@ -264,9 +267,13 @@ final class ReaderViewModel {
     func setDim(_ value: Double) { apply(\.dim, value) { settings.dim = $0 } }
     func setGrayscale(_ value: Bool) { apply(\.grayscale, value) { settings.grayscale = $0 } }
     func setWarmth(_ value: Double) { apply(\.warmth, value) { settings.warmth = $0 } }
-    func setKeepScreenOn(_ value: Bool) { apply(\.keepScreenOn, value) { settings.keepScreenOn = $0 } }
+    func setKeepScreenOn(_ value: Bool) {
+        apply(\.keepScreenOn, value) { settings.keepScreenOn = $0 }
+    }
     func setChromeTint(_ value: Double) { apply(\.chromeTint, value) { settings.chromeTint = $0 } }
-    func setPrefetchCount(_ value: Int) { apply(\.prefetchCount, value) { settings.prefetchCount = $0 } }
+    func setPrefetchCount(_ value: Int) {
+        apply(\.prefetchCount, value) { settings.prefetchCount = $0 }
+    }
 
     func setHorizontalPadding(_ value: CGFloat) {
         apply(\.horizontalPadding, value) { settings.horizontalPadding = $0 }
@@ -395,7 +402,9 @@ final class ReaderViewModel {
         )
     }
 
-    func setBookmarkNote(_ note: String, for id: PanelBookmarkRecord.ID) async { await bookmarks.setNote(note, for: id) }
+    func setBookmarkNote(_ note: String, for id: PanelBookmarkRecord.ID) async {
+        await bookmarks.setNote(note, for: id)
+    }
 
     func markCompleted() async {
         guard completable else { return }

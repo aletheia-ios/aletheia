@@ -82,7 +82,7 @@ final class ReaderSources {
 
         do {
             #if DEBUG
-            try await DemoMode.park("reader-chapters")
+                try await DemoMode.park("reader-chapters")
             #endif
 
             let rows = try await database.reader.read { [seriesId] db in
@@ -93,7 +93,7 @@ final class ReaderSources {
             }
 
             #if DEBUG
-            if DemoMode.holds("reader-slots-empty") { slots = [] }
+                if DemoMode.holds("reader-slots-empty") { slots = [] }
             #endif
         } catch {
             AppLog.shared.log(
@@ -105,9 +105,9 @@ final class ReaderSources {
 
     func supportsComments(slug: String) -> Bool {
         #if DEBUG
-        if DemoMode.holds("comments-unsupported") { return false }
+            if DemoMode.holds("comments-unsupported") { return false }
 
-        if DemoComments.isOn { return true }
+            if DemoComments.isOn { return true }
         #endif
 
         return registry.source(slug: slug)?.capabilities.contains(.comments) == true
@@ -118,9 +118,9 @@ final class ReaderSources {
         next: CommentPage.Token?
     ) async throws -> CommentPage {
         #if DEBUG
-        try await DemoMode.park("reader-comments")
-        try DemoMode.fault("reader-comments")
-        if DemoComments.isOn { return DemoComments.page() }
+            try await DemoMode.park("reader-comments")
+            try DemoMode.fault("reader-comments")
+            if DemoComments.isOn { return DemoComments.page() }
         #endif
 
         guard let source = commenting(option.sourceSlug) else {
@@ -139,7 +139,7 @@ final class ReaderSources {
         commentId: String
     ) async throws -> [Comment] {
         #if DEBUG
-        if DemoComments.isOn { return DemoComments.replies(for: commentId) }
+            if DemoComments.isOn { return DemoComments.replies(for: commentId) }
         #endif
 
         guard let source = commenting(option.sourceSlug) else {

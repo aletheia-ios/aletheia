@@ -148,7 +148,9 @@ struct SourceSettingsSheet: View {
             }
             .onChange(of: recommendations) { _, value in
                 guard let id = source.id else { return }
-                Task { await vm.set(value, at: SourceRecord.Columns.hideFromRecommendations, for: id) }
+                Task {
+                    await vm.set(value, at: SourceRecord.Columns.hideFromRecommendations, for: id)
+                }
             }
             .alert("Remove \(source.name)?", isPresented: $confirmingRemoval) {
                 Button("Remove", role: .destructive) {

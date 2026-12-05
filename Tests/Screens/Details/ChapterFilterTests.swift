@@ -7,6 +7,7 @@
 
 import Foundation
 import Testing
+
 @testable import Aletheia
 
 @Suite("ChapterFilter")
@@ -21,7 +22,8 @@ struct ChapterFilterTests {
     ) -> ChapterFilter.Row {
         ChapterFilter.Row(
             id: 1, number: 1, title: "", scanlator: scanlator, language: language,
-            publishedDate: .distantPast, progress: progress, url: URL(string: "https://example.test")!,
+            publishedDate: .distantPast, progress: progress,
+            url: URL(string: "https://example.test")!,
             sourceSlug: source, sourceName: source, sourceIcon: nil, canRead: source != nil,
             downloaded: downloaded)
     }
@@ -38,10 +40,10 @@ struct ChapterFilterTests {
     }
 
     @Test(arguments: [
-            (ChapterReadState.unread, 0.0, true), (.unread, 0.5, false),
-            (.inProgress, 0.5, true), (.inProgress, 0.0, false), (.inProgress, 1.0, false),
-            (.finished, 1.0, true), (.finished, 0.99, false),
-        ])
+        (ChapterReadState.unread, 0.0, true), (.unread, 0.5, false),
+        (.inProgress, 0.5, true), (.inProgress, 0.0, false), (.inProgress, 1.0, false),
+        (.finished, 1.0, true), (.finished, 0.99, false),
+    ])
     func readState(state: ChapterReadState, progress: Double, expected: Bool) {
         let filter = ChapterFilter(readStates: [state])
 

@@ -9,6 +9,7 @@ import Foundation
 import GRDB
 import Synchronization
 import Testing
+
 @testable import Aletheia
 
 @MainActor
@@ -72,9 +73,13 @@ struct SearchViewModelTests {
         return record
     }
 
-    private func source(_ slug: String, rating: ContentRating = .mixed, stubs: Int = 1) -> FakeSource {
+    private func source(_ slug: String, rating: ContentRating = .mixed, stubs: Int = 1)
+        -> FakeSource
+    {
         var source = FakeSource(slug: slug, rating: rating)
-        source.stubs = (0..<stubs).map { SeriesStub(slug: "\(slug).\($0)", title: "\($0)", cover: nil) }
+        source.stubs = (0..<stubs).map {
+            SeriesStub(slug: "\(slug).\($0)", title: "\($0)", cover: nil)
+        }
         return source
     }
 
@@ -87,7 +92,9 @@ struct SearchViewModelTests {
 
     private func search(_ vm: SearchViewModel, expecting ids: [String]) async {
         vm.query = "x"
-        await until { vm.sections.map(\.id) == ids && vm.sections.allSatisfy { $0.phase != .searching } }
+        await until {
+            vm.sections.map(\.id) == ids && vm.sections.allSatisfy { $0.phase != .searching }
+        }
     }
 
     @Test
@@ -104,7 +111,8 @@ struct SearchViewModelTests {
         vm.configure(
             sources: [
                 source("moe.test.plain"), source("moe.test.hidden"), source("moe.test.disabled"),
-                source("moe.test.adult", rating: .adult), source("moe.test.adultshown", rating: .adult),
+                source("moe.test.adult", rating: .adult),
+                source("moe.test.adultshown", rating: .adult),
             ],
             database: client)
 
@@ -147,7 +155,8 @@ struct SearchViewModelTests {
         #expect(!vm.sections[0].hasMore)
         #expect(vm.sections[0].failure == nil)
         #expect(vm.sections[1].stubs.isEmpty)
-        #expect(vm.sections[1].failure == Failure(NetworkError.offline, fallback: "Couldn't Search"))
+        #expect(
+            vm.sections[1].failure == Failure(NetworkError.offline, fallback: "Couldn't Search"))
         #expect(!vm.allEmpty)
         #expect(!vm.noSources)
     }
@@ -160,7 +169,8 @@ struct SearchViewModelTests {
             try record("moe.test.disabled", disabled: true, in: db)
         }
         let vm = model()
-        vm.configure(sources: [source("moe.test.hidden"), source("moe.test.disabled")], database: client)
+        vm.configure(
+            sources: [source("moe.test.hidden"), source("moe.test.disabled")], database: client)
 
         vm.query = "x"
         await until { vm.active && vm.sections.isEmpty }
@@ -198,7 +208,9 @@ struct SearchViewModelTests {
     func allEmpty() async throws {
         let client = try DatabaseClient(inMemory: ())
         let vm = model()
-        vm.configure(sources: [source("moe.test.a", stubs: 0), source("moe.test.b", stubs: 0)], database: client)
+        vm.configure(
+            sources: [source("moe.test.a", stubs: 0), source("moe.test.b", stubs: 0)],
+            database: client)
 
         await search(vm, expecting: ["moe.test.a", "moe.test.b"])
 
@@ -224,7 +236,8 @@ struct SearchViewModelTests {
     func retryEmpty() async throws {
         let client = try DatabaseClient(inMemory: ())
         let vm = model()
-        vm.configure(sources: [Flaky(source("moe.test.sparse", stubs: 2), empty: true)], database: client)
+        vm.configure(
+            sources: [Flaky(source("moe.test.sparse", stubs: 2), empty: true)], database: client)
         await search(vm, expecting: ["moe.test.sparse"])
         #expect(vm.sections[0].stubs.isEmpty)
 
@@ -269,7 +282,8 @@ struct SearchViewModelTests {
             return try record("moe.test.hidden", visibility: .hidden, in: db)
         }
         let vm = model()
-        vm.configure(sources: [source("moe.test.plain"), source("moe.test.hidden")], database: client)
+        vm.configure(
+            sources: [source("moe.test.plain"), source("moe.test.hidden")], database: client)
         await search(vm, expecting: ["moe.test.plain"])
 
         hidden.hideFromSearch = .shown

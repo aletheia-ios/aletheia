@@ -19,29 +19,31 @@ struct WandUnavailableSheet: View {
         @MainActor
         init?(_ detector: Compositor.Detector) {
             #if DEBUG
-            if DemoMode.holds("wand-downloading") {
-                self = .downloading
-                return
-            }
+                if DemoMode.holds("wand-downloading") {
+                    self = .downloading
+                    return
+                }
 
-            if DemoMode.holds("wand-missing") {
-                self = .missing
-                return
-            }
+                if DemoMode.holds("wand-missing") {
+                    self = .missing
+                    return
+                }
 
-            if DemoMode.holds("wand-preparing") {
-                self = .preparing
-                return
-            }
+                if DemoMode.holds("wand-preparing") {
+                    self = .preparing
+                    return
+                }
 
-            if DemoMode.faults("wand-unavailable") {
-                self = .failed("Couldn't prepare the Panel Detector. Try again, or remove it and download it again.")
-                return
-            }
+                if DemoMode.faults("wand-unavailable") {
+                    self = .failed(
+                        "Couldn't prepare the Panel Detector. Try again, or remove it and download it again."
+                    )
+                    return
+                }
 
-            if DemoMode.holds("wand-running") { return nil }
+                if DemoMode.holds("wand-running") { return nil }
 
-            if DemoMode.faults("wand-run") { return nil }
+                if DemoMode.faults("wand-run") { return nil }
             #endif
 
             switch detector.phase {

@@ -48,7 +48,8 @@ struct SourceSettingsListScreen: View {
             }
         }
         .searchable(
-            text: $searchText, placement: .navigationBarDrawer, prompt: "Search your sources")
+            text: $searchText, placement: .navigationBarDrawer, prompt: "Search your sources"
+        )
         .autocorrectionDisabled()
         .textInputAutocapitalization(.never)
         .navigationTitle("Manage Sources")

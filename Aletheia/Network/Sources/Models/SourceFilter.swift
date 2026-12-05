@@ -47,11 +47,6 @@ enum SourceFilter: Codable, Sendable, Hashable {
         let options: [Option]
         let defaultSort: String
 
-        init(options: [Option], defaultSort: String) {
-            self.options = options
-            self.defaultSort = defaultSort
-        }
-
         private enum CodingKeys: String, CodingKey {
             case options
             case defaultSort = "default"

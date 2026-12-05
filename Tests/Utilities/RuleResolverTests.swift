@@ -9,6 +9,7 @@ import Foundation
 import GRDB
 import Tagged
 import Testing
+
 @testable import Aletheia
 
 @Suite("RuleResolver")
@@ -32,7 +33,8 @@ struct RuleResolverTests {
         }
         let rule = Rule.group(
             RuleGroup(children: [
-                reference(.tag, "ACTION"), reference(.author, "oda"), reference(.collection, "faves"),
+                reference(.tag, "ACTION"), reference(.author, "oda"),
+                reference(.collection, "faves"),
             ]))
 
         let resolution = try client.reader.read { db in try RuleResolver.resolve(rule, in: db) }

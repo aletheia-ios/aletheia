@@ -7,6 +7,7 @@
 
 import Foundation
 import Synchronization
+
 @testable import Aletheia
 
 final class RouteNetwork: NetworkConfiguration {
@@ -66,7 +67,8 @@ final class RouteNetwork: NetworkConfiguration {
 
 extension URLRequest {
     var queryFields: [String: [String]] {
-        guard let url, let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems
+        guard let url,
+            let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems
         else { return [:] }
         return Dictionary(grouping: items, by: \.name).mapValues { $0.compactMap(\.value) }
     }

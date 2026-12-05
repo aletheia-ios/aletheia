@@ -66,7 +66,9 @@ final class ScriptBridge: @unchecked Sendable {
             return values
         }
 
-        running.forEach { $0.cancel() }
+        for task in running {
+            task.cancel()
+        }
         handles.releaseAll()
     }
 

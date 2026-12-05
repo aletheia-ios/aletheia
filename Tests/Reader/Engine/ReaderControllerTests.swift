@@ -7,6 +7,7 @@
 
 import Testing
 import UIKit
+
 @testable import Aletheia
 
 @MainActor
@@ -130,7 +131,8 @@ struct ReaderControllerTests {
         let stage = try ReaderStage(pages: FakePages(count: 10, failing: [4: 1]))
         await stage.open(3, page: 5)
 
-        let failed = if case .failed = stage.separator(.after(3)).destination { true } else { false }
+        let failed =
+            if case .failed = stage.separator(.after(3)).destination { true } else { false }
         #expect(failed)
         #expect(stage.sections == 2)
 
@@ -144,7 +146,8 @@ struct ReaderControllerTests {
 
     @Test
     func advanceHopsChapter() async throws {
-        let stage = try ReaderStage(chapters: [1, 2, 3], mode: .leftToRight, pages: FakePages(count: 5))
+        let stage = try ReaderStage(
+            chapters: [1, 2, 3], mode: .leftToRight, pages: FakePages(count: 5))
         await stage.open(2, page: 4)
         stage.collection.scrollToItem(
             at: IndexPath(item: 5, section: 1), at: .centeredHorizontally, animated: false)
@@ -159,7 +162,8 @@ struct ReaderControllerTests {
 
     @Test
     func advanceStopsAtSeriesEnd() async throws {
-        let stage = try ReaderStage(chapters: [1, 2, 3], mode: .leftToRight, pages: FakePages(count: 5))
+        let stage = try ReaderStage(
+            chapters: [1, 2, 3], mode: .leftToRight, pages: FakePages(count: 5))
         await stage.open(3, page: 4)
         stage.collection.scrollToItem(
             at: IndexPath(item: 5, section: 1), at: .centeredHorizontally, animated: false)

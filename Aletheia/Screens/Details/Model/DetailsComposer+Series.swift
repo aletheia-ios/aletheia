@@ -85,11 +85,11 @@ extension DetailsComposer {
             cover = artwork(entry.cover, path: entry.path)
 
             #if DEBUG
-            if let shown = entry.cover, DemoMode.hidesCover(shown),
-                let clean = stored.covers.first(where: { !DemoMode.hidesCover($0.url) })
-            {
-                cover = artwork(clean.url, path: clean.path)
-            }
+                if let shown = entry.cover, DemoMode.hidesCover(shown),
+                    let clean = stored.covers.first(where: { !DemoMode.hidesCover($0.url) })
+                {
+                    cover = artwork(clean.url, path: clean.path)
+                }
             #endif
 
             synopsis = entry.synopsis?.isEmpty == false ? entry.synopsis?.toSynopsis() : nil
@@ -97,7 +97,7 @@ extension DetailsComposer {
             classification = entry.classification
 
             #if DEBUG
-            classification = DemoMode.visibleClassification(classification)
+                classification = DemoMode.visibleClassification(classification)
             #endif
 
             publication = entry.publication
@@ -108,10 +108,11 @@ extension DetailsComposer {
             var listed = Self.split(entry.tags)
 
             #if DEBUG
-            listed = DemoMode.visibleTags(listed)
+                listed = DemoMode.visibleTags(listed)
             #endif
 
-            let sorted = listed
+            let sorted =
+                listed
                 .sorted { $0.localizedStandardCompare($1) == .orderedAscending }
 
             if tags != sorted { tags = sorted }
@@ -150,9 +151,9 @@ extension DetailsComposer {
             if titles != mappedTitles { titles = mappedTitles }
 
             #if DEBUG
-            let storedCovers = stored.covers.filter { !DemoMode.hidesCover($0.url) }
+                let storedCovers = stored.covers.filter { !DemoMode.hidesCover($0.url) }
             #else
-            let storedCovers = stored.covers
+                let storedCovers = stored.covers
             #endif
 
             let mappedCovers = storedCovers.map { row in

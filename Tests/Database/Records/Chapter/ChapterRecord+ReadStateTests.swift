@@ -9,6 +9,7 @@ import Foundation
 import GRDB
 import Tagged
 import Testing
+
 @testable import Aletheia
 
 @Suite("ChapterRecord+ReadState")
@@ -45,8 +46,10 @@ struct ChapterRecordReadStateTests {
             let source = try Seed.source(in: db)
             let series = try Seed.series(in: db)
             let other = try Seed.series(in: db)
-            try Seed.chapter(5, origin: Seed.origin("a", series: series, source: source, in: db), in: db)
-            let elsewhere = try Seed.chapter(5, origin: Seed.origin("b", series: other, source: source, in: db), in: db)
+            try Seed.chapter(
+                5, origin: Seed.origin("a", series: series, source: source, in: db), in: db)
+            let elsewhere = try Seed.chapter(
+                5, origin: Seed.origin("b", series: other, source: source, in: db), in: db)
 
             try ChapterRecord.apply(progress: 1, toNumbers: [5], in: series.id!, db: db)
 

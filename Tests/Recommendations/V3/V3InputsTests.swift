@@ -8,6 +8,7 @@
 import Foundation
 import SentencepieceTokenizer
 import Testing
+
 @testable import Aletheia
 
 @Suite("V3Inputs", .enabled(if: V3Reference.isAvailable, "needs ml-models' v3i export on disk"))
@@ -21,7 +22,8 @@ struct V3InputsTests {
 
     @Test
     func titleHashes() throws {
-        let inputs = try inputs(V3Seed(titles: ["Solo Leveling", "solo  leveling", " ", "SOLO LEVELING"]))
+        let inputs = try inputs(
+            V3Seed(titles: ["Solo Leveling", "solo  leveling", " ", "SOLO LEVELING"]))
 
         let (high, low) = V3Text.key("Solo Leveling")
         let values = try #require(inputs.arrays["title_hashes"]).values
@@ -51,7 +53,8 @@ struct V3InputsTests {
     @Test
     func premiseFlags() throws {
         let arrays = try inputs(
-            V3Seed(titles: ["X"], synopsis: "  She was Reincarnated as the villainess.  ")).arrays
+            V3Seed(titles: ["X"], synopsis: "  She was Reincarnated as the villainess.  ")
+        ).arrays
 
         #expect(arrays["synopsis_flags"]?.values == [0, 1, 0, 0, 1, 0])
         #expect(

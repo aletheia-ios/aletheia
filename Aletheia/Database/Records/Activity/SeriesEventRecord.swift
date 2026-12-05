@@ -109,7 +109,10 @@ extension SeriesEventRecord {
                     .distinct()
                     .filter(linking.contains(Columns.kind))
                     .filter(Columns.relatedId != nil)
-                    .filter(sql: "\(Columns.seriesId.name) IN (SELECT id FROM \(SeriesRecord.databaseTableName))")
+                    .filter(
+                        sql:
+                            "\(Columns.seriesId.name) IN (SELECT id FROM \(SeriesRecord.databaseTableName))"
+                    )
             )
 
         var absorbed: [SeriesRecord.ID: SeriesRecord.ID] = [:]

@@ -7,6 +7,7 @@
 
 import Foundation
 import Testing
+
 @testable import Aletheia
 
 @Suite("SourceService")
@@ -22,7 +23,10 @@ struct SourceServiceTests {
             ]),
         .multiSelect(
             id: "genres", name: "Genres",
-            options: [.init(id: "action", name: "Action"), .init(id: "hentai", name: "Hentai", sensitivity: .adult)],
+            options: [
+                .init(id: "action", name: "Action"),
+                .init(id: "hentai", name: "Hentai", sensitivity: .adult),
+            ],
             canExclude: true),
         .text(id: "author", name: "Author"),
     ]
@@ -37,9 +41,9 @@ struct SourceServiceTests {
     }
 
     @Test(arguments: [
-            [FilterSelection.select(id: "rating", optionID: "explicit")],
-            [.multiSelect(id: "genres", included: ["action", "hentai"], excluded: [])],
-        ])
+        [FilterSelection.select(id: "rating", optionID: "explicit")],
+        [.multiSelect(id: "genres", included: ["action", "hentai"], excluded: [])],
+    ])
     func adultOptionTicked(selections: [FilterSelection]) {
         let source = FakeSource(filters: filters)
 
@@ -49,12 +53,12 @@ struct SourceServiceTests {
     }
 
     @Test(arguments: [
-            [FilterSelection](),
-            [.select(id: "rating", optionID: "spicy")],
-            [.multiSelect(id: "genres", included: ["action"], excluded: ["hentai"])],
-            [.text(id: "author", value: "explicit")],
-            [.select(id: "other", optionID: "explicit")],
-        ])
+        [FilterSelection](),
+        [.select(id: "rating", optionID: "spicy")],
+        [.multiSelect(id: "genres", included: ["action"], excluded: ["hentai"])],
+        [.text(id: "author", value: "explicit")],
+        [.select(id: "other", optionID: "explicit")],
+    ])
     func adultOptionAbsent(selections: [FilterSelection]) {
         let source = FakeSource(filters: filters)
 

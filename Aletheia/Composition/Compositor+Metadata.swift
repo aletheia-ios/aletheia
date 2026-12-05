@@ -98,7 +98,10 @@ extension Compositor {
                 let all = try await database.reader.read { [registry] db in
                     try Self.work(registry: registry, in: db)
                 }
-                work = scope.map { scope in all.filter { scope.contains(SeriesRecord.ID(rawValue: $0.id)) } } ?? all
+                work =
+                    scope.map { scope in
+                        all.filter { scope.contains(SeriesRecord.ID(rawValue: $0.id)) }
+                    } ?? all
             } catch {
                 log.log(
                     "metadata refresh could not build its work list - \(error)",

@@ -9,6 +9,7 @@ import Foundation
 import GRDB
 import Tagged
 import Testing
+
 @testable import Aletheia
 
 @MainActor
@@ -21,8 +22,12 @@ struct InsightsViewModelTests {
         return calendar
     }()
 
-    private nonisolated static func at(day: Int, hour: Int, minute: Int = 0, in calendar: Calendar = .current) -> Date {
-        calendar.date(from: DateComponents(year: 2026, month: 9, day: day, hour: hour, minute: minute)) ?? .now
+    private nonisolated static func at(
+        day: Int, hour: Int, minute: Int = 0, in calendar: Calendar = .current
+    ) -> Date {
+        calendar.date(
+            from: DateComponents(year: 2026, month: 9, day: day, hour: hour, minute: minute))
+            ?? .now
     }
 
     private nonisolated static func session(
@@ -94,16 +99,16 @@ struct InsightsViewModelTests {
     }
 
     @Test(arguments: [
-            (4, InsightsViewModel.Habit.Window.night),
-            (5, .morning),
-            (11, .morning),
-            (12, .afternoon),
-            (16, .afternoon),
-            (17, .evening),
-            (20, .evening),
-            (21, .night),
-            (0, .night),
-        ])
+        (4, InsightsViewModel.Habit.Window.night),
+        (5, .morning),
+        (11, .morning),
+        (12, .afternoon),
+        (16, .afternoon),
+        (17, .evening),
+        (20, .evening),
+        (21, .night),
+        (0, .night),
+    ])
     func window(hour: Int, expected: InsightsViewModel.Habit.Window) {
         let window = InsightsViewModel.window(for: hour)
 
@@ -138,7 +143,8 @@ struct InsightsViewModelTests {
 
     @Test
     func habitEmpty() {
-        let habit = InsightsViewModel.habit([(Self.at(day: 1, hour: 9, in: Self.utc), 0)], calendar: Self.utc)
+        let habit = InsightsViewModel.habit(
+            [(Self.at(day: 1, hour: 9, in: Self.utc), 0)], calendar: Self.utc)
 
         #expect(habit == nil)
     }
@@ -166,7 +172,8 @@ struct InsightsViewModelTests {
     @Test
     func gap() throws {
         let days = [1, 14, 34, 49].map { offset in
-            Calendar.current.date(byAdding: .day, value: offset, to: Self.at(day: 1, hour: 12)) ?? .now
+            Calendar.current.date(byAdding: .day, value: offset, to: Self.at(day: 1, hour: 12))
+                ?? .now
         }
 
         let gap = try #require(InsightsViewModel.gap(days: Set(days.map(\.localDayKey))))
@@ -178,7 +185,8 @@ struct InsightsViewModelTests {
     @Test
     func gapGated() {
         let days = [0, 13, 26].map { offset in
-            Calendar.current.date(byAdding: .day, value: offset, to: Self.at(day: 1, hour: 12)) ?? .now
+            Calendar.current.date(byAdding: .day, value: offset, to: Self.at(day: 1, hour: 12))
+                ?? .now
         }
 
         let gap = InsightsViewModel.gap(days: Set(days.map(\.localDayKey)))
@@ -192,9 +200,11 @@ struct InsightsViewModelTests {
         let ids = try await client.writer.write { db in
             try ["A", "B", "C", "D", "E"].enumerated().map { offset, title in
                 let id = try Seed.series(
-                    title: title, configure: { $0.addedDate = Self.at(day: offset + 1, hour: 9) }, in: db
+                    title: title, configure: { $0.addedDate = Self.at(day: offset + 1, hour: 9) },
+                    in: db
                 ).id!
-                try Self.session(id, start: Self.at(day: 10, hour: 22), minutes: Double(offset + 1) * 10, in: db)
+                try Self.session(
+                    id, start: Self.at(day: 10, hour: 22), minutes: Double(offset + 1) * 10, in: db)
                 return id
             }
         }
@@ -205,7 +215,8 @@ struct InsightsViewModelTests {
             }
             try Self.completed(target, chapter: 4, at: Self.at(day: 30, hour: 22), in: db)
         }
-        let assets = Compositor.Assets(database: client, registry: Seed.registry(client), network: NetworkService())
+        let assets = Compositor.Assets(
+            database: client, registry: Seed.registry(client), network: NetworkService())
 
         let snapshot = try await client.reader.read { db in
             try InsightsViewModel.snapshot(for: target, in: db, assets: assets)
@@ -222,7 +233,10 @@ struct InsightsViewModelTests {
         #expect(snapshot.sessions == 1)
         #expect(snapshot.habit?.window == .night)
         #expect(snapshot.busiest?.chapters == 3)
-        #expect(snapshot.gap.map { Calendar.current.isDate($0.end, inSameDayAs: Self.at(day: 30, hour: 22)) } == true)
+        #expect(
+            snapshot.gap.map {
+                Calendar.current.isDate($0.end, inSameDayAs: Self.at(day: 30, hour: 22))
+            } == true)
     }
 
     @Test
@@ -231,7 +245,8 @@ struct InsightsViewModelTests {
         let ids = try await client.writer.write { db in
             try ["A", "B", "C", "D", "E"].enumerated().map { offset, title in
                 let id = try Seed.series(title: title, in: db).id!
-                try Self.session(id, start: Self.at(day: 10, hour: 22), minutes: Double(offset + 1) * 10, in: db)
+                try Self.session(
+                    id, start: Self.at(day: 10, hour: 22), minutes: Double(offset + 1) * 10, in: db)
                 return id
             }
         }
@@ -240,10 +255,12 @@ struct InsightsViewModelTests {
             let gone = SeriesRecord.ID(rawValue: 999)
             try Self.session(gone, start: Self.at(day: 11, hour: 22), minutes: 100, in: db)
             var merged = SeriesEventRecord(
-                kind: .merged, seriesId: target, seriesTitle: "A", status: .reading, relatedId: gone)
+                kind: .merged, seriesId: target, seriesTitle: "A", status: .reading, relatedId: gone
+            )
             try merged.insert(db)
         }
-        let assets = Compositor.Assets(database: client, registry: Seed.registry(client), network: NetworkService())
+        let assets = Compositor.Assets(
+            database: client, registry: Seed.registry(client), network: NetworkService())
 
         let snapshot = try await client.reader.read { db in
             try InsightsViewModel.snapshot(for: target, in: db, assets: assets)
@@ -264,13 +281,15 @@ struct InsightsViewModelTests {
             try veiled.update(db)
             return try ["A", "B", "C"].enumerated().map { offset, title in
                 let series = try Seed.series(
-                    title: title, configure: { $0.addedDate = Self.at(day: offset + 1, hour: 9) }, in: db)
+                    title: title, configure: { $0.addedDate = Self.at(day: offset + 1, hour: 9) },
+                    in: db)
                 if title != "A" { try Seed.member(series, of: veiled, in: db) }
                 return series.id!
             }
         }
         let target = ids[1]
-        let assets = Compositor.Assets(database: client, registry: Seed.registry(client), network: NetworkService())
+        let assets = Compositor.Assets(
+            database: client, registry: Seed.registry(client), network: NetworkService())
 
         let snapshot = try await client.reader.read { db in
             try InsightsViewModel.snapshot(for: target, in: db, assets: assets)

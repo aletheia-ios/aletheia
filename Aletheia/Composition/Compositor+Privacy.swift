@@ -52,7 +52,9 @@ extension Compositor {
             else { return false }
 
             return await withCheckedContinuation { continuation in
-                context.evaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, localizedReason: reason) {
+                context.evaluatePolicy(
+                    .deviceOwnerAuthenticationWithBiometrics, localizedReason: reason
+                ) {
                     success, _ in
                     continuation.resume(returning: success)
                 }

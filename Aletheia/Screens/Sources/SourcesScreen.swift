@@ -189,7 +189,8 @@ struct SourcesScreen: View {
             .animation(.spring(response: 0.35, dampingFraction: 0.8), value: searchText)
             .animation(
                 .spring(response: 0.35, dampingFraction: 0.8),
-                value: [compositor.connection.usesVPN, compositor.connection.usesCellular])
+                value: [compositor.connection.usesVPN, compositor.connection.usesCellular]
+            )
             .endsInterval(.sourcesReady, when: vm?.loaded == true)
             .task {
                 let vm =
@@ -236,7 +237,8 @@ struct SourcesScreen: View {
         if compositor.connection.usesVPN {
             Banner(
                 "VPN connected",
-                message: "Some sources block VPN traffic. If one stops loading, try turning the VPN off.",
+                message:
+                    "Some sources block VPN traffic. If one stops loading, try turning the VPN off.",
                 systemImage: "network.badge.shield.half.filled",
                 tone: .warning
             )

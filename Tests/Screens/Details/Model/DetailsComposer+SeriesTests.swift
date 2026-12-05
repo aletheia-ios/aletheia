@@ -9,6 +9,7 @@ import Foundation
 import GRDB
 import Tagged
 import Testing
+
 @testable import Aletheia
 
 @MainActor
@@ -21,7 +22,8 @@ struct DetailsComposerSeriesTests {
         let registry = Seed.registry(client)
         let model = DetailsComposer.Series(
             registry: registry,
-            assets: Compositor.Assets(database: client, registry: registry, network: NetworkService()),
+            assets: Compositor.Assets(
+                database: client, registry: registry, network: NetworkService()),
             database: client,
             stub: nil,
             source: nil
@@ -34,14 +36,18 @@ struct DetailsComposerSeriesTests {
     }
 
     private func row(of series: SeriesRecord, in client: DatabaseClient) throws -> SeriesRecord {
-        try #require(try client.reader.read { db in try SeriesRecord.fetchOne(db, key: series.id!.rawValue) })
+        try #require(
+            try client.reader.read { db in try SeriesRecord.fetchOne(db, key: series.id!.rawValue) }
+        )
     }
 
     private func title(_ id: TitleRecord.ID, in client: DatabaseClient) throws -> String? {
         try client.reader.read { db in try TitleRecord.fetchOne(db, key: id.rawValue)?.value }
     }
 
-    private nonisolated static func metadata(_ supplier: String, for series: SeriesRecord, in db: Database) throws
+    private nonisolated static func metadata(
+        _ supplier: String, for series: SeriesRecord, in db: Database
+    ) throws
         -> MetadataRecord
     {
         var row = MetadataRecord(
@@ -138,9 +144,12 @@ struct DetailsComposerSeriesTests {
         #expect(saved.preferredPublicationId == supplier.id)
     }
 
-    private nonisolated static func completed(_ series: SeriesRecord, chapter: Double, at date: Date, in db: Database) throws {
+    private nonisolated static func completed(
+        _ series: SeriesRecord, chapter: Double, at date: Date, in db: Database
+    ) throws {
         var event = ReadingEventRecord(
-            kind: .chapterCompleted, seriesId: series.id!, seriesTitle: "Alpha", chapterNumber: chapter,
+            kind: .chapterCompleted, seriesId: series.id!, seriesTitle: "Alpha",
+            chapterNumber: chapter,
             occurredDate: date)
         try event.insert(db)
     }
@@ -151,7 +160,8 @@ struct DetailsComposerSeriesTests {
         let read = Date(timeIntervalSince1970: 2_000_000)
         let client = try DatabaseClient(inMemory: ())
         let series = try await client.writer.write { db in
-            let series = try Seed.series(title: "Alpha", configure: { $0.addedDate = added }, in: db)
+            let series = try Seed.series(
+                title: "Alpha", configure: { $0.addedDate = added }, in: db)
             let origin = try Seed.origin(series: series, source: try Seed.source(in: db), in: db)
             try Seed.chapter(1, origin: origin, progress: 1, in: db)
             try Seed.chapter(2, origin: origin, in: db)
@@ -183,7 +193,8 @@ struct DetailsComposerSeriesTests {
             try Seed.chapter(1, origin: origin, progress: 1, in: db)
             try Seed.chapter(2, origin: origin, progress: 1, in: db)
             var metadata = MetadataRecord(
-                seriesId: series.id!, supplier: "s", synopsis: "", classification: .Safe, publication: .Completed)
+                seriesId: series.id!, supplier: "s", synopsis: "", classification: .Safe,
+                publication: .Completed)
             try metadata.insert(db)
             series.preferredPublicationId = metadata.id
             try series.update(db)
@@ -201,7 +212,9 @@ struct DetailsComposerSeriesTests {
     @Test
     func notStarted() async throws {
         let client = try DatabaseClient(inMemory: ())
-        let series = try await client.writer.write { db in try Seed.series(title: "Alpha", inLibrary: false, in: db) }
+        let series = try await client.writer.write { db in
+            try Seed.series(title: "Alpha", inLibrary: false, in: db)
+        }
 
         let model = try model(for: series, in: client)
 
@@ -212,12 +225,12 @@ struct DetailsComposerSeriesTests {
     }
 
     @Test(arguments: [
-            (DetailsComposer.Series.Preference.cover(nil), "Couldn't Set Cover"),
-            (.title(nil), "Couldn't Set Title"),
-            (.synopsis(nil), "Couldn't Set Synopsis"),
-            (.classification(nil), "Couldn't Set Rating"),
-            (.publication(nil), "Couldn't Set Publication"),
-        ])
+        (DetailsComposer.Series.Preference.cover(nil), "Couldn't Set Cover"),
+        (.title(nil), "Couldn't Set Title"),
+        (.synopsis(nil), "Couldn't Set Synopsis"),
+        (.classification(nil), "Couldn't Set Rating"),
+        (.publication(nil), "Couldn't Set Publication"),
+    ])
     func fallback(preference: DetailsComposer.Series.Preference, title: String) {
         #expect(preference.fallback == title)
     }

@@ -74,7 +74,8 @@ struct SourceInstaller: Sendable {
         var failureReason: String? {
             switch self {
             case .shaMismatch:
-                return "It doesn't match what the source list published. It may have been tampered with."
+                return
+                    "It doesn't match what the source list published. It may have been tampered with."
             case .slugConflict(let slug, let list, let installed, let incoming):
                 let origin = list?.host() ?? "somewhere else"
                 let base = "A different build of \(slug) is already installed from \(origin)."
@@ -100,7 +101,8 @@ extension SourceInstaller {
         let sha = SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
         if let expectedSHA, expectedSHA != sha { throw InstallError.shaMismatch }
 
-        let staging = root
+        let staging =
+            root
             .appendingPathComponent(".staging", isDirectory: true)
             .appendingPathComponent(UUID().uuidString, isDirectory: true)
         try FileManager.default.createDirectory(
@@ -134,8 +136,9 @@ extension SourceInstaller {
             try? FileManager.default.removeItem(at: staging)
             throw PackageError.contractUnsupported(package.manifest.contractVersion)
         }
-        guard Constants.App.version.compare(package.manifest.minAppVersion, options: .numeric)
-            != .orderedAscending
+        guard
+            Constants.App.version.compare(package.manifest.minAppVersion, options: .numeric)
+                != .orderedAscending
         else {
             try? FileManager.default.removeItem(at: staging)
             throw PackageError.appTooOld(package.manifest.minAppVersion)
@@ -150,7 +153,9 @@ extension SourceInstaller {
         var installedVersion = (existing?.installed ?? false) ? existing?.version : nil
 
         #if DEBUG
-        if DemoMode.listed("AletheiaDemoElsewhere").contains(package.slug) { installedVersion = nil }
+            if DemoMode.listed("AletheiaDemoElsewhere").contains(package.slug) {
+                installedVersion = nil
+            }
         #endif
 
         return Staged(
@@ -183,30 +188,32 @@ extension SourceInstaller {
                AND s.\(SeriesRecord.Columns.inLibrary.name)
             """
 
-        return (try? await database.reader.read { db in
-            var found: [String: [Staged.Candidate]] = [:]
-            for slug in slugs {
-                guard
-                    try SourceRecord.filter(SourceRecord.Columns.slug == slug).fetchCount(db) > 0
-                else { continue }
+        return
+            (try? await database.reader.read { db in
+                var found: [String: [Staged.Candidate]] = [:]
+                for slug in slugs {
+                    guard
+                        try SourceRecord.filter(SourceRecord.Columns.slug == slug).fetchCount(db)
+                            > 0
+                    else { continue }
 
-                let ids = try Int64.fetchAll(db, sql: sql, arguments: [slug])
-                let entries =
-                    try EntryView
-                    .filter(ids.contains(EntryView.Columns.seriesId))
-                    .fetchAll(db)
+                    let ids = try Int64.fetchAll(db, sql: sql, arguments: [slug])
+                    let entries =
+                        try EntryView
+                        .filter(ids.contains(EntryView.Columns.seriesId))
+                        .fetchAll(db)
 
-                found[slug] =
-                    entries
-                    .map {
-                        Staged.Candidate(
-                            seriesId: $0.seriesId, title: $0.title, cover: $0.cover,
-                            path: $0.path, sourceId: $0.sourceId)
-                    }
-                    .sorted { $0.title.localizedStandardCompare($1.title) == .orderedAscending }
-            }
-            return found
-        }) ?? [:]
+                    found[slug] =
+                        entries
+                        .map {
+                            Staged.Candidate(
+                                seriesId: $0.seriesId, title: $0.title, cover: $0.cover,
+                                path: $0.path, sourceId: $0.sourceId)
+                        }
+                        .sorted { $0.title.localizedStandardCompare($1.title) == .orderedAscending }
+                }
+                return found
+            }) ?? [:]
     }
 
     func stage(download url: URL, expectedSHA: String? = nil) async throws -> Staged {
@@ -240,8 +247,8 @@ extension SourceInstaller {
         defer { Task { await engine.discard() } }
 
         let exports = try await engine.exports()
-        for required in ["search", "details", "chapters", "content"] where !exports.contains(required)
-        {
+        for required in ["search", "details", "chapters", "content"]
+        where !exports.contains(required) {
             throw ScriptError.missingExport(required)
         }
 
@@ -307,7 +314,8 @@ extension SourceInstaller {
         let record = SourceRecord(package: package, descriptor: descriptor)
 
         let vacated = try await database.writer.write { db -> [String] in
-            if var current = try SourceRecord
+            if var current =
+                try SourceRecord
                 .filter(SourceRecord.Columns.slug == slug).fetchOne(db)
             {
                 _ = try current.updateChanges(db) {
@@ -341,7 +349,8 @@ extension SourceInstaller {
         _ manifest: SourceManifest, confirmed: Set<String>, migrating: Set<Int64>, in db: Database
     ) throws -> [String] {
         guard
-            let inheritor = try SourceRecord
+            let inheritor =
+                try SourceRecord
                 .select(SourceRecord.Columns.id, as: SourceRecord.ID.self)
                 .filter(SourceRecord.Columns.slug == manifest.slug)
                 .fetchOne(db)
@@ -366,7 +375,8 @@ extension SourceInstaller {
 
             case .needsConfirmation(let slug), .sameNamespace(let slug):
                 guard
-                    let previous = try SourceRecord
+                    let previous =
+                        try SourceRecord
                         .filter(SourceRecord.Columns.slug == slug).fetchOne(db),
                     let previousId = previous.id, previousId != inheritor
                 else { continue }
@@ -378,13 +388,17 @@ extension SourceInstaller {
                 let series = OriginRecord.Columns.seriesId.name
                 let name = OriginRecord.Columns.slug.name
 
-                let held = try Int.fetchOne(
-                    db,
-                    sql: "SELECT COUNT(*) FROM \(table) WHERE \(source) = ?",
-                    arguments: [previousId]) ?? 0
+                let held =
+                    try Int.fetchOne(
+                        db,
+                        sql: "SELECT COUNT(*) FROM \(table) WHERE \(source) = ?",
+                        arguments: [previousId]) ?? 0
 
-                let selected = migrating.isEmpty ? "NULL" : migrating.map { "\($0)" }
-                    .joined(separator: ",")
+                let selected =
+                    migrating.isEmpty
+                    ? "NULL"
+                    : migrating.map { "\($0)" }
+                        .joined(separator: ",")
                 let scope = """
                     (\(series) IN (\(selected))
                      OR \(series) IN (
@@ -419,10 +433,11 @@ extension SourceInstaller {
                     "\(manifest.slug) took \(moved) origin(s) from \(slug), \(dropped) duplicate(s) dropped",
                     level: .debug, category: .sources)
 
-                let remaining = try Int.fetchOne(
-                    db,
-                    sql: "SELECT COUNT(*) FROM \(table) WHERE \(source) = ?",
-                    arguments: [previousId]) ?? 0
+                let remaining =
+                    try Int.fetchOne(
+                        db,
+                        sql: "SELECT COUNT(*) FROM \(table) WHERE \(source) = ?",
+                        arguments: [previousId]) ?? 0
                 if held > 0, remaining == 0 { vacated.append(slug) }
 
                 let existing =
@@ -447,12 +462,14 @@ extension SourceInstaller {
     }
 
     func uninstall(slug: String) async throws {
-        let home = root
+        let home =
+            root
             .appendingPathComponent(try SourceManifest.validated(slug), isDirectory: true)
         try? FileManager.default.removeItem(at: home)
 
         try await database.writer.write { db in
-            _ = try SourceRecord
+            _ =
+                try SourceRecord
                 .filter(SourceRecord.Columns.slug == slug)
                 .deleteAll(db)
         }
@@ -490,7 +507,8 @@ extension SourceInstaller {
 
         try await database.writer.write { db in
             guard
-                var current = try SourceRecord
+                var current =
+                    try SourceRecord
                     .filter(SourceRecord.Columns.slug == slug).fetchOne(db)
             else { return }
 

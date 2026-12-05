@@ -39,8 +39,12 @@ struct CoverEcho: View {
                     guard side >= Layout.smallest else { continue }
 
                     let center = CGPoint(
-                        x: (CGFloat(column) + 0.5) * Layout.pitch, y: (CGFloat(row) + 0.5) * Layout.pitch)
-                    dots.addEllipse(in: CGRect(x: center.x - side / 2, y: center.y - side / 2, width: side, height: side))
+                        x: (CGFloat(column) + 0.5) * Layout.pitch,
+                        y: (CGFloat(row) + 0.5) * Layout.pitch)
+                    dots.addEllipse(
+                        in: CGRect(
+                            x: center.x - side / 2, y: center.y - side / 2, width: side,
+                            height: side))
                 }
             }
             context.fill(dots, with: .style(.primary))
@@ -48,15 +52,21 @@ struct CoverEcho: View {
         .opacity(Layout.opacity)
         .mask {
             LinearGradient(
-                stops: [.init(color: .clear, location: 0), .init(color: .black, location: Layout.fade)],
+                stops: [
+                    .init(color: .clear, location: 0), .init(color: .black, location: Layout.fade),
+                ],
                 startPoint: .leading, endPoint: .trailing)
         }
         .allowsHitTesting(false)
         .accessibilityHidden(true)
         .task(id: url) {
-            guard let url else { return image = nil }
+            guard let url else {
+                image = nil
+                return
+            }
             let result = try? await KingfisherManager.shared.retrieveImage(
-                with: url, options: [.processor(CoverDownsampler(size: sample)), .scaleFactor(displayScale)])
+                with: url,
+                options: [.processor(CoverDownsampler(size: sample)), .scaleFactor(displayScale)])
             image = result?.image.cgImage
         }
     }
@@ -65,7 +75,8 @@ struct CoverEcho: View {
         var levels = [UInt8](repeating: 0, count: max(columns * rows, 0))
         guard columns > 0, rows > 0 else { return levels }
 
-        let scale = max(CGFloat(columns) / CGFloat(image.width), CGFloat(rows) / CGFloat(image.height))
+        let scale = max(
+            CGFloat(columns) / CGFloat(image.width), CGFloat(rows) / CGFloat(image.height))
         let width = CGFloat(image.width) * scale
         let height = CGFloat(image.height) * scale
 

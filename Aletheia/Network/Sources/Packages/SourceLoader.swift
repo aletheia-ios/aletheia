@@ -29,11 +29,13 @@ struct SourceLoader: Sendable {
         defer { failures.finish(category: .sources, log: log) }
         let stored = stored(failures: failures)
 
-        return (packages ?? SourcePackage.installed(log: log, failureLog: failures)).compactMap { package in
+        return (packages ?? SourcePackage.installed(log: log, failureLog: failures)).compactMap {
+            package in
             do {
                 return try RemoteSource(
                     package: package,
-                    settings: values(for: package, stored: stored[package.slug] ?? [:], failures: failures),
+                    settings: values(
+                        for: package, stored: stored[package.slug] ?? [:], failures: failures),
                     requester: requester,
                     network: network,
                     log: log
@@ -47,7 +49,9 @@ struct SourceLoader: Sendable {
         }
     }
 
-    private func values(for package: SourcePackage, stored: SourceSettingValues, failures: AppLog.Failures)
+    private func values(
+        for package: SourcePackage, stored: SourceSettingValues, failures: AppLog.Failures
+    )
         -> SourceSettingValues
     {
         var values: SourceSettingValues = [:]
@@ -59,7 +63,8 @@ struct SourceLoader: Sendable {
 
         do {
             if let secrets = try Keychain.sourceSettings.load(
-                SourceSettingValues.self, account: package.slug) {
+                SourceSettingValues.self, account: package.slug)
+            {
                 values.merge(secrets) { _, secret in secret }
             }
         } catch {

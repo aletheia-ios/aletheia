@@ -166,10 +166,10 @@ struct MigrationsScreen: View {
         hasObsoleteSources = (claims ?? 0) > 0
 
         #if DEBUG
-        if DemoMode.holds("settings-transfer-open") {
-            hasDisconnectedSources = true
-            hasObsoleteSources = true
-        }
+            if DemoMode.holds("settings-transfer-open") {
+                hasDisconnectedSources = true
+                hasObsoleteSources = true
+            }
         #endif
     }
 

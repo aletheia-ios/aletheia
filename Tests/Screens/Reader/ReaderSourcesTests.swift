@@ -8,6 +8,7 @@
 import Foundation
 import Tagged
 import Testing
+
 @testable import Aletheia
 
 @MainActor
@@ -24,8 +25,10 @@ struct ReaderSourcesTests {
     private func options(_ ids: [Int64]) -> [ChapterSlot.Option] {
         let rows = ids.map { id in
             ChapterSlot.Row(
-                id: id, originId: id, number: 1, title: "", scanlator: "Group\(id)", language: .english,
-                publishedDate: .distantPast, progress: 0, path: nil, slug: "c\(id)", originSlug: "o\(id)",
+                id: id, originId: id, number: 1, title: "", scanlator: "Group\(id)",
+                language: .english,
+                publishedDate: .distantPast, progress: 0, path: nil, slug: "c\(id)",
+                originSlug: "o\(id)",
                 sourceSlug: nil, sourceName: nil)
         }
         return ChapterSlot.group(rows) { _ in nil }.flatMap(\.options)

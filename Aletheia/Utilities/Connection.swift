@@ -26,11 +26,11 @@ final class Connection {
             }
             let radio = path.usesInterfaceType(.cellular)
             #if DEBUG
-            let vpn = tunnel || DemoMode.holds("connection-vpn")
-            let cellular = radio || DemoMode.holds("connection-cellular")
+                let vpn = tunnel || DemoMode.holds("connection-vpn")
+                let cellular = radio || DemoMode.holds("connection-cellular")
             #else
-            let vpn = tunnel
-            let cellular = radio
+                let vpn = tunnel
+                let cellular = radio
             #endif
             Task { @MainActor [weak self] in
                 self?.usesVPN = vpn

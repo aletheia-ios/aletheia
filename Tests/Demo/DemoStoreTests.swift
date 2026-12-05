@@ -7,6 +7,7 @@
 
 import Foundation
 import Testing
+
 @testable import Aletheia
 
 @Suite("DemoStore")
@@ -54,7 +55,9 @@ final class DemoStoreTests {
 
         DemoStore.migrateLegacySidecars(in: root)
 
-        #expect(!manager.fileExists(atPath: folder.appending(path: "abc.key").path(percentEncoded: false)))
+        #expect(
+            !manager.fileExists(
+                atPath: folder.appending(path: "abc.key").path(percentEncoded: false)))
         #expect(try Data(contentsOf: folder.appending(path: "abc.req")) == Data("request".utf8))
         #expect(try Data(contentsOf: folder.appending(path: "abc")) == Data("answer".utf8))
     }

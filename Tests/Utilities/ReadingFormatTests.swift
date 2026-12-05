@@ -7,6 +7,7 @@
 
 import Foundation
 import Testing
+
 @testable import Aletheia
 
 @Suite("ReadingFormat")
@@ -111,7 +112,8 @@ struct ReadingFormatTests {
 
     @Test
     func relativeDays() throws {
-        let now = try #require(utc.date(from: DateComponents(year: 2026, month: 3, day: 1, hour: 9)))
+        let now = try #require(
+            utc.date(from: DateComponents(year: 2026, month: 3, day: 1, hour: 9)))
 
         let today = ReadingFormat.dayLabel(for: 20_260_301, asOf: now, calendar: utc)
         let yesterday = ReadingFormat.dayLabel(for: 20_260_228, asOf: now, calendar: utc)
@@ -121,15 +123,16 @@ struct ReadingFormatTests {
     }
 
     @Test(arguments: [
-            (600.0, "10 minutes"),
-            (18_000.0, "5 hours"),
-            (259_200.0, "3 days"),
-            (1_814_400.0, "3 weeks"),
-            (6_048_000.0, "2 months"),
-            (34_560_000.0, "1 year"),
-        ])
+        (600.0, "10 minutes"),
+        (18_000.0, "5 hours"),
+        (259_200.0, "3 days"),
+        (1_814_400.0, "3 weeks"),
+        (6_048_000.0, "2 months"),
+        (34_560_000.0, "1 year"),
+    ])
     func span(seconds: TimeInterval, expected: String) throws {
-        let start = try #require(Calendar.current.date(from: DateComponents(year: 2026, month: 1, day: 10, hour: 12)))
+        let start = try #require(
+            Calendar.current.date(from: DateComponents(year: 2026, month: 1, day: 10, hour: 12)))
 
         let span = ReadingFormat.span(from: start, to: start.addingTimeInterval(seconds))
 
@@ -147,7 +150,8 @@ struct ReadingFormatTests {
 
     @Test
     func olderDay() throws {
-        let now = try #require(utc.date(from: DateComponents(year: 2026, month: 3, day: 1, hour: 9)))
+        let now = try #require(
+            utc.date(from: DateComponents(year: 2026, month: 3, day: 1, hour: 9)))
 
         let label = ReadingFormat.dayLabel(for: 20_200_115, asOf: now, calendar: utc)
 

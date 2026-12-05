@@ -103,13 +103,13 @@ final class LogViewModel {
 
     func observe() async {
         #if DEBUG
-        if DemoMode.holds("logs") { return }
+            if DemoMode.holds("logs") { return }
         #endif
 
         loadFailure = nil
         do {
             #if DEBUG
-            try DemoMode.fault("logs")
+                try DemoMode.fault("logs")
             #endif
 
             let subscription = try await AppLog.shared.subscribe()
@@ -132,14 +132,15 @@ final class LogViewModel {
             entries = latest
             pendingCount = 0
         } else if let last = entries.last,
-            let index = latest.firstIndex(where: { $0.id == last.id }) {
+            let index = latest.firstIndex(where: { $0.id == last.id })
+        {
             pendingCount = latest.count - index - 1
         } else {
             pendingCount = latest.count
         }
         storageFailure = snapshot.storageFailure
         #if DEBUG
-        if DemoMode.holds("logs-storage-warning") { storageFailure = "Demo storage failure" }
+            if DemoMode.holds("logs-storage-warning") { storageFailure = "Demo storage failure" }
         #endif
         loaded = true
     }
@@ -169,7 +170,7 @@ final class LogViewModel {
         defer { busy = false }
         do {
             #if DEBUG
-            try DemoMode.fault("logs-action")
+                try DemoMode.fault("logs-action")
             #endif
 
             let text: String

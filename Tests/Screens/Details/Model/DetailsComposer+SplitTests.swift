@@ -9,6 +9,7 @@ import Foundation
 import GRDB
 import Tagged
 import Testing
+
 @testable import Aletheia
 
 @Suite("DetailsComposer.Split")
@@ -47,20 +48,26 @@ struct DetailsComposerSplitTests {
         return metadata
     }
 
-    private func title(_ value: String, on series: SeriesRecord, from metadata: MetadataRecord?, in db: Database)
+    private func title(
+        _ value: String, on series: SeriesRecord, from metadata: MetadataRecord?, in db: Database
+    )
         throws
     {
         _ = try TitleRecord.findOrCreate(
-            TitleRecord(id: nil, seriesId: series.id!, metadataId: metadata?.id, value: value), in: db)
+            TitleRecord(id: nil, seriesId: series.id!, metadataId: metadata?.id, value: value),
+            in: db)
     }
 
     private func supply(_ origin: OriginRecord, titles: [String] = [], tags: [String] = [])
         -> Split.Supply
     {
-        Split.Supply(owner: .origin(origin.id!), titles: titles, covers: [], tags: tags, authors: [])
+        Split.Supply(
+            owner: .origin(origin.id!), titles: titles, covers: [], tags: tags, authors: [])
     }
 
-    private func detail(_ title: String, altTitles: [String] = [], tags: [String] = []) -> SeriesDetail {
+    private func detail(_ title: String, altTitles: [String] = [], tags: [String] = [])
+        -> SeriesDetail
+    {
         SeriesDetail(
             slug: "x", title: title, altTitles: altTitles, synopsis: "fresh", url: Seed.url,
             classification: .Safe, publication: .Ongoing, covers: [], tags: tags, authors: [])
@@ -77,7 +84,8 @@ struct DetailsComposerSplitTests {
     private func matches(_ text: String, in db: Database) throws -> [Int64] {
         try Int64.fetchAll(
             db,
-            sql: "SELECT rowid FROM \(SeriesFTS5View.databaseTableName) WHERE \(SeriesFTS5View.databaseTableName) MATCH ?",
+            sql:
+                "SELECT rowid FROM \(SeriesFTS5View.databaseTableName) WHERE \(SeriesFTS5View.databaseTableName) MATCH ?",
             arguments: [FTS5Pattern(matchingAllPrefixesIn: text)])
     }
 
@@ -179,7 +187,8 @@ struct DetailsComposerSplitTests {
             let fixture = try self.fixture(in: db)
             let disconnected = try Seed.origin(
                 "d", series: fixture.series, source: nil, priority: 2, in: db)
-            try title("From D", on: fixture.series, from: try metadata(for: disconnected, in: db), in: db)
+            try title(
+                "From D", on: fixture.series, from: try metadata(for: disconnected, in: db), in: db)
             return (fixture, disconnected)
         }
         let split = Split(
@@ -306,11 +315,14 @@ struct DetailsComposerSplitTests {
         let state = try client.reader.read { db in
             (
                 series: try SeriesRecord.fetchOne(db, key: id.rawValue),
-                collections: try SeriesCollectionRecord
+                collections:
+                    try SeriesCollectionRecord
                     .filter(SeriesCollectionRecord.Columns.seriesId == id).fetchCount(db),
-                trackers: try SeriesTrackerRecord
+                trackers:
+                    try SeriesTrackerRecord
                     .filter(SeriesTrackerRecord.Columns.seriesId == id).fetchCount(db),
-                languages: try SeriesLanguagePriorityRecord
+                languages:
+                    try SeriesLanguagePriorityRecord
                     .filter(SeriesLanguagePriorityRecord.Columns.seriesId == id).fetchCount(db),
                 origin: try OriginRecord.fetchOne(db, key: fixture.split.id!.rawValue),
                 chapter: try ChapterRecord.fetchOne(db, key: chapter.id!.rawValue)
@@ -338,7 +350,8 @@ struct DetailsComposerSplitTests {
             let keptMetadata = try metadata(for: kept, in: db)
             try title("R", on: series, from: keptMetadata, in: db)
             let pinned = try TitleRecord.findOrCreate(
-                TitleRecord(id: nil, seriesId: series.id!, metadataId: splitMetadata.id, value: "X"),
+                TitleRecord(
+                    id: nil, seriesId: series.id!, metadataId: splitMetadata.id, value: "X"),
                 in: db)
             series.preferredTitleId = pinned.id
             series.preferredSynopsisId = splitMetadata.id

@@ -8,6 +8,7 @@
 import GRDB
 import Tagged
 import Testing
+
 @testable import Aletheia
 
 @Suite("RichfulEntryView")
@@ -30,7 +31,9 @@ struct RichfulEntryViewTests {
             try Seed.chapter(3, origin: c, in: db)
 
             let row = try #require(
-                try RichfulEntryView.filter(RichfulEntryView.Columns.seriesId == series.id!.rawValue).fetchOne(db))
+                try RichfulEntryView.filter(
+                    RichfulEntryView.Columns.seriesId == series.id!.rawValue
+                ).fetchOne(db))
 
             #expect(row.unreadCount == 1)
             #expect(row.readChapterCount == 1)
@@ -48,7 +51,8 @@ struct RichfulEntryViewTests {
             try Seed.origin("a", series: series, source: source, priority: 0, in: db)
             try Seed.origin("b", series: series, source: source, priority: 0, in: db)
 
-            let count = try RichfulEntryView
+            let count =
+                try RichfulEntryView
                 .filter(RichfulEntryView.Columns.seriesId == series.id!.rawValue)
                 .fetchCount(db)
 

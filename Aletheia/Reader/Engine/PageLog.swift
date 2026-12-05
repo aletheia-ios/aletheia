@@ -45,7 +45,8 @@ final class PageLog {
             let listed = parts.compactMap { problem, label in
                 count[problem].map { "\($0) \(label)" }
             }
-            let problems = (count[.failed] ?? 0) + (count[.abandoned] ?? 0) + (count[.oversized] ?? 0)
+            let problems =
+                (count[.failed] ?? 0) + (count[.abandoned] ?? 0) + (count[.oversized] ?? 0)
             let unlogged = problems - (detailed[chapter] ?? 0)
             let tail = unlogged > 0 ? ", \(unlogged) not logged individually" : ""
             return "chapter \(chapter) pages - \(listed.joined(separator: ", "))\(tail)"

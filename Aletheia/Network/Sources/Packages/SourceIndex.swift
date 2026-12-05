@@ -119,9 +119,9 @@ extension SourceIndex.Entry: Decodable {
         let listed = try container.decode(String.self, forKey: .name)
 
         #if DEBUG
-        name = DemoSources.shared?.city(for: slug)?.name ?? listed
+            name = DemoSources.shared?.city(for: slug)?.name ?? listed
         #else
-        name = listed
+            name = listed
         #endif
 
         version = try container.decode(String.self, forKey: .version)
@@ -134,7 +134,8 @@ extension SourceIndex.Entry: Decodable {
         updatedDate = try container.decode(Date.self, forKey: .updatedDate)
 
         downloadURL = try Self.resolved(
-            container.decode(String.self, forKey: .downloadURL), against: base, field: "downloadURL")
+            container.decode(String.self, forKey: .downloadURL), against: base, field: "downloadURL"
+        )
         iconURL = try Self.resolved(
             container.decode(String.self, forKey: .iconURL), against: base, field: "iconURL")
 

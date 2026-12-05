@@ -68,12 +68,15 @@ struct LibrarySectionHeader: View {
             Section {
                 Button("Open Random", systemImage: "dice", action: onRandom)
                     .disabled(section.isLocked || section.entries.isEmpty)
-                Button("Collapse Others", systemImage: "rectangle.compress.vertical", action: onCollapseOthers)
+                Button(
+                    "Collapse Others", systemImage: "rectangle.compress.vertical",
+                    action: onCollapseOthers)
             }
 
             Section {
                 Button("Mark All as Read", systemImage: "checkmark.circle", action: onMarkAllRead)
-                    .disabled(section.isLocked || section.entries.allSatisfy { $0.unreadCount == 0 })
+                    .disabled(
+                        section.isLocked || section.entries.allSatisfy { $0.unreadCount == 0 })
             }
 
             Section {
@@ -139,6 +142,7 @@ struct LibrarySectionHeader: View {
         .animation(.settle, value: section.sort)
         .animation(.settle, value: section.ascending)
         .accessibilityLabel("Sort \(section.name)")
-        .accessibilityValue("\(section.sort.label), \(section.sort.direction(ascending: section.ascending))")
+        .accessibilityValue(
+            "\(section.sort.label), \(section.sort.direction(ascending: section.ascending))")
     }
 }

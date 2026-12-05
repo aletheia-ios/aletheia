@@ -8,6 +8,7 @@
 import Foundation
 import GRDB
 import Testing
+
 @testable import Aletheia
 
 @MainActor
@@ -149,11 +150,12 @@ struct DetailsComposerCadenceTests {
     }
 
     @Test(arguments: [
-            Cadence.State.finished(.Completed, source: nil), .sparse(releases: 1), .sparse(releases: 3),
-            .irregular, .hiatus(source: nil), .dormant(since: Date(timeIntervalSince1970: 1_700_000_000)),
-            .overdue(by: 3), .predicted(Date(timeIntervalSince1970: 1_700_000_000), .high),
-            .predicted(Date(timeIntervalSince1970: 1_700_000_000), .medium),
-        ])
+        Cadence.State.finished(.Completed, source: nil), .sparse(releases: 1), .sparse(releases: 3),
+        .irregular, .hiatus(source: nil),
+        .dormant(since: Date(timeIntervalSince1970: 1_700_000_000)),
+        .overdue(by: 3), .predicted(Date(timeIntervalSince1970: 1_700_000_000), .high),
+        .predicted(Date(timeIntervalSince1970: 1_700_000_000), .medium),
+    ])
     func detail(state: DetailsComposer.Cadence.State) {
         let detail = state.detail
 

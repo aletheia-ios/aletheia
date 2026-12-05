@@ -21,15 +21,21 @@ struct PerformanceScreen: View {
 
     private enum Layout {
         static let glyphWidth: CGFloat = 24
-        static let screens: KeyValuePairs = ["Home Ready": "house", "Library Ready": "books.vertical", "Details Open": "doc.text"]
+        static let screens: KeyValuePairs = [
+            "Home Ready": "house", "Library Ready": "books.vertical", "Details Open": "doc.text",
+        ]
     }
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: dimensions.spacing.space32) {
                 if let summaries, summaries.isEmpty {
-                    UnavailableView("No Reports Yet", systemImage: "gauge.with.dots.needle.67percent") {
-                        Text("iOS sends a report about once a day while you use the app. The first one shows up here a day or two from now.")
+                    UnavailableView(
+                        "No Reports Yet", systemImage: "gauge.with.dots.needle.67percent"
+                    ) {
+                        Text(
+                            "iOS sends a report about once a day while you use the app. The first one shows up here a day or two from now."
+                        )
                     }
                     .frame(maxWidth: .infinity)
                     .padding(.top, dimensions.spacing.space32)
@@ -59,18 +65,19 @@ struct PerformanceScreen: View {
         }
         .task {
             #if DEBUG
-            if DemoMode.holds("settings-performance-demo") {
-                summaries = [
-                    PerformanceSummary(
-                        version: "1.7.6", reports: 4, latest: .now, launch: .milliseconds(420),
-                        frozen: .milliseconds(35), peakBytes: 310_000_000, hitchRatio: 2.4,
-                        timings: [
-                            "Home Ready": .milliseconds(380), "Library Ready": .milliseconds(540),
-                            "Details Open": .milliseconds(260),
-                        ])
-                ]
-                return
-            }
+                if DemoMode.holds("settings-performance-demo") {
+                    summaries = [
+                        PerformanceSummary(
+                            version: "1.7.6", reports: 4, latest: .now, launch: .milliseconds(420),
+                            frozen: .milliseconds(35), peakBytes: 310_000_000, hitchRatio: 2.4,
+                            timings: [
+                                "Home Ready": .milliseconds(380),
+                                "Library Ready": .milliseconds(540),
+                                "Details Open": .milliseconds(260),
+                            ])
+                    ]
+                    return
+                }
             #endif
 
             summaries = PerformanceSummary.byVersion(PerformanceReports.shared.reports())
@@ -84,7 +91,7 @@ struct PerformanceScreen: View {
     private func share() {
         do {
             #if DEBUG
-            try DemoMode.fault("settings-performance")
+                try DemoMode.fault("settings-performance")
             #endif
 
             archive = Archive(url: try PerformanceReports.shared.archive())
@@ -102,10 +109,16 @@ extension PerformanceScreen {
             summary.launch.map { ("bolt", "Launch", Self.format($0)) },
             summary.frozen.map { ("hourglass", "Frozen per Day", Self.format($0)) },
             summary.peakBytes.map {
-                ("memorychip", "Peak Memory", ByteCountFormatter.string(fromByteCount: $0, countStyle: .memory))
+                (
+                    "memorychip", "Peak Memory",
+                    ByteCountFormatter.string(fromByteCount: $0, countStyle: .memory)
+                )
             },
             summary.hitchRatio.map {
-                ("arrow.up.and.down", "Scroll Stutter", "\($0.formatted(.number.precision(.fractionLength(1)))) ms/s")
+                (
+                    "arrow.up.and.down", "Scroll Stutter",
+                    "\($0.formatted(.number.precision(.fractionLength(1)))) ms/s"
+                )
             },
         ].compactMap { $0 }
         let screens: [Row] = Layout.screens.compactMap { name, glyph in
@@ -116,9 +129,11 @@ extension PerformanceScreen {
             VStack(alignment: .leading, spacing: dimensions.spacing.space4) {
                 SectionHeader(summary.version)
 
-                Text("^[\(summary.reports) report](inflect: true) · latest \(summary.latest.formatted(date: .abbreviated, time: .omitted))")
-                    .font(.footnote)
-                    .foregroundStyle(.muted)
+                Text(
+                    "^[\(summary.reports) report](inflect: true) · latest \(summary.latest.formatted(date: .abbreviated, time: .omitted))"
+                )
+                .font(.footnote)
+                .foregroundStyle(.muted)
             }
 
             if !app.isEmpty { MetricGroup("App", app) }

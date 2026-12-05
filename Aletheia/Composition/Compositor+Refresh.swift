@@ -94,25 +94,25 @@ extension Compositor {
         var isRunning: Bool { run != nil }
 
         #if DEBUG
-        func seedDemo() {
-            guard run == nil else { return }
+            func seedDemo() {
+                guard run == nil else { return }
 
-            checking = [
-                Entry(id: 9001, title: "Potion Witch", outcome: nil),
-                Entry(id: 9002, title: "Tower of Dawn", outcome: nil),
-            ]
-            checked = [
-                Entry(id: 9003, title: "Night Archivist", outcome: .found(2)),
-                Entry(id: 9004, title: "Quiet Garden", outcome: .upToDate),
-                Entry(id: 9005, title: "Glass Kingdom", outcome: .failed),
-            ]
-            active = [9001, 9002]
-            queued = [9006, 9007]
-            total = 7
-            completed = 3
-            failures = 1
-            run = Task { try? await Task.sleep(for: .seconds(1_000_000)) }
-        }
+                checking = [
+                    Entry(id: 9001, title: "Potion Witch", outcome: nil),
+                    Entry(id: 9002, title: "Tower of Dawn", outcome: nil),
+                ]
+                checked = [
+                    Entry(id: 9003, title: "Night Archivist", outcome: .found(2)),
+                    Entry(id: 9004, title: "Quiet Garden", outcome: .upToDate),
+                    Entry(id: 9005, title: "Glass Kingdom", outcome: .failed),
+                ]
+                active = [9001, 9002]
+                queued = [9006, 9007]
+                total = 7
+                completed = 3
+                failures = 1
+                run = Task { try? await Task.sleep(for: .seconds(1_000_000)) }
+            }
         #endif
 
         private enum Limits {
@@ -163,11 +163,14 @@ extension Compositor {
             fetching[origin] = count > 0 ? count : nil
         }
 
-        func metadata(source: Source, seriesSlug: String, originId: OriginRecord.ID,
-            failureLog: AppLog.Failures? = nil) async
+        func metadata(
+            source: Source, seriesSlug: String, originId: OriginRecord.ID,
+            failureLog: AppLog.Failures? = nil
+        ) async
             -> MetadataOutcome
         {
-            await worker.metadata(source: source, seriesSlug: seriesSlug, originId: originId, failureLog: failureLog)
+            await worker.metadata(
+                source: source, seriesSlug: seriesSlug, originId: originId, failureLog: failureLog)
         }
 
         // MARK: The library walk
@@ -286,7 +289,9 @@ extension Compositor {
                 for _ in 0..<min(Limits.width, work.count) {
                     guard let series = take() else { break }
                     dispatch(series)
-                    group.addTask { [worker, failureLog] in await Self.check(series, with: worker, failureLog: failureLog) }
+                    group.addTask { [worker, failureLog] in
+                        await Self.check(series, with: worker, failureLog: failureLog)
+                    }
                 }
 
                 while let result = await group.next() {
@@ -303,7 +308,9 @@ extension Compositor {
 
                     if let series = take() {
                         dispatch(series)
-                        group.addTask { [worker, failureLog] in await Self.check(series, with: worker, failureLog: failureLog) }
+                        group.addTask { [worker, failureLog] in
+                            await Self.check(series, with: worker, failureLog: failureLog)
+                        }
                     }
                 }
             }
@@ -409,7 +416,8 @@ extension Compositor {
                 guard Date.now >= due else { return }
 
                 log.log(
-                    "automatic refresh was due \(due.formatted()) - running now", category: .refresh)
+                    "automatic refresh was due \(due.formatted()) - running now", category: .refresh
+                )
                 start(automatic: true)
             #endif
         }
@@ -447,7 +455,9 @@ extension Compositor {
             func rehearse() async {
                 guard !isRunning else { return }
                 guard UserDefaults.standard.bool(forKey: Preferences.Key.refreshAutomatic) else {
-                    log.log("rehearsal skipped - automatic checks are off", level: .debug, category: .refresh)
+                    log.log(
+                        "rehearsal skipped - automatic checks are off", level: .debug,
+                        category: .refresh)
                     return
                 }
 
@@ -497,7 +507,9 @@ extension Compositor {
 
                 await withTaskGroup(of: Void.self) { group in
                     group.addTask { @MainActor in
-                        for await running in Observations({ self.isRunning }) where running { return }
+                        for await running in Observations({ self.isRunning }) where running {
+                            return
+                        }
                     }
                     group.addTask { try? await Task.sleep(for: Limits.startTimeout) }
 
@@ -513,7 +525,9 @@ extension Compositor {
                     return
                 }
 
-                log.log("rehearsal - run started, holding the assertion open", level: .debug, category: .refresh)
+                log.log(
+                    "rehearsal - run started, holding the assertion open", level: .debug,
+                    category: .refresh)
 
                 var elapsed = 0
                 var walked = 0
@@ -564,8 +578,10 @@ extension Compositor {
             task.advance()
         }
 
-        nonisolated private static func check(_ series: Series, with worker: OriginRefresher,
-            failureLog: AppLog.Failures) async
+        nonisolated private static func check(
+            _ series: Series, with worker: OriginRefresher,
+            failureLog: AppLog.Failures
+        ) async
             -> Completion
         {
             await withTaskGroup(of: OriginRefresher.Outcome.self) { group in
@@ -876,8 +892,10 @@ actor OriginRefresher {
             .map { "origin \($0.0.rawValue) (\(Int($0.1))s)" }
     }
 
-    func metadata(source: Source, seriesSlug: String, originId: OriginRecord.ID,
-        failureLog: AppLog.Failures? = nil) async
+    func metadata(
+        source: Source, seriesSlug: String, originId: OriginRecord.ID,
+        failureLog: AppLog.Failures? = nil
+    ) async
         -> MetadataOutcome
     {
         do {
@@ -894,7 +912,8 @@ actor OriginRefresher {
             let failure = Failure(error, fallback: "Couldn't Refresh Details")
             let reason = failure.message.isEmpty ? failure.title : failure.message
             if Failure.isCancellation(error) { return .cancelled }
-            let message: AppLog.Message = "origin \(originId.rawValue) metadata refresh failed - \(error)"
+            let message: AppLog.Message =
+                "origin \(originId.rawValue) metadata refresh failed - \(error)"
             if let failureLog {
                 failureLog.record(message, category: .metadata, log: log)
             } else {
@@ -981,7 +1000,8 @@ actor OriginRefresher {
                 category: .refresh
             )
 
-            return added.new + added.found > 0 ? .added(new: added.new, found: added.found) : .unchanged
+            return added.new + added.found > 0
+                ? .added(new: added.new, found: added.found) : .unchanged
         } catch is CancellationError {
             return .cancelled
         } catch NetworkError.cancelled {
@@ -998,7 +1018,8 @@ actor OriginRefresher {
             }
             do {
                 try await database.writer.write { db in
-                    _ = try OriginRecord
+                    _ =
+                        try OriginRecord
                         .filter(key: originId.rawValue)
                         .updateAll(
                             db,

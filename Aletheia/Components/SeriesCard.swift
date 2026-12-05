@@ -110,7 +110,9 @@ struct CardTag: View {
             .textCase(tone != .neutral && uppercase ? .uppercase : nil)
             .font(.caption2)
             .fontWeight(tone == .neutral ? .semibold : .bold)
-            .foregroundStyle(tone == .neutral ? AnyShapeStyle(.secondary) : AnyShapeStyle(tone.text))
+            .foregroundStyle(
+                tone == .neutral ? AnyShapeStyle(.secondary) : AnyShapeStyle(tone.text)
+            )
             .lineLimit(1)
             .padding(.horizontal, dimensions.spacing.space8)
             .padding(.vertical, dimensions.spacing.space2)

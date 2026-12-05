@@ -8,6 +8,7 @@
 import Foundation
 import Tagged
 import Testing
+
 @testable import Aletheia
 
 @Suite("ChapterSlot")
@@ -87,7 +88,9 @@ struct ChapterSlotTests {
 
     @Test
     func progressMax() {
-        let slots = ChapterSlot.group([row(1, number: 1, progress: 0.2), row(2, number: 1, progress: 0.7)]) { _ in nil }
+        let slots = ChapterSlot.group([
+            row(1, number: 1, progress: 0.2), row(2, number: 1, progress: 0.7),
+        ]) { _ in nil }
 
         let progress = slots[0].progress
 

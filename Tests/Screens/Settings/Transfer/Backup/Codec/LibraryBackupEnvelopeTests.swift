@@ -7,6 +7,7 @@
 
 import Foundation
 import Testing
+
 @testable import Aletheia
 
 @Suite("LibraryBackupEnvelope")
@@ -16,7 +17,8 @@ struct LibraryBackupEnvelopeTests {
     func roundTrip() throws {
         let payload = Data((0..<4096).map { UInt8($0 % 7) })
 
-        let (version, unwrapped) = try LibraryBackupEnvelope.unwrap(LibraryBackupEnvelope.wrap(payload))
+        let (version, unwrapped) = try LibraryBackupEnvelope.unwrap(
+            LibraryBackupEnvelope.wrap(payload))
 
         #expect(version == LibraryBackupEnvelope.currentVersion)
         #expect(unwrapped == payload)
@@ -66,9 +68,12 @@ struct LibraryBackupEnvelopeTests {
         let payload = Data(repeating: 0x41, count: 256)
         var data = try LibraryBackupEnvelope.wrap(payload)
         let size = UInt32(payload.count + delta)
-        data.replaceSubrange(6..<10, with: [
-            UInt8(size >> 24), UInt8((size >> 16) & 0xFF), UInt8((size >> 8) & 0xFF), UInt8(size & 0xFF),
-        ])
+        data.replaceSubrange(
+            6..<10,
+            with: [
+                UInt8(size >> 24), UInt8((size >> 16) & 0xFF), UInt8((size >> 8) & 0xFF),
+                UInt8(size & 0xFF),
+            ])
 
         #expect(throws: LibraryBackupEnvelope.EnvelopeError.compressionFailed) {
             try LibraryBackupEnvelope.unwrap(data)

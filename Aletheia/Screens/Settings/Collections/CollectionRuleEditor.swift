@@ -74,7 +74,9 @@ enum EditableNode: Identifiable {
             condition.sentence
 
         case .group(let group):
-            if group.isEmpty { "" } else if group.op == .none {
+            if group.isEmpty {
+                ""
+            } else if group.op == .none {
                 group.sentence
             } else {
                 "(\(group.sentence))"
@@ -172,7 +174,8 @@ final class EditableCondition: Identifiable {
         case .days(let raw): return "\(subject) \(comparator.label) \(raw) days"
         case .flag(let raw): return "\(subject) \(comparator.label) \(raw ? "yes" : "no")"
         case .date(let raw):
-            return "\(subject) \(comparator.label) \(raw.formatted(date: .abbreviated, time: .omitted))"
+            return
+                "\(subject) \(comparator.label) \(raw.formatted(date: .abbreviated, time: .omitted))"
         case .unknown: return "\(subject) is unsupported"
         default:
             return comparator.needsValue
@@ -298,8 +301,9 @@ enum RuleValidation {
         }
     }
 
-    private static func walk(_ group: EditableGroup, depth: Int, into found: inout [UUID: RuleIssue])
-    {
+    private static func walk(
+        _ group: EditableGroup, depth: Int, into found: inout [UUID: RuleIssue]
+    ) {
         if group.op == .unknown {
             found[group.id] = RuleIssue(
                 message:

@@ -9,14 +9,16 @@ import Foundation
 import GRDB
 import Tagged
 import Testing
+
 @testable import Aletheia
 
 @MainActor
 @Suite("ReadHistoryViewModel")
 struct ReadHistoryViewModelTests {
 
-    private nonisolated static let now = Calendar.current.date(
-        from: DateComponents(year: 2026, month: 10, day: 9, hour: 21)) ?? .now
+    private nonisolated static let now =
+        Calendar.current.date(
+            from: DateComponents(year: 2026, month: 10, day: 9, hour: 21)) ?? .now
 
     private nonisolated static func at(daysAgo: Int, hour: Int) -> Date {
         let calendar = Calendar.current
@@ -54,7 +56,8 @@ struct ReadHistoryViewModelTests {
             try Self.completed(series, chapter: 5, at: today.addingTimeInterval(300), in: db)
             try Self.completed(series, chapter: 6, at: today.addingTimeInterval(900), in: db)
             try Self.completed(series, chapter: 4, at: Self.at(daysAgo: 3, hour: 12), in: db)
-            try Self.session(SeriesRecord.ID(rawValue: 999), start: today, minutes: 60, pages: 10, in: db)
+            try Self.session(
+                SeriesRecord.ID(rawValue: 999), start: today, minutes: 60, pages: 10, in: db)
             return series
         }
 
@@ -74,10 +77,11 @@ struct ReadHistoryViewModelTests {
         #expect(snapshot.summary.streak == 2)
         #expect(snapshot.summary.longest?.seconds == 1_200)
         #expect(snapshot.summary.since == Self.at(daysAgo: 1, hour: 20))
-        #expect(snapshot.heat == [
-            Self.at(daysAgo: 0, hour: 20).addingTimeInterval(1_200).localDayKey: 90,
-            Self.at(daysAgo: 1, hour: 20).addingTimeInterval(600).localDayKey: 30,
-        ])
+        #expect(
+            snapshot.heat == [
+                Self.at(daysAgo: 0, hour: 20).addingTimeInterval(1_200).localDayKey: 90,
+                Self.at(daysAgo: 1, hour: 20).addingTimeInterval(600).localDayKey: 30,
+            ])
     }
 
     @Test
@@ -86,11 +90,16 @@ struct ReadHistoryViewModelTests {
         let id = try await client.writer.write { db in
             let series = try Seed.series(title: "Alpha", in: db).id!
             let absorbed = SeriesRecord.ID(rawValue: 999)
-            try Self.session(series, start: Self.at(daysAgo: 0, hour: 20), minutes: 20, pages: 90, in: db)
-            try Self.session(absorbed, start: Self.at(daysAgo: 1, hour: 20), minutes: 10, pages: 30, in: db)
-            try Self.completed(absorbed, chapter: 1, at: Self.at(daysAgo: 1, hour: 20).addingTimeInterval(300), in: db)
+            try Self.session(
+                series, start: Self.at(daysAgo: 0, hour: 20), minutes: 20, pages: 90, in: db)
+            try Self.session(
+                absorbed, start: Self.at(daysAgo: 1, hour: 20), minutes: 10, pages: 30, in: db)
+            try Self.completed(
+                absorbed, chapter: 1, at: Self.at(daysAgo: 1, hour: 20).addingTimeInterval(300),
+                in: db)
             var merged = SeriesEventRecord(
-                kind: .merged, seriesId: series, seriesTitle: "Alpha", status: .reading, relatedId: absorbed)
+                kind: .merged, seriesId: series, seriesTitle: "Alpha", status: .reading,
+                relatedId: absorbed)
             try merged.insert(db)
             return series
         }
@@ -123,10 +132,18 @@ struct ReadHistoryViewModelTests {
     @Test
     func rhythm() {
         let sessions = [
-            ReadHistoryViewModel.Session(id: 1, startedDate: Self.at(daysAgo: 0, hour: 9), seconds: 600, pages: 0, finished: []),
-            ReadHistoryViewModel.Session(id: 2, startedDate: Self.at(daysAgo: 0, hour: 20), seconds: 300, pages: 0, finished: []),
-            ReadHistoryViewModel.Session(id: 3, startedDate: Self.at(daysAgo: 7, hour: 20), seconds: 120, pages: 0, finished: []),
-            ReadHistoryViewModel.Session(id: 4, startedDate: Self.at(daysAgo: 40, hour: 20), seconds: 999, pages: 0, finished: []),
+            ReadHistoryViewModel.Session(
+                id: 1, startedDate: Self.at(daysAgo: 0, hour: 9), seconds: 600, pages: 0,
+                finished: []),
+            ReadHistoryViewModel.Session(
+                id: 2, startedDate: Self.at(daysAgo: 0, hour: 20), seconds: 300, pages: 0,
+                finished: []),
+            ReadHistoryViewModel.Session(
+                id: 3, startedDate: Self.at(daysAgo: 7, hour: 20), seconds: 120, pages: 0,
+                finished: []),
+            ReadHistoryViewModel.Session(
+                id: 4, startedDate: Self.at(daysAgo: 40, hour: 20), seconds: 999, pages: 0,
+                finished: []),
         ]
 
         let rhythm = ReadHistoryViewModel.rhythm(sessions, days: 10, asOf: Self.now)
@@ -139,14 +156,17 @@ struct ReadHistoryViewModelTests {
     }
 
     @Test(arguments: [
-            (22, 68, 2_200, 22, ReadHistoryViewModel.Outlook.estimate(seconds: 4_600, left: 46)),
-            (0, 68, 300, 0, .needsChapter(left: 68)),
-            (22, 22, 2_200, 22, .caughtUp),
-            (30, 22, 2_200, 22, .caughtUp),
-            (5, 0, 500, 5, .unknown),
-        ])
-    func outlook(read: Int, total: Int, seconds: Int, chapters: Int, expected: ReadHistoryViewModel.Outlook) {
-        let outlook = ReadHistoryViewModel.outlook(read: read, total: total, seconds: seconds, chapters: chapters)
+        (22, 68, 2_200, 22, ReadHistoryViewModel.Outlook.estimate(seconds: 4_600, left: 46)),
+        (0, 68, 300, 0, .needsChapter(left: 68)),
+        (22, 22, 2_200, 22, .caughtUp),
+        (30, 22, 2_200, 22, .caughtUp),
+        (5, 0, 500, 5, .unknown),
+    ])
+    func outlook(
+        read: Int, total: Int, seconds: Int, chapters: Int, expected: ReadHistoryViewModel.Outlook
+    ) {
+        let outlook = ReadHistoryViewModel.outlook(
+            read: read, total: total, seconds: seconds, chapters: chapters)
 
         #expect(outlook == expected)
     }

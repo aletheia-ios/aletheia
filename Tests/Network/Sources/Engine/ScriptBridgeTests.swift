@@ -8,6 +8,7 @@
 import Foundation
 import JavaScriptCore
 import Testing
+
 @testable import Aletheia
 
 @Suite("ScriptBridge", .timeLimit(.minutes(1)))

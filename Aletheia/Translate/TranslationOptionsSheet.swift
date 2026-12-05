@@ -135,8 +135,9 @@ struct TranslationOptionsSheet: View {
                         get: { Double(brush) },
                         set: { brush = Int($0.rounded()) }
                     ),
-                    in: Double(TranslationConfiguration.Defaults.minimumBrushLevel)
-                        ... Double(TranslationConfiguration.Defaults.maximumBrushLevel),
+                    in: Double(
+                        TranslationConfiguration.Defaults.minimumBrushLevel)...Double(
+                            TranslationConfiguration.Defaults.maximumBrushLevel),
                     step: 1
                 ) {
                     Text("Brush Size")
@@ -174,8 +175,9 @@ struct TranslationOptionsSheet: View {
                         get: { Double(sensitivity) },
                         set: { sensitivity = Int($0.rounded()) }
                     ),
-                    in: Double(TranslationConfiguration.Defaults.minimumSensitivityLevel)
-                        ... Double(TranslationConfiguration.Defaults.maximumSensitivityLevel),
+                    in: Double(
+                        TranslationConfiguration.Defaults.minimumSensitivityLevel)...Double(
+                            TranslationConfiguration.Defaults.maximumSensitivityLevel),
                     step: 1
                 ) {
                     Text("Sensitivity")

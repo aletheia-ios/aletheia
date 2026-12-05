@@ -58,7 +58,9 @@ enum Signposts {
     static func begin(_ interval: Interval) {
         let state = signposter.beginInterval(interval.name, id: signposter.makeSignpostID())
         open.withLock { $0[interval] = state }
-        if interval.reported { mxSignpost(.begin, log: PerformanceReports.log, name: interval.name) }
+        if interval.reported {
+            mxSignpost(.begin, log: PerformanceReports.log, name: interval.name)
+        }
     }
 
     static func end(_ interval: Interval) {
@@ -72,7 +74,8 @@ enum Signposts {
     }
 
     static func statement(_ sql: String, seconds: Double) {
-        signposter.emitEvent("SQL", "\(seconds * 1000, format: .fixed(precision: 3)) \(sql, privacy: .public)")
+        signposter.emitEvent(
+            "SQL", "\(seconds * 1000, format: .fixed(precision: 3)) \(sql, privacy: .public)")
     }
 }
 

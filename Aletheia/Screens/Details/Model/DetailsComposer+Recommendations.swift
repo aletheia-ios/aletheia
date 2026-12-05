@@ -87,8 +87,8 @@ extension DetailsComposer {
 
                 do {
                     #if DEBUG
-                    try await DemoMode.park("details-recs")
-                    try DemoMode.fault("details-recs")
+                        try await DemoMode.park("details-recs")
+                        try DemoMode.fault("details-recs")
                     #endif
 
                     let library =
@@ -99,7 +99,9 @@ extension DetailsComposer {
                         seed, ceiling: Self.ceiling, limit: Self.limit, library: library)
 
                     #if DEBUG
-                    if DemoMode.holds("details-recs-empty") { next = SimilarTitles(main: [], themed: []) }
+                        if DemoMode.holds("details-recs-empty") {
+                            next = SimilarTitles(main: [], themed: [])
+                        }
                     #endif
 
                     let mine = library.isEmpty ? [] : (try? await service.owned(library)) ?? []

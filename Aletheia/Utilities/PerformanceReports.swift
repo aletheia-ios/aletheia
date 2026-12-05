@@ -47,7 +47,9 @@ extension PerformanceReport {
         frozen = payload.applicationResponsivenessMetrics.map {
             Self.total(Self.buckets($0.histogrammedApplicationHangTime)) ?? .zero
         }
-        peakBytes = payload.memoryMetrics.map { Int64($0.peakMemoryUsage.converted(to: .bytes).value) }
+        peakBytes = payload.memoryMetrics.map {
+            Int64($0.peakMemoryUsage.converted(to: .bytes).value)
+        }
         hitchRatio = payload.animationMetrics?.scrollHitchTimeRatio.value
         timings = (payload.signpostMetrics ?? []).reduce(into: [:]) { timings, metric in
             guard let histogram = metric.signpostIntervalData?.histogrammedSignpostDuration,
@@ -93,10 +95,12 @@ struct PerformanceSummary: Identifiable, Equatable, Sendable {
                     launch: mean(reports.compactMap(\.launch)),
                     frozen: mean(reports.compactMap(\.frozen)),
                     peakBytes: reports.compactMap(\.peakBytes).max(),
-                    hitchRatio: hitches.isEmpty ? nil : hitches.reduce(0, +) / Double(hitches.count),
-                    timings: Dictionary(uniqueKeysWithValues: names.compactMap { name in
-                        mean(reports.compactMap { $0.timings[name] }).map { (name, $0) }
-                    }))
+                    hitchRatio: hitches.isEmpty
+                        ? nil : hitches.reduce(0, +) / Double(hitches.count),
+                    timings: Dictionary(
+                        uniqueKeysWithValues: names.compactMap { name in
+                            mean(reports.compactMap { $0.timings[name] }).map { (name, $0) }
+                        }))
             }
             .sorted { $0.latest > $1.latest }
     }
@@ -130,21 +134,29 @@ final class PerformanceReports: NSObject, MXMetricManagerSubscriber, @unchecked 
     }
 
     func save(_ report: PerformanceReport, raw: Data) {
-        let stamp = report.end.formatted(.iso8601.dateTimeSeparator(.standard).timeSeparator(.omitted))
+        let stamp = report.end.formatted(
+            .iso8601.dateTimeSeparator(.standard).timeSeparator(.omitted))
         let name = "\(stamp)_\(report.version)"
         do {
-            try JSONEncoder().encode(report).write(to: folder.appending(path: name + ".json"), options: .atomic)
+            try JSONEncoder().encode(report).write(
+                to: folder.appending(path: name + ".json"), options: .atomic)
             try raw.write(to: folder.appending(path: name + Self.raw), options: .atomic)
         } catch {
-            AppLog.shared.log("couldn't save a performance report - \(error)", level: .error, category: .app)
+            AppLog.shared.log(
+                "couldn't save a performance report - \(error)", level: .error, category: .app)
         }
     }
 
     func reports() -> [PerformanceReport] {
-        let files = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
-        return files
+        let files =
+            (try? FileManager.default.contentsOfDirectory(
+                at: folder, includingPropertiesForKeys: nil)) ?? []
+        return
+            files
             .filter { $0.pathExtension == "json" && !$0.lastPathComponent.hasSuffix(Self.raw) }
-            .compactMap { try? JSONDecoder().decode(PerformanceReport.self, from: Data(contentsOf: $0)) }
+            .compactMap {
+                try? JSONDecoder().decode(PerformanceReport.self, from: Data(contentsOf: $0))
+            }
     }
 
     func archive() throws -> URL {

@@ -58,7 +58,8 @@ struct DetailsTrackerLink: View {
             Content
                 .searchable(
                     text: $query, placement: .navigationBarDrawer(displayMode: .always),
-                    prompt: "Search \(tracker.name)")
+                    prompt: "Search \(tracker.name)"
+                )
                 .autocorrectionDisabled()
                 .textInputAutocapitalization(.never)
                 .navigationTitle(existing == nil ? "Link to \(tracker.name)" : "Change Link")

@@ -7,6 +7,7 @@
 
 import Foundation
 import Testing
+
 @testable import Aletheia
 
 @Suite("MangaBakaService")
@@ -103,9 +104,9 @@ struct MangaBakaServiceTests {
     }
 
     @Test(arguments: [
-            ("safe", Classification.Safe, false), ("suggestive", .Suggestive, false),
-            ("erotica", .Explicit, true), ("pornographic", .Explicit, true), ("other", .Unknown, false),
-        ])
+        ("safe", Classification.Safe, false), ("suggestive", .Suggestive, false),
+        ("erotica", .Explicit, true), ("pornographic", .Explicit, true), ("other", .Unknown, false),
+    ])
     func classification(rating: String, classification: Classification, adult: Bool) async throws {
         network.serve("GET", "/v1/series/5", json: series(rating: rating))
         network.serve("GET", "/v1/my/library/5", status: 404, json: "{}")
@@ -119,7 +120,8 @@ struct MangaBakaServiceTests {
     @Test
     func unlisted() async throws {
         network.serve("GET", "/v1/series/5", json: series())
-        network.serve("GET", "/v1/my/library/5", status: 404, json: #"{"status":404,"message":"x"}"#)
+        network.serve(
+            "GET", "/v1/my/library/5", status: 404, json: #"{"status":404,"message":"x"}"#)
 
         let entry = try await subject.entry(remoteId: 5, token: "k")
 
@@ -198,10 +200,10 @@ struct MangaBakaServiceTests {
     }
 
     @Test(arguments: [
-            ("reading", Status.reading), ("rereading", .reading), ("plan_to_read", .planning),
-            ("considering", .planning), ("completed", .completed), ("dropped", .dropped),
-            ("paused", .paused),
-        ])
+        ("reading", Status.reading), ("rereading", .reading), ("plan_to_read", .planning),
+        ("considering", .planning), ("completed", .completed), ("dropped", .dropped),
+        ("paused", .paused),
+    ])
     func statusMapping(raw: String, status: Status) {
         #expect(Status(mangaBaka: raw) == status)
     }
@@ -261,7 +263,9 @@ struct MangaBakaServiceTests {
     func viewer() async throws {
         network.serve(
             "GET", "/v1/my/profile",
-            json: #"{"status":200,"data":{"nickname":"","preferred_username":"reader","rating_steps":20}}"#)
+            json:
+                #"{"status":200,"data":{"nickname":"","preferred_username":"reader","rating_steps":20}}"#
+        )
 
         let viewer = try await subject.viewer(token: "k")
 
@@ -272,9 +276,9 @@ struct MangaBakaServiceTests {
     }
 
     @Test(arguments: [
-            ("5", ScoreFormat.point10Decimal), ("10", .point10), ("20", .point5), ("25", .point100),
-            ("null", .point100),
-        ])
+        ("5", ScoreFormat.point10Decimal), ("10", .point10), ("20", .point5), ("25", .point100),
+        ("null", .point100),
+    ])
     func viewerFormat(steps: String, format: ScoreFormat) async throws {
         network.serve(
             "GET", "/v1/my/profile", json: #"{"status":200,"data":{"rating_steps":\#(steps)}}"#)
@@ -295,7 +299,8 @@ struct MangaBakaServiceTests {
         let start = try #require(calendar.date(from: DateComponents(year: 2024, month: 3, day: 9)))
 
         let entry = try await subject.save(
-            TrackerUpdate(remoteId: 5, progress: 20_000, status: .paused, score: 150, startDate: start),
+            TrackerUpdate(
+                remoteId: 5, progress: 20_000, status: .paused, score: 150, startDate: start),
             token: "k")
 
         let patch = try #require(network.requests("PATCH", "/v1/my/library/5").first)
@@ -382,12 +387,12 @@ struct MangaBakaServiceTests {
     }
 
     @Test(arguments: [
-            (401, TrackerError.reauthenticationRequired),
-            (403, .rejected("This token is not allowed to do that.")),
-            (400, .rejected("MangaBaka refused the change.")),
-            (429, .throttled(retryAfter: nil)),
-            (500, .unavailable),
-        ])
+        (401, TrackerError.reauthenticationRequired),
+        (403, .rejected("This token is not allowed to do that.")),
+        (400, .rejected("MangaBaka refused the change.")),
+        (429, .throttled(retryAfter: nil)),
+        (500, .unavailable),
+    ])
     func failures(status: Int, error: TrackerError) async throws {
         network.serve("PATCH", "/v1/my/library/5", status: status, json: "{}")
 

@@ -43,7 +43,8 @@ struct RuleValuePicker: View {
             .listStyle(.insetGrouped)
             .searchable(
                 text: $query, placement: .navigationBarDrawer(displayMode: .always),
-                prompt: "Search \(options.count) \(title.lowercased()) names")
+                prompt: "Search \(options.count) \(title.lowercased()) names"
+            )
             .autocorrectionDisabled()
             .textInputAutocapitalization(.never)
             .navigationTitle(title)

@@ -7,6 +7,7 @@
 
 import Foundation
 import Testing
+
 @testable import Aletheia
 
 @Suite("WeeklyWrapped")
@@ -22,21 +23,26 @@ struct WeeklyWrappedTests {
 
     private func card(_ tags: [String], publication: Publication = .Ongoing) -> Recommendation {
         Recommendation(
-            id: 1, title: "Series", cover: nil, synopsis: nil, tags: tags, creators: [], type: .other,
+            id: 1, title: "Series", cover: nil, synopsis: nil, tags: tags, creators: [],
+            type: .other,
             classification: .Unknown, publication: publication, year: nil)
     }
 
-    private func session(_ series: Int64, chapters: Int, daysAgo: Double, hour: Int = 10) -> WeeklyWrapped.Session {
+    private func session(_ series: Int64, chapters: Int, daysAgo: Double, hour: Int = 10)
+        -> WeeklyWrapped.Session
+    {
         let start = calendar.startOfDay(for: now.addingTimeInterval(-daysAgo * day))
         return WeeklyWrapped.Session(
-            series: series, chapters: chapters, started: start.addingTimeInterval(TimeInterval(hour) * 3600))
+            series: series, chapters: chapters,
+            started: start.addingTimeInterval(TimeInterval(hour) * 3600))
     }
 
     @Test
     func emptyWeek() {
         let sessions = [session(1, chapters: 4, daysAgo: 9)]
 
-        let wrapped = WeeklyWrapped.compute(sessions: sessions, reads: [], now: now, calendar: calendar)
+        let wrapped = WeeklyWrapped.compute(
+            sessions: sessions, reads: [], now: now, calendar: calendar)
 
         #expect(wrapped == nil)
     }
@@ -68,7 +74,8 @@ struct WeeklyWrappedTests {
 
         let wrapped = try #require(
             WeeklyWrapped.compute(
-                sessions: [session(1, chapters: 1, daysAgo: 0)], reads: reads, now: now, calendar: calendar))
+                sessions: [session(1, chapters: 1, daysAgo: 0)], reads: reads, now: now,
+                calendar: calendar))
 
         let top = try #require(wrapped.themes?.top)
         #expect(top.map(\.name) == ["Regression", "Villainess", "Academy"])
@@ -86,7 +93,8 @@ struct WeeklyWrappedTests {
 
         let wrapped = try #require(
             WeeklyWrapped.compute(
-                sessions: [session(1, chapters: 1, daysAgo: 0)], reads: reads, now: now, calendar: calendar))
+                sessions: [session(1, chapters: 1, daysAgo: 0)], reads: reads, now: now,
+                calendar: calendar))
 
         #expect(wrapped.status?.ongoing == 0.75)
     }

@@ -43,9 +43,10 @@ final class RemoteSource: SourceService, AuthenticatingSource, CommentingSource,
         self.requester = requester
         var missing = SourceSettingsStore.missing(package.manifest.settings, in: settings)
         #if DEBUG
-        if DemoMode.listed("AletheiaDemoMissing").contains(package.manifest.slug) {
-            missing.append(.text(id: "demo-key", name: "API Key", placeholder: nil, optional: false))
-        }
+            if DemoMode.listed("AletheiaDemoMissing").contains(package.manifest.slug) {
+                missing.append(
+                    .text(id: "demo-key", name: "API Key", placeholder: nil, optional: false))
+            }
         #endif
         self.missing = missing
 

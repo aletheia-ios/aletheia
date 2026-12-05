@@ -115,6 +115,9 @@ jobs:
             CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER= \
             2>&1 | tee xcodebuild.log | grep -E "error:|' (failed|skipped) on|TEST (SUCCEEDED|FAILED)|BUILD (SUCCEEDED|FAILED)"
 
+      - name: Test count
+        run: .github/scripts/test-total-check.sh results.xcresult
+
       - name: Upload results
         if: always()
         uses: actions/upload-artifact@v4
@@ -147,3 +150,6 @@ jobs:
 
       - name: swift-format findings on changed files
         run: .github/scripts/swift-format-ratchet.sh "origin/${{ github.base_ref || 'main' }}"
+
+      - name: Detached opening braces on changed files
+        run: .github/scripts/swift-brace-ratchet.sh "origin/${{ github.base_ref || 'main' }}"

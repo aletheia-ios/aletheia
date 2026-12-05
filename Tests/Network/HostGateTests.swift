@@ -5,8 +5,9 @@
 //  Created by Angelo Carasig on 9/8/2026.
 //
 
-import Testing
 import Foundation
+import Testing
+
 @testable import Aletheia
 
 @Suite("HostGate", .timeLimit(.minutes(1)))
@@ -203,7 +204,7 @@ struct HostGateTests {
         }
         await occupied.wait()
         let waiter = Task {
-            try await gate.execute(host: "example.com") { }
+            try await gate.execute(host: "example.com") {}
         }
         await parked(1, on: "example.com", in: gate)
 

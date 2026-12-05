@@ -56,9 +56,9 @@ struct SourceManifest: Codable, Sendable, Hashable {
         quotableSlug = try container.decodeIfPresent(Bool.self, forKey: .quotableSlug) ?? false
         let declared = try container.decodeIfPresent([String].self, forKey: .replaces) ?? []
         #if DEBUG
-        replaces = declared + DemoMode.listed("AletheiaDemoReplaces").sorted()
+            replaces = declared + DemoMode.listed("AletheiaDemoReplaces").sorted()
         #else
-        replaces = declared
+            replaces = declared
         #endif
         headers =
             try container.decodeIfPresent(SourceHeaderScopes.self, forKey: .headers)

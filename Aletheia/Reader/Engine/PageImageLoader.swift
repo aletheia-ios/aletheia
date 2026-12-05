@@ -62,14 +62,14 @@ final class PageImageLoader {
         progress.begin()
 
         #if DEBUG
-        if DemoMode.holds("reader-page") { return }
+            if DemoMode.holds("reader-page") { return }
 
-        if DemoMode.faults("reader-page") {
-            progress.end()
-            outcome = .failed
-            cell.setFailure(.failed)
-            return
-        }
+            if DemoMode.faults("reader-page") {
+                progress.end()
+                outcome = .failed
+                cell.setFailure(.failed)
+                return
+            }
         #endif
 
         imageView.kf.setImage(
@@ -84,49 +84,50 @@ final class PageImageLoader {
             progressBlock: { [weak self] received, total in
                 guard let self, self.token == page.url else { return }
                 self.progress.update(received: received, total: total)
-            }
-        ) { [weak self] result in
-            guard let self, let cell = self.cell, self.token == page.url else { return }
+            },
+            completionHandler: { [weak self] result in
+                guard let self, let cell = self.cell, self.token == page.url else { return }
 
-            self.progress.end()
+                self.progress.end()
 
-            switch result {
-            case .success(let value):
-                let pixels = CGSize(
-                    width: value.image.size.width * value.image.scale,
-                    height: value.image.size.height * value.image.scale)
-                if max(pixels.width, pixels.height) > PageDownsampler.texture {
-                    cell.onEvent?(page, .oversized(pixels))
-                    self.imageView.image = nil
-                    guard !refresh else {
-                        self.outcome = .failed
-                        cell.setFailure(.tooLarge)
+                switch result {
+                case .success(let value):
+                    let pixels = CGSize(
+                        width: value.image.size.width * value.image.scale,
+                        height: value.image.size.height * value.image.scale)
+                    if max(pixels.width, pixels.height) > PageDownsampler.texture {
+                        cell.onEvent?(page, .oversized(pixels))
+                        self.imageView.image = nil
+                        guard !refresh else {
+                            self.outcome = .failed
+                            cell.setFailure(.tooLarge)
+                            return
+                        }
+                        cell.configure(with: page, width: width, refresh: true)
                         return
                     }
-                    cell.configure(with: page, width: width, refresh: true)
-                    return
-                }
-                Signposts.end(.readerFirstPage)
-                self.imageView.accessibilityIdentifier = "reader.page.loaded"
-                self.outcome = .loaded
-                cell.setFailure(nil)
-                cell.onSized?(page, value.image.size)
-                cell.setNeedsLayout()
-            case .failure(let error):
-                switch Self.response(to: error, refreshed: refresh) {
-                case .cancelled:
-                    self.outcome = .cancelled
-                case .superseded:
-                    return
-                case .refetch:
-                    cell.configure(with: page, width: width, refresh: true)
-                case .fail:
-                    self.outcome = .failed
-                    cell.onEvent?(page, .failed(error))
-                    cell.setFailure(ReaderPageError(error))
+                    Signposts.end(.readerFirstPage)
+                    self.imageView.accessibilityIdentifier = "reader.page.loaded"
+                    self.outcome = .loaded
+                    cell.setFailure(nil)
+                    cell.onSized?(page, value.image.size)
+                    cell.setNeedsLayout()
+                case .failure(let error):
+                    switch Self.response(to: error, refreshed: refresh) {
+                    case .cancelled:
+                        self.outcome = .cancelled
+                    case .superseded:
+                        return
+                    case .refetch:
+                        cell.configure(with: page, width: width, refresh: true)
+                    case .fail:
+                        self.outcome = .failed
+                        cell.onEvent?(page, .failed(error))
+                        cell.setFailure(ReaderPageError(error))
+                    }
                 }
             }
-        }
+        )
     }
 
     static func response(to error: KingfisherError, refreshed: Bool) -> FailureResponse {

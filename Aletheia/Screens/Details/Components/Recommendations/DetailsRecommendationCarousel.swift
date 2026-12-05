@@ -37,9 +37,11 @@ struct DetailsRecommendationCarousel: View {
             ScrollView(.horizontal) {
                 LazyHStack(spacing: dimensions.spacing.space8) {
                     ForEach(picks) { result in
-                        DetailsRecommendationCard(result: result, inLibrary: owned.contains(result.id))
-                            .containerRelativeFrame(.horizontal)
-                            .tappable { onSearch(result.title) }
+                        DetailsRecommendationCard(
+                            result: result, inLibrary: owned.contains(result.id)
+                        )
+                        .containerRelativeFrame(.horizontal)
+                        .tappable { onSearch(result.title) }
                     }
                 }
                 .scrollTargetLayout()

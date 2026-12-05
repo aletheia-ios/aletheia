@@ -6,18 +6,19 @@
 //
 
 import Testing
+
 @testable import Aletheia
 
 @Suite("Similarity")
 struct SimilarityTests {
 
     @Test(arguments: [
-            ("Solo Leveling", "Solo Leveling"),
-            ("Solo Leveling", "solo leveling"),
-            ("Solo Leveling!", "solo-leveling"),
-            ("Sh\u{14D}nen", "shonen"),
-            ("  Tower   of God ", "tower of god"),
-        ])
+        ("Solo Leveling", "Solo Leveling"),
+        ("Solo Leveling", "solo leveling"),
+        ("Solo Leveling!", "solo-leveling"),
+        ("Sh\u{14D}nen", "shonen"),
+        ("  Tower   of God ", "tower of god"),
+    ])
     func identical(left: String, right: String) {
         let score = Similarity.score(left, right)
 
@@ -46,11 +47,11 @@ struct SimilarityTests {
     }
 
     @Test(arguments: [
-            ("Solo Leveling", "Solo Leveling Ragnarok"),
-            ("Tower of God", "God of Tower"),
-            ("Omniscient Reader", "Omniscient Readers Viewpoint"),
-            ("One Piece", "Two Pieces"),
-        ])
+        ("Solo Leveling", "Solo Leveling Ragnarok"),
+        ("Tower of God", "God of Tower"),
+        ("Omniscient Reader", "Omniscient Readers Viewpoint"),
+        ("One Piece", "Two Pieces"),
+    ])
     func symmetric(left: String, right: String) {
         let forward = Similarity.score(left, right)
         let backward = Similarity.score(right, left)

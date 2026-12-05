@@ -7,6 +7,7 @@
 
 import Foundation
 import Testing
+
 @testable import Aletheia
 
 @Suite("DemoScripts")
@@ -29,7 +30,8 @@ final class DemoScriptsTests {
     func key() {
         #expect(
             DemoScripts.key(slug: "demo.alpha", export: "search", arguments: #"[{"b":1,"a":2}]"#)
-                == DemoScripts.key(slug: "demo.alpha", export: "search", arguments: #"[{"a":2,"b":1}]"#))
+                == DemoScripts.key(
+                    slug: "demo.alpha", export: "search", arguments: #"[{"a":2,"b":1}]"#))
     }
 
     @Test

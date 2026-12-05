@@ -5,8 +5,9 @@
 //  Created by Angelo Carasig on 12/8/2026.
 //
 
-import Testing
 import Foundation
+import Testing
+
 @testable import Aletheia
 
 @Suite("AniListService")
@@ -196,7 +197,9 @@ struct AniListServiceTests {
     func adultEntry() async throws {
         let subject = service(
             status: 200,
-            body: #"{"data":{"Media":{"id":1,"title":{"romaji":"R"},"isAdult":true,"genres":["Drama"]}}}"#)
+            body:
+                #"{"data":{"Media":{"id":1,"title":{"romaji":"R"},"isAdult":true,"genres":["Drama"]}}}"#
+        )
 
         let entry = try await subject.entry(remoteId: 1, token: "t")
 
@@ -209,7 +212,9 @@ struct AniListServiceTests {
     func plainEntry() async throws {
         let subject = service(
             status: 200,
-            body: #"{"data":{"Media":{"id":1,"title":{"native":"N"},"format":"MANGA","status":"HIATUS"}}}"#)
+            body:
+                #"{"data":{"Media":{"id":1,"title":{"native":"N"},"format":"MANGA","status":"HIATUS"}}}"#
+        )
 
         let entry = try await subject.entry(remoteId: 1, token: "t")
 
@@ -245,9 +250,9 @@ struct AniListServiceTests {
     }
 
     @Test(arguments: [
-            ("CURRENT", Status.reading), ("REPEATING", .reading), ("PLANNING", .planning),
-            ("COMPLETED", .completed), ("DROPPED", .dropped), ("PAUSED", .paused),
-        ])
+        ("CURRENT", Status.reading), ("REPEATING", .reading), ("PLANNING", .planning),
+        ("COMPLETED", .completed), ("DROPPED", .dropped), ("PAUSED", .paused),
+    ])
     func statusMapping(raw: String, status: Status) {
         #expect(Status(anilist: raw) == status)
     }
@@ -291,7 +296,8 @@ struct AniListServiceTests {
 
         _ = try await subject.search("x", adult: true, token: "t")
 
-        let variables = try #require(network.requests.first?.jsonBody["variables"] as? [String: Any])
+        let variables = try #require(
+            network.requests.first?.jsonBody["variables"] as? [String: Any])
         #expect(variables["adult"] == nil)
         #expect(variables["q"] as? String == "x")
     }
@@ -302,7 +308,8 @@ struct AniListServiceTests {
 
         _ = try await subject.search("x", adult: false, token: "t")
 
-        let variables = try #require(network.requests.first?.jsonBody["variables"] as? [String: Any])
+        let variables = try #require(
+            network.requests.first?.jsonBody["variables"] as? [String: Any])
         #expect(variables["adult"] as? Bool == false)
     }
 
@@ -317,7 +324,11 @@ struct AniListServiceTests {
 
         let viewer = try await subject.viewer(token: "t")
 
-        #expect(viewer == TrackerViewer(name: "reader", avatar: URL(string: "https://cdn.test/a.png"), scoreFormat: .point3))
+        #expect(
+            viewer
+                == TrackerViewer(
+                    name: "reader", avatar: URL(string: "https://cdn.test/a.png"),
+                    scoreFormat: .point3))
     }
 
     @Test
@@ -341,7 +352,8 @@ struct AniListServiceTests {
             Calendar.current.date(from: DateComponents(year: 2024, month: 3, day: 9, hour: 23)))
 
         let entry = try await subject.save(
-            TrackerUpdate(remoteId: 30013, progress: 12, status: .paused, score: 75, startDate: start),
+            TrackerUpdate(
+                remoteId: 30013, progress: 12, status: .paused, score: 75, startDate: start),
             token: "t")
 
         let body = try #require(network.requests.first).jsonBody
@@ -366,7 +378,9 @@ struct AniListServiceTests {
     @Test
     func sparseSave() async throws {
         let (subject, network) = routed(
-            reply(#"{"data":{"SaveMediaListEntry":{"id":444,"status":"COMPLETED","progress":0,"scoreRaw":0}}}"#))
+            reply(
+                #"{"data":{"SaveMediaListEntry":{"id":444,"status":"COMPLETED","progress":0,"scoreRaw":0}}}"#
+            ))
 
         let entry = try await subject.save(
             TrackerUpdate(remoteId: 30013, status: .completed), token: "t")
@@ -390,12 +404,14 @@ struct AniListServiceTests {
 
     @Test
     func deleteListed() async throws {
-        let (subject, network) = routed(reply(#"{"data":{"DeleteMediaListEntry":{"deleted":true}}}"#))
+        let (subject, network) = routed(
+            reply(#"{"data":{"DeleteMediaListEntry":{"deleted":true}}}"#))
 
         try await subject.delete(
             TrackerEntry(remoteId: 30013, title: "One Piece", entryId: 444), token: "t")
 
-        let variables = try #require(network.requests.first?.jsonBody["variables"] as? [String: Any])
+        let variables = try #require(
+            network.requests.first?.jsonBody["variables"] as? [String: Any])
         #expect(variables["id"] as? Int == 444)
     }
 

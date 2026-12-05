@@ -48,7 +48,8 @@ private struct TrackerReconcileAlert: ViewModifier {
 
     private var title: String {
         switch pending {
-        case .pull(let chapter): chapter == 1 ? "Mark 1 Chapter as Read?" : "Mark \(chapter) Chapters as Read?"
+        case .pull(let chapter):
+            chapter == 1 ? "Mark 1 Chapter as Read?" : "Mark \(chapter) Chapters as Read?"
         case .push(let chapter): "Update \(subject) to \(chapter)?"
         case nil: ""
         }

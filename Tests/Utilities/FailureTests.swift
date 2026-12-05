@@ -7,6 +7,7 @@
 
 import Foundation
 import Testing
+
 @testable import Aletheia
 
 @Suite("Failure")
@@ -26,14 +27,17 @@ struct FailureTests {
     }
 
     @Test(arguments: [
-            CancellationError() as any Error, NetworkError.cancelled, NetworkError.failed(URLError(.cancelled)),
-            TrackerError.cancelled, CaptureFailure.cancelled, URLError(.cancelled),
-        ])
+        CancellationError() as any Error, NetworkError.cancelled,
+        NetworkError.failed(URLError(.cancelled)),
+        TrackerError.cancelled, CaptureFailure.cancelled, URLError(.cancelled),
+    ])
     func cancellations(error: any Error) {
         #expect(Failure.isCancellation(error))
     }
 
-    @Test(arguments: [NetworkError.offline as any Error, URLError(.timedOut), TrackerError.offline, Plain()])
+    @Test(arguments: [
+        NetworkError.offline as any Error, URLError(.timedOut), TrackerError.offline, Plain(),
+    ])
     func notCancellations(error: any Error) {
         #expect(!Failure.isCancellation(error))
     }
@@ -47,7 +51,9 @@ struct FailureTests {
     func describable() {
         let failure = Failure(Permanent())
 
-        #expect(failure == Failure(title: "Permanent", message: "It will not work.", isRetryable: false))
+        #expect(
+            failure == Failure(title: "Permanent", message: "It will not work.", isRetryable: false)
+        )
         #expect(failure.sentence == "It will not work.")
     }
 
@@ -55,7 +61,10 @@ struct FailureTests {
     func localized() {
         let failure = Failure(Localized())
 
-        #expect(failure == Failure(title: "Localized Title", message: "Try the other thing.", isRetryable: true))
+        #expect(
+            failure
+                == Failure(
+                    title: "Localized Title", message: "Try the other thing.", isRetryable: true))
     }
 
     @Test
@@ -97,7 +106,8 @@ struct FailureTests {
     func forbidden() throws {
         let url = try #require(URL(string: "https://example.com"))
         func response(_ status: Int) throws -> NetworkError {
-            let http = try #require(HTTPURLResponse(url: url, statusCode: status, httpVersion: nil, headerFields: nil))
+            let http = try #require(
+                HTTPURLResponse(url: url, statusCode: status, httpVersion: nil, headerFields: nil))
             return .badResponse(status: status, response: http)
         }
 
@@ -110,7 +120,8 @@ struct FailureTests {
 
     @Test
     func unreadable() {
-        let failure = Failure(ScriptCodec.error(code: "parse", message: "bad url", status: nil, url: nil))
+        let failure = Failure(
+            ScriptCodec.error(code: "parse", message: "bad url", status: nil, url: nil))
 
         #expect(failure.title == "Couldn't Read the Page")
         #expect(failure.isRetryable)

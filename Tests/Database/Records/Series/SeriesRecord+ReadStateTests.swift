@@ -9,6 +9,7 @@ import Foundation
 import GRDB
 import Tagged
 import Testing
+
 @testable import Aletheia
 
 @Suite("SeriesRecord+ReadState")
@@ -72,7 +73,8 @@ struct SeriesRecordReadStateTests {
         let client = try DatabaseClient(inMemory: ())
         let date = Date(timeIntervalSince1970: 1_000_000)
         try client.writer.write { db in
-            let series = try Seed.series(inLibrary: false, configure: { $0.status = status }, in: db)
+            let series = try Seed.series(
+                inLibrary: false, configure: { $0.status = status }, in: db)
 
             try SeriesRecord.markRead(series.id!, at: date, db: db)
 
@@ -92,7 +94,9 @@ struct SeriesRecordReadStateTests {
 
             try SeriesRecord.markRead(series.id!, at: .now, db: db)
 
-            #expect(try SeriesTrackerRecord.fetchOne(db, key: link.id!.rawValue)?.pendingStatus == .reading)
+            #expect(
+                try SeriesTrackerRecord.fetchOne(db, key: link.id!.rawValue)?.pendingStatus
+                    == .reading)
         }
     }
 }

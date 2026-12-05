@@ -9,6 +9,7 @@ import Foundation
 import GRDB
 import Tagged
 import Testing
+
 @testable import Aletheia
 
 @MainActor
@@ -41,7 +42,8 @@ struct DetailsComposerObservationTests {
     }
 
     private nonisolated static func day(_ day: Int) -> Date {
-        Calendar.current.date(from: DateComponents(year: 2026, month: 9, day: day, hour: 12)) ?? .now
+        Calendar.current.date(from: DateComponents(year: 2026, month: 9, day: day, hour: 12))
+            ?? .now
     }
 
     private nonisolated static func completed(
@@ -60,12 +62,14 @@ struct DetailsComposerObservationTests {
             let series = try Seed.series(title: "Alpha", in: db)
             let origin = try Seed.origin(series: series, source: try Seed.source(in: db), in: db)
             let opened = try Seed.chapter(1, origin: origin, in: db)
-            _ = try ChapterRecord
+            _ =
+                try ChapterRecord
                 .filter(key: opened.id!.rawValue)
                 .updateAll(db, ChapterRecord.Columns.lastReadDate.set(to: Self.day(3)))
             for (number, created) in [(1.0, 100.0), (2.0, 300.0)] {
                 var panel = PanelBookmarkRecord(
-                    seriesId: series.id!, seriesTitle: "Alpha", chapterNumber: number, chapterTitle: "",
+                    seriesId: series.id!, seriesTitle: "Alpha", chapterNumber: number,
+                    chapterTitle: "",
                     index: 0, path: "", createdDate: Date(timeIntervalSince1970: created))
                 try panel.insert(db)
             }
@@ -80,7 +84,9 @@ struct DetailsComposerObservationTests {
             return series.id!
         }
 
-        let history = try await client.reader.read { db in try DetailsComposer.history(for: id, in: db) }
+        let history = try await client.reader.read { db in
+            try DetailsComposer.history(for: id, in: db)
+        }
 
         #expect(history.panels == 2)
         #expect(history.panelChapter == 2)
@@ -101,7 +107,9 @@ struct DetailsComposerObservationTests {
             return series
         }
 
-        let history = try await client.reader.read { db in try DetailsComposer.history(for: id, in: db) }
+        let history = try await client.reader.read { db in
+            try DetailsComposer.history(for: id, in: db)
+        }
 
         #expect(history.firstRead == Self.day(1))
         #expect(history.finished == Self.day(2))
@@ -113,7 +121,9 @@ struct DetailsComposerObservationTests {
         let client = try DatabaseClient(inMemory: ())
         let id = try await client.writer.write { db in try Seed.series(title: "Alpha", in: db).id! }
 
-        let history = try await client.reader.read { db in try DetailsComposer.history(for: id, in: db) }
+        let history = try await client.reader.read { db in
+            try DetailsComposer.history(for: id, in: db)
+        }
 
         #expect(history.panels == 0)
         #expect(history.panelChapter == nil)

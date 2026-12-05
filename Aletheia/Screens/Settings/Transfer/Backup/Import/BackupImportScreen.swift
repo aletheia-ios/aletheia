@@ -299,7 +299,8 @@ struct BackupImportScreen: View {
         case .older(let written):
             Banner(
                 title: written.isEmpty
-                    ? Text("Written with an older version") : Text("Written with version \(written)"),
+                    ? Text("Written with an older version")
+                    : Text("Written with version \(written)"),
                 message: Text(
                     "Older data may not restore correctly. Anything backups started saving after that version isn't in this file, so those details won't come back."
                 ),
@@ -501,7 +502,7 @@ struct BackupImportScreen: View {
 
         do {
             #if DEBUG
-            try await DemoMode.park("settings-import-read")
+                try await DemoMode.park("settings-import-read")
             #endif
 
             let (backup, summary) = try await Self.read(url)
@@ -510,12 +511,15 @@ struct BackupImportScreen: View {
             phase = .failed(envelopeMessage(error))
         } catch {
             AppLog.shared.log("backup import read failed - \(error)", category: .backup)
-            phase = .failed(Failure(error, fallback: "Something went wrong while reading that file.").sentence)
+            phase = .failed(
+                Failure(error, fallback: "Something went wrong while reading that file.").sentence)
         }
     }
 
     @concurrent
-    nonisolated private static func read(_ url: URL) async throws -> (LibraryBackup, LibraryBackupSummary) {
+    nonisolated private static func read(_ url: URL) async throws -> (
+        LibraryBackup, LibraryBackupSummary
+    ) {
         let backup = try LibraryBackupCodec.decode(try Data(contentsOf: url))
         return (backup, LibraryBackupSummary(decoding: backup))
     }
@@ -536,7 +540,7 @@ struct BackupImportScreen: View {
         phase = .restoring(summary: manifest, done: 0, total: backup.series.count)
 
         #if DEBUG
-        try? await DemoMode.park("settings-import-restore")
+            try? await DemoMode.park("settings-import-restore")
         #endif
 
         let summary = await LibraryBackupRestorer.restore(

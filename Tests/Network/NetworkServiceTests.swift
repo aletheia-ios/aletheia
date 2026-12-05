@@ -7,6 +7,7 @@
 
 import Foundation
 import Testing
+
 @testable import Aletheia
 
 @Suite("NetworkService")
@@ -20,7 +21,9 @@ struct NetworkServiceTests {
         URL(string: "data:application/json;base64,\(Data(json.utf8).base64EncodedString())")!
     }
 
-    @Test(arguments: ["2026-01-05T00:00:00Z", "2026-01-05T00:00:00+00:00", "2026-01-05T00:00:00.000Z"])
+    @Test(arguments: [
+        "2026-01-05T00:00:00Z", "2026-01-05T00:00:00+00:00", "2026-01-05T00:00:00.000Z",
+    ])
     func decodesDates(value: String) async throws {
         let service = NetworkService()
 

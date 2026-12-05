@@ -53,7 +53,10 @@ struct V4History: Sendable {
         return rows
     }
 
-    func rail(_ all: [Series], at t: Int64, rails: [Int: [Int]], creators: [Int: Set<String>], rotate: Bool = true)
+    func rail(
+        _ all: [Series], at t: Int64, rails: [Int: [Int]], creators: [Int: Set<String>],
+        rotate: Bool = true
+    )
         -> [Int]
     {
         let library = all.filter { $0.added < t }
@@ -63,11 +66,16 @@ struct V4History: Sendable {
         if rotate {
             for back in settings.rotateDays {
                 demote.formUnion(
-                    rail(all, at: t - Int64(back) * Self.day, rails: rails, creators: creators, rotate: false)
-                        .prefix(settings.rotateSlots))
+                    rail(
+                        all, at: t - Int64(back) * Self.day, rails: rails, creators: creators,
+                        rotate: false
+                    )
+                    .prefix(settings.rotateSlots))
             }
         }
-        return blend(w, banned: inLibrary, demote: demote.subtracting(inLibrary), rails: rails, creators: creators)
+        return blend(
+            w, banned: inLibrary, demote: demote.subtracting(inLibrary), rails: rails,
+            creators: creators)
     }
 
     private func weights(_ library: [Series], at t: Int64) -> [Int: Double] {
@@ -81,7 +89,9 @@ struct V4History: Sendable {
             for (day, count) in perDay.sorted(by: { $0.key < $1.key }) {
                 faded +=
                     log1p(Double(count))
-                    * pow(0.5, Double(t - (day + 1) * Self.day) / Double(Self.day) / settings.halfLife)
+                    * pow(
+                        0.5, Double(t - (day + 1) * Self.day) / Double(Self.day) / settings.halfLife
+                    )
             }
             w[series.row, default: 0] += faded
         }
@@ -112,14 +122,16 @@ struct V4History: Sendable {
         var taken = Set<Int>()
         var out: [Int] = []
         while out.count < settings.k {
-            if out.count == settings.rotateSlots && deferred.values.contains(where: { !$0.isEmpty }) {
+            if out.count == settings.rotateSlots && deferred.values.contains(where: { !$0.isEmpty })
+            {
                 for row in seeds { queue[row] = deferred[row]! + queue[row]! }
                 deferred = Dictionary(uniqueKeysWithValues: seeds.map { ($0, [Int]()) })
             }
             let room = seeds.filter { row in
                 !queue[row]!.isEmpty
                     && (settings.cap == 0
-                        || slots[row, default: 0] < settings.cap * (out.count / settings.capEvery + 1))
+                        || slots[row, default: 0] < settings.cap
+                            * (out.count / settings.capEvery + 1))
             }
             guard
                 let row = room.max(by: { a, b in

@@ -155,7 +155,6 @@ struct CollectionForm: View {
                 }
             }
 
-
             if editing == nil {
                 Section {
                     Toggle("Hide from Home", isOn: $hideFromHome)
@@ -166,7 +165,9 @@ struct CollectionForm: View {
                 Section {
                     Toggle("Require Face ID", isOn: $requiresFaceId)
                 } footer: {
-                    Text("Locked in Library until you unlock it. Unlocking lasts until you quit the app.")
+                    Text(
+                        "Locked in Library until you unlock it. Unlocking lasts until you quit the app."
+                    )
                 }
             }
         }

@@ -124,7 +124,8 @@ struct DetailsTracking: View {
 
     private var reconcile: TrackerReconcile? {
         guard reconciles else { return nil }
-        return DetailsComposer.Tracking.reconcile(links: links, local: localProgress, syncing: syncing)
+        return DetailsComposer.Tracking.reconcile(
+            links: links, local: localProgress, syncing: syncing)
     }
 
     private var pushSubject: String {

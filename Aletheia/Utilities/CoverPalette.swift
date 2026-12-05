@@ -17,7 +17,8 @@ enum CoverPalette {
         var color: Color { Color(hue: hue, saturation: saturation, brightness: brightness) }
 
         var prefersDarkText: Bool {
-            let (red, green, blue) = CoverPalette.rgb(hue: hue, saturation: saturation, brightness: brightness)
+            let (red, green, blue) = CoverPalette.rgb(
+                hue: hue, saturation: saturation, brightness: brightness)
             return 0.2126 * red + 0.7152 * green + 0.0722 * blue > Tune.darkText
         }
     }
@@ -56,7 +57,9 @@ enum CoverPalette {
             let green = Double(pixels[offset + 1]) / 255
             let blue = Double(pixels[offset + 2]) / 255
             let (hue, saturation, brightness) = hsb(red: red, green: green, blue: blue)
-            guard saturation >= Tune.minimumSaturation, brightness >= Tune.minimumBrightness else { continue }
+            guard saturation >= Tune.minimumSaturation, brightness >= Tune.minimumBrightness else {
+                continue
+            }
 
             let bin = Int(hue * Double(Tune.bins)) % Tune.bins
             let weight = saturation * brightness
@@ -67,7 +70,9 @@ enum CoverPalette {
         }
 
         var chosen: [Int] = []
-        for bin in weights.indices.filter({ weights[$0] > 0 }).sorted(by: { weights[$0] > weights[$1] }) {
+        for bin in weights.indices.filter({ weights[$0] > 0 }).sorted(by: {
+            weights[$0] > weights[$1]
+        }) {
             guard chosen.count < limit else { break }
             let apart = chosen.allSatisfy { other in
                 let distance = abs(other - bin)
@@ -79,11 +84,14 @@ enum CoverPalette {
         return chosen.map { bin in
             let weight = weights[bin]
             let (hue, saturation, brightness) = hsb(
-                red: sums[bin].red / weight, green: sums[bin].green / weight, blue: sums[bin].blue / weight)
+                red: sums[bin].red / weight, green: sums[bin].green / weight,
+                blue: sums[bin].blue / weight)
             return Swatch(
                 hue: hue,
                 saturation: max(saturation, Tune.floorSaturation),
-                brightness: min(max(brightness, Tune.brightnessRange.lowerBound), Tune.brightnessRange.upperBound))
+                brightness: min(
+                    max(brightness, Tune.brightnessRange.lowerBound),
+                    Tune.brightnessRange.upperBound))
         }
     }
 
@@ -104,7 +112,8 @@ enum CoverPalette {
         return (hue, delta / high, high)
     }
 
-    static func rgb(hue: Double, saturation: Double, brightness: Double) -> (Double, Double, Double) {
+    static func rgb(hue: Double, saturation: Double, brightness: Double) -> (Double, Double, Double)
+    {
         let sector = hue * 6
         let chroma = brightness * saturation
         let x = chroma * (1 - abs(sector.truncatingRemainder(dividingBy: 2) - 1))

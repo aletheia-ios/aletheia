@@ -41,9 +41,9 @@ extension SourceService {
     func ping(using network: NetworkConfiguration) async -> PingResult {
         let result = await probe(using: network)
         #if DEBUG
-        return DemoSources.reachable(result, replaying: DemoStore.shared?.mode == .replay)
+            return DemoSources.reachable(result, replaying: DemoStore.shared?.mode == .replay)
         #else
-        return result
+            return result
         #endif
     }
 

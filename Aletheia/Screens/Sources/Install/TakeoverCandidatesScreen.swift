@@ -30,7 +30,8 @@ struct TakeoverCandidatesScreen: View {
         }
         .searchable(
             text: $query, placement: .navigationBarDrawer,
-            prompt: "Search \(candidates.count) series")
+            prompt: "Search \(candidates.count) series"
+        )
         .autocorrectionDisabled()
         .textInputAutocapitalization(.never)
         .navigationTitle("Series to Move")

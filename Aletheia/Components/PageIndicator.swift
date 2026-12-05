@@ -33,7 +33,8 @@ struct PageIndicator: View {
                     .fill(.primary.opacity(active ? 1 : Layout.idlePill))
                     .frame(
                         width: active ? Layout.activePill : Layout.pill * scale,
-                        height: Layout.pillHeight * scale)
+                        height: Layout.pillHeight * scale
+                    )
                     .transition(.scale.combined(with: .opacity))
             }
         }

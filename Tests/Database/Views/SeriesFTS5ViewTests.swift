@@ -8,6 +8,7 @@
 import GRDB
 import Tagged
 import Testing
+
 @testable import Aletheia
 
 @Suite("SeriesFTS5View")
@@ -15,14 +16,18 @@ struct SeriesFTS5ViewTests {
 
     private func search(_ text: String, in db: Database) throws -> Set<Int64> {
         guard let pattern = FTS5Pattern(matchingAllPrefixesIn: text) else { return [] }
-        return try Set(Int64.fetchAll(
-            db,
-            sql: "SELECT rowid FROM \(SeriesFTS5View.databaseTableName) WHERE \(SeriesFTS5View.databaseTableName) MATCH ?",
-            arguments: [pattern]))
+        return try Set(
+            Int64.fetchAll(
+                db,
+                sql:
+                    "SELECT rowid FROM \(SeriesFTS5View.databaseTableName) WHERE \(SeriesFTS5View.databaseTableName) MATCH ?",
+                arguments: [pattern]))
     }
 
     private func title(of series: SeriesRecord, in db: Database) throws -> TitleRecord {
-        try #require(try TitleRecord.filter(TitleRecord.Columns.seriesId == series.id!.rawValue).fetchOne(db))
+        try #require(
+            try TitleRecord.filter(TitleRecord.Columns.seriesId == series.id!.rawValue).fetchOne(db)
+        )
     }
 
     @Test
@@ -86,7 +91,8 @@ struct SeriesFTS5ViewTests {
         try client.writer.write { db in
             let from = try Seed.series(title: "Solo Leveling", in: db)
             let to = try Seed.series(title: "Tower of God", in: db)
-            _ = try TitleRecord
+            _ =
+                try TitleRecord
                 .filter(TitleRecord.Columns.seriesId == from.id!)
                 .updateAll(db, TitleRecord.Columns.seriesId.set(to: to.id!))
 

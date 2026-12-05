@@ -64,72 +64,76 @@ extension PageContextMenu: UIContextMenuInteractionDelegate {
 
         return UIContextMenuConfiguration(
             identifier: nil,
-            previewProvider: { SnapshotPreviewController(image: payload) }
-        ) { [weak cell] _ in
-            let image = UIMenu(
-                options: .displayInline,
-                preferredElementSize: .medium,
-                children: [
-                    UIAction(
-                        title: String(localized: "Copy"), image: UIImage(systemName: "doc.on.doc")
-                    ) { _ in
-                        UIPasteboard.general.image = payload
-                    },
-                    UIAction(
-                        title: String(localized: "Save"),
-                        image: UIImage(systemName: "square.and.arrow.down")
-                    ) { _ in
-                        cell?.onSave?(payload)
-                    },
-                    UIAction(
-                        title: String(localized: "Share"),
-                        image: UIImage(systemName: "square.and.arrow.up")
-                    ) { _ in
-                        cell?.onShare?(payload, page)
-                    },
-                ])
+            previewProvider: { SnapshotPreviewController(image: payload) },
+            actionProvider: { [weak cell] _ in
+                let image = UIMenu(
+                    options: .displayInline,
+                    preferredElementSize: .medium,
+                    children: [
+                        UIAction(
+                            title: String(localized: "Copy"),
+                            image: UIImage(systemName: "doc.on.doc")
+                        ) { _ in
+                            UIPasteboard.general.image = payload
+                        },
+                        UIAction(
+                            title: String(localized: "Save"),
+                            image: UIImage(systemName: "square.and.arrow.down")
+                        ) { _ in
+                            cell?.onSave?(payload)
+                        },
+                        UIAction(
+                            title: String(localized: "Share"),
+                            image: UIImage(systemName: "square.and.arrow.up")
+                        ) { _ in
+                            cell?.onShare?(payload, page)
+                        },
+                    ])
 
-            let keep = UIMenu(
-                options: .displayInline,
-                children: [
-                    UIAction(
-                        title: String(localized: "Save to Panels"),
-                        image: UIImage(systemName: "bookmark")
-                    ) { _ in
-                        cell?.onBookmark?(page, payload)
-                    }
-                ])
+                let keep = UIMenu(
+                    options: .displayInline,
+                    children: [
+                        UIAction(
+                            title: String(localized: "Save to Panels"),
+                            image: UIImage(systemName: "bookmark")
+                        ) { _ in
+                            cell?.onBookmark?(page, payload)
+                        }
+                    ])
 
-            let found = cell?.translationHost.translation?.droplets(for: page).isEmpty == false
-            let select = UIAction(
-                title: String(localized: "Select Text"),
-                image: UIImage(systemName: "character.cursor.ibeam")
-            ) { _ in
-                cell?.selectText(on: page)
+                let found = cell?.translationHost.translation?.droplets(for: page).isEmpty == false
+                let select = UIAction(
+                    title: String(localized: "Select Text"),
+                    image: UIImage(systemName: "character.cursor.ibeam")
+                ) { _ in
+                    cell?.selectText(on: page)
+                }
+                let text = UIMenu(
+                    options: .displayInline,
+                    children: (ImageAnalyzer.isSupported ? [select] : []) + [
+                        found
+                            ? UIAction(
+                                title: String(localized: "Clear Text"),
+                                image: UIImage(systemName: "text.badge.xmark")
+                            ) { _ in
+                                cell?.translationHost.translation?.remove(from: page)
+                            }
+                            : UIAction(
+                                title: String(localized: "Find Text"),
+                                image: UIImage(systemName: "text.viewfinder")
+                            ) { _ in
+                                cell?.attachTranslation(for: page, force: true)
+                                cell?.onFindText?(page)
+                            }
+                    ])
+
+                return UIMenu(
+                    title: PageCopy.title(index: page.index),
+                    children: [
+                        image, text, keep, UIMenu(options: .displayInline, children: [reload]),
+                    ])
             }
-            let text = UIMenu(
-                options: .displayInline,
-                children: (ImageAnalyzer.isSupported ? [select] : []) + [
-                    found
-                        ? UIAction(
-                            title: String(localized: "Clear Text"),
-                            image: UIImage(systemName: "text.badge.xmark")
-                        ) { _ in
-                            cell?.translationHost.translation?.remove(from: page)
-                        }
-                        : UIAction(
-                            title: String(localized: "Find Text"),
-                            image: UIImage(systemName: "text.viewfinder")
-                        ) { _ in
-                            cell?.attachTranslation(for: page, force: true)
-                            cell?.onFindText?(page)
-                        }
-                ])
-
-            return UIMenu(
-                title: PageCopy.title(index: page.index),
-                children: [image, text, keep, UIMenu(options: .displayInline, children: [reload])])
-        }
+        )
     }
 
     func contextMenuInteraction(

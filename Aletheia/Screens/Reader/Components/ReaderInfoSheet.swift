@@ -86,7 +86,8 @@ struct ReaderInfoSheet: View {
                 ForEach(0..<Layout.synopsisLines, id: \.self) { line in
                     Fill()
                         .frame(height: Layout.lineHeight)
-                        .padding(.trailing, line == Layout.synopsisLines - 1 ? Layout.lastLineInset : 0)
+                        .padding(
+                            .trailing, line == Layout.synopsisLines - 1 ? Layout.lastLineInset : 0)
                 }
             }
 

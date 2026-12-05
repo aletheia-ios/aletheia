@@ -76,10 +76,10 @@ extension Compositor {
 
         func refresh() async {
             #if DEBUG
-            if DemoMode.holds("translation-detector-downloading") {
-                (operation, done, total) = (.downloading, 48_000_000, 120_000_000)
-                return
-            }
+                if DemoMode.holds("translation-detector-downloading") {
+                    (operation, done, total) = (.downloading, 48_000_000, 120_000_000)
+                    return
+                }
             #endif
 
             await load()
@@ -88,7 +88,8 @@ extension Compositor {
                 available = try await downloader.manifest(for: PanelDetector.model)
             } catch {
                 guard !Failure.isCancellation(error) else { return }
-                log.log("\(subject(installed)) update check failed - \(error)", category: .translate)
+                log.log(
+                    "\(subject(installed)) update check failed - \(error)", category: .translate)
                 if case ModelError.unsupportedContract = error {
                     available = nil
                     present(error)

@@ -22,8 +22,9 @@ final class PageTranslationHost {
 
     func attach(for page: ReaderPage, translating: Bool, force: Bool) -> Bool {
         guard let translation else { return false }
-        guard force || host != nil || translating
-            || !translation.droplets(for: page).isEmpty
+        guard
+            force || host != nil || translating
+                || !translation.droplets(for: page).isEmpty
         else { return false }
 
         let layer = TranslationLayer(page: page, store: translation) { [weak imageView] in

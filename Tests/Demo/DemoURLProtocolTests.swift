@@ -7,6 +7,7 @@
 
 import Foundation
 import Testing
+
 @testable import Aletheia
 
 @Suite("DemoURLProtocol", .serialized)
@@ -48,7 +49,9 @@ final class DemoURLProtocolTests {
     func miss() async {
         let request = URLRequest(url: URL(string: "https://img.test/never.png")!)
 
-        let error = await #expect(throws: URLError.self) { _ = try await self.session(.replay).data(for: request) }
+        let error = await #expect(throws: URLError.self) {
+            _ = try await self.session(.replay).data(for: request)
+        }
 
         #expect(error?.code == .notConnectedToInternet)
     }
@@ -58,7 +61,9 @@ final class DemoURLProtocolTests {
         var request = URLRequest(url: Constants.Trackers.malToken)
         request.httpMethod = "POST"
 
-        let error = await #expect(throws: URLError.self) { _ = try await self.session(.record).data(for: request) }
+        let error = await #expect(throws: URLError.self) {
+            _ = try await self.session(.record).data(for: request)
+        }
 
         #expect(error?.code == .notConnectedToInternet)
     }

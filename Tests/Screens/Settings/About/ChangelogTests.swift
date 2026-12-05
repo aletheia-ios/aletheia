@@ -7,6 +7,7 @@
 
 import Testing
 import UIKit
+
 @testable import Aletheia
 
 @Suite("Changelog")
@@ -40,7 +41,8 @@ struct ChangelogTests {
 
     @Test
     func symbolsExist() {
-        let notes = Changelog.releases.flatMap(\.notes)
+        let notes =
+            Changelog.releases.flatMap(\.notes)
             + Changelog.revisions.flatMap(\.releases).flatMap(\.notes)
 
         let missing = notes.filter { UIImage(systemName: $0.symbol) == nil }.map(\.symbol)
@@ -69,7 +71,8 @@ struct ChangelogTests {
         #expect(Set(labels).count == labels.count)
     }
 
-    @Test(arguments: [
+    @Test(
+        arguments: [
             ("1.7.7", "1.7.7", true, false),
             ("1.7.6", "1.7.7", true, true),
             ("1.7.8", "1.7.7", true, false),

@@ -8,6 +8,7 @@
 import Foundation
 import Tagged
 import Testing
+
 @testable import Aletheia
 
 @Suite("LibraryFilterMenu")
@@ -107,7 +108,8 @@ struct LibraryFilterMenuTests {
         #expect(choices.map(\.state) == [.included, .off, .off, .off, .excluded])
         #expect(choices.last?.title == "Exclude \(Status.dropped.label)")
         #expect(choices.allSatisfy { $0.icon != nil })
-        #expect(menu.active.map(\.id) == [AnyHashable(Status.reading), AnyHashable(Status.dropped)])
+        #expect(
+            menu.active.map(\.id) == [AnyHashable(Status.reading), AnyHashable(Status.dropped)])
     }
 
     @Test
@@ -141,7 +143,8 @@ struct LibraryFilterMenuTests {
 
     @Test
     func languagesNeedTwo() {
-        let one = LibraryFilterMenu(filter: LibraryFilter(), languages: [.init(id: .english, name: "English")])
+        let one = LibraryFilterMenu(
+            filter: LibraryFilter(), languages: [.init(id: .english, name: "English")])
         let two = LibraryFilterMenu(
             filter: LibraryFilter(),
             languages: [.init(id: .english, name: "English"), .init(id: .korean, name: "Korean")])
@@ -216,7 +219,11 @@ struct LibraryFilterMenuTests {
             if case .group(let group) = child { group } else { nil }
         }
         let fields = groups.map { group -> RuleField? in
-            if case .condition(let condition) = group.children.first { condition.field } else { nil }
+            if case .condition(let condition) = group.children.first {
+                condition.field
+            } else {
+                nil
+            }
         }
         #expect(fields == [.status, .tag])
         #expect(groups.map(\.op) == [.any, .all])

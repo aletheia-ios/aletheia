@@ -9,6 +9,7 @@ import Foundation
 import GRDB
 import Tagged
 import Testing
+
 @testable import Aletheia
 
 @MainActor
@@ -28,7 +29,9 @@ struct ReaderPresentationTests {
         try client.reader.read { db in try PanelBookmarkRecord.fetchAll(db) }
     }
 
-    private func model(_ client: DatabaseClient, seriesId: SeriesRecord.ID, defaults: UserDefaults) -> ReaderViewModel {
+    private func model(_ client: DatabaseClient, seriesId: SeriesRecord.ID, defaults: UserDefaults)
+        -> ReaderViewModel
+    {
         let registry = Seed.registry(client)
         return ReaderViewModel(
             seriesId: seriesId,
@@ -41,7 +44,8 @@ struct ReaderPresentationTests {
                     network: NetworkService(), services: [:],
                     keychain: KeychainStore(service: "moe.aletheia.tests.\(UUID())")),
                 services: [:]),
-            assets: Compositor.Assets(database: client, registry: registry, network: NetworkService()),
+            assets: Compositor.Assets(
+                database: client, registry: registry, network: NetworkService()),
             settings: ReaderSettings(defaults: defaults)
         )
     }
@@ -58,7 +62,8 @@ struct ReaderPresentationTests {
         presentation.notingBookmark = id
         presentation.panelNote = "  great page \n"
 
-        let task = presentation.saveNote(to: model(client, seriesId: panel.seriesId, defaults: defaults))
+        let task = presentation.saveNote(
+            to: model(client, seriesId: panel.seriesId, defaults: defaults))
 
         #expect(presentation.notingBookmark == nil)
         #expect(presentation.panelNote == "")
@@ -78,7 +83,8 @@ struct ReaderPresentationTests {
         presentation.notingBookmark = id
         presentation.panelNote = "   "
 
-        let task = presentation.saveNote(to: model(client, seriesId: panel.seriesId, defaults: defaults))
+        let task = presentation.saveNote(
+            to: model(client, seriesId: panel.seriesId, defaults: defaults))
 
         await task?.value
         #expect(try stored(client).first?.note == nil)
@@ -94,7 +100,8 @@ struct ReaderPresentationTests {
         let presentation = ReaderPresentation()
         presentation.panelNote = "great page"
 
-        let task = presentation.saveNote(to: model(client, seriesId: panel.seriesId, defaults: defaults))
+        let task = presentation.saveNote(
+            to: model(client, seriesId: panel.seriesId, defaults: defaults))
 
         #expect(task == nil)
         #expect(try stored(client).first?.note == nil)

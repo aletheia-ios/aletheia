@@ -7,6 +7,7 @@
 
 import Foundation
 import Testing
+
 @testable import Aletheia
 
 @Suite("TrackerAuthority")
@@ -19,7 +20,8 @@ struct TrackerAuthorityTests {
             throw TrackerError.reauthenticationRequired
         }
 
-        func search(_ query: String, adult: Bool, token: String) async throws -> [TrackerCandidate] {
+        func search(_ query: String, adult: Bool, token: String) async throws -> [TrackerCandidate]
+        {
             []
         }
 
@@ -41,7 +43,9 @@ struct TrackerAuthorityTests {
         TrackerAuthority(network: network, services: services, keychain: keychain)
     }
 
-    private func keychain(_ credential: TrackerCredential, for tracker: Tracker) throws -> KeychainStore {
+    private func keychain(_ credential: TrackerCredential, for tracker: Tracker) throws
+        -> KeychainStore
+    {
         let store = KeychainStore(service: "moe.aletheia.tests.\(UUID())")
         try store.save(credential, account: tracker.rawValue)
         return store
@@ -55,9 +59,12 @@ struct TrackerAuthorityTests {
             scoreFormat: .point10)
     }
 
-    private func authorization(_ tracker: Tracker, state: String = "") -> TrackerAuthority.Authorization {
+    private func authorization(_ tracker: Tracker, state: String = "")
+        -> TrackerAuthority.Authorization
+    {
         TrackerAuthority.Authorization(
-            tracker: tracker, url: URL(string: "https://example.test")!, state: state, verifier: "v")
+            tracker: tracker, url: URL(string: "https://example.test")!, state: state, verifier: "v"
+        )
     }
 
     @Test
@@ -69,10 +76,12 @@ struct TrackerAuthorityTests {
 
     @Test
     func callbackError() async {
-        let callback = URL(string: "aletheia://auth?error=access_denied&error_description=Denied%20by%20user")!
+        let callback = URL(
+            string: "aletheia://auth?error=access_denied&error_description=Denied%20by%20user")!
 
         await #expect(throws: TrackerError.rejected("Denied by user")) {
-            _ = try await authority().complete(callback, with: authorization(.myAnimeList, state: "s"))
+            _ = try await authority().complete(
+                callback, with: authorization(.myAnimeList, state: "s"))
         }
     }
 
@@ -80,8 +89,11 @@ struct TrackerAuthorityTests {
     func stateMismatch() async {
         let callback = URL(string: "aletheia://auth?code=c&state=other")!
 
-        await #expect(throws: TrackerError.rejected("The sign-in response did not match the request.")) {
-            _ = try await authority().complete(callback, with: authorization(.myAnimeList, state: "s"))
+        await #expect(
+            throws: TrackerError.rejected("The sign-in response did not match the request.")
+        ) {
+            _ = try await authority().complete(
+                callback, with: authorization(.myAnimeList, state: "s"))
         }
     }
 
@@ -90,7 +102,8 @@ struct TrackerAuthorityTests {
         let callback = URL(string: "aletheia://auth?state=s")!
 
         await #expect(throws: TrackerError.rejected("No authorization code was returned.")) {
-            _ = try await authority().complete(callback, with: authorization(.myAnimeList, state: "s"))
+            _ = try await authority().complete(
+                callback, with: authorization(.myAnimeList, state: "s"))
         }
     }
 
@@ -269,7 +282,8 @@ struct TrackerAuthorityTests {
             [.myAnimeList: MyAnimeListService(network: network)], network: network, keychain: store)
         let callback = URL(string: "aletheia://auth?code=c&state=s")!
 
-        let credential = try await subject.complete(callback, with: authorization(.myAnimeList, state: "s"))
+        let credential = try await subject.complete(
+            callback, with: authorization(.myAnimeList, state: "s"))
 
         let fields = try #require(network.requests("POST", "/v1/oauth2/token").first).formFields
         #expect(fields["grant_type"] == "authorization_code")

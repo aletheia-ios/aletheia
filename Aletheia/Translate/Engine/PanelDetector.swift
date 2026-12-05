@@ -15,7 +15,8 @@ actor PanelDetector {
     static let model = Model()
 
     struct Model: DownloadableModel {
-        let manifest = URL(string: "https://assets.aletheia.moe/models/panel-detector/manifest.json")!
+        let manifest = URL(
+            string: "https://assets.aletheia.moe/models/panel-detector/manifest.json")!
         let package = "panel-detector.mlpackage"
         let contract = "aletheia.panel-detector/1"
         let folder = "PanelDetector"
@@ -70,12 +71,13 @@ actor PanelDetector {
             throw ModelError.unsupportedContract(found: metadata["contract"])
         }
         guard let image = description.inputDescriptionsByName["image"]?.imageConstraint,
-              let logits = description.outputDescriptionsByName["logits"]?.multiArrayConstraint,
-              let boxes = description.outputDescriptionsByName["boxes"]?.multiArrayConstraint
+            let logits = description.outputDescriptionsByName["logits"]?.multiArrayConstraint,
+            let boxes = description.outputDescriptionsByName["boxes"]?.multiArrayConstraint
         else { throw ModelError.malformed("missing an image input or a logits or boxes output") }
         guard image.pixelsWide == Detection.side, image.pixelsHigh == Detection.side else {
             throw ModelError.malformed(
-                "image \(image.pixelsWide)x\(image.pixelsHigh), expected \(Detection.side)x\(Detection.side)")
+                "image \(image.pixelsWide)x\(image.pixelsHigh), expected \(Detection.side)x\(Detection.side)"
+            )
         }
         for (name, array, expected) in [
             ("logits", logits, [1, Detection.queries, Detection.classes]),
@@ -85,7 +87,7 @@ actor PanelDetector {
                 "\(name) shape \(array.shape.map(\.intValue)), expected \(expected)")
         }
         guard logits.dataType == boxes.dataType,
-              logits.dataType == .float16 || logits.dataType == .float32
+            logits.dataType == .float16 || logits.dataType == .float32
         else { throw ModelError.malformed("logits and boxes are not both float16 or float32") }
         return image
     }
@@ -158,13 +160,19 @@ actor PanelDetector {
         let task = Task {
             let source = try Self.model.packageURL()
             let directory = try Self.model.directory()
-            let files = ["Manifest.json", "Data/com.apple.CoreML/model.mlmodel",
-                         "Data/com.apple.CoreML/weights/weight.bin"].map { source.appending(path: $0) }
+            let files = [
+                "Manifest.json", "Data/com.apple.CoreML/model.mlmodel",
+                "Data/com.apple.CoreML/weights/weight.bin",
+            ].map { source.appending(path: $0) }
             let stamp = try files.map { file in
-                let values = try file.resourceValues(forKeys: [.fileSizeKey, .contentModificationDateKey])
-                return "\(values.fileSize ?? 0)-\(values.contentModificationDate?.timeIntervalSince1970 ?? 0)"
+                let values = try file.resourceValues(forKeys: [
+                    .fileSizeKey, .contentModificationDateKey,
+                ])
+                return
+                    "\(values.fileSize ?? 0)-\(values.contentModificationDate?.timeIntervalSince1970 ?? 0)"
             }
-            if let memo, memo.stamp == stamp, FileManager.default.fileExists(atPath: memo.url.path) {
+            if let memo, memo.stamp == stamp, FileManager.default.fileExists(atPath: memo.url.path)
+            {
                 return memo.url
             }
             var hash = SHA256()

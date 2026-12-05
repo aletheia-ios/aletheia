@@ -93,7 +93,7 @@ actor AppLog {
         var text = message.value
 
         #if DEBUG
-        text = DemoSources.shared?.scrub(text) ?? text
+            text = DemoSources.shared?.scrub(text) ?? text
         #endif
 
         let entry = Entry(
@@ -187,10 +187,14 @@ actor AppLog {
     private nonisolated func echo(_ entry: Entry) {
         let category = entry.category.rawValue
         switch entry.level {
-        case .debug: mirror.debug("[\(category, privacy: .public)] \(entry.message, privacy: .public)")
-        case .info: mirror.info("[\(category, privacy: .public)] \(entry.message, privacy: .public)")
-        case .warning: mirror.warning("[\(category, privacy: .public)] \(entry.message, privacy: .public)")
-        case .error: mirror.error("[\(category, privacy: .public)] \(entry.message, privacy: .public)")
+        case .debug:
+            mirror.debug("[\(category, privacy: .public)] \(entry.message, privacy: .public)")
+        case .info:
+            mirror.info("[\(category, privacy: .public)] \(entry.message, privacy: .public)")
+        case .warning:
+            mirror.warning("[\(category, privacy: .public)] \(entry.message, privacy: .public)")
+        case .error:
+            mirror.error("[\(category, privacy: .public)] \(entry.message, privacy: .public)")
         }
     }
 
@@ -222,7 +226,8 @@ actor AppLog {
         await flush()
         let snapshot = try makeSnapshot()
         let id = UUID()
-        let (stream, continuation) = AsyncStream.makeStream(of: Void.self, bufferingPolicy: .bufferingNewest(1))
+        let (stream, continuation) = AsyncStream.makeStream(
+            of: Void.self, bufferingPolicy: .bufferingNewest(1))
         readers[id] = continuation
         continuation.onTermination = { [weak self] _ in
             Task { await self?.release(id) }

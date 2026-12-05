@@ -7,6 +7,7 @@
 
 import Foundation
 import Testing
+
 @testable import Aletheia
 
 @Suite("SourceDescriptor")
@@ -76,13 +77,13 @@ struct SourceDescriptorTests {
     }
 
     @Test(arguments: [
-            ("https://kagane.moe/x/y", "https://kagane.moe"),
-            ("https://kagane.moe/", "https://kagane.moe"),
-            ("https://kagane.moe", "https://kagane.moe"),
-            ("https://kagane.moe:8443/x", "https://kagane.moe:8443"),
-            ("https://kagane.moe:443/x", "https://kagane.moe"),
-            ("http://kagane.moe:80/x", "http://kagane.moe"),
-        ]
+        ("https://kagane.moe/x/y", "https://kagane.moe"),
+        ("https://kagane.moe/", "https://kagane.moe"),
+        ("https://kagane.moe", "https://kagane.moe"),
+        ("https://kagane.moe:8443/x", "https://kagane.moe:8443"),
+        ("https://kagane.moe:443/x", "https://kagane.moe"),
+        ("http://kagane.moe:80/x", "http://kagane.moe"),
+    ]
     )
     func originFromReferer(referer: String, origin: String) {
         let headers = SourceDescriptor.refererHeaders(URL(string: referer))

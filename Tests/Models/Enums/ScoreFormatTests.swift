@@ -6,22 +6,23 @@
 //
 
 import Testing
+
 @testable import Aletheia
 
 @Suite("ScoreFormat")
 struct ScoreFormatTests {
 
     @Test(arguments: [
-            (ScoreFormat.point100, 73, "73"),
-            (.point10Decimal, 85, "8.5"),
-            (.point10, 85, "9"),
-            (.point10, 84, "8"),
-            (.point5, 50, "3"),
-            (.point5, 100, "5"),
-            (.point3, 85, "Loved"),
-            (.point3, 60, "Liked"),
-            (.point3, 35, "Disliked"),
-        ])
+        (ScoreFormat.point100, 73, "73"),
+        (.point10Decimal, 85, "8.5"),
+        (.point10, 85, "9"),
+        (.point10, 84, "8"),
+        (.point5, 50, "3"),
+        (.point5, 100, "5"),
+        (.point3, 85, "Loved"),
+        (.point3, 60, "Liked"),
+        (.point3, 35, "Disliked"),
+    ])
     func label(format: ScoreFormat, raw: Int, expected: String) {
         let label = format.label(for: raw)
 
@@ -36,9 +37,9 @@ struct ScoreFormatTests {
     }
 
     @Test(arguments: [
-            (ScoreFormat.point100, 101), (.point10Decimal, 21), (.point10, 11), (.point5, 6),
-            (.point3, 4),
-        ])
+        (ScoreFormat.point100, 101), (.point10Decimal, 21), (.point10, 11), (.point5, 6),
+        (.point3, 4),
+    ])
     func steps(format: ScoreFormat, count: Int) {
         let steps = format.steps
 

@@ -137,8 +137,7 @@ final class SearchViewModel {
 
     private func observeHiddenSlugs(
         sources: [Source], database: DatabaseClient, includesAdult: Bool
-    ) -> AsyncStream<Visibility>
-    {
+    ) -> AsyncStream<Visibility> {
         let bySlug = Dictionary(uniqueKeysWithValues: sources.map { ($0.descriptor.slug, $0) })
         let reader = database.reader
 
@@ -192,7 +191,9 @@ final class SearchViewModel {
 
     func stop() {
         task?.cancel()
-        correlators.values.forEach { $0.stop() }
+        for correlator in correlators.values {
+            correlator.stop()
+        }
     }
 
     func resume() {
@@ -209,7 +210,9 @@ final class SearchViewModel {
             submitted = ""
             active = false
             sections = []
-            correlators.values.forEach { $0.stop() }
+            for correlator in correlators.values {
+                correlator.stop()
+            }
         } else {
             run(trimmed)
         }
@@ -249,14 +252,16 @@ final class SearchViewModel {
         }
     }
 
-    private func searchSection(index: Int, source: Source, text: String, generation expected: Int,
-        failures: AppLog.Failures = AppLog.Failures())
+    private func searchSection(
+        index: Int, source: Source, text: String, generation expected: Int,
+        failures: AppLog.Failures = AppLog.Failures()
+    )
         async
     {
         let query = SearchQuery(text: text, filters: [], sort: nil, cursor: nil)
         do {
             #if DEBUG
-            try await DemoMode.park("search-sections")
+                try await DemoMode.park("search-sections")
             #endif
 
             let page = try await source.search(query)

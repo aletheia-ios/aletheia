@@ -7,6 +7,7 @@
 
 import Foundation
 import ZIPFoundation
+
 @testable import Aletheia
 
 enum SourceArchive {
@@ -51,7 +52,8 @@ enum SourceArchive {
             try data.write(to: contents.appendingPathComponent(name))
         }
 
-        let archive = directory
+        let archive =
+            directory
             .appendingPathComponent(UUID().uuidString)
             .appendingPathExtension(Constants.Sources.fileExtension)
         try FileManager.default.zipItem(at: contents, to: archive, shouldKeepParent: false)

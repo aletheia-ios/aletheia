@@ -7,6 +7,7 @@
 
 import Foundation
 import Testing
+
 @testable import Aletheia
 
 @Suite("SourcePackage")
@@ -61,7 +62,8 @@ struct SourcePackageTests {
     func loads() throws {
         let root = try scratch()
         defer { try? FileManager.default.removeItem(at: root) }
-        let directory = try build("moe.test.alpha", sha: "aaaaaaaaaaaa", installedDate: .now, in: root)
+        let directory = try build(
+            "moe.test.alpha", sha: "aaaaaaaaaaaa", installedDate: .now, in: root)
 
         let package = try SourcePackage.load(from: directory)
 
@@ -74,7 +76,9 @@ struct SourcePackageTests {
         #expect(package.auth == nil)
     }
 
-    @Test(arguments: [SourcePackage.File.manifest, SourcePackage.File.filters, SourcePackage.File.script])
+    @Test(arguments: [
+        SourcePackage.File.manifest, SourcePackage.File.filters, SourcePackage.File.script,
+    ])
     func missingFile(name: String) throws {
         let root = try scratch()
         defer { try? FileManager.default.removeItem(at: root) }
@@ -106,8 +110,12 @@ struct SourcePackageTests {
     func installedLists() throws {
         let root = try scratch()
         defer { try? FileManager.default.removeItem(at: root) }
-        try build("moe.test.alpha", sha: "old000000000", installedDate: Date(timeIntervalSince1970: 1_000), in: root)
-        try build("moe.test.alpha", sha: "new000000000", installedDate: Date(timeIntervalSince1970: 2_000), in: root)
+        try build(
+            "moe.test.alpha", sha: "old000000000",
+            installedDate: Date(timeIntervalSince1970: 1_000), in: root)
+        try build(
+            "moe.test.alpha", sha: "new000000000",
+            installedDate: Date(timeIntervalSince1970: 2_000), in: root)
         try build("moe.test.beta", sha: "bbbbbbbbbbbb", installedDate: .now, in: root)
 
         let packages = SourcePackage.installed(root: root)
@@ -121,7 +129,8 @@ struct SourcePackageTests {
         let root = try scratch()
         defer { try? FileManager.default.removeItem(at: root) }
         try build("moe.test.alpha", sha: "aaaaaaaaaaaa", installedDate: .now, in: root)
-        try build("moe.test.partial", sha: "bbbbbbbbbbbb", omitting: SourcePackage.File.script, in: root)
+        try build(
+            "moe.test.partial", sha: "bbbbbbbbbbbb", omitting: SourcePackage.File.script, in: root)
         try FileManager.default.createDirectory(
             at: root.appendingPathComponent(".lists"), withIntermediateDirectories: true)
 
@@ -134,8 +143,12 @@ struct SourcePackageTests {
     func previousBuild() throws {
         let root = try scratch()
         defer { try? FileManager.default.removeItem(at: root) }
-        try build("moe.test.alpha", sha: "old000000000", installedDate: Date(timeIntervalSince1970: 1_000), in: root)
-        try build("moe.test.alpha", sha: "new000000000", installedDate: Date(timeIntervalSince1970: 2_000), in: root)
+        try build(
+            "moe.test.alpha", sha: "old000000000",
+            installedDate: Date(timeIntervalSince1970: 1_000), in: root)
+        try build(
+            "moe.test.alpha", sha: "new000000000",
+            installedDate: Date(timeIntervalSince1970: 2_000), in: root)
 
         let previous = SourcePackage.previous(slug: "moe.test.alpha", root: root)
 

@@ -18,7 +18,9 @@ struct CollectionPickerRow: View {
         static let settle: Animation = .smooth(duration: 0.2)
     }
 
-    init(_ collection: DetailsComposer.Library.Collection, joined: Bool, action: @escaping () -> Void) {
+    init(
+        _ collection: DetailsComposer.Library.Collection, joined: Bool, action: @escaping () -> Void
+    ) {
         self.collection = collection
         self.joined = joined
         self.action = action

@@ -6,9 +6,10 @@
 //
 
 import CoreGraphics
-import UIKit
 import Foundation
 import Testing
+import UIKit
+
 @testable import Aletheia
 
 @MainActor
@@ -22,7 +23,9 @@ struct TranslationStoreTests {
     }
 
     private func strokes(_ count: Int) -> [[CGPoint]] {
-        (0..<count).map { [CGPoint(x: 0.1 * Double($0), y: 0.1), CGPoint(x: 0.1 * Double($0), y: 0.2)] }
+        (0..<count).map {
+            [CGPoint(x: 0.1 * Double($0), y: 0.1), CGPoint(x: 0.1 * Double($0), y: 0.2)]
+        }
     }
 
     @Test
@@ -45,7 +48,10 @@ struct TranslationStoreTests {
 
         #expect(made.count == 2)
         #expect(store.droplets(for: target).map(\.id) == made.map(\.id))
-        #expect(made.allSatisfy { $0.origin == .found && $0.brush == TranslationConfiguration.Defaults.foundBrush })
+        #expect(
+            made.allSatisfy {
+                $0.origin == .found && $0.brush == TranslationConfiguration.Defaults.foundBrush
+            })
         #expect(store.canUndo)
     }
 
@@ -155,7 +161,8 @@ struct TranslationStoreTests {
     func translateRead() throws {
         let store = TranslationStore()
         let target = page(0)
-        let made = try #require(store.commit(strokes(1), on: target, in: Self.size, translates: false).first)
+        let made = try #require(
+            store.commit(strokes(1), on: target, in: Self.size, translates: false).first)
         store.setLines(["JUST", "NOW..."], for: made.id, on: target)
         store.update(made.id, on: target, to: .read)
 
@@ -172,16 +179,23 @@ struct TranslationStoreTests {
     func readStopsForFindText(translates: Bool) async throws {
         let store = TranslationStore()
         let target = page(0)
-        let panel = UIGraphicsImageRenderer(size: CGSize(width: 600, height: 200)).image { context in
+        let panel = UIGraphicsImageRenderer(size: CGSize(width: 600, height: 200)).image {
+            context in
             UIColor.white.setFill()
             context.fill(CGRect(x: 0, y: 0, width: 600, height: 200))
             ("HELLO THERE" as NSString).draw(
                 at: CGPoint(x: 60, y: 60),
-                withAttributes: [.font: UIFont.boldSystemFont(ofSize: 64), .foregroundColor: UIColor.black])
+                withAttributes: [
+                    .font: UIFont.boldSystemFont(ofSize: 64), .foregroundColor: UIColor.black,
+                ])
         }
-        let whole = [[CGPoint(x: 0, y: 0), CGPoint(x: 1, y: 0), CGPoint(x: 1, y: 1), CGPoint(x: 0, y: 1)]]
+        let whole = [
+            [CGPoint(x: 0, y: 0), CGPoint(x: 1, y: 0), CGPoint(x: 1, y: 1), CGPoint(x: 0, y: 1)]
+        ]
         let droplet = try #require(
-            store.commit(whole, on: target, in: CGSize(width: 600, height: 200), translates: translates).first)
+            store.commit(
+                whole, on: target, in: CGSize(width: 600, height: 200), translates: translates
+            ).first)
 
         let text = await store.read(droplet, on: target, from: panel, failures: AppLog.Failures())
 
@@ -195,7 +209,8 @@ struct TranslationStoreTests {
     func translateUnread() throws {
         let store = TranslationStore()
         let target = page(0)
-        let made = try #require(store.commit(strokes(1), on: target, in: Self.size, translates: false).first)
+        let made = try #require(
+            store.commit(strokes(1), on: target, in: Self.size, translates: false).first)
 
         let text = store.translate(made.id, on: target)
 
@@ -273,14 +288,20 @@ struct TranslationStoreTests {
         #expect(store.wanding)
     }
 
-    @Test(arguments: [("!", false), ("a!", false), ("ab", true), ("1?2", true), ("...", false), ("\u{3053}\u{3093}", true)])
+    @Test(arguments: [
+        ("!", false), ("a!", false), ("ab", true), ("1?2", true), ("...", false),
+        ("\u{3053}\u{3093}", true),
+    ])
     func meaningful(text: String, expected: Bool) {
         #expect(TranslationStore.isMeaningful(text) == expected)
     }
 
     @Test
     func detectsJapanese() {
-        let language = TranslationStore.language(of: "\u{3053}\u{308C}\u{306F}\u{65E5}\u{672C}\u{8A9E}\u{3067}\u{66F8}\u{304B}\u{308C}\u{305F}\u{6587}\u{7AE0}\u{3067}\u{3059}")
+        let language = TranslationStore.language(
+            of:
+                "\u{3053}\u{308C}\u{306F}\u{65E5}\u{672C}\u{8A9E}\u{3067}\u{66F8}\u{304B}\u{308C}\u{305F}\u{6587}\u{7AE0}\u{3067}\u{3059}"
+        )
 
         #expect(language?.languageCode == .japanese)
     }

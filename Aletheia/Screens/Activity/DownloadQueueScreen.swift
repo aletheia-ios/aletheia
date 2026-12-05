@@ -46,7 +46,8 @@ struct DownloadQueueScreen: View {
                         QueueSection
                     } else if stored != nil {
                         UnavailableView("No Active Downloads", systemImage: "arrow.down.circle") {
-                            Text("Chapters you download will appear here while they're being saved.")
+                            Text(
+                                "Chapters you download will appear here while they're being saved.")
                         }
                     }
 

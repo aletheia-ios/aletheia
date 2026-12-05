@@ -9,6 +9,7 @@ import Foundation
 import GRDB
 import Tagged
 import Testing
+
 @testable import Aletheia
 
 @Suite("CollectionRecord")
@@ -27,7 +28,8 @@ struct CollectionRecordTests {
     @Test
     func stored() throws {
         let client = try DatabaseClient(inMemory: ())
-        let rule = Rule.condition(RuleCondition(field: .title, comparator: .contains, value: .text("a")))
+        let rule = Rule.condition(
+            RuleCondition(field: .title, comparator: .contains, value: .text("a")))
 
         let fetched = try client.writer.write { db in
             let inserted = try Seed.collection("All Time Favourites", rule: rule, in: db)

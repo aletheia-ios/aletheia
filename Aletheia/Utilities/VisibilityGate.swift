@@ -25,7 +25,9 @@ enum VisibilityGate {
         var insights: Set<Int64> = []
         var recommendations: Set<Int64> = []
 
-        func apply(_ seriesId: Int64, activity level: Visibility, insights blur: Visibility, excluded: Bool) {
+        func apply(
+            _ seriesId: Int64, activity level: Visibility, insights blur: Visibility, excluded: Bool
+        ) {
             if level.rank > (activity[seriesId] ?? .shown).rank { activity[seriesId] = level }
             if blur.rank > 0 { insights.insert(seriesId) }
             if excluded { recommendations.insert(seriesId) }
@@ -91,7 +93,8 @@ extension VisibilityGate {
             let collections = collections[seriesId] ?? []
             let sources = sources[seriesId] ?? []
             guard !collections.isEmpty || !sources.isEmpty else { return true }
-            return !collections.allSatisfy(privacy.isUnlocked) || !sources.allSatisfy(privacy.isUnlocked)
+            return !collections.allSatisfy(privacy.isUnlocked)
+                || !sources.allSatisfy(privacy.isUnlocked)
         }
     }
 
@@ -110,7 +113,8 @@ extension VisibilityGate {
                 WHERE c.\(CollectionRecord.Columns.requiresFaceId.name) = 1
                 """)
         for row in collections {
-            concealed.collections[row["seriesId"], default: []].insert(CollectionRecord.ID(rawValue: row["ownerId"]))
+            concealed.collections[row["seriesId"], default: []].insert(
+                CollectionRecord.ID(rawValue: row["ownerId"]))
         }
 
         let sources = try Row.fetchAll(
@@ -122,7 +126,8 @@ extension VisibilityGate {
                 WHERE s.\(SourceRecord.Columns.requiresFaceId.name) = 1
                 """)
         for row in sources {
-            concealed.sources[row["seriesId"], default: []].insert(SourceRecord.ID(rawValue: row["ownerId"]))
+            concealed.sources[row["seriesId"], default: []].insert(
+                SourceRecord.ID(rawValue: row["ownerId"]))
         }
 
         return concealed

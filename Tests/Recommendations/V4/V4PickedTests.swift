@@ -8,6 +8,7 @@
 import Foundation
 import GRDB
 import Testing
+
 @testable import Aletheia
 
 @Suite(
@@ -19,15 +20,19 @@ struct V4PickedTests {
 
     @Test
     func storedRails() async throws {
-        let ids = try await DatabaseQueue(path: V4Reference.catalogue.path(percentEncoded: false)).read {
-            try Int64.fetchAll(
-                $0,
-                sql: "SELECT id FROM series WHERE popularity_rank IS NOT NULL ORDER BY popularity_rank LIMIT 40")
-        }
+        let ids = try await DatabaseQueue(path: V4Reference.catalogue.path(percentEncoded: false))
+            .read {
+                try Int64.fetchAll(
+                    $0,
+                    sql:
+                        "SELECT id FROM series WHERE popularity_rank IS NOT NULL ORDER BY popularity_rank LIMIT 40"
+                )
+            }
         let now = Date(timeIntervalSince1970: 1_793_000_000)
         let library = ids.enumerated().map { index, id in
             LibrarySeries(
-                id: Int64(index), mangaBaka: id, titles: [], added: now.addingTimeInterval(-90 * Self.day),
+                id: Int64(index), mangaBaka: id, titles: [],
+                added: now.addingTimeInterval(-90 * Self.day),
                 reads: (0..<6).map { now.addingTimeInterval(-Double(index + $0 * 3) * Self.day) },
                 hidden: false, inLibrary: true)
         }
@@ -41,6 +46,7 @@ struct V4PickedTests {
 
         #expect(!built.isEmpty)
         #expect(reused == built)
-        #expect(FileManager.default.fileExists(atPath: cache.appending(path: "picked-rails.json").path))
+        #expect(
+            FileManager.default.fileExists(atPath: cache.appending(path: "picked-rails.json").path))
     }
 }

@@ -520,7 +520,8 @@ private struct Series: Decodable {
     var preferred: String {
         let tagged = (titles ?? []).compactMap { entry in
             entry.title.map {
-                TitleLanguage.Candidate(value: $0, language: entry.language, isPrimary: entry.is_primary == true)
+                TitleLanguage.Candidate(
+                    value: $0, language: entry.language, isPrimary: entry.is_primary == true)
             }
         }
         return TitleLanguage.preferred([.init(value: title, language: nil)] + tagged) ?? title

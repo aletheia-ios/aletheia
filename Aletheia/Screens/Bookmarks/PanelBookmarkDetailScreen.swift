@@ -65,7 +65,9 @@ struct PanelBookmarkDetailScreen: View {
                     .font(.subheadline)
                     .lineLimit(3...5)
                     .padding(dimensions.spacing.space12)
-                    .background(Palette.surface, in: .rect(cornerRadius: dimensions.radius.radius12))
+                    .background(
+                        Palette.surface, in: .rect(cornerRadius: dimensions.radius.radius12)
+                    )
                     .onSubmit { saveNote() }
 
                 OpenChapterButton
@@ -122,7 +124,9 @@ struct PanelBookmarkDetailScreen: View {
         let shape = RoundedRectangle(cornerRadius: dimensions.radius.radius12)
 
         if let panelURL {
-            Button { isPreviewing = true } label: {
+            Button {
+                isPreviewing = true
+            } label: {
                 CoverImage(url: panelURL, contentMode: .fit, decode: .original)
             }
             .buttonStyle(.plain)
@@ -393,7 +397,7 @@ struct PanelBookmarkDetailScreen: View {
 
     private func image() -> UIImage? {
         #if DEBUG
-        if DemoMode.faults("bookmarks-image") { return nil }
+            if DemoMode.faults("bookmarks-image") { return nil }
         #endif
 
         return panelURL.flatMap { UIImage(contentsOfFile: $0.path(percentEncoded: false)) }

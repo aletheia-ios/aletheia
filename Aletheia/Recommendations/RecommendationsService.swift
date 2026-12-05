@@ -112,7 +112,9 @@ actor RecommendationsService {
         return try await track { try await pack.picked(library, now: now) }
     }
 
-    func track(_ work: @escaping @Sendable () async throws -> [Recommendation]) async throws -> [Recommendation] {
+    func track(_ work: @escaping @Sendable () async throws -> [Recommendation]) async throws
+        -> [Recommendation]
+    {
         let task = Task { try await work() }
         picking = task
 
@@ -143,7 +145,8 @@ actor RecommendationsService {
         try await v4().prepareSearch(progress: progress)
     }
 
-    func search(_ text: String, library: [LibrarySeries], limit: Int) async throws -> [StoryResult] {
+    func search(_ text: String, library: [LibrarySeries], limit: Int) async throws -> [StoryResult]
+    {
         try await v4().search(text, library: library, limit: limit)
     }
 

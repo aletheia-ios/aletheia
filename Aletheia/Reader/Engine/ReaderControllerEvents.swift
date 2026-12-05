@@ -33,7 +33,8 @@ protocol ReaderControllerEvents: AnyObject {
     func pageSaved(_ result: Result<Void, Error>)
     func bookmark(_ page: ReaderPage, snapshot: UIImage?)
     func findText(on page: ReaderPage)
-    func separator(for boundary: ReaderBoundary, direction: ReadingDirection) -> ReaderSeparatorModel
+    func separator(for boundary: ReaderBoundary, direction: ReadingDirection)
+        -> ReaderSeparatorModel
     func separatorReached(_ boundary: ReaderBoundary, direction: ReadingDirection)
     func separatorRetry(_ boundary: ReaderBoundary)
     func separatorRetryTracker(_ boundary: ReaderBoundary, service: String)

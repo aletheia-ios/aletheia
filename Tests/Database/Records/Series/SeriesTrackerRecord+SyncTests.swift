@@ -8,6 +8,7 @@
 import GRDB
 import Tagged
 import Testing
+
 @testable import Aletheia
 
 @Suite("SeriesTrackerRecord+Sync")
@@ -29,7 +30,8 @@ struct SeriesTrackerRecordSyncTests {
         return link
     }
 
-    private func reload(_ link: SeriesTrackerRecord, in db: Database) throws -> SeriesTrackerRecord {
+    private func reload(_ link: SeriesTrackerRecord, in db: Database) throws -> SeriesTrackerRecord
+    {
         try #require(try SeriesTrackerRecord.fetchOne(db, key: link.id!.rawValue))
     }
 
@@ -71,7 +73,8 @@ struct SeriesTrackerRecordSyncTests {
         try client.writer.write { db in
             let source = try Seed.source(in: db)
             let series = try Seed.series(in: db)
-            try Seed.chapter(5, origin: Seed.origin(series: series, source: source, in: db), progress: 1, in: db)
+            try Seed.chapter(
+                5, origin: Seed.origin(series: series, source: source, in: db), progress: 1, in: db)
             let live = try link(series, status: .reading, in: db)
 
             try SeriesTrackerRecord.enqueue(for: series.id!, in: db)
@@ -86,7 +89,8 @@ struct SeriesTrackerRecordSyncTests {
         try client.writer.write { db in
             let source = try Seed.source(in: db)
             let series = try Seed.series(in: db)
-            try Seed.chapter(5, origin: Seed.origin(series: series, source: source, in: db), progress: 1, in: db)
+            try Seed.chapter(
+                5, origin: Seed.origin(series: series, source: source, in: db), progress: 1, in: db)
             let inert = try link(series, status: .completed, in: db)
 
             try SeriesTrackerRecord.enqueue(for: series.id!, status: .reading, in: db)
@@ -103,7 +107,8 @@ struct SeriesTrackerRecordSyncTests {
         try client.writer.write { db in
             let source = try Seed.source(in: db)
             let series = try Seed.series(in: db)
-            try Seed.chapter(5, origin: Seed.origin(series: series, source: source, in: db), progress: 1, in: db)
+            try Seed.chapter(
+                5, origin: Seed.origin(series: series, source: source, in: db), progress: 1, in: db)
             let ahead = try link(series, status: .reading, pendingProgress: 10, in: db)
 
             try SeriesTrackerRecord.enqueue(for: series.id!, in: db)
@@ -118,7 +123,8 @@ struct SeriesTrackerRecordSyncTests {
         try client.writer.write { db in
             let source = try Seed.source(in: db)
             let series = try Seed.series(in: db)
-            try Seed.chapter(5, origin: Seed.origin(series: series, source: source, in: db), progress: 1, in: db)
+            try Seed.chapter(
+                5, origin: Seed.origin(series: series, source: source, in: db), progress: 1, in: db)
             let synced = try link(series, status: .reading, remoteProgress: 5, in: db)
 
             try SeriesTrackerRecord.enqueue(for: series.id!, status: .reading, in: db)

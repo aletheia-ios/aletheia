@@ -50,7 +50,7 @@ extension DetailsComposer {
 
         var canForce: Bool {
             #if DEBUG
-            if DemoMode.holds("details-estimating") { return true }
+                if DemoMode.holds("details-estimating") { return true }
             #endif
 
             guard forced == nil, events.count >= Limits.forcedEvents else { return false }
@@ -74,7 +74,7 @@ extension DetailsComposer {
             defer { forcing = false }
 
             #if DEBUG
-            try? await DemoMode.park("details-estimating")
+                try? await DemoMode.park("details-estimating")
             #endif
 
             try? await Task.sleep(for: pause)

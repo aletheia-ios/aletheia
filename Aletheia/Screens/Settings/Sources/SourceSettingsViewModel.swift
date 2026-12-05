@@ -53,7 +53,7 @@ final class SourceSettingsViewModel {
 
         do {
             #if DEBUG
-            try DemoMode.fault("settings-sources")
+                try DemoMode.fault("settings-sources")
             #endif
 
             try await installer.uninstall(slug: record.slug)
@@ -107,12 +107,13 @@ final class SourceSettingsViewModel {
         defer { isLoading = false }
 
         #if DEBUG
-        do { try await DemoMode.park("settings-sources") } catch { return }
+            do { try await DemoMode.park("settings-sources") } catch { return }
         #endif
 
         let loaded = try? await database.reader.read { db in
             (
-                sources: try SourceRecord
+                sources:
+                    try SourceRecord
                     .filter(SourceRecord.Columns.installed == true)
                     .order(SourceRecord.Columns.name.asc)
                     .fetchAll(db),
@@ -128,16 +129,18 @@ final class SourceSettingsViewModel {
     func setHideFromSearch(_ value: SearchVisibility, for id: SourceRecord.ID) async {
         do {
             #if DEBUG
-            try DemoMode.fault("settings-sources")
+                try DemoMode.fault("settings-sources")
             #endif
 
             try await database.writer.write { db in
-                _ = try SourceRecord
+                _ =
+                    try SourceRecord
                     .filter(key: id.rawValue)
                     .updateAll(db, SourceRecord.Columns.hideFromSearch.set(to: value.rawValue))
             }
         } catch {
-            AppLog.shared.log("source \(id.rawValue) search setting failed - \(error)", category: .sources)
+            AppLog.shared.log(
+                "source \(id.rawValue) search setting failed - \(error)", category: .sources)
             failure = Failure(presenting: error, fallback: "Couldn't Save Source Settings")
         }
         await load()
@@ -162,17 +165,19 @@ final class SourceSettingsViewModel {
     func set(_ value: Visibility, at column: Column, for id: SourceRecord.ID) async {
         do {
             #if DEBUG
-            try DemoMode.fault("settings-sources")
+                try DemoMode.fault("settings-sources")
             #endif
 
             try await database.writer.write { db in
-                _ = try SourceRecord
+                _ =
+                    try SourceRecord
                     .filter(key: id.rawValue)
                     .updateAll(db, column.set(to: value.rawValue))
             }
         } catch {
             AppLog.shared.log(
-                "source \(id.rawValue) \(column.name) setting failed - \(error)", category: .sources)
+                "source \(id.rawValue) \(column.name) setting failed - \(error)", category: .sources
+            )
             failure = Failure(presenting: error, fallback: "Couldn't Save Source Settings")
         }
         await load()
@@ -181,12 +186,14 @@ final class SourceSettingsViewModel {
     func setRequiresFaceId(_ value: Bool, for id: SourceRecord.ID) async {
         do {
             try await database.writer.write { db in
-                _ = try SourceRecord
+                _ =
+                    try SourceRecord
                     .filter(key: id.rawValue)
                     .updateAll(db, SourceRecord.Columns.requiresFaceId.set(to: value))
             }
         } catch {
-            AppLog.shared.log("source \(id.rawValue) privacy setting failed - \(error)", category: .sources)
+            AppLog.shared.log(
+                "source \(id.rawValue) privacy setting failed - \(error)", category: .sources)
             failure = Failure(presenting: error, fallback: "Couldn't Save Source Settings")
         }
         await load()

@@ -64,7 +64,8 @@ extension ReaderScreen {
                         guard !vm.translation.wanding else { return }
 
                         presentation.startWand(
-                            pages: engine.visiblePages, translation: vm.translation, detector: detector)
+                            pages: engine.visiblePages, translation: vm.translation,
+                            detector: detector)
                     },
                     onUndo: { vm.translation.undo() },
                     onErase: { vm.translation.erase() },
@@ -138,7 +139,7 @@ extension ReaderScreen {
                 .transition(.move(edge: .bottom).combined(with: .opacity))
                 .task {
                     #if DEBUG
-                    if DemoMode.holds("reader-banner") { return }
+                        if DemoMode.holds("reader-banner") { return }
                     #endif
 
                     try? await Task.sleep(for: ReaderPresentation.Notice.bookmark)

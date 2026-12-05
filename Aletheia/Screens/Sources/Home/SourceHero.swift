@@ -254,19 +254,23 @@ final class CoverWallView: UIView {
         setup = next
 
         stop()
-        strip.subviews.forEach { $0.removeFromSuperview() }
+        for subview in strip.subviews {
+            subview.removeFromSuperview()
+        }
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         strip.layer.removeAllAnimations()
         strip.layer.transform = CATransform3DIdentity
         let sets = SourceHeroMotion.copies(strip: stripWidth, width: width)
-        strip.frame = CGRect(x: -stripWidth, y: 0, width: stripWidth * CGFloat(sets), height: height)
+        strip.frame = CGRect(
+            x: -stripWidth, y: 0, width: stripWidth * CGFloat(sets), height: height)
         CATransaction.commit()
 
         var slots: [[UIImageView]] = Array(repeating: [], count: covers.count)
         for slot in 0..<(covers.count * sets) {
             let imageView = UIImageView(
-                frame: CGRect(x: CGFloat(slot) * coverWidth, y: 0, width: coverWidth, height: height))
+                frame: CGRect(
+                    x: CGFloat(slot) * coverWidth, y: 0, width: coverWidth, height: height))
             imageView.contentMode = .scaleAspectFill
             imageView.clipsToBounds = true
             slots[slot % covers.count].append(imageView)
@@ -288,7 +292,9 @@ final class CoverWallView: UIView {
             ) { result in
                 Task { @MainActor in
                     guard case .success(let value) = result else { return }
-                    views.forEach { $0.image = value.image }
+                    for view in views {
+                        view.image = value.image
+                    }
                 }
             }
             if let task {
@@ -299,7 +305,9 @@ final class CoverWallView: UIView {
     }
 
     func stop() {
-        tasks.forEach { $0.cancel() }
+        for task in tasks {
+            task.cancel()
+        }
         tasks.removeAll()
     }
 

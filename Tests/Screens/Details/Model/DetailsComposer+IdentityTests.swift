@@ -9,6 +9,7 @@ import Foundation
 import GRDB
 import Tagged
 import Testing
+
 @testable import Aletheia
 
 @Suite("DetailsComposer.Identity")
@@ -32,7 +33,9 @@ struct DetailsComposerIdentityTests {
             .map(\.progress)
     }
 
-    private func stored(_ series: SeriesRecord, in client: DatabaseClient) throws -> DetailsComposer.Stored {
+    private func stored(_ series: SeriesRecord, in client: DatabaseClient) throws
+        -> DetailsComposer.Stored
+    {
         try client.reader.read { db in
             try Seed.stored(series.id!, registry: Seed.registry(client), in: db)
         }
@@ -138,10 +141,12 @@ struct DetailsComposerIdentityTests {
                 TitleRecord(id: nil, seriesId: merged.id!, metadataId: nil, value: "Other"), in: db)
 
             for (series, url) in [
-                (target, "https://a.test/1"), (merged, "https://a.test/1"), (merged, "https://a.test/2"),
+                (target, "https://a.test/1"), (merged, "https://a.test/1"),
+                (merged, "https://a.test/2"),
             ] {
                 var cover = CoverRecord(
-                    id: nil, seriesId: series.id!, metadataId: nil, url: URL(string: url)!, path: nil)
+                    id: nil, seriesId: series.id!, metadataId: nil, url: URL(string: url)!,
+                    path: nil)
                 try cover.insert(db)
             }
 
@@ -203,7 +208,8 @@ struct DetailsComposerIdentityTests {
                 startedDate: start, endedDate: start.addingTimeInterval(900))
             try session.insert(db)
             var event = ReadingEventRecord(
-                kind: .chapterCompleted, seriesId: merged.id!, seriesTitle: "Merged", chapterNumber: 3,
+                kind: .chapterCompleted, seriesId: merged.id!, seriesTitle: "Merged",
+                chapterNumber: 3,
                 occurredDate: start.addingTimeInterval(600))
             try event.insert(db)
             return (target, merged)
@@ -240,8 +246,10 @@ struct DetailsComposerIdentityTests {
 
         let (logged, kept, lineage) = try client.reader.read { db in
             (
-                try SeriesEventRecord.filter(SeriesEventRecord.Columns.seriesId == target.id!).fetchAll(db),
-                try SeriesEventRecord.filter(SeriesEventRecord.Columns.seriesId == merged.id!).fetchAll(db),
+                try SeriesEventRecord.filter(SeriesEventRecord.Columns.seriesId == target.id!)
+                    .fetchAll(db),
+                try SeriesEventRecord.filter(SeriesEventRecord.Columns.seriesId == merged.id!)
+                    .fetchAll(db),
                 try SeriesEventRecord.lineage(of: target.id!, in: db)
             )
         }
@@ -256,7 +264,10 @@ struct DetailsComposerIdentityTests {
     func search() throws {
         let client = try DatabaseClient(inMemory: ())
         let (target, merged) = try client.writer.write { db in
-            (try Seed.series(title: "Target", in: db), try Seed.series(title: "Solo Leveling", in: db))
+            (
+                try Seed.series(title: "Target", in: db),
+                try Seed.series(title: "Solo Leveling", in: db)
+            )
         }
 
         try merge(merged, into: target, in: client)
@@ -264,7 +275,8 @@ struct DetailsComposerIdentityTests {
         let found = try client.reader.read { db in
             try Int64.fetchAll(
                 db,
-                sql: "SELECT rowid FROM \(SeriesFTS5View.databaseTableName) WHERE \(SeriesFTS5View.databaseTableName) MATCH ?",
+                sql:
+                    "SELECT rowid FROM \(SeriesFTS5View.databaseTableName) WHERE \(SeriesFTS5View.databaseTableName) MATCH ?",
                 arguments: [FTS5Pattern(matchingAllPrefixesIn: "solo")])
         }
         #expect(found == [target.id!.rawValue])
@@ -298,7 +310,8 @@ struct DetailsComposerIdentityTests {
             let moved = try Seed.origin("m", series: merged, source: source, in: db)
             for number in 1...4 {
                 try Seed.chapter(Double(number), origin: kept, in: db)
-                try Seed.chapter(Double(number), origin: moved, progress: number <= 2 ? 1 : 0, in: db)
+                try Seed.chapter(
+                    Double(number), origin: moved, progress: number <= 2 ? 1 : 0, in: db)
             }
             return (target, merged, kept, moved)
         }
@@ -359,9 +372,11 @@ struct DetailsComposerIdentityTests {
     private func readSeries(in client: DatabaseClient) throws -> SeriesRecord {
         try client.writer.write { db in
             let series = try Seed.series(title: "Tower", in: db)
-            let origin = try Seed.origin("a", series: series, source: try Seed.source("moe.a.source", in: db), in: db)
+            let origin = try Seed.origin(
+                "a", series: series, source: try Seed.source("moe.a.source", in: db), in: db)
             for number in 1...192 {
-                try Seed.chapter(Double(number), origin: origin, progress: number <= 161 ? 1 : 0, in: db)
+                try Seed.chapter(
+                    Double(number), origin: origin, progress: number <= 161 ? 1 : 0, in: db)
             }
             return series
         }
@@ -382,7 +397,8 @@ struct DetailsComposerIdentityTests {
             #expect(chapters.filter { $0.number == 0.1 }.allSatisfy { $0.progress == 1 })
             #expect(chapters.filter { $0.number == 162 }.allSatisfy { $0.progress == 0 })
 
-            let target = try ContinueTarget.resolve(for: [series.id!.rawValue], in: db)[series.id!.rawValue]
+            let target = try ContinueTarget.resolve(for: [series.id!.rawValue], in: db)[
+                series.id!.rawValue]
             #expect(target?.number == 162)
         }
     }
@@ -414,7 +430,8 @@ struct DetailsComposerIdentityTests {
         let series = try readSeries(in: client)
         let held = try await client.writer.write { db in
             let held = try Seed.series(title: "Tower", inLibrary: false, in: db)
-            let origin = try Seed.origin("b", series: held, source: try Seed.source("moe.b.source", in: db), in: db)
+            let origin = try Seed.origin(
+                "b", series: held, source: try Seed.source("moe.b.source", in: db), in: db)
             for number in [0.1] + (1...192).map(Double.init) {
                 try Seed.chapter(number, origin: origin, in: db)
             }

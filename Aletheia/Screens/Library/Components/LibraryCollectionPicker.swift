@@ -39,7 +39,9 @@ struct LibraryCollectionPicker: View {
                     }
                 } footer: {
                     if hidesSmart {
-                        Text("Smart collections aren't listed. Their active filters would add these series back.")
+                        Text(
+                            "Smart collections aren't listed. Their active filters would add these series back."
+                        )
                     }
                 }
             }
@@ -85,10 +87,14 @@ struct LibraryCollectionPicker: View {
         case .add:
             if target.holding == 0 { return Text("Adds \(selected) series") }
             if outside == 0 { return Text("All \(selected) series already in this collection") }
-            return Text("Adds \(outside) series and skips \(target.holding) series already in this collection")
+            return Text(
+                "Adds \(outside) series and skips \(target.holding) series already in this collection"
+            )
         case .remove:
             if outside == 0 { return Text("Removes \(selected) series") }
-            return Text("Removes \(target.holding) series and skips \(outside) series not in this collection")
+            return Text(
+                "Removes \(target.holding) series and skips \(outside) series not in this collection"
+            )
         }
     }
 

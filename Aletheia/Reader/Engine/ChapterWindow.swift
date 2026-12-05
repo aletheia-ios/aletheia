@@ -93,7 +93,9 @@ actor ChapterWindow {
 
     func clear(keeping keep: ReaderChapter.ID? = nil) {
         let survivor = keep.flatMap { id in pages[id].map { (id, $0, landed[id]) } }
-        inFlight.values.forEach { $0.task.cancel() }
+        for load in inFlight.values {
+            load.task.cancel()
+        }
         inFlight.removeAll()
         pages.removeAll()
         landed.removeAll()

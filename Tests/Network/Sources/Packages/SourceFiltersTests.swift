@@ -7,6 +7,7 @@
 
 import Foundation
 import Testing
+
 @testable import Aletheia
 
 @Suite("SourceFilters")
@@ -14,7 +15,10 @@ struct SourceFiltersTests {
     private let filters: [SourceFilter] = [
         .multiSelect(
             id: "tag", name: "Tags",
-            options: [.init(id: "action", name: "Action"), .init(id: "adult", name: "Adult", sensitivity: .adult)],
+            options: [
+                .init(id: "action", name: "Action"),
+                .init(id: "adult", name: "Adult", sensitivity: .adult),
+            ],
             canExclude: true),
         .text(id: "author", name: "Author"),
     ]

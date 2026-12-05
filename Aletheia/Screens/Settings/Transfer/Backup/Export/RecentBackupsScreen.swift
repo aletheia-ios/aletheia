@@ -191,7 +191,7 @@ struct RecentBackupsScreen: View {
 
     private func load() async {
         #if DEBUG
-        do { try await DemoMode.park("settings-recent-backups") } catch { return }
+            do { try await DemoMode.park("settings-recent-backups") } catch { return }
         #endif
 
         (health, entries) = await Self.scan()

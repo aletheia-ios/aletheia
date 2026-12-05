@@ -9,6 +9,7 @@ import CryptoKit
 import Foundation
 import Synchronization
 import Testing
+
 @testable import Aletheia
 
 @Suite("ModelDownloader", .serialized)
@@ -63,7 +64,8 @@ struct ModelDownloaderTests {
             return #"{"path": "\#(path)", "bytes": \#(data.count), "sha256": "\#(digest)"}"#
         }
         let label = contract.map { #", "contract": "\#($0)""# } ?? ""
-        return #"{"version": "\#(version)", "base": "\#(base.absoluteString)", "files": [\#(files.joined(separator: ","))]\#(label)}"#
+        return
+            #"{"version": "\#(version)", "base": "\#(base.absoluteString)", "files": [\#(files.joined(separator: ","))]\#(label)}"#
     }
 
     private func server(_ manifest: String) -> FileServer {
@@ -177,7 +179,8 @@ struct ModelDownloaderTests {
 
     @Test
     func refusesTraversal() async throws {
-        let hostile = #"{"version": "1", "base": "\#(base.absoluteString)", "files": [{"path": "../../escape", "bytes": 1, "sha256": "00"}]}"#
+        let hostile =
+            #"{"version": "1", "base": "\#(base.absoluteString)", "files": [{"path": "../../escape", "bytes": 1, "sha256": "00"}]}"#
         let downloader = ModelDownloader(network: server(hostile))
 
         await #expect(throws: ModelError.self) {

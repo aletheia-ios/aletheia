@@ -274,7 +274,8 @@ extension DownloadStorageSection {
                     angularInset: Layout.donutTrackInset
                 )
                 .foregroundStyle(
-                    item.color.opacity(selectedContributor == item.id ? 0 : Layout.donutTrackOpacity)
+                    item.color.opacity(
+                        selectedContributor == item.id ? 0 : Layout.donutTrackOpacity)
                 )
                 .cornerRadius(Layout.donutTrackCornerRadius)
             }
@@ -285,9 +286,11 @@ extension DownloadStorageSection {
                 SectorMark(
                     angle: .value("Size", item.bytes),
                     innerRadius: .ratio(
-                        isSelected ? Layout.donutValueInnerSelected : Layout.donutValueInnerUnselected),
+                        isSelected
+                            ? Layout.donutValueInnerSelected : Layout.donutValueInnerUnselected),
                     outerRadius: .ratio(
-                        isSelected ? Layout.donutValueOuterSelected : Layout.donutValueOuterUnselected),
+                        isSelected
+                            ? Layout.donutValueOuterSelected : Layout.donutValueOuterUnselected),
                     angularInset: Layout.donutValueInset
                 )
                 .foregroundStyle(item.color)
@@ -298,7 +301,8 @@ extension DownloadStorageSection {
         .contentShape(Rectangle())
         .animation(.spring(duration: 0.3), value: selectedContributor)
         .onTapGesture { location in
-            handleTap(at: location, in: CGSize(width: Layout.donutSize, height: Layout.donutSize),
+            handleTap(
+                at: location, in: CGSize(width: Layout.donutSize, height: Layout.donutSize),
                 contributors: contributors)
         }
     }
@@ -364,7 +368,9 @@ extension DownloadStorageSection {
                 zoom: ZoomSource(id: "storage-\(item.id)", namespace: zoom),
                 sourceID: item.sourceId
             ) {
-                CardTag(Text(ByteCountFormatter.string(fromByteCount: item.bytes, countStyle: .file)), tone: .success)
+                CardTag(
+                    Text(ByteCountFormatter.string(fromByteCount: item.bytes, countStyle: .file)),
+                    tone: .success)
 
                 CardTag(Text("\(percent)% of total"))
             } footer: {

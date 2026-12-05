@@ -7,6 +7,7 @@
 
 import Foundation
 import Testing
+
 @testable import Aletheia
 
 @Suite("SourceIndex")
@@ -53,14 +54,16 @@ struct SourceIndexTests {
         let index = try decode([entry()])
 
         let decoded = try #require(index.sources.first)
-        #expect(decoded.downloadURL.absoluteString == "https://lists.example.test/aletheia/packages/alpha.zip")
+        #expect(
+            decoded.downloadURL.absoluteString
+                == "https://lists.example.test/aletheia/packages/alpha.zip")
         #expect(decoded.iconURL.absoluteString == "https://cdn.example.test/alpha.png")
     }
 
     @Test(arguments: [
-            ["contentRating": "unknown"], ["slug": "../evil"], ["downloadURL": "ftp://x.test/a.zip"],
-            ["contractVersion": "one"],
-        ])
+        ["contentRating": "unknown"], ["slug": "../evil"], ["downloadURL": "ftp://x.test/a.zip"],
+        ["contractVersion": "one"],
+    ])
     func skipsBadEntry(override: [String: String]) throws {
         let bad = entry(slug: "moe.test.bad").merging(override) { _, new in new }
 
@@ -73,7 +76,9 @@ struct SourceIndexTests {
     func requiresIndexURL() throws {
         let data = try JSONSerialization.data(withJSONObject: entry())
 
-        #expect(throws: DecodingError.self) { try JSONDecoder().decode(SourceIndex.Entry.self, from: data) }
+        #expect(throws: DecodingError.self) {
+            try JSONDecoder().decode(SourceIndex.Entry.self, from: data)
+        }
     }
 
     @Test

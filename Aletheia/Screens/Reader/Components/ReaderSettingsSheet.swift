@@ -127,8 +127,9 @@ extension ReaderSettingsSheet {
                     get: { Double(count) },
                     set: { onPreload(Int($0.rounded())) }
                 ),
-                in: Double(ReaderConfiguration.Defaults.minPrefetchCount)...Double(
-                    ReaderConfiguration.Defaults.maxPrefetchCount),
+                in: Double(
+                    ReaderConfiguration.Defaults.minPrefetchCount)...Double(
+                        ReaderConfiguration.Defaults.maxPrefetchCount),
                 step: 1
             ) {
                 Text("Preload")

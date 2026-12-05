@@ -64,6 +64,8 @@ extension ReaderError {
         AppLog.shared.log("chapter \(chapter) \(stage) failed - \(error)", category: .reader)
         if let error = error as? ReaderError { return error }
         if let error = error as? NetworkError, case .offline = error { return .offline(chapter) }
-        return .fetchFailed(chapter, reason: Failure(error, fallback: "Something went wrong loading this chapter.").sentence)
+        return .fetchFailed(
+            chapter,
+            reason: Failure(error, fallback: "Something went wrong loading this chapter.").sentence)
     }
 }

@@ -120,9 +120,9 @@ extension ActivityScreen {
 
     private var demoWaiting: Bool {
         #if DEBUG
-        DemoMode.holds("activity-wifi")
+            DemoMode.holds("activity-wifi")
         #else
-        false
+            false
         #endif
     }
 

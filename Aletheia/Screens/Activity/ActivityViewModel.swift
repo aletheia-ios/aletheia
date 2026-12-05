@@ -28,7 +28,7 @@ final class ActivityViewModel {
         guard stream == nil else { return }
 
         #if DEBUG
-        if DemoMode.holds("activity") { return }
+            if DemoMode.holds("activity") { return }
         #endif
 
         stream = Task { [weak self, database] in
@@ -36,7 +36,7 @@ final class ActivityViewModel {
                 ValueObservation
                 .tracking { db in
                     #if DEBUG
-                    try DemoMode.fault("activity")
+                        try DemoMode.fault("activity")
                     #endif
                     return try Self.stored(in: db)
                 }

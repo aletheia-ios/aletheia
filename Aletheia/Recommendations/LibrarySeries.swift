@@ -36,10 +36,12 @@ struct LibrarySeries: Sendable {
         guard !ids.isEmpty else { return [] }
 
         let titles = Dictionary(
-            grouping: try TitleRecord.filter(ids.contains(TitleRecord.Columns.seriesId)).fetchAll(db),
+            grouping: try TitleRecord.filter(ids.contains(TitleRecord.Columns.seriesId)).fetchAll(
+                db),
             by: \.seriesId.rawValue)
         var links: [Int64: Int64] = [:]
-        for link in try SeriesTrackerRecord
+        for link
+            in try SeriesTrackerRecord
             .filter(SeriesTrackerRecord.Columns.tracker == Tracker.mangaBaka.rawValue)
             .filter(ids.contains(SeriesTrackerRecord.Columns.seriesId))
             .fetchAll(db)

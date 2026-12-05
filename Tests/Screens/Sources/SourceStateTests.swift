@@ -7,6 +7,7 @@
 
 import Foundation
 import Testing
+
 @testable import Aletheia
 
 @Suite("SourceState")
@@ -20,13 +21,16 @@ struct SourceStateTests {
 
     private var unconfigured: FakeSource {
         var source = FakeSource()
-        source.missingSettings = [.text(id: "host", name: "Host", placeholder: nil, optional: false)]
+        source.missingSettings = [
+            .text(id: "host", name: "Host", placeholder: nil, optional: false)
+        ]
         return source
     }
 
     @Test
     func uninstalled() {
-        let state = SourceState(record: record(installed: false), source: FakeSource(), obsolete: true)
+        let state = SourceState(
+            record: record(installed: false), source: FakeSource(), obsolete: true)
 
         #expect(state == .disconnected)
     }
@@ -40,7 +44,8 @@ struct SourceStateTests {
 
     @Test
     func disabled() {
-        let state = SourceState(record: record(disabled: true), source: unconfigured, obsolete: true)
+        let state = SourceState(
+            record: record(disabled: true), source: unconfigured, obsolete: true)
 
         #expect(state == .disabled)
     }

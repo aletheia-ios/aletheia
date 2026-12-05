@@ -49,7 +49,9 @@ struct UpdateCard: View {
 
             Group {
                 if let next {
-                    Text("\(Text("Ch. \(ReadingFormat.number(next))").foregroundStyle(.primary)) of \(totalChapters)")
+                    Text(
+                        "\(Text("Ch. \(ReadingFormat.number(next))").foregroundStyle(.primary)) of \(totalChapters)"
+                    )
                 } else {
                     Text("^[\(totalChapters) chapter](inflect: true)")
                 }

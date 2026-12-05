@@ -145,8 +145,8 @@ final class MigrationComposer<Entry: MigrationEntry> {
 
         do {
             #if DEBUG
-            try await DemoMode.park("settings-migration")
-            try DemoMode.fault("settings-migration")
+                try await DemoMode.park("settings-migration")
+                try DemoMode.fault("settings-migration")
             #endif
 
             let entries = try await source.fetch()
@@ -199,37 +199,38 @@ final class MigrationComposer<Entry: MigrationEntry> {
         rows[index].outcome = nil
 
         #if DEBUG
-        if query != nil, DemoMode.holds("settings-migration-picker") {
-            switch query {
-            case "emptyqq": rows[index].match = .notFound
-            case "failqq": rows[index].match = .failed("Every source failed to respond.")
-            default: do { try await DemoMode.park("settings-migration-picker") } catch {}
+            if query != nil, DemoMode.holds("settings-migration-picker") {
+                switch query {
+                case "emptyqq": rows[index].match = .notFound
+                case "failqq": rows[index].match = .failed("Every source failed to respond.")
+                default: do { try await DemoMode.park("settings-migration-picker") } catch {}
+                }
+
+                return
             }
 
-            return
-        }
-
-        if DemoMode.faults("settings-migration-search") {
-            rows[index].match = .failed("Every source failed to respond.")
-            return
-        }
-
-        do { try await DemoMode.park("settings-migration-searching") } catch { return }
-
-        if DemoMode.holds("settings-migration-notfound") {
-            rows[index].match = .notFound
-            return
-        }
-
-        if DemoMode.holds("settings-migration-found") {
-            let slug = selectedSources.first?.descriptor.slug ?? "demo"
-            let candidates = [title, "\(title) (Remake)"].enumerated().map { offset, name in
-                MigrationCandidate(
-                    sourceSlug: slug, stub: SeriesStub(slug: "demo-\(offset)", title: name, cover: nil))
+            if DemoMode.faults("settings-migration-search") {
+                rows[index].match = .failed("Every source failed to respond.")
+                return
             }
-            rows[index].match = .found(candidates, selected: candidates.first)
-            return
-        }
+
+            do { try await DemoMode.park("settings-migration-searching") } catch { return }
+
+            if DemoMode.holds("settings-migration-notfound") {
+                rows[index].match = .notFound
+                return
+            }
+
+            if DemoMode.holds("settings-migration-found") {
+                let slug = selectedSources.first?.descriptor.slug ?? "demo"
+                let candidates = [title, "\(title) (Remake)"].enumerated().map { offset, name in
+                    MigrationCandidate(
+                        sourceSlug: slug,
+                        stub: SeriesStub(slug: "demo-\(offset)", title: name, cover: nil))
+                }
+                rows[index].match = .found(candidates, selected: candidates.first)
+                return
+            }
         #endif
 
         let attached = rows[index].entry.attachedSourceSlugs
@@ -255,13 +256,13 @@ final class MigrationComposer<Entry: MigrationEntry> {
         withAnimation(.settle) { rows[index].saving = true }
 
         #if DEBUG
-        if DemoMode.holds("settings-migration-found") {
-            withAnimation(.settle) {
-                rows[index].saving = false
-                rows[index].outcome = .saved
+            if DemoMode.holds("settings-migration-found") {
+                withAnimation(.settle) {
+                    rows[index].saving = false
+                    rows[index].outcome = .saved
+                }
+                return
             }
-            return
-        }
         #endif
 
         let outcome = await committing.commit(rows[index].entry, candidate: candidate)

@@ -8,6 +8,7 @@
 import Foundation
 import GRDB
 import Testing
+
 @testable import Aletheia
 
 @Suite("SourceSeriesCounts")
@@ -19,9 +20,12 @@ struct SourceSeriesCountsTests {
         try await client.writer.write { db in
             let alpha = try Seed.source("alpha", in: db)
             let beta = try Seed.source("beta", in: db)
-            try Seed.origin("a1", series: try Seed.series(title: "One", in: db), source: alpha, in: db)
-            try Seed.origin("a2", series: try Seed.series(title: "Two", in: db), source: alpha, in: db)
-            try Seed.origin("b1", series: try Seed.series(title: "Three", in: db), source: beta, in: db)
+            try Seed.origin(
+                "a1", series: try Seed.series(title: "One", in: db), source: alpha, in: db)
+            try Seed.origin(
+                "a2", series: try Seed.series(title: "Two", in: db), source: alpha, in: db)
+            try Seed.origin(
+                "b1", series: try Seed.series(title: "Three", in: db), source: beta, in: db)
         }
 
         let counts = await SourceSeriesCounts.load(from: client)
@@ -49,9 +53,11 @@ struct SourceSeriesCountsTests {
         let client = try DatabaseClient(inMemory: ())
         try await client.writer.write { db in
             let source = try Seed.source("alpha", in: db)
-            try Seed.origin("a1", series: try Seed.series(title: "One", in: db), source: source, in: db)
             try Seed.origin(
-                "a2", series: try Seed.series(title: "Two", inLibrary: false, in: db), source: source,
+                "a1", series: try Seed.series(title: "One", in: db), source: source, in: db)
+            try Seed.origin(
+                "a2", series: try Seed.series(title: "Two", inLibrary: false, in: db),
+                source: source,
                 in: db)
         }
 
@@ -65,8 +71,10 @@ struct SourceSeriesCountsTests {
         let client = try DatabaseClient(inMemory: ())
         try await client.writer.write { db in
             let source = try Seed.source("alpha", in: db)
-            try Seed.origin("a1", series: try Seed.series(title: "One", in: db), source: source, in: db)
-            try Seed.origin("gone", series: try Seed.series(title: "Two", in: db), source: nil, in: db)
+            try Seed.origin(
+                "a1", series: try Seed.series(title: "One", in: db), source: source, in: db)
+            try Seed.origin(
+                "gone", series: try Seed.series(title: "Two", in: db), source: nil, in: db)
         }
 
         let counts = await SourceSeriesCounts.load(from: client)

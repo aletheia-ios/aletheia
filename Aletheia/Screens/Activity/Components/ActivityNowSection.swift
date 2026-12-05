@@ -125,10 +125,13 @@ extension ActivityNowSection {
                             .font(.subheadline)
                             .fontWeight(.medium)
 
-                        Text([scope, seriesTitle ?? "Starting"].compactMap(\.self).joined(separator: " · "))
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                            .lineLimit(1)
+                        Text(
+                            [scope, seriesTitle ?? "Starting"].compactMap(\.self).joined(
+                                separator: " · ")
+                        )
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
 
@@ -163,7 +166,9 @@ extension ActivityNowSection {
             )
             .contentShape(.rect)
             .tappable { onOpenUpdates() }
-            .accessibilityLabel("New Chapters, checking \(completed) of \(total). Opens new chapters.")
+            .accessibilityLabel(
+                "New Chapters, checking \(completed) of \(total). Opens new chapters."
+            )
             .accessibilityAction(named: "Stop Checking") { onCancelRefresh() }
         }
     }
@@ -212,9 +217,10 @@ extension ActivityNowSection {
                     Text(
                         waiting
                             ? "Waiting for Wi-Fi · ^[\(chapters) chapter](inflect: true)"
-                            : "Downloading · ^[\(chapters) chapter](inflect: true)")
-                        .font(.subheadline)
-                        .fontWeight(.medium)
+                            : "Downloading · ^[\(chapters) chapter](inflect: true)"
+                    )
+                    .font(.subheadline)
+                    .fontWeight(.medium)
 
                     ProgressView(value: progress)
                         .tint(.brand)

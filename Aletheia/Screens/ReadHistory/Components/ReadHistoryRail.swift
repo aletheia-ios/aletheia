@@ -140,7 +140,8 @@ struct ReadHistoryRail: View {
                     .lineLimit(1)
             }
 
-            if totalCount > 0, let first = session.finished.first, let last = session.finished.last {
+            if totalCount > 0, let first = session.finished.first, let last = session.finished.last
+            {
                 Track(first: first, last: last)
             }
         }
@@ -190,7 +191,8 @@ struct ReadHistoryRail: View {
                 x: size.width * start, y: 0,
                 width: max(size.width * (end - start), size.height), height: size.height)
 
-            context.fill(Capsule().path(in: CGRect(origin: .zero, size: size)), with: .style(.quaternary))
+            context.fill(
+                Capsule().path(in: CGRect(origin: .zero, size: size)), with: .style(.quaternary))
             if readWidth > 0 {
                 let read = CGRect(x: 0, y: 0, width: readWidth, height: size.height)
                 context.fill(Capsule().path(in: read), with: .style(.tertiary))
@@ -254,7 +256,8 @@ struct ReadHistoryRail: View {
                 .padding(Layout.nodeInset)
         case .dotted:
             Circle()
-                .strokeBorder(Palette.brand, style: StrokeStyle(lineWidth: Layout.line, dash: Layout.dash))
+                .strokeBorder(
+                    Palette.brand, style: StrokeStyle(lineWidth: Layout.line, dash: Layout.dash))
         case .check:
             Circle()
                 .fill(Palette.success)

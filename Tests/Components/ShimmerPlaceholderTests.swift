@@ -66,7 +66,8 @@ struct ShimmerPlaceholderTests {
         return identifiers(in: body).contains { identifier in
             guard
                 let line = lines.firstIndex(where: {
-                    $0.contains("var \(identifier): some View {") || $0.contains("func \(identifier)(")
+                    $0.contains("var \(identifier): some View {")
+                        || $0.contains("func \(identifier)(")
                 })
             else {
                 return false
@@ -84,9 +85,13 @@ struct ShimmerPlaceholderTests {
 
     static func guarded(_ lines: [String], before start: Int, after end: Int) -> Bool {
         let above = Array(
-            lines.prefix(start).reversed().prefix { $0.trimmingCharacters(in: .whitespaces).hasPrefix(".") })
+            lines.prefix(start).reversed().prefix {
+                $0.trimmingCharacters(in: .whitespaces).hasPrefix(".")
+            })
         let below = Array(
-            lines.dropFirst(end + 1).prefix { $0.trimmingCharacters(in: .whitespaces).hasPrefix(".") })
+            lines.dropFirst(end + 1).prefix {
+                $0.trimmingCharacters(in: .whitespaces).hasPrefix(".")
+            })
         return (above + below).contains { $0.contains(".onFailure") }
     }
 
@@ -97,7 +102,9 @@ struct ShimmerPlaceholderTests {
             .deletingLastPathComponent()
         let folder = root.appending(path: "Aletheia").resolvingSymlinksInPath()
         let depth = folder.pathComponents.count
-        guard let files = FileManager.default.enumerator(at: folder, includingPropertiesForKeys: nil) else {
+        guard
+            let files = FileManager.default.enumerator(at: folder, includingPropertiesForKeys: nil)
+        else {
             throw CocoaError(.fileReadNoSuchFile)
         }
 
@@ -113,7 +120,9 @@ struct ShimmerPlaceholderTests {
     @Test func onlyCoverImageShimmersAPlaceholder() throws {
         let sources = try Self.sources()
         #expect(sources["Components/CoverImage.swift"] != nil)
-        #expect(Self.matches(in: sources).filter { !$0.hasPrefix("Components/CoverImage.swift:") } == [])
+        #expect(
+            Self.matches(in: sources).filter { !$0.hasPrefix("Components/CoverImage.swift:") } == []
+        )
     }
 
     @Test func findsARawShimmerPlaceholder() {

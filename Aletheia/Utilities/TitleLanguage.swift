@@ -24,7 +24,8 @@ enum TitleLanguage {
             .enumerated()
             .filter { !$0.element.value.isEmpty }
             .min { lhs, rhs in
-                let left = rank(lhs.element.language), right = rank(rhs.element.language)
+                let left = rank(lhs.element.language)
+                let right = rank(rhs.element.language)
                 if left != right { return left < right }
                 if lhs.element.isPrimary != rhs.element.isPrimary { return lhs.element.isPrimary }
                 return lhs.offset < rhs.offset

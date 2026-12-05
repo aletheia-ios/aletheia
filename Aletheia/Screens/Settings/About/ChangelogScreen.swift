@@ -113,9 +113,11 @@ struct ChangelogScreen: View {
                     }
                 }
                 .contentShape(.rect)
-                .modifier(FoldTap(enabled: foldable) {
-                    withAnimation(.snappy) { openedFixes.formSymmetricDifference([key]) }
-                })
+                .modifier(
+                    FoldTap(enabled: foldable) {
+                        withAnimation(.snappy) { openedFixes.formSymmetricDifference([key]) }
+                    }
+                )
                 .accessibilityElement(children: .combine)
 
                 if open {
@@ -187,8 +189,11 @@ struct ChangelogScreen: View {
         let start = revision.started
         let end = revision.releases.map(\.date).max() ?? start
         let calendar = Calendar.current
-        let sameYear = calendar.component(.year, from: start) == calendar.component(.year, from: end)
-        let sameMonth = sameYear && calendar.component(.month, from: start) == calendar.component(.month, from: end)
+        let sameYear =
+            calendar.component(.year, from: start) == calendar.component(.year, from: end)
+        let sameMonth =
+            sameYear
+            && calendar.component(.month, from: start) == calendar.component(.month, from: end)
         let full = Date.FormatStyle().month(.abbreviated).year()
 
         if sameMonth { return start.formatted(full) }

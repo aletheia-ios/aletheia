@@ -71,7 +71,8 @@ extension SeriesRecord {
                 existing = hit
             }
 
-            let candidates = libraryTitles
+            let candidates =
+                libraryTitles
                 .filter { $0.value.localizedCaseInsensitiveCompare(stub.title) == .orderedSame }
                 .map(\.seriesId)
 

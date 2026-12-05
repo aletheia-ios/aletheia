@@ -60,7 +60,9 @@ struct SearchComposer: View {
         .animation(.settle, value: text.isEmpty)
         .padding(.horizontal, dimensions.spacing.space12)
         .padding(.vertical, dimensions.spacing.space16)
-        .background(.surface, in: .rect(cornerRadius: dimensions.radius.radius12, style: .continuous))
+        .background(
+            .surface, in: .rect(cornerRadius: dimensions.radius.radius12, style: .continuous)
+        )
         .animation(.settle, value: expanded)
         .sensoryFeedback(.impact(weight: .medium), trigger: sends)
         .onKeyPress(.escape) {

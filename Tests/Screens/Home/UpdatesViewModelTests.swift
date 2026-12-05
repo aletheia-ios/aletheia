@@ -9,6 +9,7 @@ import Foundation
 import GRDB
 import Tagged
 import Testing
+
 @testable import Aletheia
 
 @MainActor
@@ -18,11 +19,14 @@ struct UpdatesViewModelTests {
     private nonisolated static let added = Date(timeIntervalSince1970: 1_767_571_200)
     private nonisolated static let now = added.addingTimeInterval(30 * 86_400)
 
-    private func model(_ client: DatabaseClient, sources: [Source] = [FakeSource()]) -> UpdatesViewModel {
+    private func model(_ client: DatabaseClient, sources: [Source] = [FakeSource()])
+        -> UpdatesViewModel
+    {
         let registry = Compositor.Registry(sources: sources, database: client)
         return UpdatesViewModel(
             database: client,
-            assets: Compositor.Assets(database: client, registry: registry, network: NetworkService()),
+            assets: Compositor.Assets(
+                database: client, registry: registry, network: NetworkService()),
             registry: registry)
     }
 
@@ -31,7 +35,8 @@ struct UpdatesViewModelTests {
         _ title: String, published: Date, source: SourceRecord, in db: Database
     ) throws -> SeriesRecord {
         let series = try Seed.series(title: title, configure: { $0.addedDate = added }, in: db)
-        var chapter = try Seed.chapter(1, origin: Seed.origin(title, series: series, source: source, in: db), in: db)
+        var chapter = try Seed.chapter(
+            1, origin: Seed.origin(title, series: series, source: source, in: db), in: db)
         chapter.publishedDate = published
         try chapter.update(db)
         return series
@@ -42,8 +47,10 @@ struct UpdatesViewModelTests {
         let client = try DatabaseClient(inMemory: ())
         let shown = try await client.writer.write { db in
             let source = try Seed.source(in: db)
-            let shown = try Self.updated("Alpha", published: Self.added.addingTimeInterval(86_400), source: source, in: db)
-            let hidden = try Self.updated("Beta", published: Self.added.addingTimeInterval(86_400), source: source, in: db)
+            let shown = try Self.updated(
+                "Alpha", published: Self.added.addingTimeInterval(86_400), source: source, in: db)
+            let hidden = try Self.updated(
+                "Beta", published: Self.added.addingTimeInterval(86_400), source: source, in: db)
             var secret = CollectionRecord(name: "Secret", hideFromHome: true)
             try secret.insert(db)
             try Seed.member(hidden, of: secret, in: db)
@@ -66,8 +73,10 @@ struct UpdatesViewModelTests {
         let client = try DatabaseClient(inMemory: ())
         let shown = try await client.writer.write { db in
             let source = try Seed.source(in: db)
-            let shown = try Self.updated("Alpha", published: Self.added.addingTimeInterval(86_400), source: source, in: db)
-            let hidden = try Self.updated("Beta", published: Self.added.addingTimeInterval(86_400), source: source, in: db)
+            let shown = try Self.updated(
+                "Alpha", published: Self.added.addingTimeInterval(86_400), source: source, in: db)
+            let hidden = try Self.updated(
+                "Beta", published: Self.added.addingTimeInterval(86_400), source: source, in: db)
             var secret = CollectionRecord(name: "Secret", activityVisibility: .hidden)
             try secret.insert(db)
             try Seed.member(hidden, of: secret, in: db)
@@ -85,7 +94,9 @@ struct UpdatesViewModelTests {
     func observeNeedsReadableSource() async throws {
         let client = try DatabaseClient(inMemory: ())
         _ = try await client.writer.write { db in
-            try Self.updated("Alpha", published: Self.added.addingTimeInterval(86_400), source: try Seed.source(in: db), in: db)
+            try Self.updated(
+                "Alpha", published: Self.added.addingTimeInterval(86_400),
+                source: try Seed.source(in: db), in: db)
         }
         let vm = model(client, sources: [])
 
@@ -114,7 +125,8 @@ struct UpdatesViewModelTests {
         let client = try DatabaseClient(inMemory: ())
         let (covered, bare, hidden) = try await client.writer.write { db in
             let covered = try Seed.series(title: "Alpha", in: db)
-            var cover = CoverRecord(id: nil, seriesId: covered.id!, metadataId: nil, url: Seed.url, path: nil)
+            var cover = CoverRecord(
+                id: nil, seriesId: covered.id!, metadataId: nil, url: Seed.url, path: nil)
             try cover.insert(db)
             let bare = try Seed.series(title: "Beta", in: db)
             let hidden = try Seed.series(title: "Gamma", in: db)

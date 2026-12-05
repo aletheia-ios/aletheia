@@ -9,12 +9,15 @@ import Foundation
 import GRDB
 import Tagged
 import Testing
+
 @testable import Aletheia
 
 @Suite("CollectionGate")
 struct CollectionGateTests {
 
-    private nonisolated static func collection(_ name: String, hidden: Bool, in db: Database) throws -> CollectionRecord {
+    private nonisolated static func collection(_ name: String, hidden: Bool, in db: Database) throws
+        -> CollectionRecord
+    {
         var collection = CollectionRecord(name: name, hideFromHome: hidden)
         try collection.insert(db)
         return collection

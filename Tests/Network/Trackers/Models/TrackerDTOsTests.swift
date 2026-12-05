@@ -7,12 +7,14 @@
 
 import Foundation
 import Testing
+
 @testable import Aletheia
 
 @Suite("TrackerCandidate")
 struct TrackerCandidateTests {
 
-    @Test(arguments: [
+    @Test(
+        arguments: [
             ("Novel", true), ("Light novel", true), ("Light_novel", true), ("NOVEL", true),
             ("One-shot", false), (nil, false),
         ] as [(String?, Bool)])
@@ -42,7 +44,8 @@ struct TrackerEntryTests {
     @Test
     func candidate() {
         let entry = TrackerEntry(
-            remoteId: 7, title: "T", totalChapters: 20, cover: URL(string: "https://cdn.test/c.jpg"),
+            remoteId: 7, title: "T", totalChapters: 20,
+            cover: URL(string: "https://cdn.test/c.jpg"),
             year: 2019, authors: "A", synopsis: "S", format: "Novel", publication: .Hiatus,
             adult: true, entryId: 3, status: .reading, progress: 4)
 

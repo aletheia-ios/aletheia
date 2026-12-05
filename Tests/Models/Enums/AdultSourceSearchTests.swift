@@ -6,16 +6,17 @@
 //
 
 import Testing
+
 @testable import Aletheia
 
 @Suite("AdultSourceSearch")
 struct AdultSourceSearchTests {
 
     @Test(arguments: [
-            (AdultSourceSearch.hidden, false, false),
-            (.blurred, true, true),
-            (.shown, true, false),
-        ])
+        (AdultSourceSearch.hidden, false, false),
+        (.blurred, true, true),
+        (.shown, true, false),
+    ])
     func states(state: AdultSourceSearch, joins: Bool, blurs: Bool) {
         #expect(state.joinsSearch == joins)
         #expect(state.blursCovers == blurs)

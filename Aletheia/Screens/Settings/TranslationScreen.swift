@@ -221,9 +221,9 @@ extension TranslationScreen {
 
     fileprivate static var demoDetector: Bool {
         #if DEBUG
-        DemoMode.holds("translation-detector")
+            DemoMode.holds("translation-detector")
         #else
-        false
+            false
         #endif
     }
 
@@ -411,13 +411,13 @@ extension TranslationScreen {
 extension TranslationScreen {
     fileprivate func load() async {
         #if DEBUG
-        do { try await DemoMode.park("settings-translations") } catch { return }
+            do { try await DemoMode.park("settings-translations") } catch { return }
         #endif
 
         var sources = await TranslationAvailability.sources()
 
         #if DEBUG
-        if DemoMode.faults("settings-translations-empty") { sources = [] }
+            if DemoMode.faults("settings-translations-empty") { sources = [] }
         #endif
 
         statuses = Dictionary(uniqueKeysWithValues: sources.map { ($0.id, $0.installed) })

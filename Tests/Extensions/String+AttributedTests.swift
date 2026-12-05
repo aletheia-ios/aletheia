@@ -7,6 +7,7 @@
 
 import Foundation
 import Testing
+
 @testable import Aletheia
 
 @Suite("String+Attributed")
@@ -14,7 +15,8 @@ struct StringAttributedTests {
 
     @Test
     func htmlBecomesMarkdown() {
-        let synopsis = "<i>Soft BL Short Story Collection </i><br><br>\n1. <b>Cheotsarang</b> (<u>first</u>)"
+        let synopsis =
+            "<i>Soft BL Short Story Collection </i><br><br>\n1. <b>Cheotsarang</b> (<u>first</u>)"
 
         let cleaned = synopsis.synopsisMarkdown
 
@@ -23,7 +25,8 @@ struct StringAttributedTests {
 
     @Test
     func storyBracketsSurvive() {
-        let synopsis = "<You have obtained Friendly Plant Lv.1> <You have obtained Blessing of XXX Lv.1>"
+        let synopsis =
+            "<You have obtained Friendly Plant Lv.1> <You have obtained Blessing of XXX Lv.1>"
 
         let cleaned = synopsis.synopsisMarkdown
 
@@ -41,16 +44,20 @@ struct StringAttributedTests {
 
     @Test
     func blocksAreRewritten() {
-        let synopsis = "Story.\n\n---\n\n## Notes\n- Includes 1 extra chapter.\n> Based on the shorts\n___"
+        let synopsis =
+            "Story.\n\n---\n\n## Notes\n- Includes 1 extra chapter.\n> Based on the shorts\n___"
 
         let cleaned = synopsis.synopsisMarkdown
 
-        #expect(cleaned == "Story.\n\n**Notes**\n\u{2022} Includes 1 extra chapter.\nBased on the shorts")
+        #expect(
+            cleaned
+                == "Story.\n\n**Notes**\n\u{2022} Includes 1 extra chapter.\nBased on the shorts")
     }
 
     @Test
     func whitespaceIsNormalised() {
-        let synopsis = "\"Never forgive me.\"\r\nMargret\\\\n\\\\nBoth of them  \n  \n\n\n(Source: Mangadex)  "
+        let synopsis =
+            "\"Never forgive me.\"\r\nMargret\\\\n\\\\nBoth of them  \n  \n\n\n(Source: Mangadex)  "
 
         let cleaned = synopsis.synopsisMarkdown
 
@@ -59,11 +66,14 @@ struct StringAttributedTests {
 
     @Test
     func inlineMarkdownIsRendered() {
-        let synopsis = "**Don't judge a book.** *Source: Webtoon* thirty-\\*BEEP\\* [Yen Press](https://yenpress.com)"
+        let synopsis =
+            "**Don't judge a book.** *Source: Webtoon* thirty-\\*BEEP\\* [Yen Press](https://yenpress.com)"
 
         let text = synopsis.toSynopsis()
 
-        #expect(String(text.characters) == "Don't judge a book. Source: Webtoon thirty-*BEEP* Yen Press")
+        #expect(
+            String(text.characters) == "Don't judge a book. Source: Webtoon thirty-*BEEP* Yen Press"
+        )
         #expect(text.runs.contains { $0.link == URL(string: "https://yenpress.com") })
     }
 

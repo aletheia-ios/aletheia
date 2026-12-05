@@ -7,6 +7,7 @@
 
 import Foundation
 import Testing
+
 @testable import Aletheia
 
 @Suite("V3Pack.shareWeights")
@@ -35,7 +36,9 @@ struct V3PackShareWeightsTests {
 
         let weights = model.appending(path: "weights")
         #expect(try Data(contentsOf: weights.appending(path: "weight.bin")) == bytes)
-        #expect(try FileManager.default.contentsOfDirectory(atPath: weights.path(percentEncoded: false)) == ["weight.bin"])
+        #expect(
+            try FileManager.default.contentsOfDirectory(atPath: weights.path(percentEncoded: false))
+                == ["weight.bin"])
     }
 
     @Test
@@ -135,7 +138,8 @@ struct V3PackTests {
             guard !Self.knownTies.contains(reference.case) else { continue }
             let expected = Set(reference.expected.prefix(Self.top))
             let got = Set(prediction.ids.prefix(Self.top))
-            overlaps.append(Double(expected.intersection(got).count) / Double(max(expected.count, 1)))
+            overlaps.append(
+                Double(expected.intersection(got).count) / Double(max(expected.count, 1)))
         }
 
         let mean = overlaps.reduce(0, +) / Double(max(overlaps.count, 1))

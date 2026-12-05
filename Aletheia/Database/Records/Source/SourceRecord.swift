@@ -206,28 +206,28 @@ extension SourceRecord {
 extension SourceRecord {
     var displayedVersion: String {
         #if DEBUG
-        if DemoSources.shared != nil { return "" }
+            if DemoSources.shared != nil { return "" }
         #endif
         return version
     }
 
     var displayedHash: String {
         #if DEBUG
-        if DemoSources.shared != nil { return "" }
+            if DemoSources.shared != nil { return "" }
         #endif
         return hash
     }
 
     var displayedListHost: String? {
         #if DEBUG
-        if DemoSources.shared != nil { return nil }
+            if DemoSources.shared != nil { return nil }
         #endif
         return listURL?.host()
     }
 
     var displayedVersionOrSlug: String {
         #if DEBUG
-        if DemoSources.shared != nil { return "" }
+            if DemoSources.shared != nil { return "" }
         #endif
         return version.isEmpty ? slug : version
     }

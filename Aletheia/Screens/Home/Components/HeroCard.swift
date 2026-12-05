@@ -87,30 +87,32 @@ extension HeroCard {
 
             if let sample = Self.sample(for: geometry.size) {
                 CoverImage(
-                    url: entry.cover, sourceID: entry.sourceId, decode: .fill(sample))
-                    .frame(width: width, height: geometry.size.height)
-                    .blur(radius: Layout.backdropBlur, opaque: true)
-                    .overlay(alignment: .top) {
-                        CoverImage(
-                            url: entry.cover, sourceID: entry.sourceId, decode: .fill(sample))
-                            .frame(width: width, height: geometry.size.height, alignment: .top)
-                            .clipped()
-                            .mask {
-                                LinearGradient(
-                                    stops: [
-                                        .init(color: .black, location: Layout.blurStart),
-                                        .init(color: .clear, location: Layout.blurEnd),
-                                    ],
-                                    startPoint: .top,
-                                    endPoint: .bottom
-                                )
-                            }
-                    }
-                    .scrollTransition(.interactive, axis: .horizontal) { content, phase in
-                        content.offset(x: phase.value * travel)
-                    }
-                    .frame(width: geometry.size.width, height: geometry.size.height)
+                    url: entry.cover, sourceID: entry.sourceId, decode: .fill(sample)
+                )
+                .frame(width: width, height: geometry.size.height)
+                .blur(radius: Layout.backdropBlur, opaque: true)
+                .overlay(alignment: .top) {
+                    CoverImage(
+                        url: entry.cover, sourceID: entry.sourceId, decode: .fill(sample)
+                    )
+                    .frame(width: width, height: geometry.size.height, alignment: .top)
                     .clipped()
+                    .mask {
+                        LinearGradient(
+                            stops: [
+                                .init(color: .black, location: Layout.blurStart),
+                                .init(color: .clear, location: Layout.blurEnd),
+                            ],
+                            startPoint: .top,
+                            endPoint: .bottom
+                        )
+                    }
+                }
+                .scrollTransition(.interactive, axis: .horizontal) { content, phase in
+                    content.offset(x: phase.value * travel)
+                }
+                .frame(width: geometry.size.width, height: geometry.size.height)
+                .clipped()
             }
         }
     }
@@ -208,7 +210,9 @@ extension HeroCard {
                     .accessibilityLabel(
                         syncing
                             ? "Tracked on \(tracker.name)"
-                            : linked ? "Linked to \(tracker.name), sign in to sync" : "Not tracked on \(tracker.name)")
+                            : linked
+                                ? "Linked to \(tracker.name), sign in to sync"
+                                : "Not tracked on \(tracker.name)")
             }
         }
         .accessibilityElement(children: .combine)
@@ -228,7 +232,8 @@ extension HeroCard {
                 .contentShape(.capsule)
                 .tappable(action: onContinue)
                 .accessibilityValue(
-                    resuming ? Text(fraction, format: .percent.precision(.fractionLength(0))) : Text(""))
+                    resuming
+                        ? Text(fraction, format: .percent.precision(.fractionLength(0))) : Text(""))
 
             Spacer(minLength: 0)
 
@@ -254,7 +259,9 @@ extension HeroCard {
                 Capsule()
                     .inset(by: inset)
                     .trim(from: 0, to: fraction)
-                    .stroke(.textPrimary, style: StrokeStyle(lineWidth: Layout.ringWidth, lineCap: .round))
+                    .stroke(
+                        .textPrimary,
+                        style: StrokeStyle(lineWidth: Layout.ringWidth, lineCap: .round))
             }
             .allowsHitTesting(false)
         }

@@ -6,15 +6,15 @@
 //
 
 #if DEBUG
-import Foundation
+    import Foundation
 
-extension DemoMode {
-    static let bannerFlag = "AletheiaDemoBanner"
+    extension DemoMode {
+        static let bannerFlag = "AletheiaDemoBanner"
 
-    static var banner: String? { UserDefaults.standard.string(forKey: bannerFlag) }
+        static var banner: String? { UserDefaults.standard.string(forKey: bannerFlag) }
 
-    static func shows(_ name: String) -> Bool {
-        banner?.split(separator: ",").contains { $0 == name } == true
+        static func shows(_ name: String) -> Bool {
+            banner?.split(separator: ",").contains { $0 == name } == true
+        }
     }
-}
 #endif

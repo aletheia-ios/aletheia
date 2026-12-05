@@ -57,7 +57,7 @@ final class SourceHomeViewModel {
             }
 
         #if DEBUG
-        let listURL = DemoSources.shared == nil ? listURL : nil
+            let listURL = DemoSources.shared == nil ? listURL : nil
         #endif
         guard let listURL else {
             provenance = .file
@@ -80,7 +80,7 @@ final class SourceHomeViewModel {
 
         do {
             #if DEBUG
-            try DemoMode.fault("sources-revert")
+                try DemoMode.fault("sources-revert")
             #endif
 
             try await installer.revert(slug: source.descriptor.slug)
@@ -95,11 +95,11 @@ final class SourceHomeViewModel {
         guard heroEntries.isEmpty else { return }
 
         #if DEBUG
-        do { try await DemoMode.park("source-home") } catch { return }
-        if DemoMode.faults("source-hero-empty") {
-            isLoadingHero = false
-            return
-        }
+            do { try await DemoMode.park("source-home") } catch { return }
+            if DemoMode.faults("source-hero-empty") {
+                isLoadingHero = false
+                return
+            }
         #endif
 
         let presets = source.presets

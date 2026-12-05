@@ -70,7 +70,7 @@ final class FailuresViewModel {
         guard stream == nil else { return }
 
         #if DEBUG
-        if DemoMode.holds("failures") { return }
+            if DemoMode.holds("failures") { return }
         #endif
 
         stream = Task { [weak self, database] in
@@ -78,7 +78,7 @@ final class FailuresViewModel {
                 ValueObservation
                 .tracking { db -> (origins: [Entry], links: [TrackerEntry]) in
                     #if DEBUG
-                    try DemoMode.fault("failures")
+                        try DemoMode.fault("failures")
                     #endif
 
                     return (origins: try Self.stored(in: db), links: try Self.links(in: db))
@@ -226,18 +226,23 @@ extension FailuresViewModel {
             }
 
         case .series:
-            return group(entries, by: { String($0.seriesId) }) { id, rows in
-                Section(
-                    id: id,
-                    title: rows[0].title,
-                    count: rows.count,
-                    sourceSlug: nil,
-                    entries: rows.sorted {
-                        $0.sourceName.localizedStandardCompare($1.sourceName) == .orderedAscending
-                    },
-                    markers: Self.markers(rows, by: \.sourceName)
-                )
-            }
+            return group(
+                entries,
+                by: { String($0.seriesId) },
+                into: { id, rows in
+                    Section(
+                        id: id,
+                        title: rows[0].title,
+                        count: rows.count,
+                        sourceSlug: nil,
+                        entries: rows.sorted {
+                            $0.sourceName.localizedStandardCompare($1.sourceName)
+                                == .orderedAscending
+                        },
+                        markers: Self.markers(rows, by: \.sourceName)
+                    )
+                }
+            )
         }
     }
 

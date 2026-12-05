@@ -36,7 +36,9 @@ struct SourceDescriptor: Sendable, Hashable {
 
 extension SourceDescriptor {
     static func refererHeaders(_ referer: URL?) -> [String: String] {
-        guard let referer, let scheme = referer.scheme, let host = referer.host() else { return [:] }
+        guard let referer, let scheme = referer.scheme, let host = referer.host() else {
+            return [:]
+        }
 
         var origin = "\(scheme)://\(host)"
 
@@ -96,7 +98,8 @@ extension SourceDescriptor {
     ) -> [String: String] {
         guard let credential else { return base }
 
-        return merged(base, with: sharingSession ? credential.requestHeaders : credential.agentHeaders)
+        return merged(
+            base, with: sharingSession ? credential.requestHeaders : credential.agentHeaders)
     }
 
     static func merged(_ base: [String: String], with layer: [String: String]) -> [String: String] {
@@ -145,21 +148,21 @@ extension SourceDescriptor {
 
     var displayedVersion: String {
         #if DEBUG
-        if DemoSources.shared != nil { return "" }
+            if DemoSources.shared != nil { return "" }
         #endif
         return version
     }
 
     var displayedShortFingerprint: String {
         #if DEBUG
-        if DemoSources.shared != nil { return "" }
+            if DemoSources.shared != nil { return "" }
         #endif
         return shortFingerprint
     }
 
     func displayedIdentity(list: URL?) -> String {
         #if DEBUG
-        if DemoSources.shared != nil { return "" }
+            if DemoSources.shared != nil { return "" }
         #endif
         return identity(list: list)
     }
@@ -194,29 +197,31 @@ extension SourceDescriptor {
         self.slug = manifest.slug
 
         #if DEBUG
-        let city = DemoSources.shared?.city(for: manifest.slug)
-        self.name = city?.name ?? manifest.name
-        self.description = city == nil ? manifest.description : ""
+            let city = DemoSources.shared?.city(for: manifest.slug)
+            self.name = city?.name ?? manifest.name
+            self.description = city == nil ? manifest.description : ""
         #else
-        self.name = manifest.name
-        self.description = manifest.description
+            self.name = manifest.name
+            self.description = manifest.description
         #endif
 
         self.version = manifest.version
         self.contractVersion = manifest.contractVersion
 
         #if DEBUG
-        self.icon = city?.icon ?? icon
+            self.icon = city?.icon ?? icon
         #else
-        self.icon = icon
+            self.icon = icon
         #endif
 
         self.languages = manifest.languages
 
         #if DEBUG
-        self.baseURL = DemoStore.shared?.mode == .replay ? city?.baseURL ?? resolvedBaseURL : resolvedBaseURL
+            self.baseURL =
+                DemoStore.shared?.mode == .replay
+                ? city?.baseURL ?? resolvedBaseURL : resolvedBaseURL
         #else
-        self.baseURL = resolvedBaseURL
+            self.baseURL = resolvedBaseURL
         #endif
 
         let legacyReferer = try manifest.referer.map { try url($0, "referer") }

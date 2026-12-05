@@ -8,6 +8,7 @@
 import Foundation
 import GRDB
 import Testing
+
 @testable import Aletheia
 
 @Suite("SourceLists")
@@ -72,10 +73,10 @@ struct SourceListsTests {
     private let listURL = URL(string: "https://list.example.test/aletheia/index.json")!
 
     @Test(arguments: [
-            ("https://example.test/list", "https://example.test/list/index.json"),
-            ("https://example.test/list/", "https://example.test/list/index.json"),
-            ("https://example.test", "https://example.test/index.json"),
-        ])
+        ("https://example.test/list", "https://example.test/list/index.json"),
+        ("https://example.test/list/", "https://example.test/list/index.json"),
+        ("https://example.test", "https://example.test/index.json"),
+    ])
     func appendsIndex(raw: String, expected: String) throws {
         let url = try #require(URL(string: raw))
 
@@ -85,9 +86,9 @@ struct SourceListsTests {
     }
 
     @Test(arguments: [
-            "https://example.test/list/index.json", "https://example.test/sources.json",
-            "https://example.test/list?format=json",
-        ])
+        "https://example.test/list/index.json", "https://example.test/sources.json",
+        "https://example.test/list?format=json",
+    ])
     func keepsExplicit(raw: String) throws {
         let url = try #require(URL(string: raw))
 
@@ -96,7 +97,8 @@ struct SourceListsTests {
         #expect(normalised == url)
     }
 
-    @Test(arguments: [
+    @Test(
+        arguments: [
             ("  https://example.test/list \n", "https://example.test/list"),
             ("http://example.test/list", "http://example.test/list"),
             ("ftp://example.test/list", nil),
@@ -109,8 +111,12 @@ struct SourceListsTests {
         #expect(candidate?.absoluteString == expected)
     }
 
-    @Test(arguments: [
-            ("aletheia://add-list?url=https%3A%2F%2Fexample.test%2Flist", "https://example.test/list"),
+    @Test(
+        arguments: [
+            (
+                "aletheia://add-list?url=https%3A%2F%2Fexample.test%2Flist",
+                "https://example.test/list"
+            ),
             ("aletheia://add-list?url=ftp%3A%2F%2Fexample.test%2Flist", nil),
             ("aletheia://add-list?other=https%3A%2F%2Fexample.test%2Flist", nil),
             ("aletheia://open-series?url=https%3A%2F%2Fexample.test%2Flist", nil),
@@ -128,7 +134,8 @@ struct SourceListsTests {
     func add() async throws {
         let harness = try Harness()
         defer { harness.cleanup() }
-        try harness.serve(listURL, name: "Aletheia", entries: [("moe.test.alpha", "1.0.0")], etag: "v1")
+        try harness.serve(
+            listURL, name: "Aletheia", entries: [("moe.test.alpha", "1.0.0")], etag: "v1")
 
         let list = try await harness.lists.add(
             url: URL(string: "https://list.example.test/aletheia")!)
@@ -140,7 +147,8 @@ struct SourceListsTests {
         #expect(record.etag == "v1")
         #expect(record.refreshedDate != nil)
         #expect(harness.cached().count == 1)
-        #expect(try await harness.lists.all().first?.index?.sources.map(\.slug) == ["moe.test.alpha"])
+        #expect(
+            try await harness.lists.all().first?.index?.sources.map(\.slug) == ["moe.test.alpha"])
     }
 
     @Test
@@ -254,7 +262,8 @@ struct SourceListsTests {
         defer { harness.cleanup() }
         try harness.serve(listURL, name: "Before", etag: "v1")
         let list = try await harness.lists.add(url: listURL)
-        try harness.serve(listURL, name: "After", entries: [("moe.test.alpha", "1.0.0")], etag: "v2")
+        try harness.serve(
+            listURL, name: "After", entries: [("moe.test.alpha", "1.0.0")], etag: "v2")
 
         let refreshed = try await harness.lists.refresh(list, force: true)
 
@@ -299,7 +308,10 @@ struct SourceListsTests {
         }
         try harness.serve(
             listURL,
-            entries: [("moe.test.alpha", "1.10.0"), ("moe.test.beta", "1.0.0"), ("moe.test.gamma", "9.0.0")])
+            entries: [
+                ("moe.test.alpha", "1.10.0"), ("moe.test.beta", "1.0.0"),
+                ("moe.test.gamma", "9.0.0"),
+            ])
         _ = try await harness.lists.add(url: listURL)
 
         let updates = try await harness.lists.updates()

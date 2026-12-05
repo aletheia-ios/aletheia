@@ -90,7 +90,8 @@ struct RuleGroupRow: View {
                 }
 
                 if let onRemove {
-                    Button("Remove Group", systemImage: "trash", role: .destructive, action: onRemove)
+                    Button(
+                        "Remove Group", systemImage: "trash", role: .destructive, action: onRemove)
                 }
             } label: {
                 Image(systemName: "ellipsis")
@@ -170,7 +171,8 @@ struct RuleConditionRow: View {
         Menu {
             Picker(
                 "Comparator",
-                selection: Binding(get: { condition.comparator }, set: { condition.comparator = $0 })
+                selection: Binding(
+                    get: { condition.comparator }, set: { condition.comparator = $0 })
             ) {
                 ForEach(condition.field.comparators, id: \.self) { comparator in
                     Text(comparator.label).tag(comparator)
@@ -208,7 +210,9 @@ struct RuleConditionRow: View {
         case .choice:
             Menu {
                 Picker(
-                    "Value", selection: Binding(get: { condition.text }, set: { condition.text = $0 }
+                    "Value",
+                    selection: Binding(
+                        get: { condition.text }, set: { condition.text = $0 }
                     )
                 ) {
                     ForEach(condition.field.choices, id: \.self) { raw in
@@ -270,7 +274,9 @@ struct RuleConditionRow: View {
         case .flag:
             Menu {
                 Picker(
-                    "Value", selection: Binding(get: { condition.flag }, set: { condition.flag = $0 }
+                    "Value",
+                    selection: Binding(
+                        get: { condition.flag }, set: { condition.flag = $0 }
                     )
                 ) {
                     Text("Yes").tag(true)

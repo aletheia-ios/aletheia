@@ -126,13 +126,13 @@ final class InsightsViewModel {
 
     func load() async {
         #if DEBUG
-        if DemoMode.holds("insights") { return }
+            if DemoMode.holds("insights") { return }
         #endif
 
         do {
             snapshot = try await database.reader.read { [seriesId, assets] db in
                 #if DEBUG
-                try DemoMode.fault("insights")
+                    try DemoMode.fault("insights")
                 #endif
 
                 return try Self.snapshot(for: seriesId, in: db, assets: assets)
@@ -204,28 +204,37 @@ final class InsightsViewModel {
                 .filter(
                     SeriesRecord.Columns.addedDate < series.addedDate
                         || (SeriesRecord.Columns.addedDate == series.addedDate
-                            && Column("id") <= id.rawValue))
+                            && Column("id") <= id.rawValue)
+                )
                 .fetchCount(db)
             snapshot.position = position
 
             let entries = EntryView.filter(EntryView.Columns.inLibrary == true)
-            if let mine = try entries.filter(EntryView.Columns.seriesId == id.rawValue).fetchOne(db) {
+            if let mine = try entries.filter(EntryView.Columns.seriesId == id.rawValue).fetchOne(db)
+            {
                 let added = EntryView.Columns.addedDate
                 let seriesId = EntryView.Columns.seriesId
                 let earlier =
                     try entries
-                    .filter(added < mine.addedDate || (added == mine.addedDate && seriesId < id.rawValue))
+                    .filter(
+                        added < mine.addedDate
+                            || (added == mine.addedDate && seriesId < id.rawValue)
+                    )
                     .order(added.desc, seriesId.desc)
                     .limit(Gate.reach)
                     .fetchAll(db)
                 let later =
                     try entries
-                    .filter(added > mine.addedDate || (added == mine.addedDate && seriesId > id.rawValue))
+                    .filter(
+                        added > mine.addedDate
+                            || (added == mine.addedDate && seriesId > id.rawValue)
+                    )
                     .order(added.asc, seriesId.asc)
                     .limit(Gate.reach)
                     .fetchAll(db)
 
-                snapshot.added = (earlier.reversed() + [mine] + later).enumerated().map { offset, entry in
+                snapshot.added = (earlier.reversed() + [mine] + later).enumerated().map {
+                    offset, entry in
                     var row = neighbour(entry, place: position - earlier.count + offset)
                     row.added = entry.addedDate
                     return row
@@ -255,8 +264,11 @@ final class InsightsViewModel {
 
         if snapshot.rank != nil {
             let window = around(id.rawValue, in: seconds)
-            let entries = try EntryView.filter(window.map(\.id).contains(EntryView.Columns.seriesId)).fetchAll(db)
-            let byId = Dictionary(entries.map { ($0.seriesId, $0) }, uniquingKeysWith: { first, _ in first })
+            let entries = try EntryView.filter(
+                window.map(\.id).contains(EntryView.Columns.seriesId)
+            ).fetchAll(db)
+            let byId = Dictionary(
+                entries.map { ($0.seriesId, $0) }, uniquingKeysWith: { first, _ in first })
             snapshot.read = window.compactMap { item in
                 byId[item.id].map {
                     var row = neighbour($0, place: item.place)
@@ -271,7 +283,9 @@ final class InsightsViewModel {
             try ReadingSessionRecord
             .filter(lineage.contains(ReadingSessionRecord.Columns.seriesId))
             .fetchAll(db)
-        let durations = sessions.map { ($0.startedDate, max(0, Int($0.endedDate.timeIntervalSince($0.startedDate)))) }
+        let durations = sessions.map {
+            ($0.startedDate, max(0, Int($0.endedDate.timeIntervalSince($0.startedDate))))
+        }
         snapshot.seconds = durations.reduce(0) { $0 + $1.1 }
         snapshot.sessions = sessions.count
         snapshot.habit = habit(durations)
@@ -306,7 +320,9 @@ final class InsightsViewModel {
         return snapshot
     }
 
-    nonisolated static func rank(of id: Int64, in seconds: [Int64: Int]) -> (rank: Int?, beats: Int?) {
+    nonisolated static func rank(of id: Int64, in seconds: [Int64: Int]) -> (
+        rank: Int?, beats: Int?
+    ) {
         let read = seconds.filter { $0.value > 0 }
         guard read.count >= Gate.rankSeries, let mine = read[id] else { return (nil, nil) }
 
@@ -330,7 +346,9 @@ final class InsightsViewModel {
         }
     }
 
-    nonisolated static func habit(_ sessions: [(start: Date, seconds: Int)], calendar: Calendar = .current) -> Habit? {
+    nonisolated static func habit(
+        _ sessions: [(start: Date, seconds: Int)], calendar: Calendar = .current
+    ) -> Habit? {
         let hours = hours(sessions, calendar: calendar)
         let total = hours.reduce(0, +)
         guard total > 0 else { return nil }
@@ -344,7 +362,9 @@ final class InsightsViewModel {
         return Habit(window: top.key, share: Double(top.value) / Double(total), hours: hours)
     }
 
-    nonisolated static func hours(_ sessions: [(start: Date, seconds: Int)], calendar: Calendar = .current) -> [Int] {
+    nonisolated static func hours(
+        _ sessions: [(start: Date, seconds: Int)], calendar: Calendar = .current
+    ) -> [Int] {
         var hours = Array(repeating: 0, count: 24)
         for session in sessions {
             var cursor = session.start
@@ -353,7 +373,8 @@ final class InsightsViewModel {
                 let boundary = calendar.dateInterval(of: .hour, for: cursor)?.end ?? end
                 let next = min(boundary, end)
                 guard next > cursor else { break }
-                hours[calendar.component(.hour, from: cursor)] += Int(next.timeIntervalSince(cursor))
+                hours[calendar.component(.hour, from: cursor)] += Int(
+                    next.timeIntervalSince(cursor))
                 cursor = next
             }
         }
@@ -376,7 +397,9 @@ final class InsightsViewModel {
         else { return nil }
 
         let sorted = library.sorted()
-        return Busiest(chapters: top.count, date: top.date, usual: sorted.isEmpty ? 0 : sorted[sorted.count / 2])
+        return Busiest(
+            chapters: top.count, date: top.date,
+            usual: sorted.isEmpty ? 0 : sorted[sorted.count / 2])
     }
 
     nonisolated static func gap(days: Set<Int>, calendar: Calendar = .current) -> Gap? {
@@ -386,7 +409,9 @@ final class InsightsViewModel {
         for (start, end) in zip(dates, dates.dropFirst()) {
             let span = calendar.dateComponents([.day], from: start, to: end).day ?? 0
             guard span >= Gate.gapDays else { continue }
-            if let current = best, current.end.timeIntervalSince(current.start) >= end.timeIntervalSince(start) {
+            if let current = best,
+                current.end.timeIntervalSince(current.start) >= end.timeIntervalSince(start)
+            {
                 continue
             }
             best = Gap(start: start, end: end)

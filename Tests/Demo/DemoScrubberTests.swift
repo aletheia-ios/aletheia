@@ -7,6 +7,7 @@
 
 import Foundation
 import Testing
+
 @testable import Aletheia
 
 @Suite("DemoScrubber")
@@ -76,7 +77,8 @@ final class DemoScrubberTests {
     @Test
     func author() throws {
         let scrubber = DemoScrubber(root: root)
-        let payload = #"{"author":{"name":"realname","avatar":"https://a.test/a.png","profileURL":"https://a.test/u"}}"#
+        let payload =
+            #"{"author":{"name":"realname","avatar":"https://a.test/a.png","profileURL":"https://a.test/u"}}"#
 
         let author = try #require(try object(scrubber.scrub(payload))["author"] as? [String: Any])
 

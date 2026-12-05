@@ -115,9 +115,9 @@ struct TrackingCard: View {
                         ? "Signed out after a year: sign in again"
                         : "Sign in again to keep tracking"
                 )
-                    .font(.caption)
-                    .foregroundStyle(Palette.warningText)
-                    .transition(.opacity)
+                .font(.caption)
+                .foregroundStyle(Palette.warningText)
+                .transition(.opacity)
             } else {
                 VStack(alignment: .leading, spacing: dimensions.spacing.space2) {
                     HStack(spacing: dimensions.spacing.space8) {
@@ -152,7 +152,9 @@ struct TrackingCard: View {
         ZStack {
             if let url {
                 KFImage(url)
-                    .setProcessor(CoverDownsampler(size: CGSize(width: avatarSize, height: avatarSize)))
+                    .setProcessor(
+                        CoverDownsampler(size: CGSize(width: avatarSize, height: avatarSize))
+                    )
                     .scaleFactor(displayScale)
                     .backgroundDecode()
                     .resizable()

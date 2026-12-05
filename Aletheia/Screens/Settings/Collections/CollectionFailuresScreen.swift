@@ -108,12 +108,13 @@ struct CollectionFailuresScreen: View {
     private func phrase(_ names: [String], one: String, many: String) -> String? {
         let sorted = names.sorted()
         guard let first = sorted.first else { return nil }
-        return sorted.count == 1 ? "\(first) \(one)" : "\(sorted.formatted(.list(type: .and))) \(many)"
+        return sorted.count == 1
+            ? "\(first) \(one)" : "\(sorted.formatted(.list(type: .and))) \(many)"
     }
 
     private func load() async {
         #if DEBUG
-        do { try await DemoMode.park("settings-collection-failures") } catch { return }
+            do { try await DemoMode.park("settings-collection-failures") } catch { return }
         #endif
 
         let model =

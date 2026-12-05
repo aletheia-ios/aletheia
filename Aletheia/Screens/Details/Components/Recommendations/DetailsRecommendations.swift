@@ -25,13 +25,15 @@ struct DetailsRecommendations: View {
             if phase == .content {
                 VStack(alignment: .leading, spacing: dimensions.spacing.space24) {
                     DetailsRecommendationCarousel(
-                        title: Text("Similar Titles"), picks: results, owned: owned, onSearch: onSearch)
+                        title: Text("Similar Titles"), picks: results, owned: owned,
+                        onSearch: onSearch)
 
                     ForEach(themed) { rail in
                         Divider()
                             .transition(.opacity)
                         DetailsRecommendationCarousel(
-                            title: Text("Series with \"\(rail.name)\""), picks: rail.picks, owned: owned,
+                            title: Text("Series with \"\(rail.name)\""), picks: rail.picks,
+                            owned: owned,
                             onSearch: onSearch
                         )
                         .transition(.opacity)
@@ -70,7 +72,9 @@ struct DetailsRecommendations: View {
                 Button("Choose a Model", action: onChooseModel)
             }
         case .failed:
-            UnavailableView("Couldn't Load Recommendations", systemImage: "exclamationmark.triangle") {
+            UnavailableView(
+                "Couldn't Load Recommendations", systemImage: "exclamationmark.triangle"
+            ) {
                 Text("Something went wrong reading the recommendation model.")
             } actions: {
                 Button("Try Again", action: onRetry)

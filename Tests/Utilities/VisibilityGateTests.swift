@@ -9,6 +9,7 @@ import Foundation
 import GRDB
 import Tagged
 import Testing
+
 @testable import Aletheia
 
 @Suite("VisibilityGate")
@@ -94,10 +95,12 @@ struct VisibilityGateTests {
         let series = try client.writer.write { db in
             let series = try Seed.series(title: "Alpha", in: db)
             try Seed.member(
-                series, of: try collection("Blur", configure: { $0.activityVisibility = .blurred }, in: db),
+                series,
+                of: try collection("Blur", configure: { $0.activityVisibility = .blurred }, in: db),
                 in: db)
             try Seed.member(
-                series, of: try collection("Hide", configure: { $0.activityVisibility = .hidden }, in: db),
+                series,
+                of: try collection("Hide", configure: { $0.activityVisibility = .hidden }, in: db),
                 in: db)
             return series
         }
@@ -169,7 +172,8 @@ struct VisibilityGateTests {
             let series = try Seed.series(title: "Alpha", in: db)
             try Seed.member(
                 series,
-                of: try collection("Slop", configure: { $0.hideFromRecommendations = true }, in: db),
+                of: try collection(
+                    "Slop", configure: { $0.hideFromRecommendations = true }, in: db),
                 in: db)
             return series
         }
@@ -191,7 +195,8 @@ struct VisibilityGateTests {
             let owner = try collection("Vault", configure: { $0.requiresFaceId = true }, in: db)
             try Seed.member(locked, of: owner, in: db)
             try Seed.member(
-                homeHidden, of: try collection("Away", configure: { $0.hideFromHome = true }, in: db), in: db)
+                homeHidden,
+                of: try collection("Away", configure: { $0.hideFromHome = true }, in: db), in: db)
             try Seed.member(plain, of: try Seed.collection("Plain", in: db), in: db)
             return (locked, homeHidden, plain, owner)
         }

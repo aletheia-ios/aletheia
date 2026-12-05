@@ -8,6 +8,7 @@
 import Foundation
 import GRDB
 import Testing
+
 @testable import Aletheia
 
 @Suite(
@@ -36,7 +37,8 @@ struct EntryViewScaleTests {
         let client = try DatabaseClient(inMemory: ())
         try client.writer.write { db in
             let source = try Seed.source(in: db)
-            let group = try ScanlatorRecord.findOrCreate(ScanlatorRecord(id: nil, name: "Group"), in: db)
+            let group = try ScanlatorRecord.findOrCreate(
+                ScanlatorRecord(id: nil, name: "Group"), in: db)
 
             for index in 0..<count {
                 let series = try Seed.series(
@@ -46,7 +48,8 @@ struct EntryViewScaleTests {
 
                 for slot in 0..<Scale.origins {
                     let origin = try Seed.origin(
-                        "s\(index)-o\(slot)", series: series, source: source, priority: slot, in: db)
+                        "s\(index)-o\(slot)", series: series, source: source, priority: slot, in: db
+                    )
 
                     for number in 0..<Scale.chapters {
                         var chapter = ChapterRecord(
@@ -81,14 +84,16 @@ struct EntryViewScaleTests {
                         .fetchAll(db)
                 },
                 library: try median {
-                    _ = try EntryView
+                    _ =
+                        try EntryView
                         .filter(EntryView.Columns.inLibrary == true)
                         .order(EntryView.Columns.addedDate.desc)
                         .fetchAll(db)
                 },
                 downloads: try median {
                     _ = try String.fetchAll(
-                        db, ChapterRecord.select(ChapterRecord.Columns.path)
+                        db,
+                        ChapterRecord.select(ChapterRecord.Columns.path)
                             .filter(ChapterRecord.Columns.path != nil))
                 }
             )

@@ -49,7 +49,9 @@ struct InsightsTimeline: View {
         .accessibilityElement(children: .combine)
     }
 
-    private func Stub(_ mark: InsightsPage.Timeline.Mark, tilt: Double, accent: Color, at time: Double) -> some View {
+    private func Stub(
+        _ mark: InsightsPage.Timeline.Mark, tilt: Double, accent: Color, at time: Double
+    ) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             mark.label
                 .textCase(.uppercase)
@@ -103,12 +105,14 @@ struct InsightsTimeline: View {
             .scaleEffect(shown || reduceMotion ? 1 : Layout.stampScale)
             .opacity(shown ? 1 : 0)
             .animation(
-                .spring(duration: 0.35, bounce: 0.2).delay(delay + Layout.follow + Layout.stampDelay),
+                .spring(duration: 0.35, bounce: 0.2).delay(
+                    delay + Layout.follow + Layout.stampDelay),
                 value: shown)
     }
 
     private func day(_ date: Date) -> String {
-        let spansYears = !Calendar.current.isDate(timeline.start.date, equalTo: timeline.end.date, toGranularity: .year)
+        let spansYears = !Calendar.current.isDate(
+            timeline.start.date, equalTo: timeline.end.date, toGranularity: .year)
         return spansYears
             ? date.formatted(.dateTime.day().month(.abbreviated).year())
             : date.formatted(.dateTime.day().month(.abbreviated))

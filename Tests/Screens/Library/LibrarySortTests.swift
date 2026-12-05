@@ -8,6 +8,7 @@
 import Foundation
 import Tagged
 import Testing
+
 @testable import Aletheia
 
 @Suite("LibrarySort")
@@ -25,7 +26,10 @@ struct LibrarySortTests {
 
     @Test
     func naturalTitles() {
-        let entries = [entry(1, title: "Chapter 10"), entry(2, title: "chapter 2"), entry(3, title: "Chapter 1")]
+        let entries = [
+            entry(1, title: "Chapter 10"), entry(2, title: "chapter 2"),
+            entry(3, title: "Chapter 1"),
+        ]
 
         let ascending = LibrarySort.title.sort(entries, ascending: true).map(\.title)
         let descending = LibrarySort.title.sort(entries, ascending: false).map(\.title)

@@ -27,10 +27,11 @@ struct ReaderBookmarks {
 
         do {
             #if DEBUG
-            try DemoMode.fault("reader-bookmark")
+                try DemoMode.fault("reader-bookmark")
             #endif
 
-            let stored = try await Task.detached(priority: .userInitiated) { [store = assets.store] in
+            let stored = try await Task.detached(priority: .userInitiated) {
+                [store = assets.store] in
                 try snapshot.pngData().map {
                     try store.storeLocal($0, key: UUID().uuidString, folder: Constants.Paths.panels)
                 }

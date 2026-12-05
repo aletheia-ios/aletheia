@@ -8,6 +8,7 @@
 import Foundation
 import Tagged
 import Testing
+
 @testable import Aletheia
 
 private struct StubSource: MigrationSource {
@@ -58,12 +59,14 @@ struct MigrationComposerTests {
         _ id: Int64, _ title: String, attached: Set<String> = []
     ) -> SourceMigrationEntry {
         SourceMigrationEntry(
-            id: OriginRecord.ID(rawValue: id), seriesId: SeriesRecord.ID(rawValue: id), title: title,
+            id: OriginRecord.ID(rawValue: id), seriesId: SeriesRecord.ID(rawValue: id),
+            title: title,
             cover: nil, attachedSourceSlugs: attached)
     }
 
     private static func candidate(_ title: String, on slug: String = "beta") -> MigrationCandidate {
-        MigrationCandidate(sourceSlug: slug, stub: SeriesStub(slug: title, title: title, cover: nil))
+        MigrationCandidate(
+            sourceSlug: slug, stub: SeriesStub(slug: title, title: title, cover: nil))
     }
 
     private func composer(
@@ -164,7 +167,8 @@ struct MigrationComposerTests {
     func select() async throws {
         let candidates = [Self.candidate("One"), Self.candidate("One Again")]
         let composer = try composer(
-            entries: [Self.entry(1, "One")], initialMatch: { _ in .found(candidates, selected: nil) })
+            entries: [Self.entry(1, "One")],
+            initialMatch: { _ in .found(candidates, selected: nil) })
         await composer.start()
 
         composer.select(candidates[1], for: OriginRecord.ID(rawValue: 1))
@@ -237,7 +241,8 @@ struct MigrationComposerTests {
 
     @Test
     func skipNotFound() async throws {
-        let composer = try composer(entries: [Self.entry(1, "One")], initialMatch: { _ in .notFound })
+        let composer = try composer(
+            entries: [Self.entry(1, "One")], initialMatch: { _ in .notFound })
         await composer.start()
 
         composer.skip(OriginRecord.ID(rawValue: 1))

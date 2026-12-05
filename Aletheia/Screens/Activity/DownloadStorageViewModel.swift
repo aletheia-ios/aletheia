@@ -34,7 +34,7 @@ final class DownloadStorageViewModel {
         guard stream == nil else { return }
 
         #if DEBUG
-        if DemoMode.holds("downloads-storage") { return }
+            if DemoMode.holds("downloads-storage") { return }
         #endif
 
         stream = Task { [weak self, database, assets] in
@@ -42,7 +42,7 @@ final class DownloadStorageViewModel {
                 ValueObservation
                 .tracking { db in
                     #if DEBUG
-                    try DemoMode.fault("downloads-storage")
+                        try DemoMode.fault("downloads-storage")
                     #endif
 
                     return try Self.stored(in: db)
@@ -127,7 +127,9 @@ final class DownloadStorageViewModel {
                 existing.count += 1
                 bySeriesId[row.seriesId] = existing
             } else {
-                bySeriesId[row.seriesId] = (row.title, row.cover, row.coverPath, size, 1, row.entrySourceId)
+                bySeriesId[row.seriesId] = (
+                    row.title, row.cover, row.coverPath, size, 1, row.entrySourceId
+                )
             }
             numbers[row.seriesId, default: []].insert(row.number)
             if let slug = row.sourceSlug {
@@ -139,7 +141,8 @@ final class DownloadStorageViewModel {
         let authors = try authors(for: ids, in: db)
         let chapters = try chapters(for: ids, in: db)
 
-        return bySeriesId
+        return
+            bySeriesId
             .map { seriesId, value in
                 let held = numbers[seriesId] ?? []
                 return Row(

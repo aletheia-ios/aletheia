@@ -7,6 +7,7 @@
 
 import Foundation
 import Testing
+
 @testable import Aletheia
 
 @Suite(
@@ -78,7 +79,8 @@ struct V4PackTests {
             }
             let expected = Set(reference.expected.prefix(Self.top))
             let got = Set(prediction.ids.prefix(Self.top))
-            overlaps.append(Double(expected.intersection(got).count) / Double(max(expected.count, 1)))
+            overlaps.append(
+                Double(expected.intersection(got).count) / Double(max(expected.count, 1)))
         }
 
         let mean = overlaps.reduce(0, +) / Double(max(overlaps.count, 1))

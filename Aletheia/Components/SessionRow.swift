@@ -78,12 +78,15 @@ struct SessionRow: View {
             tone: .brand)
 
         CardTag(
-            Text("\(Image(systemName: "clock")) \(session.startedDate.formatted(date: .omitted, time: .shortened))"))
+            Text(
+                "\(Image(systemName: "clock")) \(session.startedDate.formatted(date: .omitted, time: .shortened))"
+            ))
 
         Spacer(minLength: 0)
 
         CardTag(
-            Text("\(Image(systemName: "hourglass")) \(ReadingFormat.sitting(session.seconds))"), tone: .warning,
+            Text("\(Image(systemName: "hourglass")) \(ReadingFormat.sitting(session.seconds))"),
+            tone: .warning,
             uppercase: false)
     }
 
@@ -95,8 +98,10 @@ struct SessionRow: View {
             HStack(spacing: dimensions.spacing.space8) {
                 Progress(from: max((finished.first ?? 1) - 1, 0) / count, to: last / count)
 
-                Text("\(Text("Ch. \(ReadingFormat.number(last))").foregroundStyle(.primary)) of \(total)")
-                    .cardCount()
+                Text(
+                    "\(Text("Ch. \(ReadingFormat.number(last))").foregroundStyle(.primary)) of \(total)"
+                )
+                .cardCount()
             }
         } else if total > 0, let reading = detail?.reading {
             HStack(spacing: dimensions.spacing.space8) {
@@ -112,8 +117,10 @@ struct SessionRow: View {
             HStack(spacing: dimensions.spacing.space8) {
                 Progress(from: Double(detail?.readChapters ?? 0) / count, to: nil)
 
-                Text("\(Text("Ch. \(ReadingFormat.number(lastRead))").foregroundStyle(.primary)) of \(total)")
-                    .cardCount()
+                Text(
+                    "\(Text("Ch. \(ReadingFormat.number(lastRead))").foregroundStyle(.primary)) of \(total)"
+                )
+                .cardCount()
             }
         }
     }

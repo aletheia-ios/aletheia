@@ -168,7 +168,7 @@ extension DetailsComposer {
         stream?.cancel()
 
         #if DEBUG
-        if DemoMode.holds("details") { return }
+            if DemoMode.holds("details") { return }
         #endif
 
         stream = Task { [weak self, database, registry] in
@@ -214,8 +214,9 @@ extension DetailsComposer {
             }
 
             do {
-                for try await stored in observation
-                    .removeDuplicates(by: Stored.renders(same: to:))
+                for try await stored
+                    in observation
+                    .removeDuplicates(by: Stored.renders(same:to:))
                     .values(in: database.reader)
                 {
                     guard let self, !Task.isCancelled else { break }
@@ -258,9 +259,9 @@ extension DetailsComposer {
 
     func resolve() async {
         #if DEBUG
-        let hidden = DemoMode.holds("details-no-source")
+            let hidden = DemoMode.holds("details-no-source")
         #else
-        let hidden = false
+            let hidden = false
         #endif
 
         guard let opener, let stub, !hidden else {
@@ -279,10 +280,10 @@ extension DetailsComposer {
         held = match?.existing
 
         #if DEBUG
-        if let ids = await demoCandidates() {
-            if await !identity.load(ids) { await settle() }
-            return
-        }
+            if let ids = await demoCandidates() {
+                if await !identity.load(ids) { await settle() }
+                return
+            }
         #endif
 
         switch match?.outcome {
@@ -320,8 +321,8 @@ extension DetailsComposer {
     ) async {
         do {
             #if DEBUG
-            try DemoMode.fault("details-load")
-            if DemoMode.holds("details-load-offline") { throw NetworkError.offline }
+                try DemoMode.fault("details-load")
+                if DemoMode.holds("details-load-offline") { throw NetworkError.offline }
             #endif
 
             let detail = try await opener.details(seriesSlug: stub.slug)
@@ -404,7 +405,7 @@ extension DetailsComposer {
 
         do {
             #if DEBUG
-            try DemoMode.fault("details-reset")
+                try DemoMode.fault("details-reset")
             #endif
 
             try await database.writer.write { db in
@@ -518,7 +519,8 @@ extension DetailsComposer {
             panelChapter: latest?.chapterNumber,
             sessions: sessions,
             seconds: seconds,
-            firstRead: [firstSession, firstEvent?.occurredDate, firstOpened].compactMap { $0 }.min(),
+            firstRead: [firstSession, firstEvent?.occurredDate, firstOpened].compactMap { $0 }
+                .min(),
             finished: finished,
             rereads: rereads
         )

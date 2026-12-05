@@ -9,6 +9,7 @@ import Foundation
 import GRDB
 import Tagged
 import Testing
+
 @testable import Aletheia
 
 extension Seed {
@@ -28,7 +29,8 @@ extension Seed {
         return DetailsComposer(
             entry: entry,
             registry: registry,
-            assets: Compositor.Assets(database: client, registry: registry, network: NetworkService()),
+            assets: Compositor.Assets(
+                database: client, registry: registry, network: NetworkService()),
             refresher: Compositor.Refresh(database: client, registry: registry),
             trackers: Compositor.Trackers(database: client, authority: authority, services: [:]),
             recommendations: RecommendationsService(options: RecommendationModelOption.all),
@@ -43,7 +45,8 @@ extension Seed {
     ) throws -> DetailsComposer.Stored {
         let series = try #require(try SeriesRecord.fetchOne(db, key: id.rawValue))
         let entry = try #require(
-            try RichfulEntryView.filter(RichfulEntryView.Columns.seriesId == id.rawValue).fetchOne(db))
+            try RichfulEntryView.filter(RichfulEntryView.Columns.seriesId == id.rawValue).fetchOne(
+                db))
 
         return DetailsComposer.Stored(
             series: series,
@@ -55,8 +58,10 @@ extension Seed {
             covers: try DetailsComposer.covers(for: id, in: db),
             titles: try DetailsComposer.titles(for: id, in: db),
             collections: try DetailsComposer.collections(for: id, in: db),
-            trackers: try SeriesTrackerRecord.filter(SeriesTrackerRecord.Columns.seriesId == id.rawValue)
-                .fetchAll(db),
+            trackers: try SeriesTrackerRecord.filter(
+                SeriesTrackerRecord.Columns.seriesId == id.rawValue
+            )
+            .fetchAll(db),
             furthest: try SeriesTrackerRecord.furthest(for: id, in: db),
             duplicates: try DetailsComposer.Identity.definite(for: id, in: db).count,
             history: try DetailsComposer.history(for: id, in: db)

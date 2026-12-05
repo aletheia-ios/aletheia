@@ -7,6 +7,7 @@
 
 import Foundation
 import Testing
+
 @testable import Aletheia
 
 @Suite("Rule")
@@ -37,9 +38,12 @@ struct RuleTests {
                     condition(.status, .is, .choice("reading")),
                     condition(.unread, .atLeast, .number(3)),
                     condition(.addedDate, .within, .days(30)),
-                    condition(.lastReadDate, .before, .date(Date(timeIntervalSince1970: 1_000_000))),
+                    condition(
+                        .lastReadDate, .before, .date(Date(timeIntervalSince1970: 1_000_000))),
                     condition(.downloaded, .is, .flag(false)),
-                    .group(RuleGroup(op: .none, children: [condition(.synopsis, .endsWith, .text("x"))])),
+                    .group(
+                        RuleGroup(
+                            op: .none, children: [condition(.synopsis, .endsWith, .text("x"))])),
                 ]
             ))
 
@@ -111,11 +115,11 @@ struct RuleTests {
     }
 
     @Test(arguments: [
-            #"{"field":"mood","cmp":"is","value":{"choice":"x"}}"#,
-            #"{"field":"title","cmp":"matches","value":{"text":"x"}}"#,
-            #"{"field":"title","cmp":"contains","value":{"regex":"x"}}"#,
-            #"{"op":"xor","children":[{"field":"title","cmp":"contains","value":{"text":"x"}}]}"#,
-        ])
+        #"{"field":"mood","cmp":"is","value":{"choice":"x"}}"#,
+        #"{"field":"title","cmp":"matches","value":{"text":"x"}}"#,
+        #"{"field":"title","cmp":"contains","value":{"regex":"x"}}"#,
+        #"{"op":"xor","children":[{"field":"title","cmp":"contains","value":{"text":"x"}}]}"#,
+    ])
     func unsupportedAnywhere(unknownPart: String) throws {
         let known = #"{"field":"title","cmp":"contains","value":{"text":"a"}}"#
         let json = #"{"op":"any","children":[\#(known),{"op":"all","children":[\#(unknownPart)]}]}"#

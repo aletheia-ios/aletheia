@@ -10,15 +10,16 @@ import Foundation
 import ImageIO
 import Testing
 import UniformTypeIdentifiers
+
 @testable import Aletheia
 
 @Suite("PageDownsampler")
 struct PageDownsamplerTests {
 
     @Test(arguments: [
-            (UInt32(1), CGSize(width: 40, height: 100)),
-            (UInt32(6), CGSize(width: 100, height: 40)),
-        ])
+        (UInt32(1), CGSize(width: 40, height: 100)),
+        (UInt32(6), CGSize(width: 100, height: 40)),
+    ])
     func displayedSize(orientation: UInt32, expected: CGSize) throws {
         let data = try Self.jpeg(width: 40, height: 100, orientation: orientation)
         let source = try #require(CGImageSourceCreateWithData(data as CFData, nil))

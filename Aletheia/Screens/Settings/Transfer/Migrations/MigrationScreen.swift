@@ -71,7 +71,8 @@ struct MigrationScreen<Entry: MigrationEntry, Saved: View>: View {
         .sensoryFeedback(.impact(weight: .light), trigger: composer.skippedCount)
         .navigationTitle(title)
         .navigationSubtitle(
-            phase == .queue ? Text("\(composer.savedCount) of \(composer.rows.count) saved") : Text("")
+            phase == .queue
+                ? Text("\(composer.savedCount) of \(composer.rows.count) saved") : Text("")
         )
         .navigationBarBackButtonHidden(true)
         .toolbar {

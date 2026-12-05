@@ -7,6 +7,7 @@
 
 import Foundation
 import Testing
+
 @testable import Aletheia
 
 @Suite("DemoSources")
@@ -43,13 +44,18 @@ final class DemoSourcesTests {
         let sources = DemoSources(
             cities: ["demo.alpha": "São Paulo", "demo.beta": "St. John's"], icons: icons)
 
-        #expect(try #require(sources.city(for: "demo.alpha")).baseURL.absoluteString == "https://saopaulo.example/")
-        #expect(try #require(sources.city(for: "demo.beta")).baseURL.absoluteString == "https://stjohns.example/")
+        #expect(
+            try #require(sources.city(for: "demo.alpha")).baseURL.absoluteString
+                == "https://saopaulo.example/")
+        #expect(
+            try #require(sources.city(for: "demo.beta")).baseURL.absoluteString
+                == "https://stjohns.example/")
     }
 
     @Test
     func unusable() {
-        #expect(DemoSources(cities: ["demo.alpha": "!!!"], icons: icons).city(for: "demo.alpha") == nil)
+        #expect(
+            DemoSources(cities: ["demo.alpha": "!!!"], icons: icons).city(for: "demo.alpha") == nil)
     }
 
     @Test

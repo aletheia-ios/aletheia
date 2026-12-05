@@ -121,12 +121,13 @@ struct TranslationOverlay: View {
 
     private var Wand: some View {
         ChromeAction(
-            "wand.and.sparkles", label: "Wand", feedback: .impact(weight: .medium), action: onWand)
-            .symbolEffect(
-                .variableColor.iterative.reversing,
-                options: .repeating,
-                isActive: translation.wanding
-            )
+            "wand.and.sparkles", label: "Wand", feedback: .impact(weight: .medium), action: onWand
+        )
+        .symbolEffect(
+            .variableColor.iterative.reversing,
+            options: .repeating,
+            isActive: translation.wanding
+        )
     }
 
     private var Undo: some View {
@@ -137,9 +138,10 @@ struct TranslationOverlay: View {
 
     private var Erase: some View {
         ChromeAction(
-            "trash", label: "Clear Translations", feedback: .impact(weight: .heavy), action: onErase)
-            .disabled(translation.isEmpty)
-            .opacity(translation.isEmpty ? ChromeMetrics.disabledOpacity : 1)
+            "trash", label: "Clear Translations", feedback: .impact(weight: .heavy), action: onErase
+        )
+        .disabled(translation.isEmpty)
+        .opacity(translation.isEmpty ? ChromeMetrics.disabledOpacity : 1)
     }
 
     private var List: some View {
@@ -150,7 +152,7 @@ struct TranslationOverlay: View {
 
     private var listDisabled: Bool {
         #if DEBUG
-        if DemoMode.holds("translation-list") { return false }
+            if DemoMode.holds("translation-list") { return false }
         #endif
 
         return translation.isEmpty

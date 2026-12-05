@@ -9,13 +9,16 @@ import Foundation
 import GRDB
 import Tagged
 import Testing
+
 @testable import Aletheia
 
 @MainActor
 @Suite("DetailsComposer.Chapters")
 struct DetailsComposerChaptersTests {
 
-    private func load(_ series: SeriesRecord, in client: DatabaseClient) throws -> DetailsComposer.Chapters {
+    private func load(_ series: SeriesRecord, in client: DatabaseClient) throws
+        -> DetailsComposer.Chapters
+    {
         let chapters = DetailsComposer.Chapters(database: client)
         chapters.apply(
             try client.reader.read { db in
@@ -24,24 +27,33 @@ struct DetailsComposerChaptersTests {
         return chapters
     }
 
-    private func row(_ id: Int64, canRead: Bool = true, downloaded: Bool = false) -> DetailsComposer.Chapters.Row {
+    private func row(_ id: Int64, canRead: Bool = true, downloaded: Bool = false)
+        -> DetailsComposer.Chapters.Row
+    {
         DetailsComposer.Chapters.Row(
             id: id, number: Double(id), title: "", scanlator: "Group", language: .english,
-            publishedDate: .distantPast, progress: 0, url: Seed.url, sourceSlug: nil, sourceName: nil,
+            publishedDate: .distantPast, progress: 0, url: Seed.url, sourceSlug: nil,
+            sourceName: nil,
             sourceIcon: nil, canRead: canRead, downloaded: downloaded)
     }
 
-    private func progress(_ number: Double, of series: SeriesRecord, in client: DatabaseClient) throws -> [Double] {
+    private func progress(_ number: Double, of series: SeriesRecord, in client: DatabaseClient)
+        throws -> [Double]
+    {
         try records(number, of: series, in: client).map(\.progress)
     }
 
-    private func records(_ number: Double, of series: SeriesRecord, in client: DatabaseClient) throws -> [ChapterRecord] {
+    private func records(_ number: Double, of series: SeriesRecord, in client: DatabaseClient)
+        throws -> [ChapterRecord]
+    {
         try client.reader.read { db in
-            let origins = try OriginRecord
+            let origins =
+                try OriginRecord
                 .filter(OriginRecord.Columns.seriesId == series.id!.rawValue)
                 .fetchAll(db)
                 .map(\.id!)
-            return try ChapterRecord
+            return
+                try ChapterRecord
                 .filter(origins.contains(ChapterRecord.Columns.originId))
                 .filter(ChapterRecord.Columns.number == number)
                 .fetchAll(db)
@@ -49,7 +61,9 @@ struct DetailsComposerChaptersTests {
     }
 
     private func reload(_ series: SeriesRecord, in client: DatabaseClient) throws -> SeriesRecord {
-        try client.reader.read { db in try #require(try SeriesRecord.fetchOne(db, key: series.id!.rawValue)) }
+        try client.reader.read { db in
+            try #require(try SeriesRecord.fetchOne(db, key: series.id!.rawValue))
+        }
     }
 
     @Test
@@ -118,7 +132,9 @@ struct DetailsComposerChaptersTests {
         let client = try DatabaseClient(inMemory: ())
         let series = try client.writer.write { db in
             let series = try Seed.series(in: db)
-            try Seed.chapter(1, origin: Seed.origin(series: series, source: Seed.source(in: db), in: db), progress: 0.5, in: db)
+            try Seed.chapter(
+                1, origin: Seed.origin(series: series, source: Seed.source(in: db), in: db),
+                progress: 0.5, in: db)
             return series
         }
         let chapters = try load(series, in: client)
@@ -223,7 +239,8 @@ struct DetailsComposerChaptersTests {
         let client = try DatabaseClient(inMemory: ())
         let series = try client.writer.write { db in
             let series = try Seed.series(in: db)
-            try Seed.chapter(1, origin: Seed.origin(series: series, source: Seed.source(in: db), in: db), in: db)
+            try Seed.chapter(
+                1, origin: Seed.origin(series: series, source: Seed.source(in: db), in: db), in: db)
             return series
         }
         let chapters = try load(series, in: client)
@@ -233,7 +250,10 @@ struct DetailsComposerChaptersTests {
         let listed = chapters.read(row)
         let unlisted = chapters.read(stranger)
 
-        #expect(listed == DetailsComposer.Chapters.Target(seriesId: series.id!, chapterId: ChapterRecord.ID(rawValue: row.id)))
+        #expect(
+            listed
+                == DetailsComposer.Chapters.Target(
+                    seriesId: series.id!, chapterId: ChapterRecord.ID(rawValue: row.id)))
         #expect(unlisted == nil)
     }
 
@@ -260,7 +280,8 @@ struct DetailsComposerChaptersTests {
         #expect(below.map(\.id) == [9])
     }
 
-    @Test(arguments: [
+    @Test(
+        arguments: [
             (Int64?.some(10), true, Array(10...13)),
             (10, false, Array((10...13).reversed())),
             (19, true, Array(17...20)),
@@ -273,7 +294,8 @@ struct DetailsComposerChaptersTests {
         let rows = (1...20).map { row(Int64($0)) }
         let sorted = ascending ? rows : rows.reversed()
 
-        let window = DetailsComposer.Chapters.preview(sorted, from: id, ascending: ascending, limit: 4)
+        let window = DetailsComposer.Chapters.preview(
+            sorted, from: id, ascending: ascending, limit: 4)
 
         #expect(sorted[window].map(\.id) == expected)
     }
@@ -287,7 +309,8 @@ struct DetailsComposerChaptersTests {
         #expect(rows[window].map(\.id) == [1, 2])
     }
 
-    @Test(arguments: [
+    @Test(
+        arguments: [
             (Int64?.some(5), [3, 5, 7], Int64?.some(5)),
             (5, [3, 6, 9], 6),
             (5, [1, 2, 3], nil),
@@ -305,7 +328,10 @@ struct DetailsComposerChaptersTests {
 
     @Test
     func enqueueable() {
-        let rows = [row(1), row(2, canRead: false), row(3, downloaded: true), row(4, canRead: false, downloaded: true)]
+        let rows = [
+            row(1), row(2, canRead: false), row(3, downloaded: true),
+            row(4, canRead: false, downloaded: true),
+        ]
 
         let queued = DetailsComposer.Chapters.enqueueable(rows)
 

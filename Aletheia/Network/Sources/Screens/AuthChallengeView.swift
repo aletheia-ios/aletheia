@@ -33,13 +33,17 @@ struct AuthChallengeView: View {
             }
         }
         .ignoresSafeArea()
-        .sheet(isPresented: raised, onDismiss: { presenter.dismissed() }) {
-            AuthChallengeSheet(
-                page: page,
-                maneuver: presenter.maneuver,
-                onClose: { presenter.onDismiss?() }
-            )
-        }
+        .sheet(
+            isPresented: raised,
+            onDismiss: { presenter.dismissed() },
+            content: {
+                AuthChallengeSheet(
+                    page: page,
+                    maneuver: presenter.maneuver,
+                    onClose: { presenter.onDismiss?() }
+                )
+            }
+        )
     }
 
     private var current: Bool { presenter.generation == generation }
@@ -82,9 +86,13 @@ struct AuthChallengeSheet: View {
                 Button("Keep Verifying", role: .cancel) {}
             } message: {
                 if let host = page.url?.host() {
-                    Text("\(host) won't load until you verify. It asks again the next time you use it.")
+                    Text(
+                        "\(host) won't load until you verify. It asks again the next time you use it."
+                    )
                 } else {
-                    Text("This source won't load until you verify. It asks again the next time you use it.")
+                    Text(
+                        "This source won't load until you verify. It asks again the next time you use it."
+                    )
                 }
             }
         }

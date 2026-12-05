@@ -75,7 +75,9 @@ struct DetailsSplit: View {
             Button("Split", role: .destructive) { commit() }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("It becomes its own series in your library, taking its chapters and progress with it.")
+            Text(
+                "It becomes its own series in your library, taking its chapters and progress with it."
+            )
         }
         .alert(
             commitFailure?.title ?? "",

@@ -8,6 +8,7 @@
 import Foundation
 import Tagged
 import Testing
+
 @testable import Aletheia
 
 private final class TaskBox: @unchecked Sendable {
@@ -20,12 +21,14 @@ struct MigrationComposerExactTests {
 
     private static func entry(_ id: Int64, _ title: String) -> SourceMigrationEntry {
         SourceMigrationEntry(
-            id: OriginRecord.ID(rawValue: id), seriesId: SeriesRecord.ID(rawValue: id), title: title,
+            id: OriginRecord.ID(rawValue: id), seriesId: SeriesRecord.ID(rawValue: id),
+            title: title,
             cover: nil)
     }
 
     private static func candidate(_ title: String) -> MigrationCandidate {
-        MigrationCandidate(sourceSlug: "beta", stub: SeriesStub(slug: title, title: title, cover: nil))
+        MigrationCandidate(
+            sourceSlug: "beta", stub: SeriesStub(slug: title, title: title, cover: nil))
     }
 
     private static func found(_ titles: [String], selected: String?) -> MigrationMatch {
@@ -38,7 +41,9 @@ struct MigrationComposerExactTests {
     ) async throws -> MigrationComposer<SourceMigrationEntry> {
         let client = try DatabaseClient(inMemory: ())
         let registry = Compositor.Registry(sources: [FakeSource(slug: "beta")], database: client)
-        let entries = matches.keys.sorted().enumerated().map { Self.entry(Int64($0.offset + 1), $0.element) }
+        let entries = matches.keys.sorted().enumerated().map {
+            Self.entry(Int64($0.offset + 1), $0.element)
+        }
         let composer = MigrationComposer(
             source: FixedMigrationSource(entries: entries),
             searching: LiveMigrationSearcher(),

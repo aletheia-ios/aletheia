@@ -36,13 +36,16 @@ enum LibraryBackupRestorer {
         log.log("backup restore started - \(backup.series.count) series", category: .backup)
         defer {
             failures.finish(category: .backup, log: log)
-            log.log("backup restore finished - \(summary.restoredCount) restored, \(summary.disconnectedCount) disconnected, \(failures.count) failed", category: .backup)
+            log.log(
+                "backup restore finished - \(summary.restoredCount) restored, \(summary.disconnectedCount) disconnected, \(failures.count) failed",
+                category: .backup)
         }
 
         do {
             try await persistence.wipe()
         } catch {
-            failures.record("backup restore couldn't wipe the database - \(error)", level: .error,
+            failures.record(
+                "backup restore couldn't wipe the database - \(error)", level: .error,
                 category: .backup, log: log)
             return summary
         }
@@ -53,7 +56,8 @@ enum LibraryBackupRestorer {
             }
         )
 
-        let known = await seedSources(backup.sources, registry: registry, database: database,
+        let known = await seedSources(
+            backup.sources, registry: registry, database: database,
             summary: &summary, log: log, failures: failures)
 
         for (index, entry) in backup.series.enumerated() {
@@ -159,15 +163,15 @@ enum LibraryBackupRestorer {
             category: .backup)
 
         #if DEBUG
-        if DemoMode.holds("backup-ghost") || DemoMode.holds("backup-ghost-installed") {
-            var ghost = LibraryBackup.SourceEntry()
-            let installed = DemoMode.holds("backup-ghost-installed")
-            ghost.slug = installed ? "moe.aletheia.mangadex" : "moe.aletheia.ghost"
-            ghost.name = installed ? "MangaDex" : "Ghost Reader"
-            ghost.version = "1.0.0"
-            ghost.listURL = installed ? "" : "https://sources.aletheia.moe/main/index.json"
-            missing.append(ghost)
-        }
+            if DemoMode.holds("backup-ghost") || DemoMode.holds("backup-ghost-installed") {
+                var ghost = LibraryBackup.SourceEntry()
+                let installed = DemoMode.holds("backup-ghost-installed")
+                ghost.slug = installed ? "moe.aletheia.mangadex" : "moe.aletheia.ghost"
+                ghost.name = installed ? "MangaDex" : "Ghost Reader"
+                ghost.version = "1.0.0"
+                ghost.listURL = installed ? "" : "https://sources.aletheia.moe/main/index.json"
+                missing.append(ghost)
+            }
         #endif
 
         summary.missingSources = missing
@@ -223,7 +227,7 @@ enum LibraryBackupRestorer {
     ) async {
         do {
             #if DEBUG
-            if entry.preferredTitle == "Potion Witch" { try DemoMode.fault("backup-series") }
+                if entry.preferredTitle == "Potion Witch" { try DemoMode.fault("backup-series") }
             #endif
 
             let detail = seriesDetail(entry, primary)

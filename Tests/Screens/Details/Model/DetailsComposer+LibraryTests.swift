@@ -9,6 +9,7 @@ import Foundation
 import GRDB
 import Tagged
 import Testing
+
 @testable import Aletheia
 
 @MainActor
@@ -27,7 +28,9 @@ struct DetailsComposerLibraryTests {
     }
 
     private func row(of series: SeriesRecord, in client: DatabaseClient) throws -> SeriesRecord {
-        try #require(try client.reader.read { db in try SeriesRecord.fetchOne(db, key: series.id!.rawValue) })
+        try #require(
+            try client.reader.read { db in try SeriesRecord.fetchOne(db, key: series.id!.rawValue) }
+        )
     }
 
     private func collections(in client: DatabaseClient) throws -> [CollectionRecord] {
@@ -37,13 +40,15 @@ struct DetailsComposerLibraryTests {
     }
 
     private func draft(_ name: String) -> CollectionForm.Draft {
-        CollectionForm.Draft(name: name, description: nil, hideFromHome: false, requiresFaceId: false)
+        CollectionForm.Draft(
+            name: name, description: nil, hideFromHome: false, requiresFaceId: false)
     }
 
     @Test
     func add() async throws {
         let client = try DatabaseClient(inMemory: ())
-        let rule = Rule.condition(RuleCondition(field: .title, comparator: .contains, value: .text("Alpha")))
+        let rule = Rule.condition(
+            RuleCondition(field: .title, comparator: .contains, value: .text("Alpha")))
         let (series, smart) = try await client.writer.write { db in
             let series = try Seed.series(title: "Alpha", inLibrary: false, in: db)
             let smart = try Seed.collection("Smart", rule: rule, in: db)

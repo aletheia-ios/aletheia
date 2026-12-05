@@ -114,10 +114,10 @@ extension ReaderOverlay {
                 cornerRadius: dimensions.size.control / 2
             )
             .contentShape(.circle)
-                .chromeTappable(action: onSources)
-                .accessibilityLabel("Switch Source")
-                .id(sourceIcon)
-                .transition(.opacity.combined(with: .scale))
+            .chromeTappable(action: onSources)
+            .accessibilityLabel("Switch Source")
+            .id(sourceIcon)
+            .transition(.opacity.combined(with: .scale))
         } else {
             ChromeIcon("book.closed")
                 .frame(width: dimensions.size.control, height: dimensions.size.control)

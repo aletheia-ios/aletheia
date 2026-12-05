@@ -91,8 +91,8 @@ struct SearchResultsGrid: View {
 
             Text(vm.supportsRefine ? "Type to search, or refine to browse." : "Type to search.")
                 .font(.caption)
-            .foregroundStyle(.secondary)
-            .padding(.top, dimensions.spacing.space4)
+                .foregroundStyle(.secondary)
+                .padding(.top, dimensions.spacing.space4)
         }
         .multilineTextAlignment(.center)
         .padding(.horizontal, dimensions.screenMargin)
@@ -132,7 +132,9 @@ struct SearchResultsGrid: View {
                         category: .search)
                     currentPage = page
                 }
-                .onGeometryChange(for: Int.self) { Int($0.size.height.rounded()) } action: {
+                .onGeometryChange(for: Int.self) {
+                    Int($0.size.height.rounded())
+                } action: {
                     old, new in
                     guard old != new else { return }
                     AppLog.shared.log(

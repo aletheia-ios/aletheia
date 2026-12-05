@@ -169,7 +169,8 @@ extension DetailsChapters {
 
     private var PriorityPill: some View {
         Menu {
-            Toggle("Show Duplicates", isOn: Binding(get: { showAllChapters }, set: onShowAllChapters))
+            Toggle(
+                "Show Duplicates", isOn: Binding(get: { showAllChapters }, set: onShowAllChapters))
 
             Section("Priority") {
                 Button(action: onSources) {
@@ -212,8 +213,11 @@ extension DetailsChapters {
         let active = hiddenCount > 0
 
         return HStack(spacing: dimensions.spacing.space4) {
-            Image(systemName: active ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease")
-                .contentTransition(.symbolEffect(.replace))
+            Image(
+                systemName: active
+                    ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease"
+            )
+            .contentTransition(.symbolEffect(.replace))
 
             Text("Filter")
 
@@ -284,18 +288,22 @@ private enum Pill {
 }
 
 extension View {
-    fileprivate func pill(_ height: CGFloat, _ padding: CGFloat, tone: Palette.Tone? = nil) -> some View {
+    fileprivate func pill(_ height: CGFloat, _ padding: CGFloat, tone: Palette.Tone? = nil)
+        -> some View
+    {
         font(.subheadline)
             .foregroundStyle(.muted)
             .padding(.horizontal, padding)
             .frame(height: height)
             .background(
-                tone.map { AnyShapeStyle($0.subtle) } ?? AnyShapeStyle(.primary.opacity(Pill.fillOpacity)),
+                tone.map { AnyShapeStyle($0.subtle) }
+                    ?? AnyShapeStyle(.primary.opacity(Pill.fillOpacity)),
                 in: .capsule
             )
             .overlay {
                 if let tone {
-                    Capsule().strokeBorder(tone.text.opacity(Pill.borderOpacity), lineWidth: Pill.border)
+                    Capsule().strokeBorder(
+                        tone.text.opacity(Pill.borderOpacity), lineWidth: Pill.border)
                 }
             }
             .contentShape(.capsule)
@@ -384,7 +392,8 @@ private struct SwipeActions: ViewModifier {
 
                         Reveal(
                             action,
-                            width: committed ? (isCommit ? -offset : 0) : -offset / CGFloat(trailing.count),
+                            width: committed
+                                ? (isCommit ? -offset : 0) : -offset / CGFloat(trailing.count),
                             pill: pillWidth(trailing.count),
                             isCommit: isCommit
                         )
@@ -404,7 +413,11 @@ private struct SwipeActions: ViewModifier {
                 .offset(x: offset)
                 .gesture(HorizontalPan(onChange: dragged, onEnd: released))
         }
-        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { rowWidth = $0 }
+        .onGeometryChange(for: CGFloat.self) {
+            $0.size.width
+        } action: {
+            rowWidth = $0
+        }
         .onChange(of: open) { _, now in
             if now != id { close() }
         }
@@ -419,7 +432,9 @@ private struct SwipeActions: ViewModifier {
         }
     }
 
-    private func Reveal(_ action: SwipeAction, width: CGFloat, pill: CGFloat, isCommit: Bool) -> some View {
+    private func Reveal(_ action: SwipeAction, width: CGFloat, pill: CGFloat, isCommit: Bool)
+        -> some View
+    {
         Button {
             fire(action)
         } label: {
@@ -428,7 +443,10 @@ private struct SwipeActions: ViewModifier {
                     .font(.title3.weight(.semibold))
                     .foregroundStyle(.white)
                     .symbolEffect(.bounce, value: committed)
-                    .frame(width: committed && isCommit ? max(pill, width - gap * 2) : pill, height: pillHeight)
+                    .frame(
+                        width: committed && isCommit ? max(pill, width - gap * 2) : pill,
+                        height: pillHeight
+                    )
                     .background {
                         if action.destructive {
                             Capsule().fill(.red)
@@ -570,12 +588,14 @@ extension DetailsChapters {
                     ForEach(listing.displayed) { chapter in
                         Divider()
                         Row(chapter)
-                            .modifier(SwipeActions(
-                                id: chapter.id,
-                                open: $swipeOpen,
-                                leading: swipeLeading(chapter),
-                                trailingActions: { swipeTrailing(chapter) }
-                            ))
+                            .modifier(
+                                SwipeActions(
+                                    id: chapter.id,
+                                    open: $swipeOpen,
+                                    leading: swipeLeading(chapter),
+                                    trailingActions: { swipeTrailing(chapter) }
+                                )
+                            )
                             .contextMenu { RowMenu(chapter, in: listing.sorted) }
                     }
 
@@ -606,7 +626,8 @@ extension DetailsChapters {
 
     private func NextBanner(_ tone: Palette.Tone) -> some View {
         let display = cadence.display
-        let title = display.value.map { Text("\(Text(display.label)) \(Text($0))") } ?? Text(display.label)
+        let title =
+            display.value.map { Text("\(Text(display.label)) \(Text($0))") } ?? Text(display.label)
         let message = cadence.detail.map { Text($0) }
 
         return ZStack {
@@ -872,14 +893,18 @@ extension DetailsChapters {
     private func swipeTrailing(_ chapter: Chapter) -> [SwipeAction] {
         switch state(for: chapter, downloads?.index[ChapterRecord.ID(rawValue: chapter.id)]) {
         case .completed:
-            return [SwipeAction(title: "Delete Download", systemImage: "trash", destructive: true) {
-                onDelete(chapter.id)
-            }]
+            return [
+                SwipeAction(title: "Delete Download", systemImage: "trash", destructive: true) {
+                    onDelete(chapter.id)
+                }
+            ]
 
         case .queued, .downloading:
-            return [SwipeAction(title: "Stop Download", systemImage: "stop.fill") {
-                onCancelDownload(chapter.id)
-            }]
+            return [
+                SwipeAction(title: "Stop Download", systemImage: "stop.fill") {
+                    onCancelDownload(chapter.id)
+                }
+            ]
 
         case .failed:
             return [
@@ -888,28 +913,30 @@ extension DetailsChapters {
                 },
                 SwipeAction(title: "Retry", systemImage: "arrow.clockwise") {
                     onDownload(chapter.id)
-                }
+                },
             ]
 
         case .idle:
             guard chapter.canRead else { return [] }
 
-            return [SwipeAction(title: "Download", systemImage: "arrow.down.circle.dotted") {
-                onDownload(chapter.id)
-            }]
+            return [
+                SwipeAction(title: "Download", systemImage: "arrow.down.circle.dotted") {
+                    onDownload(chapter.id)
+                }
+            ]
         }
     }
 
     @ViewBuilder
     private func RowMenu(_ chapter: Chapter, in sorted: [Chapter]) -> some View {
         #if DEBUG
-        Link(destination: DemoMode.shown(chapter.url, slug: chapter.sourceSlug)) {
-            Label("Open in Browser", systemImage: "safari")
-        }
+            Link(destination: DemoMode.shown(chapter.url, slug: chapter.sourceSlug)) {
+                Label("Open in Browser", systemImage: "safari")
+            }
         #else
-        Link(destination: chapter.url) {
-            Label("Open in Browser", systemImage: "safari")
-        }
+            Link(destination: chapter.url) {
+                Label("Open in Browser", systemImage: "safari")
+            }
         #endif
 
         Button {

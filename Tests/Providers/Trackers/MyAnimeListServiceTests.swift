@@ -7,6 +7,7 @@
 
 import Foundation
 import Testing
+
 @testable import Aletheia
 
 @Suite("MyAnimeListService")
@@ -26,10 +27,13 @@ struct MyAnimeListServiceTests {
          "my_list_status":{"status":"on_hold","score":7,"num_chapters_read":12}}
         """
 
-    private func manga(nsfw: String = "white", genres: [String] = [], listed: Bool = false) -> String {
+    private func manga(nsfw: String = "white", genres: [String] = [], listed: Bool = false)
+        -> String
+    {
         let names = genres.map { #"{"name":"\#($0)"}"# }.joined(separator: ",")
         let status = listed ? #","my_list_status":{"status":"reading","score":0}"# : ""
-        return #"{"id":7,"title":"T","num_chapters":24,"nsfw":"\#(nsfw)","genres":[\#(names)]\#(status)}"#
+        return
+            #"{"id":7,"title":"T","num_chapters":24,"nsfw":"\#(nsfw)","genres":[\#(names)]\#(status)}"#
     }
 
     @Test
@@ -146,9 +150,9 @@ struct MyAnimeListServiceTests {
     }
 
     @Test(arguments: [
-            ("reading", Status.reading), ("plan_to_read", .planning), ("completed", .completed),
-            ("dropped", .dropped), ("on_hold", .paused),
-        ])
+        ("reading", Status.reading), ("plan_to_read", .planning), ("completed", .completed),
+        ("dropped", .dropped), ("on_hold", .paused),
+    ])
     func statusMapping(raw: String, status: Status) {
         #expect(Status(mal: raw) == status)
     }
@@ -245,7 +249,8 @@ struct MyAnimeListServiceTests {
     @Test
     func pendingTitle() async throws {
         network.serve(
-            "PATCH", "/v2/manga/7/my_list_status", status: 400, json: #"{"error":"invalid_content"}"#)
+            "PATCH", "/v2/manga/7/my_list_status", status: 400,
+            json: #"{"error":"invalid_content"}"#)
 
         await #expect(
             throws: TrackerError.rejected(
@@ -299,7 +304,8 @@ struct MyAnimeListServiceTests {
             Calendar.current.date(from: DateComponents(year: 2024, month: 3, day: 9, hour: 12)))
 
         let entry = try await subject.save(
-            TrackerUpdate(remoteId: 7, progress: 40, status: .completed, score: 75, startDate: start),
+            TrackerUpdate(
+                remoteId: 7, progress: 40, status: .completed, score: 75, startDate: start),
             token: "t")
 
         let patch = try #require(network.requests("PATCH", "/v2/manga/7/my_list_status").first)
@@ -322,7 +328,8 @@ struct MyAnimeListServiceTests {
         network.serve("PATCH", "/v2/manga/7/my_list_status", json: #"{"status":"plan_to_read"}"#)
         network.serve("GET", "/v2/manga/7", json: Self.manga)
 
-        let entry = try await subject.save(TrackerUpdate(remoteId: 7, status: .planning), token: "t")
+        let entry = try await subject.save(
+            TrackerUpdate(remoteId: 7, status: .planning), token: "t")
 
         #expect(network.requests.first?.formFields == ["status": "plan_to_read"])
         #expect(entry.status == .planning)
@@ -378,7 +385,9 @@ struct MyAnimeListServiceTests {
                      "paging":{"next":"\#(next)"}}
                     """#.utf8)),
             StubNetwork.Reply(
-                body: Data(#"{"data":[{"node":{"id":2,"title":"B","num_chapters":10}}],"paging":{}}"#.utf8))
+                body: Data(
+                    #"{"data":[{"node":{"id":2,"title":"B","num_chapters":10}}],"paging":{}}"#.utf8)
+            )
         )
 
         let entries = try await subject.list(token: "t")

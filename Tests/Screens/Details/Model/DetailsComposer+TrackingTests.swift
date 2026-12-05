@@ -7,6 +7,7 @@
 
 import Foundation
 import Testing
+
 @testable import Aletheia
 
 @Suite("DetailsComposer.Tracking")
@@ -49,14 +50,16 @@ struct DetailsComposerTrackingTests {
 
     @Test
     func push() {
-        let banner = Tracking.reconcile(links: [link(.anilist, progress: 7)], local: 10, syncing: [])
+        let banner = Tracking.reconcile(
+            links: [link(.anilist, progress: 7)], local: 10, syncing: [])
 
         #expect(banner == .push(10))
     }
 
     @Test
     func oneBehindIsFine() {
-        let banner = Tracking.reconcile(links: [link(.anilist, progress: 9)], local: 10, syncing: [])
+        let banner = Tracking.reconcile(
+            links: [link(.anilist, progress: 9)], local: 10, syncing: [])
 
         #expect(banner == nil)
     }
@@ -94,7 +97,8 @@ struct DetailsComposerTrackingTests {
     @Test
     func loneResultClaimed() {
         let search = Tracking.Search(
-            results: [TrackerCandidate(id: 1, title: "Alpha: The Subtitle")], conflicts: [1: "Beta"])
+            results: [TrackerCandidate(id: 1, title: "Alpha: The Subtitle")], conflicts: [1: "Beta"]
+        )
 
         let match = Tracking.match(search, against: ["Alpha"])
 
@@ -113,7 +117,9 @@ struct DetailsComposerTrackingTests {
     @Test
     func noExactAmongMany() {
         let search = Tracking.Search(
-            results: [TrackerCandidate(id: 1, title: "Beta"), TrackerCandidate(id: 2, title: "Gamma")])
+            results: [
+                TrackerCandidate(id: 1, title: "Beta"), TrackerCandidate(id: 2, title: "Gamma"),
+            ])
 
         let match = Tracking.match(search, against: ["Alpha"])
 

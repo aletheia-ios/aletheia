@@ -41,7 +41,8 @@ struct ReaderScreen: View {
         await model.load()
         model.onFindText = { page in
             presentation.startWand(
-                pages: [page], translates: false, translation: model.translation, detector: detector)
+                pages: [page], translates: false, translation: model.translation, detector: detector
+            )
         }
         if model.incognitoMode != .off { presentation.showIncognitoNotice(model.incognitoMode) }
         model.flashTapZones()

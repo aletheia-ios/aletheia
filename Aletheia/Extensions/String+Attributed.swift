@@ -33,12 +33,16 @@ extension String {
             .replacing(/(?is)<(b|strong)>\s*(.*?)\s*<\/\1>/) { "**\($0.output.2)**" }
             .replacing(/(?is)<(i|em)>\s*(.*?)\s*<\/\1>/) { "*\($0.output.2)*" }
             .replacing(/(?i)<\/?(p|u|s|span|div|font|a|b|strong|i|em)(\s[^>]*)?>/, with: "")
-            .replacing(/&(#[0-9]+|#[xX][0-9a-fA-F]+|[a-zA-Z]+);/) { Self.entity($0.output.1) ?? String($0.output.0) }
+            .replacing(/&(#[0-9]+|#[xX][0-9a-fA-F]+|[a-zA-Z]+);/) {
+                Self.entity($0.output.1) ?? String($0.output.0)
+            }
 
         return text.split(separator: "\n", omittingEmptySubsequences: false)
             .map { line -> String in
                 if line.wholeMatch(of: /\s*([-*_])(\s*\1){2,}\s*/) != nil { return "" }
-                if let heading = line.wholeMatch(of: /\s*#{1,6}\s+(.+?)[\s#]*/) { return "**\(heading.output.1)**" }
+                if let heading = line.wholeMatch(of: /\s*#{1,6}\s+(.+?)[\s#]*/) {
+                    return "**\(heading.output.1)**"
+                }
                 return String(line)
                     .replacing(/^\s*>\s?/, with: "")
                     .replacing(/^\s*[-*+]\s+/, with: "\u{2022} ")
@@ -59,6 +63,8 @@ extension String {
         guard name.hasPrefix("#") else { return entities[name] }
         let hex = name.dropFirst().first?.lowercased() == "x"
         let digits = name.dropFirst(hex ? 2 : 1)
-        return UInt32(digits, radix: hex ? 16 : 10).flatMap(Unicode.Scalar.init).map { String(Character($0)) }
+        return UInt32(digits, radix: hex ? 16 : 10).flatMap(Unicode.Scalar.init).map {
+            String(Character($0))
+        }
     }
 }
