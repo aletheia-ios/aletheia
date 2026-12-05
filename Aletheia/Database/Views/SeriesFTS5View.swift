@@ -177,7 +177,9 @@ extension SeriesFTS5View {
 
             let missing = expectedTriggerNames.subtracting(present)
             guard missing.isEmpty else {
-                AppLog.shared.log("search triggers missing - \(missing.sorted().joined(separator: ", "))", level: .error, category: .search)
+                AppLog.shared.log(
+                    "search triggers missing - \(missing.sorted().joined(separator: ", "))",
+                    level: .error, category: .search)
                 assertionFailure(
                     "series_fts triggers missing: "
                         + missing.sorted().joined(separator: ", ")

@@ -150,20 +150,23 @@ extension ChapterRankRecord {
     }
 
     static func refill(db: Database) throws {
-        try db.execute(sql: """
-            DELETE FROM \(table);
-            \(insert(where: "1"))
-            \(rerank(where: "1"))
-            """)
+        try db.execute(
+            sql: """
+                DELETE FROM \(table);
+                \(insert(where: "1"))
+                \(rerank(where: "1"))
+                """)
     }
 
     static func createTriggers(db: Database) throws {
         let chapterColumns = [
-            ChapterRecord.Columns.number, ChapterRecord.Columns.path, ChapterRecord.Columns.originId,
+            ChapterRecord.Columns.number, ChapterRecord.Columns.path,
+            ChapterRecord.Columns.originId,
             ChapterRecord.Columns.scanlatorId, ChapterRecord.Columns.language,
         ]
         let originColumns = [
-            OriginRecord.Columns.priority, OriginRecord.Columns.sourceId, OriginRecord.Columns.seriesId,
+            OriginRecord.Columns.priority, OriginRecord.Columns.sourceId,
+            OriginRecord.Columns.seriesId,
         ]
         let sourceColumns = [SourceRecord.Columns.disabled, SourceRecord.Columns.installed]
         let scanlatorPriorityOrigin = OriginScanlatorPriorityRecord.Columns.originId.name
@@ -197,19 +200,24 @@ extension ChapterRankRecord {
             (
                 "origin_au",
                 "AFTER UPDATE OF \(originColumns.map(\.name).joined(separator: ", ")) ON \(origin) WHEN \(changed(originColumns))",
-                rebuild(series: "OLD.\(OriginRecord.Columns.seriesId.name), NEW.\(OriginRecord.Columns.seriesId.name)")
+                rebuild(
+                    series:
+                        "OLD.\(OriginRecord.Columns.seriesId.name), NEW.\(OriginRecord.Columns.seriesId.name)"
+                )
             ),
             (
                 "origin_ad", "AFTER DELETE ON \(origin)",
-                rerank(where: "\(Columns.seriesId.name) = OLD.\(OriginRecord.Columns.seriesId.name)")
+                rerank(
+                    where: "\(Columns.seriesId.name) = OLD.\(OriginRecord.Columns.seriesId.name)")
             ),
             (
                 "source_au",
                 "AFTER UPDATE OF \(sourceColumns.map(\.name).joined(separator: ", ")) ON \(source) WHEN \(changed(sourceColumns))",
-                rebuild(series: """
-                    SELECT \(OriginRecord.Columns.seriesId.name) FROM \(origin)
-                    WHERE \(OriginRecord.Columns.sourceId.name) = NEW.id
-                    """)
+                rebuild(
+                    series: """
+                        SELECT \(OriginRecord.Columns.seriesId.name) FROM \(origin)
+                        WHERE \(OriginRecord.Columns.sourceId.name) = NEW.id
+                        """)
             ),
             (
                 "scanlator_priority_ai", "AFTER INSERT ON \(scanlatorPriority)",
@@ -217,7 +225,10 @@ extension ChapterRankRecord {
             ),
             (
                 "scanlator_priority_au", "AFTER UPDATE ON \(scanlatorPriority)",
-                rebuild(series: "\(seriesOf(origin: "OLD.\(scanlatorPriorityOrigin)")), \(seriesOf(origin: "NEW.\(scanlatorPriorityOrigin)"))")
+                rebuild(
+                    series:
+                        "\(seriesOf(origin: "OLD.\(scanlatorPriorityOrigin)")), \(seriesOf(origin: "NEW.\(scanlatorPriorityOrigin)"))"
+                )
             ),
             (
                 "scanlator_priority_ad", "AFTER DELETE ON \(scanlatorPriority)",
@@ -238,13 +249,14 @@ extension ChapterRankRecord {
         ]
 
         for trigger in triggers {
-            try db.execute(sql: """
-                CREATE TRIGGER IF NOT EXISTS \(table)_\(trigger.name)
-                \(trigger.event)
-                BEGIN
-                \(trigger.body)
-                END
-                """)
+            try db.execute(
+                sql: """
+                    CREATE TRIGGER IF NOT EXISTS \(table)_\(trigger.name)
+                    \(trigger.event)
+                    BEGIN
+                    \(trigger.body)
+                    END
+                    """)
         }
     }
 
@@ -265,10 +277,12 @@ extension ChapterRankRecord {
             let missing = try missingTriggers(in: db)
             guard missing.isEmpty else {
                 let names = missing.joined(separator: ", ")
-                AppLog.shared.log("chapter rank triggers missing - \(names)", level: .error, category: .library)
+                AppLog.shared.log(
+                    "chapter rank triggers missing - \(names)", level: .error, category: .library)
                 assertionFailure(
                     "chapter_rank is missing \(names) - best_chapter will keep a stale ranking. a table "
-                        + "rebuild drops the triggers attached to it; recreate them in the same migration")
+                        + "rebuild drops the triggers attached to it; recreate them in the same migration"
+                )
                 return
             }
         }

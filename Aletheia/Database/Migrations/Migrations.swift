@@ -121,7 +121,8 @@ enum Migrations {
             }
 
             for column in [
-                source.activityVisibility, source.insightsVisibility, source.hideFromRecommendations,
+                source.activityVisibility, source.insightsVisibility,
+                source.hideFromRecommendations,
             ] {
                 try add(column, to: SourceRecord.databaseTableName, in: db) {
                     $0.notNull().defaults(to: unset)
