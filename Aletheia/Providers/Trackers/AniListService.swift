@@ -553,7 +553,8 @@ private struct Title: Decodable {
 
     func preferred(among synonyms: [String]?) -> String {
         if let english, !english.isEmpty { return english }
-        return TitleLanguage.firstEnglish(synonyms ?? [], over: romaji) ?? romaji ?? native ?? "Untitled"
+        return TitleLanguage.firstEnglish(synonyms ?? [], over: romaji) ?? romaji ?? native
+            ?? "Untitled"
     }
 
     var pool: [String] {
