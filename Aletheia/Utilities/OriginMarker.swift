@@ -12,7 +12,8 @@ enum OriginMarker {
     private static let hostLength = 20
     private static let manual = "installed manually"
 
-    struct Peer: Equatable, Sendable {
+    struct Peer<ID: Hashable & Sendable>: Equatable, Sendable {
+        let id: ID
         let name: String
         let sourceSlug: String?
         let seriesSlug: String
@@ -24,8 +25,8 @@ enum OriginMarker {
         return slug.count <= length ? slug : slug.prefix(length) + "..."
     }
 
-    static func markers(_ peers: [Peer]) -> [String?] {
-        var result = [String?](repeating: nil, count: peers.count)
+    static func markers<ID>(_ peers: [Peer<ID>]) -> [ID: String] {
+        var result: [ID: String] = [:]
 
         for name in Set(peers.map(\.name)) {
             let indices = peers.indices.filter { peers[$0].name == name }
@@ -36,10 +37,14 @@ enum OriginMarker {
             let series = seriesParts(group)
             let captions = zip(installs, series).map { join($0, $1) }
 
-            for (offset, index) in indices.enumerated() {
-                result[index] = captions.filter { $0 == captions[offset] }.count > 1
-                    ? join(installs[offset], group[offset].seriesSlug)
-                    : captions[offset]
+            let rebuilt = captions.indices.map { i in
+                captions.count(where: { $0 == captions[i] }) > 1
+                    ? join(installs[i], group[i].seriesSlug)
+                    : captions[i]
+            }
+
+            for (offset, peer) in group.enumerated() {
+                result[peer.id] = rebuilt[offset]
             }
         }
 
@@ -55,7 +60,7 @@ enum OriginMarker {
         return present.isEmpty ? nil : present.joined(separator: " · ")
     }
 
-    private static func installParts(_ group: [Peer]) -> [String?] {
+    private static func installParts<ID>(_ group: [Peer<ID>]) -> [String?] {
         guard Set(group.map(\.sourceSlug)).count > 1 else { return group.map { _ in nil } }
 
         var parts: [String?] = group.map { hostPart($0.listHost) }
@@ -74,7 +79,7 @@ enum OriginMarker {
         return bare.count > hostLength ? String(bare.prefix(hostLength)) + "…" : bare
     }
 
-    private static func seriesParts(_ group: [Peer]) -> [String?] {
+    private static func seriesParts<ID>(_ group: [Peer<ID>]) -> [String?] {
         var parts = [String?](repeating: nil, count: group.count)
 
         for slug in Set(group.map(\.sourceSlug)) {

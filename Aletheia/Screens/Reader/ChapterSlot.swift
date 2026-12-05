@@ -123,8 +123,9 @@ extension ChapterSlot {
 }
 
 extension ChapterSlot.Option {
-    var peer: OriginMarker.Peer {
+    var peer: OriginMarker.Peer<OriginRecord.ID> {
         OriginMarker.Peer(
+            id: originId,
             name: sourceName ?? "Unavailable Source",
             sourceSlug: sourceSlug,
             seriesSlug: seriesSlug,
@@ -140,12 +141,6 @@ extension ChapterSlot {
             origins.append(option)
         }
 
-        let markers = OriginMarker.markers(origins.map(\.peer))
-
-        var captions: [OriginRecord.ID: String] = [:]
-        for (origin, marker) in zip(origins, markers) {
-            captions[origin.originId] = marker
-        }
-        return captions
+        return OriginMarker.markers(origins.map(\.peer))
     }
 }
