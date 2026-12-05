@@ -23,8 +23,8 @@ yet.
 | `sh MihonRuntime/fetch-runtime.sh` | Installs the pinned runtime |
 | `sh MihonRuntime/check-runtime.sh` | Checks the installed runtime against the lock |
 | `sh MihonRuntime/host/build-host.sh` | Builds the host tools |
-| `sh MihonRuntime/openj9/build-all.sh` | Starts the OpenJ9 build |
-| `sh MihonRuntime/openj9/build-openj9-runtime.sh` | Finishes the OpenJ9 runtime build |
+| `sh MihonRuntime/openj9/build-all.sh` | Runs the OpenJ9 macOS and iOS builds, then packages the jre and copies in the host jar |
+| `sh MihonRuntime/openj9/build-openj9-runtime.sh` | Compiles the shim for the device and simulator SDKs, links it against the prelinked `libopenj9.a` and creates the xcframework |
 | `sh MihonRuntime/publish-runtime.sh` | Packages and publishes a new version (maintainers only) |
 
 Fetching and checking need `jq`, `curl`, `shasum` and `tar` with xz support. Rebuilding needs a
