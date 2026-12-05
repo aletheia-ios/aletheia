@@ -1,5 +1,7 @@
 pre-commit:
   jobs:
+    - name: reader encapsulation guard self-test
+      run: .github/scripts/check-reader-encapsulation-test.sh
     - name: reader encapsulation
       run: .github/scripts/check-reader-encapsulation.sh
     - name: animation timelines

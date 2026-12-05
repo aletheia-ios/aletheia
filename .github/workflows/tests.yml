@@ -62,6 +62,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Reader encapsulation guard self-test
+        run: .github/scripts/check-reader-encapsulation-test.sh
+
       - name: Reader encapsulation
         run: .github/scripts/check-reader-encapsulation.sh
 
