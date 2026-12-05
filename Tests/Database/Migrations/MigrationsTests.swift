@@ -107,6 +107,103 @@ struct MigrationsTests {
         #expect(source?.hideFromRecommendations == .unset)
     }
 
+    @Test
+    func sourceIdentityUpgrade() throws {
+        let (queue, migrator) = try database(
+            at: DatabaseVersion(1, 6, 4), description: "chapter_rank")
+        try queue.write { db in
+            try db.drop(index: "idx_source_ecosystem_external_id")
+            try db.drop(index: "idx_source_package_name")
+            for column in ["ecosystem", "externalId", "packageName", "lang", "extensionVersionCode"] {
+                try db.execute(
+                    sql: "ALTER TABLE \(SourceRecord.databaseTableName) DROP COLUMN \(column)")
+            }
+            try db.execute(
+                sql: "ALTER TABLE \(SourceListRecord.databaseTableName) DROP COLUMN kind")
+            try db.execute(
+                sql: """
+                    INSERT INTO \(SourceRecord.databaseTableName) (slug, name, hash, baseURL, referer)
+                    VALUES ('moe.test.old', 'Old', '', 'https://a.test', 'https://a.test')
+                    """)
+            try db.execute(
+                sql: """
+                    INSERT INTO \(SourceListRecord.databaseTableName) (url, name, addedDate)
+                    VALUES (?, ?, ?)
+                    """,
+                arguments: [URL(string: "https://old.example.test/index.json")!, "Old", Date.now])
+        }
+
+        try migrator.migrate(queue)
+
+        let (source, list, indexes) = try queue.read { db in
+            (
+                try SourceRecord.fetchOne(db),
+                try SourceListRecord.fetchOne(db),
+                try db.indexes(on: SourceRecord.databaseTableName)
+            )
+        }
+        #expect(source?.ecosystem == SourceEcosystemID.aletheia)
+        #expect(source?.externalId == nil)
+        #expect(source?.packageName == nil)
+        #expect(source?.lang == nil)
+        #expect(source?.extensionVersionCode == nil)
+        #expect(list?.kind == SourceEcosystemID.aletheia)
+        let names = Set(indexes.map(\.name))
+        #expect(names.contains("idx_source_ecosystem_external_id"))
+        #expect(names.contains("idx_source_package_name"))
+    }
+
+    @Test
+    func sourceIdentityAfterPriorBranch() throws {
+        let (queue, migrator) = try database(
+            at: DatabaseVersion(1, 6, 4), description: "chapter_rank")
+        try queue.write { db in
+            try db.drop(index: "idx_source_ecosystem_external_id")
+            try db.drop(index: "idx_source_package_name")
+            for column in ["ecosystem", "externalId", "packageName", "lang", "extensionVersionCode"] {
+                try db.execute(
+                    sql: "ALTER TABLE \(SourceRecord.databaseTableName) DROP COLUMN \(column)")
+            }
+            try db.execute(
+                sql: """
+                    INSERT INTO \(SourceRecord.databaseTableName) (slug, name, hash, baseURL, referer)
+                    VALUES ('moe.test.old', 'Old', '', 'https://a.test', 'https://a.test')
+                    """)
+            try db.execute(
+                sql: """
+                    INSERT INTO \(SourceListRecord.databaseTableName) (url, name, addedDate, kind)
+                    VALUES (?, ?, ?, ?)
+                    """,
+                arguments: [
+                    URL(string: "https://old.example.test/index.json")!, "Old", Date.now,
+                    SourceEcosystemID.mihon,
+                ])
+            try db.execute(
+                sql: "INSERT INTO grdb_migrations (identifier) VALUES (?)",
+                arguments: ["v1.8.0_source_list_kind"])
+        }
+
+        try migrator.migrate(queue)
+
+        let (source, list, applied) = try queue.read { db in
+            (
+                try SourceRecord.fetchOne(db),
+                try SourceListRecord.fetchOne(db),
+                try migrator.appliedIdentifiers(db)
+            )
+        }
+        #expect(list?.kind == SourceEcosystemID.mihon)
+        #expect(source?.ecosystem == SourceEcosystemID.aletheia)
+        #expect(source?.externalId == nil)
+        #expect(source?.packageName == nil)
+        #expect(source?.lang == nil)
+        #expect(source?.extensionVersionCode == nil)
+        #expect(applied.contains("v1.6.4_source_identity"))
+        #expect(applied.contains("v1.8.0_source_list_kind"))
+        #expect(
+            applied.compactMap(DatabaseVersion.init(migration:)).max() == DatabaseVersion(1, 8, 0))
+    }
+
     private func database163() throws -> (DatabaseQueue, DatabaseMigrator) {
         let (queue, migrator) = try database(
             at: DatabaseVersion(1, 6, 0), description: "visibility")

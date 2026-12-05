@@ -65,6 +65,13 @@ struct DatabaseVersionTests {
     }
 
     @Test
+    func sourceIdentityMigrationName() throws {
+        let version = try #require(DatabaseVersion(migration: "v1.6.4_source_identity"))
+
+        #expect(version == DatabaseVersion(1, 6, 4))
+    }
+
+    @Test
     func appliedSchema() throws {
         let client = try DatabaseClient(inMemory: ())
 
