@@ -14,6 +14,9 @@ fail() {
     echo "commit message: $1"
     status=1
 }
+case $subject in
+    "revert: "*) fail "\"revert:\" is not a type here, so the message is rejected: write it as fix: (or chore:) and say what it undoes, such as \"fix: drop the wrapped week page pin\". Git's own \"Revert \\\"...\\\"\" subject is allowed."; exit 1 ;;
+esac
 
 printf '%s' "$subject" | grep -Eq '^(feat|fix|docs|style|refactor|test|chore|perf|ci|build): [a-z0-9]' \
     || fail "subject must be \"<type>: <subject>\" with a lowercase start, type one of feat fix docs style refactor test chore perf ci build"
