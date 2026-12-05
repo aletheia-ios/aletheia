@@ -10976,7 +10976,7 @@
     {
       "from": "reader.comments.populated",
       "to": "reader.comments.fetched-replies",
-      "trigger": "Tap \"3 more replies\"",
+      "trigger": "Tap \"9 more replies\"",
       "gesture": "tap"
     },
     {
