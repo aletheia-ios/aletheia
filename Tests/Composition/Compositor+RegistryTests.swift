@@ -52,7 +52,8 @@ struct CompositorRegistryTests {
 
         let (native, mihon) = try await client.reader.read { db in
             (
-                try SourceRecord.filter(SourceRecord.Columns.slug == "moe.test.native").fetchOne(db),
+                try SourceRecord.filter(SourceRecord.Columns.slug == "moe.test.native")
+                    .fetchOne(db),
                 try SourceRecord.filter(SourceRecord.Columns.slug == "mihon-42").fetchOne(db)
             )
         }
