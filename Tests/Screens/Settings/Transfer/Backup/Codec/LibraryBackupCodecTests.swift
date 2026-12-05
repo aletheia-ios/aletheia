@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import SwiftProtobuf
 import Testing
 
 @testable import Aletheia
@@ -68,5 +69,54 @@ struct LibraryBackupCodecTests {
         #expect(throws: LibraryBackupCodec.CodecError.self) {
             try LibraryBackupCodec.decode(data)
         }
+    }
+
+    @Test
+    func sourceEntryWireFormat() throws {
+        var entry = LibraryBackup.SourceEntry()
+        entry.ecosystem = "mihon"
+        entry.externalID = 12345
+
+        let data: Data = try entry.serializedBytes()
+
+        #expect(data == Data([0x4A, 0x05, 0x6D, 0x69, 0x68, 0x6F, 0x6E, 0x50, 0xB9, 0x60]))
+    }
+
+    @Test
+    func sourceIdentityRoundTrip() throws {
+        var entry = LibraryBackup.SourceEntry()
+        entry.slug = "mihon-12345"
+        entry.ecosystem = "mihon"
+        entry.externalID = 12345
+
+        var backup = LibraryBackup()
+        backup.sources = [entry]
+
+        let decoded = try LibraryBackupCodec.decode(LibraryBackupCodec.encode(backup))
+        let source = try #require(decoded.sources.first)
+
+        #expect(source.hasEcosystem)
+        #expect(source.ecosystem == "mihon")
+        #expect(source.hasExternalID)
+        #expect(source.externalID == 12345)
+    }
+
+    @Test
+    func legacySourceEntryDecodes() throws {
+        let payload = Data([
+            0x2A, 0x13, 0x0A, 0x0C, 0x6D, 0x6F, 0x65, 0x2E, 0x74, 0x65, 0x73, 0x74, 0x2E, 0x6F, 0x6C, 0x64,
+            0x12, 0x03, 0x4F, 0x6C, 0x64
+        ])
+        let data = try LibraryBackupEnvelope.wrap(payload)
+
+        let decoded = try LibraryBackupCodec.decode(data)
+        let source = try #require(decoded.sources.first)
+
+        #expect(source.slug == "moe.test.old")
+        #expect(source.name == "Old")
+        #expect(source.hasEcosystem == false)
+        #expect(source.hasExternalID == false)
+        #expect(source.ecosystem == "")
+        #expect(source.externalID == 0)
     }
 }
