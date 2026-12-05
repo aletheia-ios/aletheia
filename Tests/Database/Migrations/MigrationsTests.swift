@@ -114,7 +114,9 @@ struct MigrationsTests {
         try queue.write { db in
             try db.drop(index: "idx_source_ecosystem_external_id")
             try db.drop(index: "idx_source_package_name")
-            for column in ["ecosystem", "externalId", "packageName", "lang", "extensionVersionCode"] {
+            for column in [
+                "ecosystem", "externalId", "packageName", "lang", "extensionVersionCode",
+            ] {
                 try db.execute(
                     sql: "ALTER TABLE \(SourceRecord.databaseTableName) DROP COLUMN \(column)")
             }
@@ -160,7 +162,9 @@ struct MigrationsTests {
         try queue.write { db in
             try db.drop(index: "idx_source_ecosystem_external_id")
             try db.drop(index: "idx_source_package_name")
-            for column in ["ecosystem", "externalId", "packageName", "lang", "extensionVersionCode"] {
+            for column in [
+                "ecosystem", "externalId", "packageName", "lang", "extensionVersionCode",
+            ] {
                 try db.execute(
                     sql: "ALTER TABLE \(SourceRecord.databaseTableName) DROP COLUMN \(column)")
             }
