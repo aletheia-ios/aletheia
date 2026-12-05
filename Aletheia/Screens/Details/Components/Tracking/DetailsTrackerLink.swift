@@ -40,7 +40,9 @@ struct DetailsTrackerLink: View {
     private enum Layout {
         static let coverWidth: CGFloat = 84
         static let coverAspect: CGFloat = 11 / 16
-        static var coverTarget: CGSize { CGSize(width: coverWidth, height: coverWidth / coverAspect) }
+        static var coverTarget: CGSize {
+            CGSize(width: coverWidth, height: coverWidth / coverAspect)
+        }
         static let border: CGFloat = 2
         static let titleLines = 3
         static let authorLines = 2
