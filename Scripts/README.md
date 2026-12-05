@@ -6,7 +6,7 @@ Developer tooling. Nothing here ships in the app. Checks shared with CI live in
 | Path | Contents |
 | --- | --- |
 | `Hooks/` | Git hooks installed by `lefthook install`: commit subject format, release tag check |
-| `Perf/` | `run.sh` runs the `Performance` target and `collect.py` records results in `Results/` |
+| `Perf/` | `run.sh` runs the `Performance` target, `idle.sh` measures idle CPU with the `Demos` target, and `collect.py` records results in `Results/` |
 | `Demo/` | `demo` records demo videos against a local fixture source in `Fixtures/` |
 | `ScreenMap/` | Captures the screen map and website clips from the `Demos` target |
 | `lib.sh` | Helpers shared by the zsh scripts |

@@ -1,7 +1,7 @@
 #!/bin/zsh
 # Measures app CPU time while idle, one IdleCPU test per screen scenario on a simulator.
-# usage: perf/scripts/idle.sh <udid> <label>
-# Writes the test logs to .local/perf and the collected metrics to perf/results/<date>-<label>-idle.json.
+# usage: Scripts/Perf/idle.sh <udid> <label>
+# Writes the test logs to .local/perf and the collected metrics to Scripts/Perf/Results/<date>-<label>-idle.json.
 set -euo pipefail
 
 if (( $# != 2 )); then
@@ -47,7 +47,7 @@ for i in {1..$#tests}; do
 done
 
 collect_status=0
-python3 perf/scripts/collect.py --label "$label-idle" --load $load "${bundles[@]}" || collect_status=$?
+python3 Scripts/Perf/collect.py --label "$label-idle" --load $load "${bundles[@]}" || collect_status=$?
 
 if (( $#failed )); then
     echo "failed: ${failed[*]}" >&2
