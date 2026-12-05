@@ -9,7 +9,7 @@ import XCTest
 
 final class IdleCPU: ScreenMapCase {
     private enum Window {
-        static let idle: TimeInterval = 8
+        static let idle: TimeInterval = 6
         static let settle: TimeInterval = 15
         static let rest: TimeInterval = 2.0
         static let iterations = 5
