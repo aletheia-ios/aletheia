@@ -126,17 +126,31 @@ enum LibraryBackupRestorer {
                 continue
             }
 
-            let record = SourceRecord(
-                slug: source.slug,
-                name: source.name,
-                hash: "",
-                baseURL: baseURL,
-                referer: referer,
-                version: source.version,
-                adult: source.adult,
-                listURL: source.listURL.isEmpty ? nil : URL(string: source.listURL),
-                installed: installed
-            )
+            let record: SourceRecord
+            if source.hasEcosystem && source.ecosystem == SourceEcosystemID.mihon && source.hasExternalID {
+                record = SourceRecord(
+                    mihon: source.externalID,
+                    name: source.name,
+                    baseURL: baseURL,
+                    referer: referer,
+                    version: source.version,
+                    adult: source.adult,
+                    listURL: source.listURL.isEmpty ? nil : URL(string: source.listURL),
+                    installed: installed
+                )
+            } else {
+                record = SourceRecord(
+                    slug: source.slug,
+                    name: source.name,
+                    hash: "",
+                    baseURL: baseURL,
+                    referer: referer,
+                    version: source.version,
+                    adult: source.adult,
+                    listURL: source.listURL.isEmpty ? nil : URL(string: source.listURL),
+                    installed: installed
+                )
+            }
 
             do {
                 try await database.writer.write { db in
