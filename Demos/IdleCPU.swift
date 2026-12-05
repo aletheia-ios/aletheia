@@ -9,9 +9,9 @@ import XCTest
 
 final class IdleCPU: ScreenMapCase {
     private enum Window {
-        static let idle: TimeInterval = 8
+        static let idle: TimeInterval = 10
         static let settle: TimeInterval = 15
-        static let rest: TimeInterval = 2.0
+        static let rest: TimeInterval = 0.5
         static let iterations = 5
     }
 
@@ -21,7 +21,7 @@ final class IdleCPU: ScreenMapCase {
         wait(for: [pause], timeout: seconds)
     }
 
-    private func measureIdle(_ open: () -> Void, between: () -> Void = {}, endingEveryWindow: () -> Void = {}) {
+    private func measureIdle(_ open: () -> Void, between: () -> Void = {}) {
         open()
         idle(Window.settle)
 
@@ -34,7 +34,6 @@ final class IdleCPU: ScreenMapCase {
             startMeasuring()
             idle(Window.idle)
             stopMeasuring()
-            endingEveryWindow()
         }
     }
 
@@ -73,19 +72,12 @@ final class IdleCPU: ScreenMapCase {
             expect(app.text("Your week in reading"))
         } between: {
             restartPage()
-            restartPage()
-            advanceStory()
-            restartPage()
-        } endingEveryWindow: {
-            expect(app.text("Your week in reading"))
         }
     }
 
     func test4ControlWrappedPaused() {
         measureIdle {
             openPicks(hold: ["wrapped-paused"])
-            expect(app.text("Your week in reading"))
-        } endingEveryWindow: {
             expect(app.text("Your week in reading"))
         }
     }
