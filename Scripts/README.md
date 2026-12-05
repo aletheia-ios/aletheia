@@ -23,6 +23,7 @@ yet.
 | `sh MihonRuntime/fetch-runtime.sh` | Installs the pinned runtime |
 | `sh MihonRuntime/check-runtime.sh` | Checks the installed runtime against the lock |
 | `sh MihonRuntime/host/build-host.sh` | Builds the host tools |
+| `sh MihonRuntime/host/shrink-jar.sh IN.jar OUT.jar` | Shrinks a jar with ProGuard, then cuts the ICU locale data down to the locales the jre keeps; `build-host.sh` runs it on the host jar |
 | `sh MihonRuntime/openj9/build-all.sh` | Runs the OpenJ9 macOS and iOS builds, then packages the jre and copies in the host jar |
 | `sh MihonRuntime/openj9/build-openj9-runtime.sh` | Compiles the shim for the device and simulator SDKs, links it against the prelinked `libopenj9.a` and creates the xcframework |
 | `sh MihonRuntime/publish-runtime.sh` | Packages and publishes a new version, and rewrites `runtime.lock.json` (maintainers only) |
