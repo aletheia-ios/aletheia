@@ -75,7 +75,7 @@ extension DetailsComposer {
 
             do {
                 #if DEBUG
-                try await DemoMode.park("details-merge")
+                    try await DemoMode.park("details-merge")
                 #endif
 
                 let (definite, own, pools) = try await database.reader.read { db in

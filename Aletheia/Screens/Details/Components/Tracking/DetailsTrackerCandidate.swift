@@ -73,7 +73,9 @@ struct DetailsTrackerCandidate: View {
         static let savedLinger: Duration = .seconds(2)
         static let coverWidth: CGFloat = 120
         static let coverAspect: CGFloat = 11 / 16
-        static var coverTarget: CGSize { CGSize(width: coverWidth, height: coverWidth / coverAspect) }
+        static var coverTarget: CGSize {
+            CGSize(width: coverWidth, height: coverWidth / coverAspect)
+        }
         static let fillOpacity: Double = 0.05
         static let barHeight: CGFloat = 6
         static let trackOpacity: Double = 0.15
@@ -781,7 +783,9 @@ struct DetailsTrackerCandidate: View {
                 try? await Task.sleep(for: Layout.savedLinger)
                 if saving == .saved { saving = .idle }
             } catch {
-                if !linked { AppLog.shared.log("tracker save failed - \(error)", category: .trackers) }
+                if !linked {
+                    AppLog.shared.log("tracker save failed - \(error)", category: .trackers)
+                }
                 let failure = Failure(error, fallback: "Couldn't Save")
                 saving = .failed(title: failure.title, message: failure.message)
             }

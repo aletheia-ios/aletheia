@@ -162,11 +162,11 @@ struct DetailsScreen: View {
                         readCount: composer.series.readCount,
                         totalCount: composer.series.totalCount
                     )
-                        .toolbar {
-                            ToolbarItem(placement: .cancellationAction) {
-                                Button(role: .close) { showingHistory = false }
-                            }
+                    .toolbar {
+                        ToolbarItem(placement: .cancellationAction) {
+                            Button(role: .close) { showingHistory = false }
                         }
+                    }
                 }
             }
         }
@@ -421,10 +421,13 @@ struct DetailsScreen: View {
                 }
             }
         }
-        .sheet(isPresented: $showingTitles, onDismiss: {
-            searchingAll = pendingSearch
-            pendingSearch = nil
-        }) {
+        .sheet(
+            isPresented: $showingTitles,
+            onDismiss: {
+                searchingAll = pendingSearch
+                pendingSearch = nil
+            }
+        ) {
             if let composer {
                 let series = composer.series
 
@@ -579,7 +582,8 @@ struct DetailsScreen: View {
                 scoreFormat: link.scoreFormat,
                 linked: true,
                 reconciles: reconciles,
-                syncedDate: tracking.links.first { $0.id == link.id }?.syncedDate ?? link.syncedDate,
+                syncedDate: tracking.links.first { $0.id == link.id }?.syncedDate
+                    ?? link.syncedDate,
                 onLoad: { try await tracking.entry(link.tracker, remoteId: link.remoteId) },
                 onCommit: { _, update in try await tracking.edit(link, update: update) },
                 onUnlink: { removeRemote in
@@ -629,8 +633,9 @@ struct DetailsScreen: View {
             } else if case let rebuilt = live(composer), !rebuilt.isEmpty {
                 DetailsRefreshPill(
                     outcomes: rebuilt, refresher: compositor.refresh,
-                    inLibrary: composer.library.inLibrary)
-                    .transition(pillTransition)
+                    inLibrary: composer.library.inLibrary
+                )
+                .transition(pillTransition)
             }
         }
         .safeAreaInset(edge: .bottom) {

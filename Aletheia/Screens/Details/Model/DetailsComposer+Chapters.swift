@@ -52,7 +52,8 @@ extension DetailsComposer {
                         chapterId: $0.id, number: $0.number, progress: $0.progress,
                         lastReadDate: $0.lastReadDate, canRead: $0.canRead)
                 })
-            return target.flatMap { target in chapters.first { $0.id == target.chapterId.rawValue } }
+            return target.flatMap { target in chapters.first { $0.id == target.chapterId.rawValue }
+            }
         }
 
         var started: Bool {
@@ -117,7 +118,7 @@ extension DetailsComposer {
 
             do {
                 #if DEBUG
-                try DemoMode.fault("details-chapters")
+                    try DemoMode.fault("details-chapters")
                 #endif
 
                 try await database.writer.write { db in
@@ -289,16 +290,22 @@ extension DetailsComposer.Chapters {
 
 extension DetailsComposer.Chapters {
     nonisolated static func slice(above chapter: Row, in sorted: [Row]) -> [Row] {
-        guard let index = sorted.firstIndex(where: { $0.id == chapter.id }) else { return [chapter] }
+        guard let index = sorted.firstIndex(where: { $0.id == chapter.id }) else {
+            return [chapter]
+        }
         return Array(sorted[...index])
     }
 
     nonisolated static func slice(below chapter: Row, in sorted: [Row]) -> [Row] {
-        guard let index = sorted.firstIndex(where: { $0.id == chapter.id }) else { return [chapter] }
+        guard let index = sorted.firstIndex(where: { $0.id == chapter.id }) else {
+            return [chapter]
+        }
         return Array(sorted[index...])
     }
 
-    nonisolated static func preview(_ sorted: [Row], from id: Int64?, ascending: Bool, limit: Int) -> Range<Int> {
+    nonisolated static func preview(_ sorted: [Row], from id: Int64?, ascending: Bool, limit: Int)
+        -> Range<Int>
+    {
         guard let id, let index = sorted.firstIndex(where: { $0.id == id }) else {
             return 0..<min(limit, sorted.count)
         }

@@ -91,8 +91,8 @@ extension DetailsComposer {
             adult: Bool
         ) async throws -> [TrackerCandidate] {
             #if DEBUG
-            try await DemoMode.park("details-tracker-link")
-            try DemoMode.fault("details-tracker-link")
+                try await DemoMode.park("details-tracker-link")
+                try DemoMode.fault("details-tracker-link")
             #endif
 
             return try await host.search(tracker, query: query, adult: adult)
@@ -206,7 +206,7 @@ extension DetailsComposer {
 
             do {
                 #if DEBUG
-                try DemoMode.fault("details-tracking")
+                    try DemoMode.fault("details-tracking")
                 #endif
 
                 let existing = try await entry(tracker, remoteId: candidate.id)
@@ -242,8 +242,8 @@ extension DetailsComposer {
 
         func entry(_ tracker: Tracker, remoteId: Int64) async throws -> TrackerEntry {
             #if DEBUG
-            try await DemoMode.park("details-tracker-candidate")
-            try DemoMode.fault("details-tracker-candidate")
+                try await DemoMode.park("details-tracker-candidate")
+                try DemoMode.fault("details-tracker-candidate")
             #endif
 
             return try await host.entry(tracker, remoteId: remoteId)
@@ -277,7 +277,7 @@ extension DetailsComposer {
 
             do {
                 #if DEBUG
-                try DemoMode.fault("details-tracking")
+                    try DemoMode.fault("details-tracking")
                 #endif
 
                 try await host.unlink(row, removeRemote: removeRemote)
@@ -294,7 +294,7 @@ extension DetailsComposer {
             defer { writing.remove(link.tracker) }
 
             #if DEBUG
-            try DemoMode.fault("details-tracker-edit")
+                try DemoMode.fault("details-tracker-edit")
             #endif
 
             try await host.edit(row, update: update)

@@ -106,9 +106,11 @@ struct OriginDetail: View {
                 copied += 1
             }
 
-            Text("How this series is referred to on \(origin.name). Paste it into search to open it again.")
-                .font(.caption)
-                .foregroundStyle(.muted)
+            Text(
+                "How this series is referred to on \(origin.name). Paste it into search to open it again."
+            )
+            .font(.caption)
+            .foregroundStyle(.muted)
         }
     }
 
@@ -120,7 +122,9 @@ struct OriginDetail: View {
                 Fact("Last Fetched", value: LiveRelativeText(date: fetchedDate))
             }
 
-            if let identity = origin.identity, !identity.isEmpty, let fingerprint = origin.fingerprint {
+            if let identity = origin.identity, !identity.isEmpty,
+                let fingerprint = origin.fingerprint
+            {
                 Fact(
                     "Identity",
                     value: Text(identity)

@@ -61,7 +61,7 @@ extension DetailsComposer {
 
             do {
                 #if DEBUG
-                try DemoMode.fault("details-library")
+                    try DemoMode.fault("details-library")
                 #endif
 
                 try await database.writer.write { db in

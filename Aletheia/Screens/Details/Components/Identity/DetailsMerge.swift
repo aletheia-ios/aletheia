@@ -50,7 +50,8 @@ struct DetailsMerge: View {
             .padding(.top, dimensions.spacing.space8)
             .searchable(
                 text: $searchText, placement: .navigationBarDrawer(displayMode: .always),
-                prompt: "Search your library")
+                prompt: "Search your library"
+            )
             .autocorrectionDisabled()
             .textInputAutocapitalization(.never)
             .navigationTitle("Merge Into")

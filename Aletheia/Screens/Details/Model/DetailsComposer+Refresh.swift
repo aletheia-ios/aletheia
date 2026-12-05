@@ -157,9 +157,9 @@ extension DetailsComposer {
             state = .finished(outcomes)
 
             #if DEBUG
-            if !DemoMode.holds("details-refresh-pill") { schedule() }
+                if !DemoMode.holds("details-refresh-pill") { schedule() }
             #else
-            schedule()
+                schedule()
             #endif
 
             return outcomes.contains { if case .added = $0.result { true } else { false } }
@@ -191,14 +191,18 @@ extension DetailsComposer {
                         (
                             .origin(target.id),
                             await refresher.metadata(
-                                source: source, seriesSlug: target.slug, originId: originId, failureLog: failureLog)
+                                source: source, seriesSlug: target.slug, originId: originId,
+                                failureLog: failureLog)
                         )
                     }
                 }
 
                 for link in links {
                     group.addTask { [trackers] in
-                        (.tracker(link.tracker), await trackers.refreshMetadata(link, failureLog: failureLog))
+                        (
+                            .tracker(link.tracker),
+                            await trackers.refreshMetadata(link, failureLog: failureLog)
+                        )
                     }
                 }
 
@@ -212,9 +216,9 @@ extension DetailsComposer {
             metadataState = .finished(rows)
 
             #if DEBUG
-            if !DemoMode.holds("details-refresh-pill") { scheduleMetadataDismissal() }
+                if !DemoMode.holds("details-refresh-pill") { scheduleMetadataDismissal() }
             #else
-            scheduleMetadataDismissal()
+                scheduleMetadataDismissal()
             #endif
         }
 

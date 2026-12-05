@@ -56,7 +56,9 @@ extension DetailsComposer {
                     url: URL(string: row.url),
                     icon: source?.descriptor.icon,
                     quotable: source?.descriptor.quotableSlug ?? false,
-                    identity: source.map { $0.descriptor.displayedIdentity(list: row.sourceListURL) },
+                    identity: source.map {
+                        $0.descriptor.displayedIdentity(list: row.sourceListURL)
+                    },
                     fingerprint: source?.descriptor.fingerprint,
                     priority: row.priority,
                     chapterCount: row.chapterCount,
@@ -103,7 +105,7 @@ extension DetailsComposer {
 
             do {
                 #if DEBUG
-                try DemoMode.fault("details-sources")
+                    try DemoMode.fault("details-sources")
                 #endif
 
                 try await database.writer.write { db in
@@ -147,7 +149,7 @@ extension DetailsComposer {
 
             do {
                 #if DEBUG
-                try await DemoMode.park("details-languages")
+                    try await DemoMode.park("details-languages")
                 #endif
 
                 languageOrder = try await database.reader.read { db in
@@ -201,7 +203,7 @@ extension DetailsComposer {
 
             do {
                 #if DEBUG
-                try await DemoMode.park("details-scanlators")
+                    try await DemoMode.park("details-scanlators")
                 #endif
 
                 let rows = try await database.reader.read { db in

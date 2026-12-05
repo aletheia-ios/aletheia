@@ -67,7 +67,11 @@ extension ChapterFilter {
 
         return
             counts
-            .map { Option(id: $0.key, name: $0.value.name, artwork: $0.value.icon.map { .file($0) }, count: $0.value.count) }
+            .map {
+                Option(
+                    id: $0.key, name: $0.value.name, artwork: $0.value.icon.map { .file($0) },
+                    count: $0.value.count)
+            }
             .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
     }
 

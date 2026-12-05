@@ -24,8 +24,8 @@ extension DetailsComposer {
         else { throw RecordError.missingIdentifier }
 
         #if DEBUG
-        try await DemoMode.park("details-split")
-        try DemoMode.fault("details-split-prepare")
+            try await DemoMode.park("details-split")
+            try DemoMode.fault("details-split-prepare")
         #endif
 
         let rest = sources.origins.filter { $0.id != originId }
@@ -100,7 +100,7 @@ extension DetailsComposer {
         var movingTags = diff.tags.map(\.displayName)
 
         #if DEBUG
-        movingTags = DemoMode.visibleTags(movingTags)
+            movingTags = DemoMode.visibleTags(movingTags)
         #endif
 
         return Split.Preview(
@@ -121,7 +121,7 @@ extension DetailsComposer {
 
         do {
             #if DEBUG
-            try DemoMode.fault("details-split")
+                try DemoMode.fault("details-split")
             #endif
 
             let id = try await database.writer.write { db in

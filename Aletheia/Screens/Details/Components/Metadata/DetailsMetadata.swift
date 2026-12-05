@@ -109,7 +109,9 @@ struct DetailsMetadata: View {
                     Cell(
                         label: "Saved Panels",
                         value: panelCount > 0 ? "\(panelCount)" : "-",
-                        subtitle: panelChapter.map { Text("Latest Ch. \(ReadingFormat.number($0))") }
+                        subtitle: panelChapter.map {
+                            Text("Latest Ch. \(ReadingFormat.number($0))")
+                        }
                             ?? Text("None yet"),
                         onOpen: onOpenPanels
                     )

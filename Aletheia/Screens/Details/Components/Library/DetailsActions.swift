@@ -36,7 +36,9 @@ struct DetailsActions: View {
         func body(content: Content) -> some View {
             content
                 .fontWeight(.medium)
-                .foregroundStyle(detached ? AnyShapeStyle(.tertiary) : AnyShapeStyle(label ?? .primary))
+                .foregroundStyle(
+                    detached ? AnyShapeStyle(.tertiary) : AnyShapeStyle(label ?? .primary)
+                )
                 .lineLimit(Layout.contentLines)
                 .frame(width: dimensions.size.controlL, height: dimensions.size.controlL)
                 .glassEffect(
@@ -63,7 +65,9 @@ struct DetailsActions: View {
             }
         }
         .frame(height: dimensions.size.controlL)
-        .modifier(DetailsOverflowFlag(shown: overflow.flagged, cornerRadius: dimensions.radius.radius12))
+        .modifier(
+            DetailsOverflowFlag(shown: overflow.flagged, cornerRadius: dimensions.radius.radius12)
+        )
         .animation(.snappy, value: inLibrary)
         .animation(.snappy, value: isSaving)
         .animation(.snappy, value: status)
@@ -170,7 +174,9 @@ struct DetailsActions: View {
         .accessibilityValue("^[\(collectionCount) collection](inflect: true) joined")
     }
 
-    private func collectionBinding(_ collection: DetailsComposer.Library.Collection) -> Binding<Bool> {
+    private func collectionBinding(_ collection: DetailsComposer.Library.Collection) -> Binding<
+        Bool
+    > {
         Binding(get: { collection.contains }, set: { _ in onToggleCollection(collection.id) })
     }
 

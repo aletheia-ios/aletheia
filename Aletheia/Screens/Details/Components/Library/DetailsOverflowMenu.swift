@@ -94,11 +94,15 @@ struct DetailsOverflowMenu: View {
         }
 
         Menu {
-            Button { onMarkAll(true) } label: {
+            Button {
+                onMarkAll(true)
+            } label: {
                 Label("Mark All as Read", systemImage: "checkmark.circle.fill")
             }
 
-            Button { onMarkAll(false) } label: {
+            Button {
+                onMarkAll(false)
+            } label: {
                 Label("Mark All as Unread", systemImage: "x.circle.fill")
             }
         } label: {
