@@ -151,6 +151,33 @@ struct LibraryBackupBuilderTests {
     }
 
     @Test
+    func sourceIdentityExported() async throws {
+        let client = try DatabaseClient(inMemory: ())
+        try await client.writer.write { db in
+            let native = try Seed.source("moe.test.native", in: db)
+            var mihon = SourceRecord(mihon: 42, name: "Mihon", baseURL: Seed.url, referer: Seed.url)
+            try mihon.insert(db)
+
+            let nativeSeries = try Seed.series(title: "Native", in: db)
+            try Seed.origin("native-origin", series: nativeSeries, source: native, in: db)
+            let mihonSeries = try Seed.series(title: "Mihon", in: db)
+            try Seed.origin("mihon-origin", series: mihonSeries, source: mihon, in: db)
+        }
+
+        let backup = try await export(client)
+        let mihonEntry = try #require(backup.sources.first { $0.slug == "mihon-42" })
+        let nativeEntry = try #require(backup.sources.first { $0.slug == "moe.test.native" })
+
+        #expect(mihonEntry.hasEcosystem)
+        #expect(mihonEntry.ecosystem == "mihon")
+        #expect(mihonEntry.hasExternalID)
+        #expect(mihonEntry.externalID == 42)
+        #expect(nativeEntry.hasEcosystem)
+        #expect(nativeEntry.ecosystem == "aletheia")
+        #expect(nativeEntry.hasExternalID == false)
+    }
+
+    @Test
     func collections() async throws {
         let client = try DatabaseClient(inMemory: ())
         try await client.writer.write { db in

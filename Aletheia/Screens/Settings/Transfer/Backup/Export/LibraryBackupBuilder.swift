@@ -297,6 +297,10 @@ enum LibraryBackupBuilder {
             entry.referer = source.referer.absoluteString
             entry.adult = source.adult
             entry.replacedBy = successors[source.slug] ?? ""
+            entry.ecosystem = source.ecosystem
+            if let externalId = source.externalId {
+                entry.externalID = externalId
+            }
             return entry
         }
         backup.series = series.compactMap { row in
