@@ -121,3 +121,31 @@ extension ChapterSlot {
         return slots
     }
 }
+
+extension ChapterSlot.Option {
+    var peer: OriginMarker.Peer {
+        OriginMarker.Peer(
+            name: sourceName ?? "Unavailable Source",
+            sourceSlug: sourceSlug,
+            seriesSlug: seriesSlug,
+            listHost: displayedListHost
+        )
+    }
+}
+
+extension ChapterSlot {
+    static func captions(for options: [Option]) -> [OriginRecord.ID: String] {
+        var origins: [Option] = []
+        for option in options where !origins.contains(where: { $0.originId == option.originId }) {
+            origins.append(option)
+        }
+
+        let markers = OriginMarker.markers(origins.map(\.peer))
+
+        var captions: [OriginRecord.ID: String] = [:]
+        for (origin, marker) in zip(origins, markers) {
+            captions[origin.originId] = marker
+        }
+        return captions
+    }
+}
