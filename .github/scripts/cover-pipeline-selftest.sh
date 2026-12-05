@@ -14,12 +14,10 @@ copy_tree() {
         cp .github/scripts/cover-pipeline.sh "$dir/.github/scripts/cover-pipeline.sh"
 }
 
-# Runs the copied check in $1 and keeps its output beside the tree in $1.out.
 check() {
     (cd "$1" && sh .github/scripts/cover-pipeline.sh) >"$1.out" 2>&1
 }
 
-# Drops the first line of $1 that holds a KFImage( call.
 drop_first() {
     awk 'index($0, "KFImage(") && !done { done = 1; next } { print }' "$1" >"$1.new" && mv "$1.new" "$1"
 }

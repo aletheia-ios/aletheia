@@ -31,8 +31,10 @@ under=$(
 )
 
 if [ -n "$over" ] || [ -n "$under" ]; then
-    echo "cover pipeline: KFImage( sites outside CoverImage.swift beyond the allowed list:"
-    if [ -n "$over" ]; then printf '%s\n' "$over"; fi
+    if [ -n "$over" ]; then
+        echo "cover pipeline: KFImage( sites outside CoverImage.swift beyond the allowed list:"
+        printf '%s\n' "$over"
+    fi
     if [ -n "$under" ]; then
         echo "cover pipeline: allowed counts above the sites in the tree:"
         printf '%s\n' "$under"
