@@ -7,7 +7,7 @@ max=${KFIMAGE_MAX:-7}
 raw=$(
     find Aletheia -name '*.swift' ! -path 'Aletheia/Components/CoverImage.swift' | while read -r file; do
         awk -v file="$file" '
-            function site(x) { return index(line[x], "KFImage(") || index(line[x], "KFAnimatedImage(") }
+            function site(x) { return index(line[x], "KFImage(") || index(line[x], "KFAnimatedImage(") || index(line[x], "KFImage.url(") || index(line[x], "KFAnimatedImage.url(") }
             { line[NR] = $0 }
             END {
                 for (n = 1; n <= NR; n++) {
