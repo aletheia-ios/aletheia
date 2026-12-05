@@ -128,7 +128,12 @@ extension SourceRecord {
 }
 
 extension SourceRecord {
-    init(mihon externalId: Int64, name: String, baseURL: URL, referer: URL, packageName: String? = nil, lang: String? = nil, extensionVersionCode: Int64? = nil, version: String = "", contractVersion: String = "", adult: Bool = false, hash: String = "", listURL: URL? = nil, installedDate: Date? = nil, installed: Bool = true) {
+    init(
+        mihon externalId: Int64, name: String, baseURL: URL, referer: URL,
+        packageName: String? = nil, lang: String? = nil, extensionVersionCode: Int64? = nil,
+        version: String = "", contractVersion: String = "", adult: Bool = false,
+        hash: String = "", listURL: URL? = nil, installedDate: Date? = nil, installed: Bool = true
+    ) {
         self.init(
             slug: "mihon-\(externalId)",
             name: name,
