@@ -126,25 +126,26 @@ extension Compositor {
         var isRunning: Bool { run != nil }
 
         #if DEBUG
-        func seedDemo(
-            _ chapters: [(id: ChapterRecord.ID, title: String, series: String)], completed done: Int,
-            waiting stalled: Bool
-        ) {
-            guard order.isEmpty else { return }
+            func seedDemo(
+                _ chapters: [(id: ChapterRecord.ID, title: String, series: String)],
+                completed done: Int,
+                waiting stalled: Bool
+            ) {
+                guard order.isEmpty else { return }
 
-            let items = chapters.map { Download(id: $0.id, title: $0.title, series: $0.series) }
-            order = items
-            for item in items { index[item.id] = item }
-            total = items.count + done
-            completed = done
-            waiting = stalled
+                let items = chapters.map { Download(id: $0.id, title: $0.title, series: $0.series) }
+                order = items
+                for item in items { index[item.id] = item }
+                total = items.count + done
+                completed = done
+                waiting = stalled
 
-            guard !stalled, items.count > 2 else { return }
-            items[0].advance(3, of: 10)
-            items[1].advance(5, of: 12)
-            items[2].fail("The source returned an error")
-            failures = 1
-        }
+                guard !stalled, items.count > 2 else { return }
+                items[0].advance(3, of: 10)
+                items[1].advance(5, of: 12)
+                items[2].fail("The source returned an error")
+                failures = 1
+            }
         #endif
 
         private enum Limits {
@@ -301,7 +302,8 @@ extension Compositor {
         func deleteAfterReading(series: SeriesRecord.ID, finished: [Double]) -> Task<Void, Never>? {
             let setting =
                 defaults.string(forKey: Preferences.Key.downloadsDeleteAfterReading)
-                .flatMap(DeleteAfterReading.init(rawValue:)) ?? Preferences.Default.downloadsDeleteAfterReading
+                .flatMap(DeleteAfterReading.init(rawValue:))
+                ?? Preferences.Default.downloadsDeleteAfterReading
             guard let keep = setting.keep, !finished.isEmpty else { return nil }
 
             return Task { [weak self] in
@@ -309,17 +311,21 @@ extension Compositor {
                 let ids: [ChapterRecord.ID] =
                     (try? await self.database.reader.read { db in
                         let targets = Self.targets(
-                            finished: finished, among: try Self.numbers(for: series, in: db), keep: keep)
+                            finished: finished, among: try Self.numbers(for: series, in: db),
+                            keep: keep)
                         return try Self.readDownloads(for: series, numbers: targets, in: db)
                     }) ?? []
                 guard !ids.isEmpty else { return }
-                self.log.log("deleting \(ids.count) read chapter(s) after reading", category: .downloads)
+                self.log.log(
+                    "deleting \(ids.count) read chapter(s) after reading", category: .downloads)
                 await self.worker.forget(ids)
                 await self.sweep().value
             }
         }
 
-        nonisolated static func targets(finished: [Double], among numbers: [Double], keep: Int) -> Set<Double> {
+        nonisolated static func targets(finished: [Double], among numbers: [Double], keep: Int)
+            -> Set<Double>
+        {
             Set(
                 finished.compactMap { number in
                     numbers.firstIndex(of: number).flatMap { $0 >= keep ? numbers[$0 - keep] : nil }
@@ -389,7 +395,8 @@ extension Compositor {
 
         private var policy: MobileDataDownloads {
             defaults.string(forKey: Preferences.Key.downloadsMobileData)
-                .flatMap(MobileDataDownloads.init(rawValue:)) ?? Preferences.Default.downloadsMobileData
+                .flatMap(MobileDataDownloads.init(rawValue:))
+                ?? Preferences.Default.downloadsMobileData
         }
 
         private var blocked: Bool {
@@ -511,7 +518,9 @@ extension Compositor {
         private func finish() {
             failureLog.finish(category: .downloads, log: log)
             if !Task.isCancelled {
-                log.log("downloads done: \(completed) ok, \(failures) failed, \(pending.count) left", category: .downloads)
+                log.log(
+                    "downloads done: \(completed) ok, \(failures) failed, \(pending.count) left",
+                    category: .downloads)
             }
             run = nil
             inFlight = [:]
@@ -699,7 +708,9 @@ extension Compositor.Downloads {
             .map { ChapterRecord.ID(rawValue: $0) }
     }
 
-    nonisolated private static func numbers(for series: SeriesRecord.ID, in db: Database) throws -> [Double] {
+    nonisolated private static func numbers(for series: SeriesRecord.ID, in db: Database) throws
+        -> [Double]
+    {
         let sql = """
             SELECT DISTINCT b.number
             FROM \(BestChapterView.databaseTableName) b
@@ -784,7 +795,8 @@ actor ChapterDownloader {
         if let existing = running[work.id.rawValue] { return await existing.value }
 
         let task = Task { [store, database, root] in
-            await Self.perform(work, store: store, database: database, root: root, onProgress: onProgress)
+            await Self.perform(
+                work, store: store, database: database, root: root, onProgress: onProgress)
         }
 
         running[work.id.rawValue] = task
@@ -863,7 +875,8 @@ extension ChapterDownloader {
                 chapterSlug: work.slug
             )
             guard !pages.isEmpty else {
-                return .failed(id: work.id, reason: "This chapter has no pages.",
+                return .failed(
+                    id: work.id, reason: "This chapter has no pages.",
                     diagnostic: "chapter \(work.id.rawValue) unavailable - \(SourceError.noPages)")
             }
 
@@ -895,7 +908,8 @@ extension ChapterDownloader {
         } catch {
             if Failure.isCancellation(error) { return .cancelled(id: work.id) }
             if (error as? CocoaError)?.code == .fileWriteOutOfSpace { return .noSpace(id: work.id) }
-            return .failed(id: work.id, reason: reason(for: error),
+            return .failed(
+                id: work.id, reason: reason(for: error),
                 diagnostic: "chapter \(work.id.rawValue) download failed - \(error)")
         }
     }

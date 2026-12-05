@@ -227,7 +227,8 @@ extension Compositor {
                 }
 
                 log.log(
-                    "[\(tracker.rawValue)] draining \(links.count) push(es)", level: .debug, category: .trackers)
+                    "[\(tracker.rawValue)] draining \(links.count) push(es)", level: .debug,
+                    category: .trackers)
 
                 for link in links {
                     guard let id = link.id?.rawValue else { continue }
@@ -374,7 +375,9 @@ extension Compositor {
             try await worker.list(tracker)
         }
 
-        func refreshMetadata(_ link: SeriesTrackerRecord, failureLog: AppLog.Failures? = nil) async -> MetadataOutcome {
+        func refreshMetadata(_ link: SeriesTrackerRecord, failureLog: AppLog.Failures? = nil) async
+            -> MetadataOutcome
+        {
             await worker.refreshMetadata(link, failureLog: failureLog)
         }
 
@@ -597,7 +600,9 @@ actor TrackerSyncer {
         return changed
     }
 
-    func refreshMetadata(_ link: SeriesTrackerRecord, failureLog: AppLog.Failures? = nil) async -> MetadataOutcome {
+    func refreshMetadata(_ link: SeriesTrackerRecord, failureLog: AppLog.Failures? = nil) async
+        -> MetadataOutcome
+    {
         do {
             let entry = try await remote(link.tracker, remoteId: link.remoteId)
             let changed = try await database.writer.write { db in
@@ -621,7 +626,8 @@ actor TrackerSyncer {
             let failure = Failure(error, fallback: "Couldn't Refresh Details")
             let reason = failure.message.isEmpty ? failure.title : failure.message
             if Failure.isCancellation(error) { return .cancelled }
-            let message: AppLog.Message = "tracker \(link.tracker.rawValue) metadata refresh failed - \(error)"
+            let message: AppLog.Message =
+                "tracker \(link.tracker.rawValue) metadata refresh failed - \(error)"
             if let failureLog {
                 failureLog.record(message, category: .metadata, log: log)
             } else {
@@ -641,7 +647,9 @@ actor TrackerSyncer {
                         _ = try SeriesTrackerRecord.deleteOne(db, key: id.rawValue)
                     }
                 } catch {
-                    log.log("tracker link \(id.rawValue) deletion failed - \(error)", category: .trackers)
+                    log.log(
+                        "tracker link \(id.rawValue) deletion failed - \(error)",
+                        category: .trackers)
                 }
             }
         }

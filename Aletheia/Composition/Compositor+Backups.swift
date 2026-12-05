@@ -134,9 +134,11 @@ extension Compositor {
                 )) ?? [])
                 .filter { Constants.Backup.isAutomatic($0) }
                 .sorted { left, right in
-                    let l = (try? left.resourceValues(forKeys: [.contentModificationDateKey]))?
+                    let l =
+                        (try? left.resourceValues(forKeys: [.contentModificationDateKey]))?
                         .contentModificationDate ?? .distantPast
-                    let r = (try? right.resourceValues(forKeys: [.contentModificationDateKey]))?
+                    let r =
+                        (try? right.resourceValues(forKeys: [.contentModificationDateKey]))?
                         .contentModificationDate ?? .distantPast
                     return l > r
                 }

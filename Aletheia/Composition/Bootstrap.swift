@@ -47,7 +47,6 @@ final class Bootstrap {
     private(set) var phase: Phase = .idle
     private(set) var compositor: Compositor?
 
-
     func run() async {
         switch phase {
         case .idle, .failed: break
@@ -58,8 +57,8 @@ final class Bootstrap {
             phase = .opening
 
             #if DEBUG
-            try await DemoMode.park("bootstrap")
-            try DemoMode.fault("bootstrap")
+                try await DemoMode.park("bootstrap")
+                try DemoMode.fault("bootstrap")
             #endif
 
             Signposts.begin(.openDatabase)
@@ -72,7 +71,7 @@ final class Bootstrap {
             Signposts.end(.seedSources)
 
             #if DEBUG
-            await DemoLibrary.prepare(compositor)
+                await DemoLibrary.prepare(compositor)
             #endif
 
             phase = .cleaning

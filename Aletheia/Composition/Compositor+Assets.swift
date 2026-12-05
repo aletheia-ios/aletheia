@@ -189,7 +189,8 @@ actor CoverDownloader {
         let failureLog = AppLog.Failures()
         defer {
             failureLog.finish(category: .assets, log: log)
-            log.log("covers done: \(written.count) ok, \(failureLog.count) failed", category: .assets)
+            log.log(
+                "covers done: \(written.count) ok, \(failureLog.count) failed", category: .assets)
         }
 
         for row in queued {
