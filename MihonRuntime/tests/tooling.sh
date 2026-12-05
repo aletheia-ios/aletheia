@@ -12,6 +12,11 @@ fail() {
   exit 1
 }
 
+readme=$(dirname "$root")/Scripts/README.md
+for script in $(git -C "$root" ls-files '*.sh'); do
+  grep -qF "MihonRuntime/$script" "$readme" || fail "Scripts/README.md does not name MihonRuntime/$script"
+done
+
 for entry in $(jq -r '.files[] | "\(.sha256)/\(.path)"' "$lock"); do
   [ -f "$real_cache/$entry" ] || { echo "tooling-test: no warm runtime cache; run MihonRuntime/fetch-runtime.sh" >&2; exit 1; }
 done
