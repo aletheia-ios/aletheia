@@ -182,6 +182,12 @@ final class ScreenMapReaderSheets: ScreenMapCase {
         openSheet("Switch Source", titled: "Read From", as: "reader.sources.populated")
     }
 
+    func testSourcesTwin() {
+        openReader(hold: ["comments-twin-sources"])
+
+        openSheet("Switch Source", titled: "Read From", as: "reader.sources.twin-sources")
+    }
+
     func testComments() {
         openReader(hold: ["comments-unsupported"])
         expect(app.readerPosition)
