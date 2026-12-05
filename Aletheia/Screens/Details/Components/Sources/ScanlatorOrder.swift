@@ -48,7 +48,9 @@ struct ScanlatorOrder: View {
 
                     ToolbarItem(placement: .topBarTrailing) {
                         Button("Done") {
-                            changed.forEach { onCommit($0.id, $0.scanlators.map(\.id)) }
+                            for origin in changed {
+                                onCommit(origin.id, origin.scanlators.map(\.id))
+                            }
                             dismiss()
                         }
                         .fontWeight(.semibold)

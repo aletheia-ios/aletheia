@@ -254,7 +254,9 @@ final class CoverWallView: UIView {
         setup = next
 
         stop()
-        strip.subviews.forEach { $0.removeFromSuperview() }
+        for subview in strip.subviews {
+            subview.removeFromSuperview()
+        }
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         strip.layer.removeAllAnimations()
@@ -290,7 +292,9 @@ final class CoverWallView: UIView {
             ) { result in
                 Task { @MainActor in
                     guard case .success(let value) = result else { return }
-                    views.forEach { $0.image = value.image }
+                    for view in views {
+                        view.image = value.image
+                    }
                 }
             }
             if let task {
@@ -301,7 +305,9 @@ final class CoverWallView: UIView {
     }
 
     func stop() {
-        tasks.forEach { $0.cancel() }
+        for task in tasks {
+            task.cancel()
+        }
         tasks.removeAll()
     }
 

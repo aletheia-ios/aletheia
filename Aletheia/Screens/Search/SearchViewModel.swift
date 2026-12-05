@@ -191,7 +191,9 @@ final class SearchViewModel {
 
     func stop() {
         task?.cancel()
-        correlators.values.forEach { $0.stop() }
+        for correlator in correlators.values {
+            correlator.stop()
+        }
     }
 
     func resume() {
@@ -208,7 +210,9 @@ final class SearchViewModel {
             submitted = ""
             active = false
             sections = []
-            correlators.values.forEach { $0.stop() }
+            for correlator in correlators.values {
+                correlator.stop()
+            }
         } else {
             run(trimmed)
         }

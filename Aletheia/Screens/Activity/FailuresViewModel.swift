@@ -226,18 +226,22 @@ extension FailuresViewModel {
             }
 
         case .series:
-            return group(entries, by: { String($0.seriesId) }) { id, rows in
-                Section(
-                    id: id,
-                    title: rows[0].title,
-                    count: rows.count,
-                    sourceSlug: nil,
-                    entries: rows.sorted {
-                        $0.sourceName.localizedStandardCompare($1.sourceName) == .orderedAscending
-                    },
-                    markers: Self.markers(rows, by: \.sourceName)
-                )
-            }
+            return group(
+                entries, by: { String($0.seriesId) },
+                into: { id, rows in
+                    Section(
+                        id: id,
+                        title: rows[0].title,
+                        count: rows.count,
+                        sourceSlug: nil,
+                        entries: rows.sorted {
+                            $0.sourceName.localizedStandardCompare($1.sourceName)
+                                == .orderedAscending
+                        },
+                        markers: Self.markers(rows, by: \.sourceName)
+                    )
+                }
+            )
         }
     }
 
