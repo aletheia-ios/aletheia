@@ -5,7 +5,6 @@
 //  Created by Angelo Carasig on 10/8/2026.
 //
 
-import Kingfisher
 import SwiftUI
 
 struct DetailsTrackerCandidate: View {
@@ -25,7 +24,6 @@ struct DetailsTrackerCandidate: View {
     var onClose: (() -> Void)?
 
     @Environment(\.dimensions) private var dimensions
-    @Environment(\.displayScale) private var displayScale
     @Environment(\.openURL) private var openURL
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -76,7 +74,6 @@ struct DetailsTrackerCandidate: View {
         static let coverWidth: CGFloat = 120
         static let coverAspect: CGFloat = 11 / 16
         static var coverTarget: CGSize { CGSize(width: coverWidth, height: coverWidth / coverAspect) }
-        static let placeholderOpacity: Double = 0.1
         static let fillOpacity: Double = 0.05
         static let barHeight: CGFloat = 6
         static let trackOpacity: Double = 0.15
@@ -191,16 +188,7 @@ struct DetailsTrackerCandidate: View {
 
     private var Hero: some View {
         HStack(alignment: .top, spacing: dimensions.spacing.space16) {
-            KFImage(subject.cover)
-                .setProcessor(CoverDownsampler(size: Layout.coverTarget))
-                .scaleFactor(displayScale)
-                .backgroundDecode()
-                .resizable()
-                .placeholder {
-                    Rectangle().fill(.primary.opacity(Layout.placeholderOpacity))
-                }
-                .fade(duration: 0.2)
-                .scaledToFill()
+            CoverImage(url: subject.cover, decode: .fit(Layout.coverTarget))
                 .frame(
                     width: Layout.coverWidth,
                     height: Layout.coverWidth / Layout.coverAspect
