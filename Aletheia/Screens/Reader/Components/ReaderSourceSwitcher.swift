@@ -31,7 +31,6 @@ struct ReaderSourceSwitcher: View {
     fileprivate struct Source: Identifiable {
         let id: OriginRecord.ID
         let name: String
-        let slug: String
         let icon: URL?
         var options: [ChapterSlot.Option]
     }
@@ -46,7 +45,6 @@ struct ReaderSourceSwitcher: View {
                     Source(
                         id: option.originId,
                         name: option.sourceName ?? "Unavailable Source",
-                        slug: option.seriesSlug,
                         icon: option.sourceIcon,
                         options: [option]
                     )
@@ -99,17 +97,14 @@ extension ReaderSourceSwitcher {
 
     fileprivate func Options(_ slot: ChapterSlot) -> some View {
         let grouped = sources(of: slot)
-        let names = grouped.map(\.name)
+        let captions = ChapterSlot.captions(for: slot.options)
 
         return ScrollView {
             GlassEffectContainer(spacing: dimensions.spacing.space4) {
                 LazyVStack(alignment: .leading, spacing: Layout.sectionGap) {
                     ForEach(grouped) { source in
                         VStack(alignment: .leading, spacing: Layout.rowSpacing) {
-                            SourceHeader(
-                                source,
-                                marker: OriginMarker.make(
-                                    slug: source.slug, name: source.name, among: names))
+                            SourceHeader(source, marker: captions[source.id])
 
                             ForEach(source.options) { option in
                                 OptionRow(option, slot: slot)

@@ -145,7 +145,9 @@ struct ReaderCommentsSheet: View {
 
     var body: some View {
         Content
-            .readerSheet(Text("Comments"), subtitle: Text(selected?.name ?? ""))
+            .readerSheet(
+                Text("Comments"),
+                subtitle: Text(selected.map { OriginMarker.label($0.name, marker: captions[$0.id]) } ?? ""))
             .animation(.settle, value: phase)
             .task(id: selected?.id) { await load(reset: true) }
     }
@@ -231,16 +233,15 @@ extension ReaderCommentsSheet {
 }
 
 extension ReaderCommentsSheet {
-    fileprivate var Pills: some View {
-        let names = origins.map(\.name)
+    fileprivate var captions: [OriginRecord.ID: String] {
+        ChapterSlot.captions(for: slot?.options ?? [])
+    }
 
-        return ScrollView(.horizontal) {
+    fileprivate var Pills: some View {
+        ScrollView(.horizontal) {
             HStack(spacing: dimensions.spacing.space8) {
                 ForEach(origins) { origin in
-                    Pill(
-                        origin,
-                        marker: OriginMarker.make(
-                            slug: origin.option.seriesSlug, name: origin.name, among: names))
+                    Pill(origin, marker: captions[origin.id])
                 }
             }
             .padding(.horizontal, dimensions.screenMargin)
