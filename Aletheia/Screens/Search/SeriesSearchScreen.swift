@@ -65,7 +65,9 @@ struct SeriesSearchScreen: View {
                             Text("Exact Matches"),
                             detail: exact.isEmpty
                                 ? nil
-                                : Text("Titled \u{201C}\(query)\u{201D} on ^[\(Set(exact.map(\.section.id)).count) source](inflect: true)"))
+                                : Text(
+                                    "Titled \u{201C}\(query)\u{201D} on ^[\(Set(exact.map(\.section.id)).count) source](inflect: true)"
+                                ))
 
                         VStack(spacing: dimensions.spacing.space12) {
                             ForEach(exact) { hit in
@@ -162,7 +164,11 @@ struct SeriesSearchScreen: View {
     }
 
     private func inLibrary(_ hit: Hit) -> Bool {
-        if case .inLibrary = vm.match(in: hit.section.id, for: hit.stub)?.outcome { true } else { false }
+        if case .inLibrary = vm.match(in: hit.section.id, for: hit.stub)?.outcome {
+            true
+        } else {
+            false
+        }
     }
 
     private func Heading(_ title: Text, detail: Text?) -> some View {
@@ -237,11 +243,16 @@ struct SeriesSearchScreen: View {
             .padding(dimensions.spacing.space12)
         }
         .frame(minHeight: Layout.rowHeight)
-        .background(.surface, in: .rect(cornerRadius: dimensions.radius.radius12, style: .continuous))
+        .background(
+            .surface, in: .rect(cornerRadius: dimensions.radius.radius12, style: .continuous)
+        )
         .clipShape(.rect(cornerRadius: dimensions.radius.radius12, style: .continuous))
         .overlay(alignment: .topTrailing) {
-            SourceIcon(source.descriptor.icon, size: dimensions.size.icon24, cornerRadius: dimensions.radius.radius4)
-                .padding(dimensions.spacing.space16)
+            SourceIcon(
+                source.descriptor.icon, size: dimensions.size.icon24,
+                cornerRadius: dimensions.radius.radius4
+            )
+            .padding(dimensions.spacing.space16)
         }
         .contentShape(.rect)
         .matchedTransitionSource(id: hit.id, in: zoom)
@@ -276,7 +287,9 @@ struct SeriesSearchScreen: View {
             .padding(dimensions.spacing.space12)
         }
         .frame(height: Layout.rowHeight)
-        .background(.surface, in: .rect(cornerRadius: dimensions.radius.radius12, style: .continuous))
+        .background(
+            .surface, in: .rect(cornerRadius: dimensions.radius.radius12, style: .continuous)
+        )
         .clipShape(.rect(cornerRadius: dimensions.radius.radius12, style: .continuous))
         .shimmer()
         .accessibilityHidden(true)
@@ -306,7 +319,9 @@ struct SeriesSearchScreen: View {
                             match: vm.match(in: section.id, for: hit.stub)
                         )
                         .containerRelativeFrame(
-                            .horizontal, count: Layout.carouselVisible, spacing: dimensions.spacing.space12)
+                            .horizontal, count: Layout.carouselVisible,
+                            spacing: dimensions.spacing.space12
+                        )
                         .matchedTransitionSource(id: hit.id, in: zoom)
                         .tappable {
                             detailsOpens += 1
@@ -326,7 +341,8 @@ struct SeriesSearchScreen: View {
                 ForEach(0..<Layout.carouselVisible, id: \.self) { _ in
                     SourceCard()
                         .containerRelativeFrame(
-                            .horizontal, count: Layout.carouselVisible, spacing: dimensions.spacing.space12)
+                            .horizontal, count: Layout.carouselVisible,
+                            spacing: dimensions.spacing.space12)
                 }
             }
         }

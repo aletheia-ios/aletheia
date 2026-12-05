@@ -97,16 +97,28 @@ struct WeeklyWrapped: Equatable, Sendable {
         do {
             let (sessions, resolved, concealed, latest) = try await database.reader.read { db in
                 let resolved = try VisibilityGate.resolve(in: db)
-                let sessions = try ReadingSessionRecord
+                let sessions =
+                    try ReadingSessionRecord
                     .filter(ReadingSessionRecord.Columns.startedDate >= since)
                     .fetchAll(db)
-                    .map { Session(series: $0.seriesId.rawValue, chapters: $0.chaptersRead, started: $0.startedDate) }
+                    .map {
+                        Session(
+                            series: $0.seriesId.rawValue, chapters: $0.chaptersRead,
+                            started: $0.startedDate)
+                    }
                 let latest = [
-                    try Date.fetchOne(db, ChapterRecord.select(max(ChapterRecord.Columns.lastReadDate))),
-                    try Date.fetchOne(db, ReadingEventRecord.select(max(ReadingEventRecord.Columns.occurredDate))),
-                    try Date.fetchOne(db, ReadingSessionRecord.select(max(ReadingSessionRecord.Columns.endedDate))),
+                    try Date.fetchOne(
+                        db, ChapterRecord.select(max(ChapterRecord.Columns.lastReadDate))),
+                    try Date.fetchOne(
+                        db, ReadingEventRecord.select(max(ReadingEventRecord.Columns.occurredDate))),
+                    try Date.fetchOne(
+                        db, ReadingSessionRecord.select(max(ReadingSessionRecord.Columns.endedDate))
+                    ),
                 ].compactMap { $0 }.max()
-                return (sessions, resolved, try VisibilityGate.concealed(in: db, resolved: resolved), latest)
+                return (
+                    sessions, resolved, try VisibilityGate.concealed(in: db, resolved: resolved),
+                    latest
+                )
             }
 
             let key = Key(
@@ -116,24 +128,31 @@ struct WeeklyWrapped: Equatable, Sendable {
             if let cached, cached.key == key { return cached.value }
 
             let hidden = Set(resolved.activity.filter { $0.value == .hidden }.keys)
-            let library = try await LibrarySeries.read(from: database, reads: true).filter { !hidden.contains($0.id) }
+            let library = try await LibrarySeries.read(from: database, reads: true).filter {
+                !hidden.contains($0.id)
+            }
             let cards = (try? await service.matched(library)) ?? library.map { _ in nil }
             let reads = zip(library, cards).map { series, card in
                 Read(
                     dates: series.reads, card: card,
-                    blurred: resolved.insights.contains(series.id) || resolved.activity(series.id) == .blurred
+                    blurred: resolved.insights.contains(series.id)
+                        || resolved.activity(series.id) == .blurred
                         || concealed.obscures(series.id, privacy: privacy))
             }
-            let value = compute(sessions: sessions.filter { !hidden.contains($0.series) }, reads: reads, now: now)
+            let value = compute(
+                sessions: sessions.filter { !hidden.contains($0.series) }, reads: reads, now: now)
             cached = (key, value)
             return value
         } catch {
-            AppLog.shared.log("weekly wrapped failed - \(error)", level: .error, category: .recommendations)
+            AppLog.shared.log(
+                "weekly wrapped failed - \(error)", level: .error, category: .recommendations)
             return nil
         }
     }
 
-    static func compute(sessions: [Session], reads: [Read], now: Date, calendar: Calendar = .current)
+    static func compute(
+        sessions: [Session], reads: [Read], now: Date, calendar: Calendar = .current
+    )
         -> WeeklyWrapped?
     {
         let start = now.addingTimeInterval(-Rule.window)
@@ -162,13 +181,16 @@ struct WeeklyWrapped: Equatable, Sendable {
     }
 
     private static func day(of date: Date, now: Date, calendar: Calendar) -> Int? {
-        let back = calendar.dateComponents(
-            [.day], from: calendar.startOfDay(for: date), to: calendar.startOfDay(for: now)
-        ).day ?? Rule.days
+        let back =
+            calendar.dateComponents(
+                [.day], from: calendar.startOfDay(for: date), to: calendar.startOfDay(for: now)
+            ).day ?? Rule.days
         return (0..<Rule.days).contains(back) ? Rule.days - 1 - back : nil
     }
 
-    private static func themes(_ reads: [Read], from start: Date, before: Date, to now: Date) -> Themes? {
+    private static func themes(_ reads: [Read], from start: Date, before: Date, to now: Date)
+        -> Themes?
+    {
         var current: [String: Double] = [:]
         var kept: [String: Double] = [:]
         var then: [String: Double] = [:]
@@ -185,7 +207,8 @@ struct WeeklyWrapped: Equatable, Sendable {
         }
         func theme(_ name: String, weight: Double) -> Theme {
             let total = current[name] ?? 0
-            return Theme(name: name, weight: weight, blurred: total > 0 && (kept[name] ?? 0) * 2 >= total)
+            return Theme(
+                name: name, weight: weight, blurred: total > 0 && (kept[name] ?? 0) * 2 >= total)
         }
 
         let ranked = current.filter { $0.value > 0 }
@@ -245,7 +268,10 @@ struct WeeklyWrapped: Equatable, Sendable {
         }
         let total = hours.reduce(0, +)
         guard total > 0, let top = parts.max(by: { $0.value < $1.value }) else { return nil }
-        let busiest = days.count > 1 ? days.max(by: { ($0.value, $1.key) < ($1.value, $0.key) })?.key : nil
-        return Rhythm(daypart: top.key, share: Double(top.value) / Double(total), busiest: busiest, grid: grid)
+        let busiest =
+            days.count > 1 ? days.max(by: { ($0.value, $1.key) < ($1.value, $0.key) })?.key : nil
+        return Rhythm(
+            daypart: top.key, share: Double(top.value) / Double(total), busiest: busiest, grid: grid
+        )
     }
 }

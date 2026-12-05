@@ -337,7 +337,7 @@ final class SearchGridViewModel {
             try Task.checkCancellation()
 
             #if DEBUG
-            try await DemoMode.park(loadingMore ? "search-more" : "search-source")
+                try await DemoMode.park(loadingMore ? "search-more" : "search-source")
             #endif
 
             let query = SearchQuery(

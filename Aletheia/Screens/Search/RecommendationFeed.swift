@@ -136,7 +136,8 @@ private struct FeedRow: View {
         .accessibilityElement(children: .combine)
         .scrollTransition(.interactive) { [live] content, phase in
             let away = live ? abs(phase.value) : 0
-            return content
+            return
+                content
                 .opacity(1 - away * FeedLayout.edgeFade)
                 .offset(x: away * (flipped ? FeedLayout.slide : -FeedLayout.slide))
         }

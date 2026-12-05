@@ -112,10 +112,15 @@ struct SearchScreen: View {
                             composing = false
                             vm.query = entry
                         }
-                        .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: {
+                        .onGeometryChange(for: CGFloat.self) {
+                            $0.frame(in: .global).minY
+                        } action: {
                             recentsTop = $0
                         }
-                        .frame(height: max(cardsTop - recentsTop - dimensions.spacing.space12, 0), alignment: .top)
+                        .frame(
+                            height: max(cardsTop - recentsTop - dimensions.spacing.space12, 0),
+                            alignment: .top
+                        )
                         .padding(.horizontal, dimensions.screenMargin)
                         .transition(.replace(reduceMotion: reduceMotion))
                     } else {
@@ -133,7 +138,9 @@ struct SearchScreen: View {
         .scrollIndicators(.hidden)
         .scrollDisabled(!vm.active)
         .scrollEdgeEffectStyle(.soft, for: .bottom)
-        .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y + $0.contentInsets.top } action: {
+        .onScrollGeometryChange(for: CGFloat.self) {
+            $0.contentOffset.y + $0.contentInsets.top
+        } action: {
             scrolled = $1
         }
         .scrollDismissesKeyboard(.immediately)
@@ -156,8 +163,16 @@ struct SearchScreen: View {
                     }
                     Composer
                 }
-                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { composerHeight = $0 }
-                .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { cardsTop = $0 }
+                .onGeometryChange(for: CGFloat.self) {
+                    $0.size.height
+                } action: {
+                    composerHeight = $0
+                }
+                .onGeometryChange(for: CGFloat.self) {
+                    $0.frame(in: .global).minY
+                } action: {
+                    cardsTop = $0
+                }
                 .offset(y: vm.active ? -scrolled : 0)
                 if vm.active {
                     Spacer(minLength: 0)
@@ -279,7 +294,8 @@ struct SearchScreen: View {
                     .searchable(
                         text: $gvm.searchText,
                         placement: .navigationBarDrawer(displayMode: .always),
-                        prompt: "Search \(source.descriptor.name)")
+                        prompt: "Search \(source.descriptor.name)"
+                    )
                     .autocorrectionDisabled()
                     .textInputAutocapitalization(.never)
             } else {
@@ -367,7 +383,8 @@ struct SearchScreen: View {
         VStack(spacing: dimensions.spacing.space24) {
             ShortcutCard(
                 title: "Picked for You",
-                detail: "Insights on your last 7 days of reading and recommended next reads", start: 0,
+                detail: "Insights on your last 7 days of reading and recommended next reads",
+                start: 0,
                 effect: .sheen
             ) {
                 composing = false
@@ -375,8 +392,10 @@ struct SearchScreen: View {
             }
 
             HStack(spacing: dimensions.spacing.space24) {
-                ShortcutCard(title: "Search by Image", detail: "Use a panel or screenshot", start: 0)
-                ShortcutCard(title: "Search by Story", detail: "Describe what happens", start: 0.5) {
+                ShortcutCard(
+                    title: "Search by Image", detail: "Use a panel or screenshot", start: 0)
+                ShortcutCard(title: "Search by Story", detail: "Describe what happens", start: 0.5)
+                {
                     composing = false
                     showingStories = true
                 }
@@ -442,7 +461,8 @@ struct SearchScreen: View {
                 case .loaded where section.stubs.isEmpty:
                     Unavailable(
                         Text("No Results"), icon: "magnifyingglass",
-                        description: Text("Nothing from \(section.name) matched."), retry: section.id)
+                        description: Text("Nothing from \(section.name) matched."),
+                        retry: section.id)
                 case .loaded:
                     Carousel(section)
                 }
@@ -468,7 +488,9 @@ struct SearchScreen: View {
         .frame(minHeight: Layout.unavailableHeight)
     }
 
-    private func SectionHead(_ section: SearchViewModel.Section, locked: SourceRecord.ID?) -> some View {
+    private func SectionHead(_ section: SearchViewModel.Section, locked: SourceRecord.ID?)
+        -> some View
+    {
         let expandable = locked == nil && section.phase != .searching
 
         return HStack(spacing: dimensions.spacing.space12) {
@@ -643,7 +665,8 @@ private struct ShortcutCard: View {
                     x: geo.size.width * (0.5 - Layout.sheenWidth / 2) + sweep * geo.size.width,
                     y: -geo.size.height)
             } animation: { sweep in
-                sweep == 1 ? .easeInOut(duration: Layout.sheenDuration).delay(Layout.sheenRest) : nil
+                sweep == 1
+                    ? .easeInOut(duration: Layout.sheenDuration).delay(Layout.sheenRest) : nil
             }
         }
     }
@@ -677,7 +700,9 @@ private struct LapRing: ViewModifier {
                         .stroke(.textPrimary.opacity(Layout.ringTrack), lineWidth: Layout.ringWidth)
                     if laps {
                         Lap(phase: start + lap, length: Layout.segment, radius: ring)
-                            .stroke(.textPrimary, style: StrokeStyle(lineWidth: Layout.ringWidth, lineCap: .round))
+                            .stroke(
+                                .textPrimary,
+                                style: StrokeStyle(lineWidth: Layout.ringWidth, lineCap: .round))
                     }
                 }
                 .padding(-outset)
@@ -685,7 +710,9 @@ private struct LapRing: ViewModifier {
             }
             .onAppear {
                 guard !reduceMotion, laps else { return }
-                withAnimation(.easeInOut(duration: Layout.lapDuration).repeatForever(autoreverses: false)) {
+                withAnimation(
+                    .easeInOut(duration: Layout.lapDuration).repeatForever(autoreverses: false)
+                ) {
                     lap = 1
                 }
             }

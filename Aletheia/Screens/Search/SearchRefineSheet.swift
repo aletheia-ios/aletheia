@@ -105,11 +105,12 @@ private struct FilterControl: View {
             }
         case .multiSelect(let id, _, let options, let canExclude):
             #if DEBUG
-            MultiSelectGroup(
-                vm: vm, id: id, options: options.filter { !DemoMode.visibleTags([$0.name]).isEmpty },
-                canExclude: canExclude)
+                MultiSelectGroup(
+                    vm: vm, id: id,
+                    options: options.filter { !DemoMode.visibleTags([$0.name]).isEmpty },
+                    canExclude: canExclude)
             #else
-            MultiSelectGroup(vm: vm, id: id, options: options, canExclude: canExclude)
+                MultiSelectGroup(vm: vm, id: id, options: options, canExclude: canExclude)
             #endif
         case .text:
             EmptyView()

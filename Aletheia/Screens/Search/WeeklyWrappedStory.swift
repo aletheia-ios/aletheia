@@ -16,9 +16,9 @@ struct WeeklyWrappedStory: View {
     @State private var index = 0
 
     #if DEBUG
-    @State private var paused = DemoMode.holds("wrapped-paused")
+        @State private var paused = DemoMode.holds("wrapped-paused")
     #else
-    @State private var paused = false
+        @State private var paused = false
     #endif
 
     @State private var elapsed: TimeInterval = 0
@@ -42,7 +42,9 @@ struct WeeklyWrappedStory: View {
         static let swap: TimeInterval = 0.35
         static let strength = 0.55
         static let backZone: CGFloat = 1.0 / 3
-        static let tones: [Color] = [Color("appPurple"), Color("appOrange"), Color("appGreen"), Color("appBlue")]
+        static let tones: [Color] = [
+            Color("appPurple"), Color("appOrange"), Color("appGreen"), Color("appBlue"),
+        ]
     }
 
     private var pages: [Page] {
@@ -65,7 +67,8 @@ struct WeeklyWrappedStory: View {
             if story {
                 InsightsHalftone(
                     colors: [
-                        Layout.tones[index % Layout.tones.count], Layout.tones[(index + 1) % Layout.tones.count],
+                        Layout.tones[index % Layout.tones.count],
+                        Layout.tones[(index + 1) % Layout.tones.count],
                     ],
                     seed: index, strength: Layout.strength
                 )
@@ -84,7 +87,11 @@ struct WeeklyWrappedStory: View {
         .animation(.easeInOut(duration: Layout.swap), value: index)
         .contentShape(.rect)
         .gesture(Press(count: pages.count), isEnabled: story)
-        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+        .onGeometryChange(for: CGFloat.self) {
+            $0.size.width
+        } action: {
+            width = $0
+        }
         .onChange(of: holding) { _, holding in
             if holding {
                 pressed = .now
@@ -232,7 +239,8 @@ private struct WrappedPage: View {
         case .week: Text("Your week in reading")
         case .themes: Text("This week you've been into")
         case .status:
-            (wrapped.status?.ongoing ?? 0) >= 0.5 ? Text("You chase the new stuff") : Text("You finish what you start")
+            (wrapped.status?.ongoing ?? 0) >= 0.5
+                ? Text("You chase the new stuff") : Text("You finish what you start")
         case .rhythm: Text(Wording.title(wrapped.rhythm?.daypart ?? .night))
         case .recap: EmptyView()
         }
@@ -269,8 +277,12 @@ private struct WrappedPage: View {
         switch page {
         case .week:
             wrapped.week.chapters == 1
-                ? Text("chapter across ^[\(wrapped.week.series) series](inflect: true) in the last 7 days")
-                : Text("chapters across ^[\(wrapped.week.series) series](inflect: true) in the last 7 days")
+                ? Text(
+                    "chapter across ^[\(wrapped.week.series) series](inflect: true) in the last 7 days"
+                )
+                : Text(
+                    "chapters across ^[\(wrapped.week.series) series](inflect: true) in the last 7 days"
+                )
         case .themes:
             let rest = (wrapped.themes?.top.dropFirst() ?? []).map(Wording.name)
             if rest.count == 2 {
@@ -293,10 +305,12 @@ private struct WrappedPage: View {
     private var Visual: some View {
         switch page {
         case .week:
-            DayChart(days: wrapped.week.days, width: chartWidth, shown: shown, delay: Layout.visualDelay)
+            DayChart(
+                days: wrapped.week.days, width: chartWidth, shown: shown, delay: Layout.visualDelay)
         case .themes:
             if let themes = wrapped.themes {
-                ThemeChart(themes: themes, width: chartWidth, shown: shown, delay: Layout.visualDelay)
+                ThemeChart(
+                    themes: themes, width: chartWidth, shown: shown, delay: Layout.visualDelay)
             }
         case .status:
             if let status = wrapped.status {
@@ -304,7 +318,8 @@ private struct WrappedPage: View {
             }
         case .rhythm:
             if let rhythm = wrapped.rhythm {
-                HourChart(rhythm: rhythm, width: chartWidth, shown: shown, delay: Layout.visualDelay)
+                HourChart(
+                    rhythm: rhythm, width: chartWidth, shown: shown, delay: Layout.visualDelay)
             }
         case .recap:
             EmptyView()
@@ -393,7 +408,11 @@ private struct DayChart: View {
 
                     Capsule()
                         .fill(.white.opacity(last ? 1 : Chart.dim))
-                        .frame(height: shown ? max(Layout.height * CGFloat(days[index]) / CGFloat(peak), Layout.floor) : Layout.floor)
+                        .frame(
+                            height: shown
+                                ? max(
+                                    Layout.height * CGFloat(days[index]) / CGFloat(peak),
+                                    Layout.floor) : Layout.floor)
 
                     Text(symbols[weekday])
                         .font(.caption)
@@ -534,7 +553,8 @@ private struct HourChart: View {
     var body: some View {
         let hours = rhythm.grid.first?.count ?? 0
         let peak = max(rhythm.grid.flatMap { $0 }.max() ?? 0, 1)
-        let cell = max((width - Layout.labelWidth - Layout.gap * CGFloat(hours)) / CGFloat(max(hours, 1)), 1)
+        let cell = max(
+            (width - Layout.labelWidth - Layout.gap * CGFloat(hours)) / CGFloat(max(hours, 1)), 1)
         let symbols = Calendar.current.veryShortWeekdaySymbols
 
         VStack(alignment: .leading, spacing: dimensions.spacing.space8) {
@@ -557,12 +577,15 @@ private struct HourChart: View {
                                     .white.opacity(
                                         value == 0
                                             ? Layout.empty
-                                            : Layout.floor + (1 - Layout.floor) * Double(value) / Double(peak))
+                                            : Layout.floor + (1 - Layout.floor) * Double(value)
+                                                / Double(peak))
                                 )
                                 .frame(width: cell, height: cell)
                                 .scaleEffect(shown ? 1 : 0.2)
                                 .opacity(shown ? 1 : 0)
-                                .animation(Chart.pop.delay(delay + Layout.sweep * Double(hour)), value: shown)
+                                .animation(
+                                    Chart.pop.delay(delay + Layout.sweep * Double(hour)),
+                                    value: shown)
                         }
                     }
                 }
@@ -623,7 +646,10 @@ private struct WrappedRecap: View {
                         .foregroundStyle(.muted)
                 }
 
-                Grid(horizontalSpacing: dimensions.spacing.space12, verticalSpacing: dimensions.spacing.space12) {
+                Grid(
+                    horizontalSpacing: dimensions.spacing.space12,
+                    verticalSpacing: dimensions.spacing.space12
+                ) {
                     GridRow {
                         Tile(Text("Chapters"), value: "\(wrapped.week.chapters)")
                         Tile(Text("Series"), value: "\(wrapped.week.series)")

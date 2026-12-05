@@ -54,14 +54,19 @@ struct RecentSearchList: View {
                     VStack(spacing: dimensions.spacing.space8) {
                         ForEach(entries, id: \.self) { entry in
                             Row(entry)
-                                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: {
+                                .onGeometryChange(for: CGFloat.self) {
+                                    $0.size.height
+                                } action: {
                                     pitch = $0 + dimensions.spacing.space8
                                 }
                                 .visualEffect { content, proxy in
                                     let bottom = proxy.bounds(of: .scrollView)?.height ?? 0
-                                    let near = (proxy.frame(in: .scrollView).maxY - bottom) / Layout.edgeReach + 1
+                                    let near =
+                                        (proxy.frame(in: .scrollView).maxY - bottom)
+                                        / Layout.edgeReach + 1
                                     let progress = min(max(near, 0), 1)
-                                    return content
+                                    return
+                                        content
                                         .opacity(1 - progress * Layout.edgeFade)
                                         .scaleEffect(1 - progress * Layout.edgeShrink)
                                 }
@@ -71,7 +76,11 @@ struct RecentSearchList: View {
                     }
                     .scrollTargetLayout()
                 }
-                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { viewport = $0 }
+                .onGeometryChange(for: CGFloat.self) {
+                    $0.size.height
+                } action: {
+                    viewport = $0
+                }
                 .scrollTargetBehavior(.viewAligned)
                 .scrollIndicators(.hidden)
                 .scrollEdgeEffectStyle(.soft, for: .all)

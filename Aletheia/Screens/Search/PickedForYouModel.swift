@@ -74,7 +74,7 @@ final class PickedForYouModel {
 
             do {
                 #if DEBUG
-                try await DemoMode.park("picks")
+                    try await DemoMode.park("picks")
                 #endif
 
                 if let cache = Self.cached(), cache.build == build, cache.day == day {
@@ -101,7 +101,7 @@ final class PickedForYouModel {
 
     private func show(_ next: [Recommendation]) {
         #if DEBUG
-        let next = DemoMode.holds("picks-empty") ? [] : next
+            let next = DemoMode.holds("picks-empty") ? [] : next
         #endif
 
         picks = next

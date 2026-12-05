@@ -50,7 +50,9 @@ struct PickedForYouScreen: View {
         .scrollPosition($position)
         .scrollIndicators(.hidden)
         .scrollEdgeEffectStyle(.soft, for: .bottom)
-        .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y + $0.contentInsets.top } action: {
+        .onScrollGeometryChange(for: CGFloat.self) {
+            $0.contentOffset.y + $0.contentInsets.top
+        } action: {
             scrolled = $1
         }
         .background {
@@ -113,7 +115,8 @@ struct PickedForYouScreen: View {
             }
             waiting = false
 
-            if let library = try? await LibrarySeries.read(from: compositor.database, reads: false) {
+            if let library = try? await LibrarySeries.read(from: compositor.database, reads: false)
+            {
                 owned = (try? await compositor.recommendations.service.owned(library)) ?? []
             }
         }
@@ -131,13 +134,17 @@ struct PickedForYouScreen: View {
     private var Content: some View {
         if available == false {
             UnavailableView("Picked for You Needs v4", systemImage: "sparkles") {
-                Text("Choose the v4 model in Settings > Recommendations to get picks from what you read.")
+                Text(
+                    "Choose the v4 model in Settings > Recommendations to get picks from what you read."
+                )
             }
             .frame(maxWidth: .infinity, minHeight: Layout.unavailableHeight)
             .transition(.opacity)
         } else if let vm, vm.phase == .content {
             RecommendationFeed(
-                results: vm.picks.map { StoryResult(recommendation: $0, inLibrary: owned.contains($0.id)) }
+                results: vm.picks.map {
+                    StoryResult(recommendation: $0, inLibrary: owned.contains($0.id))
+                }
             ) { searching = GlobalSearch($0.title) }
             .padding(.top, dimensions.spacing.space8)
             .transition(.opacity)

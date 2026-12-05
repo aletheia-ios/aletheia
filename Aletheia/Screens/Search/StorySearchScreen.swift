@@ -47,7 +47,9 @@ struct StorySearchScreen: View {
                 Group {
                     if available == false {
                         UnavailableView("Story Search Needs v4", systemImage: "sparkles") {
-                            Text("Choose the v4 model in Settings > Recommendations to find titles from a description.")
+                            Text(
+                                "Choose the v4 model in Settings > Recommendations to find titles from a description."
+                            )
                         }
                         .frame(minHeight: Layout.unavailableHeight)
                         .transition(.opacity)
@@ -70,7 +72,9 @@ struct StorySearchScreen: View {
         .scrollIndicators(.hidden)
         .scrollDisabled(!active)
         .scrollEdgeEffectStyle(.soft, for: .bottom)
-        .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y + $0.contentInsets.top } action: {
+        .onScrollGeometryChange(for: CGFloat.self) {
+            $0.contentOffset.y + $0.contentInsets.top
+        } action: {
             scrolled = $1
         }
         .scrollDismissesKeyboard(.immediately)
@@ -87,8 +91,16 @@ struct StorySearchScreen: View {
                     Spacer(minLength: 0)
                 }
                 Composer
-                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { composerHeight = $0 }
-                    .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { fieldTop = $0 }
+                    .onGeometryChange(for: CGFloat.self) {
+                        $0.size.height
+                    } action: {
+                        composerHeight = $0
+                    }
+                    .onGeometryChange(for: CGFloat.self) {
+                        $0.frame(in: .global).minY
+                    } action: {
+                        fieldTop = $0
+                    }
                     .offset(y: active ? -scrolled : 0)
                 if active {
                     Spacer(minLength: 0)
@@ -145,10 +157,11 @@ struct StorySearchScreen: View {
     private var Composer: some View {
         SearchComposer(
             text: $text, prompt: "Describe a story", focused: $composing, style: .compose,
-            onSubmit: submit)
-            .padding(.horizontal, dimensions.screenMargin)
-            .padding(.top, active ? dimensions.spacing.space8 : 0)
-            .padding(.bottom, active ? 0 : dimensions.spacing.space20)
+            onSubmit: submit
+        )
+        .padding(.horizontal, dimensions.screenMargin)
+        .padding(.top, active ? dimensions.spacing.space8 : 0)
+        .padding(.bottom, active ? 0 : dimensions.spacing.space20)
     }
 
     @ViewBuilder
@@ -173,7 +186,11 @@ struct StorySearchScreen: View {
             }
         }
         .padding(.top, dimensions.spacing.space8)
-        .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { idleTop = $0 }
+        .onGeometryChange(for: CGFloat.self) {
+            $0.frame(in: .global).minY
+        } action: {
+            idleTop = $0
+        }
         .frame(height: max(fieldTop - idleTop - dimensions.spacing.space12, 0), alignment: .top)
     }
 
@@ -217,9 +234,11 @@ struct StorySearchScreen: View {
                     .padding(.top, dimensions.spacing.space16)
                     .transition(.opacity)
             case .content:
-                RecommendationFeed(results: vm?.results ?? []) { searching = GlobalSearch($0.title) }
-                    .padding(.top, dimensions.spacing.space16)
-                    .transition(.opacity)
+                RecommendationFeed(results: vm?.results ?? []) {
+                    searching = GlobalSearch($0.title)
+                }
+                .padding(.top, dimensions.spacing.space16)
+                .transition(.opacity)
             case .empty:
                 UnavailableView("No Matching Titles", systemImage: "sparkle.magnifyingglass") {
                     Text("Try describing the story another way, or name a series it's like.")
@@ -294,10 +313,10 @@ final class StorySearchModel {
 
         do {
             #if DEBUG
-            if DemoMode.holds("story-prepare") { phase = .preparing(0.4) }
-            try await DemoMode.park("story-prepare")
-            try await DemoMode.park("story-search")
-            try DemoMode.fault("story-search")
+                if DemoMode.holds("story-prepare") { phase = .preparing(0.4) }
+                try await DemoMode.park("story-prepare")
+                try await DemoMode.park("story-search")
+                try DemoMode.fault("story-search")
             #endif
 
             try await service.prepareSearch { [weak self] progress in
@@ -311,14 +330,15 @@ final class StorySearchModel {
             var next = try await service.search(text, library: library, limit: Self.limit)
 
             #if DEBUG
-            if DemoMode.holds("story-empty") { next = [] }
+                if DemoMode.holds("story-empty") { next = [] }
             #endif
 
             results = next
             phase = next.isEmpty ? .empty : .content
         } catch {
             guard !Failure.isCancellation(error) else { return }
-            AppLog.shared.log("story search failed - \(error)", level: .error, category: .recommendations)
+            AppLog.shared.log(
+                "story search failed - \(error)", level: .error, category: .recommendations)
             phase = .failed
         }
     }
