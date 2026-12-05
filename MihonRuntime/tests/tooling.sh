@@ -20,7 +20,7 @@ sandbox=$(mktemp -d)
 trap 'rm -rf "$sandbox"' EXIT HUP INT TERM
 
 sandbox_new() {
-  mkdir -p "$sandbox/$1/home" "$sandbox/$1/MihonRuntime"
+  mkdir -p "$sandbox/$1/home" "$sandbox/$1/MihonRuntime" "$sandbox/$1/bin"
   cp "$root/fetch-runtime.sh" "$root/check-runtime.sh" "$lock" "$sandbox/$1/MihonRuntime/"
 }
 
@@ -30,33 +30,29 @@ sandbox_warm() {
   cp -R "$real_cache/." "$cache/"
 }
 
-run_fetch() {
-  HOME="$1/home" RUNTIME_BASE="$mirror" sh "$1/MihonRuntime/fetch-runtime.sh" > "$sandbox/out" 2> "$sandbox/err"
-}
-
-run_check() {
-  HOME="$1/home" RUNTIME_BASE="$mirror" sh "$1/MihonRuntime/check-runtime.sh" > "$sandbox/out" 2> "$sandbox/err"
+run_script() {
+  HOME="$1/home" RUNTIME_BASE="$mirror" PATH="$1/bin:$PATH" sh "$1/MihonRuntime/$2" > "$sandbox/out" 2> "$sandbox/err"
 }
 
 sb=$sandbox/warm
 sandbox_new warm
 sandbox_warm warm
 
-if run_fetch "$sb"; then code=0; else code=$?; fi
+if run_script "$sb" fetch-runtime.sh; then code=0; else code=$?; fi
 [ "$code" = 0 ] || fail "warm fetch exited $code"
 [ "$(tail -n 1 "$sandbox/out")" = "fetch-runtime: runtime installed" ] || fail "warm fetch did not install the runtime"
 [ -d "$sb/MihonRuntime/out/openj9/AletheiaJVM-OpenJ9.xcframework" ] || fail "warm fetch did not extract the xcframework"
 [ -d "$sb/MihonRuntime/out/openj9/embedded" ] || fail "warm fetch did not extract the embedded runtime"
 
-if run_fetch "$sb"; then code=0; else code=$?; fi
+if run_script "$sb" fetch-runtime.sh; then code=0; else code=$?; fi
 [ "$code" = 0 ] || fail "repeat fetch exited $code"
 [ "$(tail -n 1 "$sandbox/out")" = "fetch-runtime: runtime up to date" ] || fail "repeat fetch was not up to date"
 
-if run_check "$sb"; then code=0; else code=$?; fi
+if run_script "$sb" check-runtime.sh; then code=0; else code=$?; fi
 [ "$code" = 0 ] || fail "check failed on a complete install"
 
 rm -rf "$sb/MihonRuntime/out/openj9/embedded"
-if run_check "$sb"; then code=0; else code=$?; fi
+if run_script "$sb" check-runtime.sh; then code=0; else code=$?; fi
 [ "$code" = 1 ] || fail "check exited $code with a missing runtime"
 cat "$sandbox/out" "$sandbox/err" > "$sandbox/combined"
 grep -q 'error: JVM runtime missing or stale; run MihonRuntime/fetch-runtime.sh' "$sandbox/combined" || fail "check did not report the missing runtime"
@@ -64,7 +60,7 @@ grep -q 'error: JVM runtime missing or stale; run MihonRuntime/fetch-runtime.sh'
 sb=$sandbox/cold
 sandbox_new cold
 mkdir -p "$sb/home/Library/Caches/Aletheia/runtimes"
-if run_fetch "$sb"; then code=0; else code=$?; fi
+if run_script "$sb" fetch-runtime.sh; then code=0; else code=$?; fi
 [ "$code" = 1 ] || fail "cold fetch exited $code"
 grep -q 'download failed' "$sandbox/err" || fail "cold fetch did not report the download failure"
 
@@ -73,7 +69,7 @@ sandbox_new corrupt
 sandbox_warm corrupt
 emb=$(jq -r '.files[] | select(.path == "embedded.tar.xz") | .sha256' "$lock")
 printf '\000' >> "$sb/home/Library/Caches/Aletheia/runtimes/$emb/embedded.tar.xz"
-if run_fetch "$sb"; then code=0; else code=$?; fi
+if run_script "$sb" fetch-runtime.sh; then code=0; else code=$?; fi
 [ "$code" = 1 ] || fail "corrupt fetch exited $code"
 grep -q 'does not match the lock' "$sandbox/err" || fail "corrupt fetch did not report the bad archive"
 
