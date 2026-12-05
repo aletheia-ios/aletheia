@@ -357,6 +357,8 @@ enum DemoLibrary {
 
             if DemoMode.holds("disconnect-sibling") { try disconnectSibling("Albus Changes the World", in: db) }
 
+            if DemoMode.holds("comments-twin-sources") { try twinSources(in: db) }
+
             if DemoMode.holds("details-untracked") { try addUntracked("Strongest Romantic", in: db) }
 
             if DemoMode.holds("details-unclaimed") { try addUntracked("Orphaned Heart", in: db) }
@@ -508,6 +510,23 @@ enum DemoLibrary {
                     WHERE t.value = ? ORDER BY o.priority DESC LIMIT 1)
                 """,
             arguments: [title])
+    }
+
+    static func twinSources(in db: Database) throws {
+        try db.execute(
+            sql: """
+                UPDATE \(SourceRecord.databaseTableName)
+                SET \(SourceRecord.Columns.listURL.name) = ?
+                WHERE \(SourceRecord.Columns.name.name) = ?
+                """,
+            arguments: ["https://lists.example/index.json", "Tokyo"])
+        try db.execute(
+            sql: """
+                UPDATE \(SourceRecord.databaseTableName)
+                SET \(SourceRecord.Columns.name.name) = ?, \(SourceRecord.Columns.listURL.name) = ?
+                WHERE \(SourceRecord.Columns.name.name) = ?
+                """,
+            arguments: ["Tokyo", "https://mirror.example/index.json", "Paris"])
     }
 
     static func addUntracked(_ title: String, in db: Database) throws {
