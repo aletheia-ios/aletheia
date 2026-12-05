@@ -110,7 +110,9 @@ final class ScreenMapReaderLeftComments: ScreenMapCase {
     func testTwinSources() {
         openComments(hold: ["comments-demo", "comments-twin-sources"])
 
-        capture("reader.comments.twin-sources", settledOn: app.buttons["Tokyo, mirror.example"].firstMatch)
+        capture(
+            "reader.comments.twin-sources",
+            settledOn: app.buttons["Tokyo, mirror.example"].firstMatch)
     }
 }
 

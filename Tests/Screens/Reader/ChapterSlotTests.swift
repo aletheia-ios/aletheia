@@ -14,13 +14,13 @@ import Testing
 struct ChapterSlotTests {
 
     private func row(
-        _ id: Int64, number: Double, progress: Double = 0, path: String? = nil, source: String? = "moe.test.a",
-        originId: Int64? = nil
+        _ id: Int64, number: Double, progress: Double = 0, path: String? = nil,
+        source: String? = "moe.test.a", originId: Int64? = nil
     ) -> ChapterSlot.Row {
         ChapterSlot.Row(
-            id: id, originId: originId ?? id, number: number, title: "", scanlator: "Group", language: .english,
-            publishedDate: .distantPast, progress: progress, path: path, slug: "c\(id)", originSlug: "o\(id)",
-            sourceSlug: source, sourceName: source)
+            id: id, originId: originId ?? id, number: number, title: "", scanlator: "Group",
+            language: .english, publishedDate: .distantPast, progress: progress, path: path,
+            slug: "c\(id)", originSlug: "o\(id)", sourceSlug: source, sourceName: source)
     }
 
     @Test

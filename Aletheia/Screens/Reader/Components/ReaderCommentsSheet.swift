@@ -143,11 +143,10 @@ struct ReaderCommentsSheet: View {
 
     var body: some View {
         let captions = slot?.captions ?? [:]
+        let subtitle = selected.map { OriginMarker.label($0.name, marker: captions[$0.id]) } ?? ""
 
         return Content(captions: captions)
-            .readerSheet(
-                Text("Comments"),
-                subtitle: Text(selected.map { OriginMarker.label($0.name, marker: captions[$0.id]) } ?? ""))
+            .readerSheet(Text("Comments"), subtitle: Text(subtitle))
             .animation(.settle, value: phase)
             .task(id: selected?.id) { await load(reset: true) }
             .sensoryFeedback(.selection, trigger: chosen)
@@ -421,7 +420,6 @@ extension ReaderCommentsSheet {
             EmptyView()
         }
     }
-
 
     fileprivate func Spoiler(_ inner: [Comment.Segment], key: String) -> some View {
         let open = revealed.contains(key)

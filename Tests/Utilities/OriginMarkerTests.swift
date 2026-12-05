@@ -14,7 +14,8 @@ struct OriginMarkerTests {
     private func peer(
         _ id: Int, _ name: String, source: String?, series: String, host: String?
     ) -> OriginMarker.Peer<Int> {
-        OriginMarker.Peer(id: id, name: name, sourceSlug: source, seriesSlug: series, listHost: host)
+        OriginMarker.Peer(
+            id: id, name: name, sourceSlug: source, seriesSlug: series, listHost: host)
     }
 
     @Test
@@ -88,12 +89,15 @@ struct OriginMarkerTests {
             peer(1, "Tokyo", source: "moe.b", series: "Ockd", host: nil),
         ]
         let long = [
-            peer(0, "Tokyo", source: "moe.a", series: "y1YN", host: "averyveryverylonghost.example"),
+            peer(
+                0, "Tokyo", source: "moe.a", series: "y1YN",
+                host: "averyveryverylonghost.example"),
             peer(1, "Tokyo", source: "moe.b", series: "Ockd", host: nil),
         ]
 
         #expect(OriginMarker.markers(listed) == [0: "lists.example", 1: "installed manually"])
-        #expect(OriginMarker.markers(long) == [0: "averyveryverylonghos...", 1: "installed manually"])
+        #expect(
+            OriginMarker.markers(long) == [0: "averyveryverylonghos...", 1: "installed manually"])
     }
 
     @Test
@@ -133,7 +137,8 @@ struct OriginMarkerTests {
 
         #expect(OriginMarker.markers(series) == [0: "y1YN", 1: "Ockd"])
         #expect(OriginMarker.markers(prefixClash) == [0: "...aaa-1111", 1: "...bbb-2222"])
-        #expect(OriginMarker.markers(fullSlug) == [0: "abcdefgh-1-ijklmnop", 1: "abcdefgh-2-ijklmnop"])
+        #expect(
+            OriginMarker.markers(fullSlug) == [0: "abcdefgh-1-ijklmnop", 1: "abcdefgh-2-ijklmnop"])
         #expect(
             OriginMarker.markers(mixed)
                 == [0: "lists.example · y1YN", 1: "lists.example · Ockd", 2: "mirror.example"])

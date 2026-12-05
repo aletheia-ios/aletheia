@@ -71,7 +71,9 @@ enum OriginMarker {
 
         var parts: [String?] = group.map { hostPart($0.listHost) }
         let clashing = group.indices.filter { i in
-            group.indices.contains { j in group[j].sourceSlug != group[i].sourceSlug && parts[j] == parts[i] }
+            group.indices.contains { j in
+                group[j].sourceSlug != group[i].sourceSlug && parts[j] == parts[i]
+            }
         }
         for i in clashing {
             parts[i] = group[i].sourceSlug ?? parts[i]
