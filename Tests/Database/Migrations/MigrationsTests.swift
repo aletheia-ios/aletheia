@@ -179,6 +179,52 @@ struct MigrationsTests {
     }
 
     @Test
+    func sourceIdentitySchemaMatchesFreshInstall() throws {
+        let fresh = try DatabaseQueue()
+        try self.migrator().migrate(fresh)
+
+        let (queue, migrator) = try database(
+            at: DatabaseVersion(1, 6, 4), description: "chapter_rank")
+        try queue.write { db in
+            for column in [
+                "ecosystem", "externalId", "packageName", "lang", "extensionVersionCode",
+            ] {
+                try db.execute(
+                    sql: "ALTER TABLE \(SourceRecord.databaseTableName) DROP COLUMN \(column)")
+            }
+            try db.execute(
+                sql: "ALTER TABLE \(SourceListRecord.databaseTableName) DROP COLUMN kind")
+        }
+        try migrator.migrate(queue)
+
+        for table in [SourceRecord.databaseTableName, SourceListRecord.databaseTableName] {
+            let freshColumns = try fresh.read { db in
+                try db.columns(in: table).map {
+                    "\($0.name) \($0.type) \($0.isNotNull) \($0.defaultValueSQL ?? "")"
+                }
+            }
+            let migratedColumns = try queue.read { db in
+                try db.columns(in: table).map {
+                    "\($0.name) \($0.type) \($0.isNotNull) \($0.defaultValueSQL ?? "")"
+                }
+            }
+            #expect(migratedColumns == freshColumns)
+
+            let indexSQL = """
+                SELECT name || ':' || sql FROM sqlite_master
+                WHERE type = 'index' AND tbl_name = ? AND sql IS NOT NULL ORDER BY name
+                """
+            let freshIndexes = try fresh.read { db in
+                try String.fetchAll(db, sql: indexSQL, arguments: [table])
+            }
+            let migratedIndexes = try queue.read { db in
+                try String.fetchAll(db, sql: indexSQL, arguments: [table])
+            }
+            #expect(migratedIndexes == freshIndexes)
+        }
+    }
+
+    @Test
     func sourceIdentityAfterPriorBranch() throws {
         let (queue, migrator) = try database(
             at: DatabaseVersion(1, 6, 4), description: "chapter_rank")

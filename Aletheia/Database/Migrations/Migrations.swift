@@ -157,12 +157,12 @@ enum Migrations {
             try add(
                 source.externalId, as: .integer, to: SourceRecord.databaseTableName, in: db
             ) { _ in }
+            try add(source.packageName, to: SourceRecord.databaseTableName, in: db) { _ in }
+            try add(source.lang, to: SourceRecord.databaseTableName, in: db) { _ in }
             try add(
                 source.extensionVersionCode, as: .integer, to: SourceRecord.databaseTableName,
                 in: db
             ) { _ in }
-            try add(source.packageName, to: SourceRecord.databaseTableName, in: db) { _ in }
-            try add(source.lang, to: SourceRecord.databaseTableName, in: db) { _ in }
             try add(
                 SourceListRecord.Columns.kind, to: SourceListRecord.databaseTableName, in: db
             ) {
