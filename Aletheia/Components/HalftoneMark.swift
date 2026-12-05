@@ -39,7 +39,10 @@ struct HalftoneMark: View {
             .frame(width: side, height: side)
             .mask {
                 LinearGradient(
-                    stops: [.init(color: .clear, location: 0), .init(color: .black, location: Layout.fade)],
+                    stops: [
+                        .init(color: .clear, location: 0),
+                        .init(color: .black, location: Layout.fade),
+                    ],
                     startPoint: .top, endPoint: .bottom)
             }
             .offset(x: geometry.size.width * Layout.bleed)

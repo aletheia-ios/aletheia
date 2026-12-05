@@ -57,7 +57,8 @@ struct CoverImage: View {
                         .requestModifier(
                             AnyModifier.cover(
                                 slug: slug, sourceID: sourceID, registry: compositor.registry,
-                                referer: referer))
+                                referer: referer)
+                        )
                         .setProcessor(decode.processor)
                         .scaleFactor(displayScale)
                         .loadDiskFileSynchronously(false)

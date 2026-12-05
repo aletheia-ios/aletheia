@@ -31,9 +31,11 @@ struct CommentImage: View {
             if !failed {
                 KFAnimatedImage(url)
                     .placeholder {
-                        RoundedRectangle(cornerRadius: dimensions.radius.radius8, style: .continuous)
-                            .fill(.primary.opacity(Media.fillOpacity))
-                            .shimmer()
+                        RoundedRectangle(
+                            cornerRadius: dimensions.radius.radius8, style: .continuous
+                        )
+                        .fill(.primary.opacity(Media.fillOpacity))
+                        .shimmer()
                     }
                     .onFailure { _ in failed = true }
                     .onSuccess { result in
