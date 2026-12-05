@@ -67,18 +67,12 @@ struct ReaderCommentsSheet: View {
 
         var id: OriginRecord.ID { option.originId }
         var slug: String? { option.sourceSlug }
-        var name: String { option.sourceName ?? "Unavailable Source" }
+        var name: String { option.displayName }
         var icon: URL? { option.sourceIcon }
     }
 
     private var origins: [Origin] {
-        guard let slot else { return [] }
-
-        var result: [Origin] = []
-        for option in slot.options where !result.contains(where: { $0.id == option.originId }) {
-            result.append(Origin(option: option))
-        }
-        return result
+        slot?.origins.map(Origin.init(option:)) ?? []
     }
 
     private var selected: Origin? {
@@ -148,7 +142,9 @@ struct ReaderCommentsSheet: View {
     }
 
     var body: some View {
-        Content
+        let captions = slot?.captions ?? [:]
+
+        return Content(captions: captions)
             .readerSheet(
                 Text("Comments"),
                 subtitle: Text(selected.map { OriginMarker.label($0.name, marker: captions[$0.id]) } ?? ""))
@@ -160,9 +156,9 @@ struct ReaderCommentsSheet: View {
 }
 
 extension ReaderCommentsSheet {
-    fileprivate var Content: some View {
+    fileprivate func Content(captions: [OriginRecord.ID: String]) -> some View {
         VStack(spacing: 0) {
-            Pills
+            Pills(captions: captions)
 
             Stage
         }
@@ -241,11 +237,7 @@ extension ReaderCommentsSheet {
 }
 
 extension ReaderCommentsSheet {
-    fileprivate var captions: [OriginRecord.ID: String] {
-        slot?.captions ?? [:]
-    }
-
-    fileprivate var Pills: some View {
+    fileprivate func Pills(captions: [OriginRecord.ID: String]) -> some View {
         ScrollView(.horizontal) {
             HStack(spacing: dimensions.spacing.space8) {
                 ForEach(origins) { origin in

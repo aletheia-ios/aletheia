@@ -32,26 +32,18 @@ struct ReaderSourceSwitcher: View {
         let id: OriginRecord.ID
         let name: String
         let icon: URL?
-        var options: [ChapterSlot.Option]
+        let options: [ChapterSlot.Option]
     }
 
     private func sources(of slot: ChapterSlot) -> [Source] {
-        var result: [Source] = []
-        for option in slot.options {
-            if let index = result.firstIndex(where: { $0.id == option.originId }) {
-                result[index].options.append(option)
-            } else {
-                result.append(
-                    Source(
-                        id: option.originId,
-                        name: option.sourceName ?? "Unavailable Source",
-                        icon: option.sourceIcon,
-                        options: [option]
-                    )
-                )
-            }
+        slot.origins.map { origin in
+            Source(
+                id: origin.originId,
+                name: origin.displayName,
+                icon: origin.sourceIcon,
+                options: slot.options.filter { $0.originId == origin.originId }
+            )
         }
-        return result
     }
 
     var body: some View {
