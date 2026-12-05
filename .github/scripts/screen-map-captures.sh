@@ -22,6 +22,14 @@ for node in json.load(open(sys.argv[1]))["nodes"]: print(node["id"])' "$1" | sor
 # Swift only: screens.json itself names every id, so scanning it would match every node.
 named=$(grep -rhoE --include='*.swift' '"[^"]+"' Demos | sed -E 's/^"//; s/"$//' | sort -u)
 
+# A shallow CI checkout has no base ref, and an empty base would flag every unshot node.
+if ! git rev-parse --verify --quiet "$base^{commit}" > /dev/null; then
+	git fetch --quiet --no-tags --depth=1 origin "+refs/heads/${base#origin/}:refs/remotes/$base" || {
+		echo "screen-map-captures: cannot find or fetch $base" >&2
+		exit 2
+	}
+fi
+
 ids "$nodes" > "$tmp/head.txt"
 if git show "$base:$nodes" > "$tmp/base.json" 2>/dev/null; then
 	ids "$tmp/base.json" > "$tmp/base.txt"
