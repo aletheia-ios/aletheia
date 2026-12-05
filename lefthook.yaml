@@ -7,6 +7,9 @@ pre-commit:
     - name: animation timelines
       glob: "*.swift"
       run: .github/scripts/animation-timelines.sh
+    - name: ascii ellipsis
+      glob: "*.swift"
+      run: .github/scripts/ascii-ellipsis.sh
 
 commit-msg:
   jobs:
