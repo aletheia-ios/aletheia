@@ -139,7 +139,7 @@ final class ReaderSources {
         commentId: String
     ) async throws -> [Comment] {
         #if DEBUG
-        if DemoComments.isOn { return [] }
+        if DemoComments.isOn { return DemoComments.replies(for: commentId) }
         #endif
 
         guard let source = commenting(option.sourceSlug) else {

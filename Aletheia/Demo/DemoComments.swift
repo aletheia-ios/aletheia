@@ -40,5 +40,22 @@ enum DemoComments {
             ],
             threadURL: URL(string: "https://example.com/thread/demo"))
     }
+
+    static func replies(for commentId: String) -> [Comment] {
+        guard commentId == "c2" else { return [] }
+
+        let now = Date.now
+
+        return [
+            Comment(
+                id: "c2a", author: .init(name: "aster"),
+                body: [.text("called it")],
+                postedDate: now.addingTimeInterval(-82_800), likes: 4),
+            Comment(
+                id: "c2b", author: .init(name: "rin"),
+                body: [.text("same")],
+                postedDate: now.addingTimeInterval(-79_200), likes: 1),
+        ]
+    }
 }
 #endif
