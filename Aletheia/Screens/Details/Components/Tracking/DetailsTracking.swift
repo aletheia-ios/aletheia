@@ -5,7 +5,6 @@
 //  Created by Angelo Carasig on 10/8/2026.
 //
 
-import Kingfisher
 import SwiftUI
 
 struct DetailsTracking: View {
@@ -42,6 +41,7 @@ struct DetailsTracking: View {
         static let skeletonOpacity: Double = 0.1
         static let coverWidth: CGFloat = 30
         static let coverHeight: CGFloat = 44
+        static var coverTarget: CGSize { CGSize(width: coverWidth, height: coverHeight) }
     }
 
     var body: some View {
@@ -212,12 +212,12 @@ struct DetailsTracking: View {
                 .shimmer()
 
         case .found(let candidate):
-            CoverFrame {
-                if let cover = candidate.cover {
-                    KFImage(cover)
-                        .resizable()
-                        .scaledToFill()
-                }
+            if let cover = candidate.cover {
+                CoverImage(url: cover, decode: .fill(Layout.coverTarget))
+                    .frame(width: Layout.coverWidth, height: Layout.coverHeight)
+                    .clipShape(.rect(cornerRadius: dimensions.radius.radius8))
+            } else {
+                CoverFrame { EmptyView() }
             }
 
         case .unmatched:

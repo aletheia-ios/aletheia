@@ -16,6 +16,7 @@ struct CoverImage: View {
     var contentMode: SwiftUI.ContentMode = .fill
     var placeholderOpacity: Double = 0.1
     let decode: Decode
+    var onLoad: ((CGSize) -> Void)? = nil
 
     @Environment(\.dimensions) private var dimensions
     @Environment(\.compositor) private var compositor
@@ -61,6 +62,7 @@ struct CoverImage: View {
                         .scaleFactor(displayScale)
                         .loadDiskFileSynchronously(false)
                         .backgroundDecode()
+                        .onSuccess { onLoad?($0.image.size) }
                         .resizable()
                         .placeholder { Fill.shimmer() }
                         .onFailure { _ in failed = true }
