@@ -56,11 +56,13 @@ enum LibraryBackupRestorer {
             }
         )
 
-        let known = await seedSources(
+        let slugs = await seedSources(
             backup.sources, registry: registry, database: database,
             summary: &summary, log: log, failures: failures)
+        let known = Set(slugs.values)
+        let series = resolvingSourceSlugs(backup.series, slugs)
 
-        for (index, entry) in backup.series.enumerated() {
+        for (index, entry) in series.enumerated() {
             await onProgress(index, backup.series.count)
 
             let connected = entry.origins.filter { !$0.sourceSlug.isEmpty }
@@ -102,15 +104,15 @@ enum LibraryBackupRestorer {
         summary: inout Summary,
         log: AppLog,
         failures: AppLog.Failures
-    ) async -> Set<String> {
+    ) async -> [String: String] {
         guard !sources.isEmpty else {
             log.log(
                 "backup restore seeded no sources - the backup names none",
                 level: .warning, category: .backup)
-            return []
+            return [:]
         }
 
-        var seeded: Set<String> = []
+        var seeded: [String: String] = [:]
         var missing: [LibraryBackup.SourceEntry] = []
 
         for source in sources {
@@ -165,13 +167,13 @@ enum LibraryBackupRestorer {
                 try await database.writer.write { db in
                     guard
                         try SourceRecord
-                            .filter(SourceRecord.Columns.slug == source.slug).fetchOne(db) == nil
+                            .filter(SourceRecord.Columns.slug == record.slug).fetchOne(db) == nil
                     else { return }
 
                     var new = record
                     try new.insert(db)
                 }
-                seeded.insert(source.slug)
+                seeded[source.slug] = record.slug
             } catch {
                 failures.record(
                     "backup restore couldn't seed source '\(source.slug)' - \(error)",
@@ -425,6 +427,21 @@ enum LibraryBackupRestorer {
             try SeriesRecord
             .filter(key: seriesId.rawValue)
             .updateAll(db, SeriesRecord.Columns.updatedDate.set(to: latest))
+    }
+
+    private static func resolvingSourceSlugs(
+        _ series: [LibraryBackup.SeriesEntry],
+        _ slugs: [String: String]
+    ) -> [LibraryBackup.SeriesEntry] {
+        series.map { entry in
+            var entry = entry
+            entry.origins = entry.origins.map { origin in
+                var origin = origin
+                if let slug = slugs[origin.sourceSlug] { origin.sourceSlug = slug }
+                return origin
+            }
+            return entry
+        }
     }
 
     private static func seriesDetail(

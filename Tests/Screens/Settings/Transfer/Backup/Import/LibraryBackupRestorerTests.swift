@@ -495,6 +495,66 @@ final class LibraryBackupRestorerTests {
     }
 
     @Test
+    func mismatchedMihonSlugRestored() async throws {
+        var backup = try await Self.backup(Self.mihonSource)
+        for index in backup.sources.indices {
+            backup.sources[index].slug = "mihon-7"
+        }
+        for seriesIndex in backup.series.indices {
+            for originIndex in backup.series[seriesIndex].origins.indices
+            where backup.series[seriesIndex].origins[originIndex].sourceSlug == "mihon-42" {
+                backup.series[seriesIndex].origins[originIndex].sourceSlug = "mihon-7"
+            }
+        }
+        let client = try DatabaseClient(inMemory: ())
+
+        let summary = await restore(backup, into: client, installed: [])
+
+        let sources = try await client.reader.read { try SourceRecord.fetchAll($0) }
+        let origins = try await client.reader.read { try OriginRecord.fetchAll($0) }
+        let source = try #require(sources.first)
+        #expect(sources.count == 1)
+        #expect(source.slug == "mihon-42")
+        #expect(source.externalId == 42)
+        #expect(source.ecosystem == SourceEcosystemID.mihon)
+        #expect(summary.restoredCount == 1)
+        #expect(summary.disconnectedCount == 0)
+        #expect(summary.failures.isEmpty)
+        #expect(origins.count == 1)
+        #expect(origins.first?.sourceId == source.id)
+    }
+
+    @Test
+    func mismatchedMihonSlugMatchesExisting() async throws {
+        var backup = try await Self.backup(Self.mihonSource)
+        for index in backup.sources.indices {
+            backup.sources[index].slug = "mihon-7"
+        }
+        for seriesIndex in backup.series.indices {
+            for originIndex in backup.series[seriesIndex].origins.indices
+            where backup.series[seriesIndex].origins[originIndex].sourceSlug == "mihon-42" {
+                backup.series[seriesIndex].origins[originIndex].sourceSlug = "mihon-7"
+            }
+        }
+        var named = backup.sources[0]
+        named.slug = "mihon-42"
+        backup.sources.insert(named, at: 0)
+        let client = try DatabaseClient(inMemory: ())
+
+        let summary = await restore(backup, into: client, installed: [])
+
+        let sources = try await client.reader.read { try SourceRecord.fetchAll($0) }
+        let origins = try await client.reader.read { try OriginRecord.fetchAll($0) }
+        let source = try #require(sources.first)
+        #expect(sources.count == 1)
+        #expect(source.slug == "mihon-42")
+        #expect(summary.restoredCount == 1)
+        #expect(summary.failures.isEmpty)
+        #expect(origins.count == 1)
+        #expect(origins.first?.sourceId == source.id)
+    }
+
+    @Test
     func claims() async throws {
         let backup = try await Self.backup(Self.twoSources)
         let client = try DatabaseClient(inMemory: ())
