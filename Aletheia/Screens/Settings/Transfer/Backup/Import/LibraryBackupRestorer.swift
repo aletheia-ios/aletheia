@@ -126,6 +126,7 @@ enum LibraryBackupRestorer {
                 continue
             }
 
+            let listURL = source.listURL.isEmpty ? nil : URL(string: source.listURL)
             let record: SourceRecord
             let isMihon =
                 source.hasEcosystem && source.ecosystem == SourceEcosystemID.mihon
@@ -138,7 +139,7 @@ enum LibraryBackupRestorer {
                     referer: referer,
                     version: source.version,
                     adult: source.adult,
-                    listURL: source.listURL.isEmpty ? nil : URL(string: source.listURL),
+                    listURL: listURL,
                     installed: installed
                 )
             } else {
@@ -150,7 +151,7 @@ enum LibraryBackupRestorer {
                     referer: referer,
                     version: source.version,
                     adult: source.adult,
-                    listURL: source.listURL.isEmpty ? nil : URL(string: source.listURL),
+                    listURL: listURL,
                     installed: installed
                 )
             }
