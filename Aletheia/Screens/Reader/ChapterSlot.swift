@@ -62,6 +62,7 @@ struct ChapterSlot: Identifiable, Hashable, Sendable {
         var displayedListHost: String? {
             #if DEBUG
             if DemoSources.shared != nil {
+                // Demo-seeded list hosts end in .example and are safe to show; real hosts never reach screenshots.
                 guard let host = sourceList?.host(), host.hasSuffix(".example") else { return nil }
                 return host
             }
