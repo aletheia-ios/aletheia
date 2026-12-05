@@ -49,7 +49,7 @@ final class SourceListViewModel {
 
         do {
             #if DEBUG
-            try DemoMode.fault("source-list-action")
+                try DemoMode.fault("source-list-action")
             #endif
 
             try await installer.uninstall(slug: slug)
@@ -71,7 +71,7 @@ final class SourceListViewModel {
 
     var entries: [SourceIndex.Entry] {
         #if DEBUG
-        if DemoMode.faults("source-list-empty") || DemoMode.holds("source-list") { return [] }
+            if DemoMode.faults("source-list-empty") || DemoMode.holds("source-list") { return [] }
         #endif
 
         let all = index?.sources ?? []
@@ -81,7 +81,9 @@ final class SourceListViewModel {
     var dropped: [SourceRecord] {
         let published = Set((index?.sources ?? []).map(\.slug))
         return installed.values
-            .filter { $0.installed && $0.listURL == list.record.url && !published.contains($0.slug) }
+            .filter {
+                $0.installed && $0.listURL == list.record.url && !published.contains($0.slug)
+            }
             .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
     }
 
@@ -90,9 +92,9 @@ final class SourceListViewModel {
 
         guard let row = installed[entry.slug], row.installed else { return .install }
         #if DEBUG
-        if DemoMode.listed("AletheiaDemoElsewhere").contains(entry.slug) {
-            return .elsewhere(host: "other.example")
-        }
+            if DemoMode.listed("AletheiaDemoElsewhere").contains(entry.slug) {
+                return .elsewhere(host: "other.example")
+            }
         #endif
         if let from = row.listURL, from != list.record.url {
             return .elsewhere(host: from.host() ?? from.absoluteString)
@@ -111,8 +113,8 @@ final class SourceListViewModel {
 
         do {
             #if DEBUG
-            try await DemoMode.park("source-list")
-            try DemoMode.fault("source-list-load")
+                try await DemoMode.park("source-list")
+                try DemoMode.fault("source-list-load")
             #endif
 
             let refreshed = try await lists.refresh(list)
@@ -122,9 +124,9 @@ final class SourceListViewModel {
             AppLog.shared.log("source list load failed - \(error)", category: .sources)
 
             #if DEBUG
-            guard index == nil || DemoMode.faults("source-list-load") else { return }
+                guard index == nil || DemoMode.faults("source-list-load") else { return }
             #else
-            guard index == nil else { return }
+                guard index == nil else { return }
             #endif
 
             loadFailure = Failure(presenting: error, fallback: "Couldn't Load Source List")
@@ -138,7 +140,7 @@ final class SourceListViewModel {
 
         do {
             #if DEBUG
-            try DemoMode.fault("source-list-action")
+                try DemoMode.fault("source-list-action")
             #endif
 
             let refreshed = try await lists.refresh(list, force: true)

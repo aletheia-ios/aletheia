@@ -68,7 +68,9 @@ struct SourceListsScreen: View {
                 }
                 Button("Cancel", role: .cancel) {}
             } message: { _ in
-                Text("Sources you installed from it stay installed, but won't get updates from it any more.")
+                Text(
+                    "Sources you installed from it stay installed, but won't get updates from it any more."
+                )
             }
             .alert("Not a Valid Address", isPresented: $isInvalid) {
                 Button("OK", role: .cancel) {}
@@ -105,7 +107,9 @@ struct SourceListsScreen: View {
             .frame(maxHeight: .infinity, alignment: .top)
             .wallpaper()
             .searchable(
-                text: $searchText, placement: .navigationBarDrawer, prompt: "Search your source lists")
+                text: $searchText, placement: .navigationBarDrawer,
+                prompt: "Search your source lists"
+            )
             .autocorrectionDisabled()
             .textInputAutocapitalization(.never)
             .navigationTitle("Source Lists")
@@ -155,7 +159,9 @@ struct SourceListsScreen: View {
 
     private var Empty: some View {
         UnavailableView("No Source Lists Yet", systemImage: "list.bullet.rectangle") {
-            Text("Lists are published by the people who make sources. Tap a list's add link to add it here, or paste its address.")
+            Text(
+                "Lists are published by the people who make sources. Tap a list's add link to add it here, or paste its address."
+            )
         } actions: {
             Button("Add a Source List") { present() }
                 .buttonStyle(.glassProminent)

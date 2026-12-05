@@ -119,7 +119,7 @@ final class SourceListsViewModel {
     func remove(_ list: SourceList) async {
         do {
             #if DEBUG
-            try DemoMode.fault("source-lists-remove")
+                try DemoMode.fault("source-lists-remove")
             #endif
 
             try await lists.remove(list)

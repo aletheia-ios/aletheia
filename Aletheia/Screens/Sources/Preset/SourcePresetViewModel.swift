@@ -51,15 +51,15 @@ final class SourcePresetViewModel {
 
         do {
             #if DEBUG
-            try await DemoMode.park("source-home")
+                try await DemoMode.park("source-home")
             #endif
 
             let page = try await source.search(preset.query())
 
             #if DEBUG
-            phase = .loaded(DemoMode.faults("source-preset-empty") ? [] : page.items)
+                phase = .loaded(DemoMode.faults("source-preset-empty") ? [] : page.items)
             #else
-            phase = .loaded(page.items)
+                phase = .loaded(page.items)
             #endif
 
             resume()

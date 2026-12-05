@@ -60,10 +60,12 @@ struct SourcePresetRow: View {
 
     private func shown(_ subtitle: String) -> String {
         #if DEBUG
-        if DemoSources.shared != nil, let stem = source.descriptor.slug.split(separator: ".").last {
-            return subtitle.replacingOccurrences(
-                of: String(stem), with: source.descriptor.name, options: .caseInsensitive)
-        }
+            if DemoSources.shared != nil,
+                let stem = source.descriptor.slug.split(separator: ".").last
+            {
+                return subtitle.replacingOccurrences(
+                    of: String(stem), with: source.descriptor.name, options: .caseInsensitive)
+            }
         #endif
 
         return subtitle

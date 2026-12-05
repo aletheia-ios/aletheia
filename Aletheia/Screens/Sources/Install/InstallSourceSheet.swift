@@ -66,7 +66,8 @@ struct InstallSourceSheet: View {
                 }
             }
             .navigationTitle(
-                staged?.installedVersion == nil ? Text("Install Source") : Text("Update Source"))
+                staged?.installedVersion == nil ? Text("Install Source") : Text("Update Source")
+            )
             .navigationBarTitleDisplayMode(.inline)
             .navigationDestination(item: $picking) { picking in
                 TakeoverCandidatesScreen(
@@ -106,8 +107,8 @@ struct InstallSourceSheet: View {
         defer { isWorking = false }
         do {
             #if DEBUG
-            try await DemoMode.park("source-install")
-            try DemoMode.fault("source-install-stage")
+                try await DemoMode.park("source-install")
+                try DemoMode.fault("source-install-stage")
             #endif
 
             staged = try await compositor.installer.stage(
@@ -123,7 +124,7 @@ struct InstallSourceSheet: View {
         defer { isWorking = false }
         do {
             #if DEBUG
-            try DemoMode.fault("source-install")
+                try DemoMode.fault("source-install")
             #endif
 
             let emptied = try await compositor.installer.install(
@@ -143,8 +144,10 @@ struct InstallSourceSheet: View {
         let failures = AppLog.Failures()
         defer { failures.finish(category: .sources) }
         for slug in vacated {
-            do { try await compositor.installer.uninstall(slug: slug) }
-            catch { failures.record("replaced source removal failed - \(slug), \(error)", category: .sources) }
+            do { try await compositor.installer.uninstall(slug: slug) } catch {
+                failures.record(
+                    "replaced source removal failed - \(slug), \(error)", category: .sources)
+            }
         }
         vacated = []
         dismiss()
@@ -280,7 +283,8 @@ extension InstallSourceSheet {
                     .font(.caption)
                     .foregroundStyle(
                         tone.map { AnyShapeStyle($0.text.opacity(Layout.detailOpacity)) }
-                            ?? AnyShapeStyle(.muted))
+                            ?? AnyShapeStyle(.muted)
+                    )
                     .fixedSize(horizontal: false, vertical: true)
             }
 
@@ -438,7 +442,7 @@ extension InstallSourceSheet {
 
     private func shownName(_ manifest: SourceManifest) -> String {
         #if DEBUG
-        if let city = DemoSources.shared?.city(for: manifest.slug) { return city.name }
+            if let city = DemoSources.shared?.city(for: manifest.slug) { return city.name }
         #endif
 
         return manifest.name
@@ -446,7 +450,7 @@ extension InstallSourceSheet {
 
     private func shownDescription(_ manifest: SourceManifest) -> String {
         #if DEBUG
-        if DemoSources.shared?.city(for: manifest.slug) != nil { return "" }
+            if DemoSources.shared?.city(for: manifest.slug) != nil { return "" }
         #endif
 
         return manifest.description
@@ -454,9 +458,11 @@ extension InstallSourceSheet {
 
     private func shownHosts(_ manifest: SourceManifest) -> [String] {
         #if DEBUG
-        if let host = DemoSources.shared?.city(for: manifest.slug)?.baseURL.host(), !manifest.hosts.isEmpty {
-            return [host]
-        }
+            if let host = DemoSources.shared?.city(for: manifest.slug)?.baseURL.host(),
+                !manifest.hosts.isEmpty
+            {
+                return [host]
+            }
         #endif
 
         return manifest.hosts

@@ -72,7 +72,7 @@ final class SourcesViewModel {
 
         do {
             #if DEBUG
-            try DemoMode.fault("sources-update")
+                try DemoMode.fault("sources-update")
             #endif
 
             _ = try await lists.updateAll()
@@ -95,7 +95,7 @@ final class SourcesViewModel {
 
         do {
             #if DEBUG
-            try DemoMode.fault("sources-remove")
+                try DemoMode.fault("sources-remove")
             #endif
 
             try await installer.uninstall(slug: record.slug)
@@ -125,7 +125,7 @@ final class SourcesViewModel {
         guard task == nil else { return }
 
         #if DEBUG
-        if DemoMode.holds("sources") { return }
+            if DemoMode.holds("sources") { return }
         #endif
 
         task = Task { [weak self] in
@@ -133,9 +133,11 @@ final class SourcesViewModel {
             for await snapshot in observe() {
                 withAnimation(.smooth) {
                     #if DEBUG
-                    self.sources = DemoMode.listed("AletheiaDemoHide").contains("sources") ? [] : snapshot.sources
+                        self.sources =
+                            DemoMode.listed("AletheiaDemoHide").contains("sources")
+                            ? [] : snapshot.sources
                     #else
-                    self.sources = snapshot.sources
+                        self.sources = snapshot.sources
                     #endif
                     self.successors = snapshot.successors
                     self.listCount = snapshot.lists
@@ -210,7 +212,8 @@ final class SourcesViewModel {
         return AsyncStream { continuation in
             let observation = ValueObservation.tracking { db in
                 Snapshot(
-                    sources: try SourceRecord
+                    sources:
+                        try SourceRecord
                         .order(SourceRecord.Columns.slug)
                         .fetchAll(db),
                     successors: try SourceClaimRecord.successors(in: db),

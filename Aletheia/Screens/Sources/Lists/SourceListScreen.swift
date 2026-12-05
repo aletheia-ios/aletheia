@@ -25,7 +25,7 @@ struct SourceListScreen: View {
             .animation(.spring(response: 0.35, dampingFraction: 0.8), value: searchText)
             .task {
                 let vm =
-                    vm  
+                    vm
                     ?? SourceListViewModel(
                         database: database, lists: compositor.lists, list: list,
                         installer: compositor.installer)
@@ -39,7 +39,9 @@ struct SourceListScreen: View {
             .frame(maxHeight: .infinity, alignment: .top)
             .wallpaper()
             .searchable(
-                text: $searchText, placement: .navigationBarDrawer, prompt: "Search this source list")
+                text: $searchText, placement: .navigationBarDrawer,
+                prompt: "Search this source list"
+            )
             .autocorrectionDisabled()
             .textInputAutocapitalization(.never)
             .navigationTitle(list.name)
@@ -241,7 +243,9 @@ struct SourceListScreen: View {
                         Spacer()
                     }
                     .padding(dimensions.spacing.space12)
-                    .background(Palette.surface, in: .rect(cornerRadius: dimensions.radius.radius16))
+                    .background(
+                        Palette.surface, in: .rect(cornerRadius: dimensions.radius.radius16)
+                    )
                     .opacity(0.5)
                 }
             }

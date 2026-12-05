@@ -260,13 +260,15 @@ final class CoverWallView: UIView {
         strip.layer.removeAllAnimations()
         strip.layer.transform = CATransform3DIdentity
         let sets = SourceHeroMotion.copies(strip: stripWidth, width: width)
-        strip.frame = CGRect(x: -stripWidth, y: 0, width: stripWidth * CGFloat(sets), height: height)
+        strip.frame = CGRect(
+            x: -stripWidth, y: 0, width: stripWidth * CGFloat(sets), height: height)
         CATransaction.commit()
 
         var slots: [[UIImageView]] = Array(repeating: [], count: covers.count)
         for slot in 0..<(covers.count * sets) {
             let imageView = UIImageView(
-                frame: CGRect(x: CGFloat(slot) * coverWidth, y: 0, width: coverWidth, height: height))
+                frame: CGRect(
+                    x: CGFloat(slot) * coverWidth, y: 0, width: coverWidth, height: height))
             imageView.contentMode = .scaleAspectFill
             imageView.clipsToBounds = true
             slots[slot % covers.count].append(imageView)
