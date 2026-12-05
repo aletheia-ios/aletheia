@@ -1,6 +1,6 @@
 # Third-party notices
 
-This file lists the third-party software that the native JVM runtime under `MihonRuntime/` builds, links or bundles. It states each component's licence and where its source can be obtained. It implies no licence for Aletheia itself.
+This file lists the third-party software that the native JVM runtime under `MihonRuntime/` builds, links or bundles. It states each component's licence and where its source can be obtained. It grants no licence for Aletheia itself.
 
 ## ristretto
 
