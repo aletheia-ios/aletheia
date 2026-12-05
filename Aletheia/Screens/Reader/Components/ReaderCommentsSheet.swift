@@ -242,7 +242,7 @@ extension ReaderCommentsSheet {
 
 extension ReaderCommentsSheet {
     fileprivate var captions: [OriginRecord.ID: String] {
-        ChapterSlot.captions(for: slot?.options ?? [])
+        slot?.captions ?? [:]
     }
 
     fileprivate var Pills: some View {

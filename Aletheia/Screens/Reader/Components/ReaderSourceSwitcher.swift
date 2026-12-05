@@ -97,7 +97,7 @@ extension ReaderSourceSwitcher {
 
     fileprivate func Options(_ slot: ChapterSlot) -> some View {
         let grouped = sources(of: slot)
-        let captions = ChapterSlot.captions(for: slot.options)
+        let captions = slot.captions
 
         return ScrollView {
             GlassEffectContainer(spacing: dimensions.spacing.space4) {

@@ -30,6 +30,14 @@ struct ChapterSlot: Identifiable, Hashable, Sendable {
 
     var hasAlternatives: Bool { options.count > 1 }
 
+    var origins: [Option] {
+        var result: [Option] = []
+        for option in options where !result.contains(where: { $0.originId == option.originId }) {
+            result.append(option)
+        }
+        return result
+    }
+
     struct Option: Identifiable, Hashable, Sendable {
         let id: ChapterRecord.ID
         let originId: OriginRecord.ID
@@ -48,6 +56,8 @@ struct ChapterSlot: Identifiable, Hashable, Sendable {
         let sourceName: String?
         let sourceIcon: URL?
         let sourceList: URL?
+
+        var displayName: String { sourceName ?? "Unavailable Source" }
 
         var displayedListHost: String? {
             #if DEBUG
@@ -126,7 +136,7 @@ extension ChapterSlot.Option {
     var peer: OriginMarker.Peer<OriginRecord.ID> {
         OriginMarker.Peer(
             id: originId,
-            name: sourceName ?? "Unavailable Source",
+            name: displayName,
             sourceSlug: sourceSlug,
             seriesSlug: seriesSlug,
             listHost: displayedListHost
@@ -135,12 +145,7 @@ extension ChapterSlot.Option {
 }
 
 extension ChapterSlot {
-    static func captions(for options: [Option]) -> [OriginRecord.ID: String] {
-        var origins: [Option] = []
-        for option in options where !origins.contains(where: { $0.originId == option.originId }) {
-            origins.append(option)
-        }
-
-        return OriginMarker.markers(origins.map(\.peer))
+    var captions: [OriginRecord.ID: String] {
+        OriginMarker.markers(origins.map(\.peer))
     }
 }
