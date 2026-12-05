@@ -5,7 +5,6 @@
 //  Created by Angelo Carasig on 10/8/2026.
 //
 
-import Kingfisher
 import SwiftUI
 
 struct DetailsTrackerLink: View {
@@ -41,12 +40,12 @@ struct DetailsTrackerLink: View {
     private enum Layout {
         static let coverWidth: CGFloat = 84
         static let coverAspect: CGFloat = 11 / 16
+        static var coverTarget: CGSize { CGSize(width: coverWidth, height: coverWidth / coverAspect) }
         static let border: CGFloat = 2
         static let titleLines = 3
         static let authorLines = 2
         static let synopsisLines = 2
         static let synopsisOpacity: Double = 0.7
-        static let placeholderOpacity: Double = 0.1
         static let sidelinedOpacity: Double = 0.55
         static let settle: Animation = .smooth(duration: 0.2)
         static let debounce: Duration = .milliseconds(400)
@@ -296,13 +295,7 @@ struct DetailsTrackerLink: View {
     }
 
     private func Cover(_ candidate: TrackerCandidate) -> some View {
-        KFImage(candidate.cover)
-            .resizable()
-            .placeholder {
-                Rectangle().fill(.primary.opacity(Layout.placeholderOpacity))
-            }
-            .fade(duration: 0.2)
-            .scaledToFill()
+        CoverImage(url: candidate.cover, decode: .fit(Layout.coverTarget))
             .frame(
                 width: Layout.coverWidth,
                 height: Layout.coverWidth / Layout.coverAspect
