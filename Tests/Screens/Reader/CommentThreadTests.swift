@@ -120,6 +120,18 @@ struct CommentThreadTests {
     }
 
     @Test
+    func unknownCollapsedIdsIgnored() {
+        let c1a = comment("c1a", author: "kaito")
+        let c1 = comment("c1", author: "mirae", replyCount: 2, replies: [c1a])
+        let c2 = comment("c2", author: "lune")
+
+        let plain = CommentThread.flatten([c1, c2], expanded: [:], collapsed: [])
+        let stale = CommentThread.flatten([c1, c2], expanded: [:], collapsed: ["gone", "c2"])
+
+        #expect(stale == plain)
+    }
+
+    @Test
     func depthAndParent() {
         let c1a = comment("c1a", author: "kaito")
         let c1 = comment("c1", author: "mirae", replyCount: 2, replies: [c1a])
