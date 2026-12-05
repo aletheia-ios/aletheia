@@ -21,13 +21,16 @@ struct SourceListRecord: Codable, Hashable, DatabaseRecord {
 
     var etag: String?
 
+    var kind: String = SourceEcosystemID.aletheia
+
     init(
         url: URL,
         name: String,
 
         addedDate: Date = .now,
         refreshedDate: Date? = nil,
-        etag: String? = nil
+        etag: String? = nil,
+        kind: String = SourceEcosystemID.aletheia
     ) {
         self.id = nil
 
@@ -37,6 +40,7 @@ struct SourceListRecord: Codable, Hashable, DatabaseRecord {
         self.addedDate = addedDate
         self.refreshedDate = refreshedDate
         self.etag = etag
+        self.kind = kind
     }
 }
 
@@ -54,6 +58,15 @@ extension SourceListRecord {
         static let addedDate = Column(CodingKeys.addedDate)
         static let refreshedDate = Column(CodingKeys.refreshedDate)
         static let etag = Column(CodingKeys.etag)
+        static let kind = Column(CodingKeys.kind)
+    }
+
+    static var native: QueryInterfaceRequest<SourceListRecord> {
+        filter(Columns.kind == SourceEcosystemID.aletheia)
+    }
+
+    static var repositories: QueryInterfaceRequest<SourceListRecord> {
+        filter(Columns.kind != SourceEcosystemID.aletheia)
     }
 
     static func createTable(db: Database) throws {
@@ -64,6 +77,7 @@ extension SourceListRecord {
             t.column(Columns.addedDate.name, .datetime).notNull()
             t.column(Columns.refreshedDate.name, .datetime)
             t.column(Columns.etag.name, .text)
+            t.column(Columns.kind.name, .text).notNull().defaults(to: SourceEcosystemID.aletheia)
         }
     }
 
