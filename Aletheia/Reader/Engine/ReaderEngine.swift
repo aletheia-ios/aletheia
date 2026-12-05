@@ -50,7 +50,8 @@ final class ReaderEngine {
         images: ImageCache = ReaderImage.cache
     ) {
         let order = ChapterOrder(chapters)
-        let window = ChapterWindow(source: source, order: order.ids, limit: configuration.windowSize)
+        let window = ChapterWindow(
+            source: source, order: order.ids, limit: configuration.windowSize)
         let runner = NavigationRunner()
         self.order = order
         self.series = series
@@ -95,13 +96,15 @@ final class ReaderEngine {
         if isAutoScrolling { endAutoScroll() }
     }
 
-    func open(_ chapter: ReaderChapter.ID, progress: Double?, page requestedPage: Int? = nil) async {
+    func open(_ chapter: ReaderChapter.ID, progress: Double?, page requestedPage: Int? = nil) async
+    {
         guard let target = order.chapter(chapter) else {
             error = .notFound(chapter)
             return
         }
 
-        await runner.navigate(.open(chapter, progress: progress, page: requestedPage)) { [self] mine in
+        await runner.navigate(.open(chapter, progress: progress, page: requestedPage)) {
+            [self] mine in
             let load = try await window.load(chapter)
 
             try await runner.present { [self] in
@@ -158,14 +161,18 @@ final class ReaderEngine {
     }
 
     func reload(
-        _ chapter: ReaderChapter.ID, discardingNeighbours: Bool = false, bypassingCache: Bool = false
+        _ chapter: ReaderChapter.ID, discardingNeighbours: Bool = false,
+        bypassingCache: Bool = false
     ) async {
         guard let target = order.chapter(chapter) else { return }
 
         let isCurrent = chapter == current?.id
         let restore = isCurrent ? page : 0
 
-        await runner.navigate(.reload(chapter, discardingNeighbours: discardingNeighbours, bypassingCache: bypassingCache)) {
+        await runner.navigate(
+            .reload(
+                chapter, discardingNeighbours: discardingNeighbours, bypassingCache: bypassingCache)
+        ) {
             [self] mine in
             try await runner.present { [self] in
                 try runner.proceed(mine)
@@ -256,7 +263,9 @@ final class ReaderEngine {
 
     // MARK: Boundaries
 
-    func separator(for boundary: ReaderBoundary, direction: ReadingDirection) -> ReaderSeparatorModel {
+    func separator(for boundary: ReaderBoundary, direction: ReadingDirection)
+        -> ReaderSeparatorModel
+    {
         board.separator(for: boundary, direction: direction, residency: preloader.residency)
     }
 
@@ -290,7 +299,9 @@ extension ReaderEngine: SeparatorStatus {
     func setTrackerState(
         _ state: ReaderSeparatorModel.Tracker.State, for chapter: ReaderChapter.ID, service: String
     ) {
-        if board.setTrackerState(state, for: chapter, service: service) { canvas?.reloadSeparators() }
+        if board.setTrackerState(state, for: chapter, service: service) {
+            canvas?.reloadSeparators()
+        }
     }
 }
 
@@ -322,7 +333,8 @@ extension ReaderEngine: NavigationHost {
         case .jump(let chapter):
             await jump(to: chapter)
         case .reload(let chapter, let discardingNeighbours, let bypassingCache):
-            await reload(chapter, discardingNeighbours: discardingNeighbours, bypassingCache: bypassingCache)
+            await reload(
+                chapter, discardingNeighbours: discardingNeighbours, bypassingCache: bypassingCache)
         }
     }
 }
@@ -355,7 +367,9 @@ extension ReaderEngine: ReaderControllerEvents {
         }
     }
 
-    func needsChapter(at position: ReaderController.Position) { preloader.request(position, from: current) }
+    func needsChapter(at position: ReaderController.Position) {
+        preloader.request(position, from: current)
+    }
 
     func singleTap(at point: CGPoint) { host?.tapped(at: point) }
 
@@ -377,7 +391,9 @@ extension ReaderEngine: ReaderControllerEvents {
 
     func pageSaved(_ result: Result<Void, Error>) { host?.pageSaved(result) }
 
-    func bookmark(_ page: ReaderPage, snapshot: UIImage?) { host?.panelBookmarked(page, snapshot: snapshot) }
+    func bookmark(_ page: ReaderPage, snapshot: UIImage?) {
+        host?.panelBookmarked(page, snapshot: snapshot)
+    }
 
     func findText(on page: ReaderPage) { host?.textFindRequested(on: page) }
 

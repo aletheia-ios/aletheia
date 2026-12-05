@@ -82,7 +82,8 @@ final class ReaderController: UIViewController, ReaderCanvas {
             page: { [weak self] cell, page in self?.wirePage(cell, page: page) },
             separator: { [weak self] cell, boundary in
                 guard let self else { return }
-                cells.wireSeparator(cell, boundary: boundary, content: separatorContent, events: events)
+                cells.wireSeparator(
+                    cell, boundary: boundary, content: separatorContent, events: events)
             }
         )
 
@@ -175,7 +176,8 @@ final class ReaderController: UIViewController, ReaderCanvas {
 
     func scroll(to chapter: ReaderChapter.ID, page index: Int, animated: Bool) {
         guard let chapterPages = content.pages(in: chapter), !chapterPages.isEmpty else { return }
-        let item = ReaderItem.page(chapterPages[ChapterOrder.clamp(index, count: chapterPages.count)])
+        let item = ReaderItem.page(
+            chapterPages[ChapterOrder.clamp(index, count: chapterPages.count)])
 
         defer { keeper.seek(to: item) }
 
@@ -273,7 +275,9 @@ final class ReaderController: UIViewController, ReaderCanvas {
 
     // MARK: Private
 
-    private var pageWidth: CGFloat { max(1, view.bounds.width - configuration.horizontalPadding * 2) }
+    private var pageWidth: CGFloat {
+        max(1, view.bounds.width - configuration.horizontalPadding * 2)
+    }
 
     private var pageScale: CGFloat { max(1, traitCollection.displayScale) }
 
@@ -282,7 +286,9 @@ final class ReaderController: UIViewController, ReaderCanvas {
     }
 
     private func frame(width: CGFloat? = nil) -> PageGeometry.Frame {
-        .init(mode: configuration.mode, width: width ?? pageWidth, viewport: collectionView.bounds.size)
+        .init(
+            mode: configuration.mode, width: width ?? pageWidth,
+            viewport: collectionView.bounds.size)
     }
 
     private func measure() -> PositionKeeper.Measure {
@@ -328,7 +334,8 @@ final class ReaderController: UIViewController, ReaderCanvas {
             guard let translation = self?.translation else { return }
             translation.mode = translation.mode.toggled
         }
-        cell.configure(with: page, width: pageWidth, refresh: bypassingCache.remove(page.url) != nil)
+        cell.configure(
+            with: page, width: pageWidth, refresh: bypassingCache.remove(page.url) != nil)
     }
 
     private func applySnapshot() async {
@@ -372,7 +379,9 @@ extension ReaderController: UICollectionViewDelegate {
     ) {
         (cell as? PageCell)?.appeared()
 
-        guard case .separator(let boundary) = dataSource.itemIdentifier(for: indexPath) else { return }
+        guard case .separator(let boundary) = dataSource.itemIdentifier(for: indexPath) else {
+            return
+        }
 
         let direction = content.travelDirection(to: boundary, from: lastReportedPage)
         cells.reached(boundary, going: direction)
@@ -463,7 +472,9 @@ extension ReaderController: UICollectionViewDelegate {
         let visible = collectionView.indexPathsForVisibleItems
             .compactMap { dataSource.itemIdentifier(for: $0)?.page }
 
-        guard let band = content.residentBand(of: visible, fallback: lastReportedPage) else { return }
+        guard let band = content.residentBand(of: visible, fallback: lastReportedPage) else {
+            return
+        }
         prefetcher.update(visible: band, in: content.residentPages, revision: content.revision)
     }
 }

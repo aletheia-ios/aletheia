@@ -62,14 +62,14 @@ final class PageImageLoader {
         progress.begin()
 
         #if DEBUG
-        if DemoMode.holds("reader-page") { return }
+            if DemoMode.holds("reader-page") { return }
 
-        if DemoMode.faults("reader-page") {
-            progress.end()
-            outcome = .failed
-            cell.setFailure(.failed)
-            return
-        }
+            if DemoMode.faults("reader-page") {
+                progress.end()
+                outcome = .failed
+                cell.setFailure(.failed)
+                return
+            }
         #endif
 
         imageView.kf.setImage(

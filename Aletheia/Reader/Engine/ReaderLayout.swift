@@ -55,7 +55,8 @@ enum ReaderLayout {
         mode.isRightToLeft ? .forceRightToLeft : .forceLeftToRight
     }
 
-    static func centremostPath(in collectionView: UICollectionView, mode: Orientation) -> IndexPath? {
+    static func centremostPath(in collectionView: UICollectionView, mode: Orientation) -> IndexPath?
+    {
         let bounds = collectionView.bounds
         guard
             let candidates = collectionView.collectionViewLayout

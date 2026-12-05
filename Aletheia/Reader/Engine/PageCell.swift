@@ -148,7 +148,9 @@ final class PageCell: UICollectionViewCell {
     }
 
     func attachTranslation(for page: ReaderPage, force: Bool = false) {
-        guard translationHost.attach(for: page, translating: isTranslating, force: force) else { return }
+        guard translationHost.attach(for: page, translating: isTranslating, force: force) else {
+            return
+        }
         setNeedsLayout()
     }
 

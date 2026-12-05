@@ -64,9 +64,9 @@ struct SeparatorBoard {
             )
 
             #if DEBUG
-            return DemoSeparator.staged(model)
+                return DemoSeparator.staged(model)
             #else
-            return model
+                return model
             #endif
         }
     }

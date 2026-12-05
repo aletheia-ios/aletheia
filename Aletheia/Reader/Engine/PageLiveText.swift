@@ -32,7 +32,8 @@ final class PageLiveText: NSObject {
         analysis?.cancel()
         analysis = Task { [weak self] in
             let configuration = ImageAnalyzer.Configuration([.text])
-            guard let result = try? await Self.analyzer.analyze(image, configuration: configuration),
+            guard
+                let result = try? await Self.analyzer.analyze(image, configuration: configuration),
                 !Task.isCancelled, let self, current() == page
             else { return }
 
@@ -69,14 +70,17 @@ final class PageLiveText: NSObject {
 
 extension PageLiveText: ImageAnalysisInteractionDelegate {
     func interaction(
-        _ interaction: ImageAnalysisInteraction, highlightSelectedItemsDidChange highlightSelectedItems: Bool
+        _ interaction: ImageAnalysisInteraction,
+        highlightSelectedItemsDidChange highlightSelectedItems: Bool
     ) {
         guard !highlightSelectedItems, !interaction.hasActiveTextSelection else { return }
         end()
     }
 
     func textSelectionDidChange(_ interaction: ImageAnalysisInteraction) {
-        guard !interaction.selectableItemsHighlighted, !interaction.hasActiveTextSelection else { return }
+        guard !interaction.selectableItemsHighlighted, !interaction.hasActiveTextSelection else {
+            return
+        }
         end()
     }
 }
