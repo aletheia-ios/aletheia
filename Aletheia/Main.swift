@@ -44,11 +44,11 @@ struct AletheiaApp: App {
         KingfisherManager.shared.defaultOptions = [.cacheSerializer(DownloadedBytesSerializer())]
         Self.configureImageCache()
         #if DEBUG
-        if DemoURLProtocol.store != nil {
-            let images = KingfisherManager.shared.downloader.sessionConfiguration
-            DemoURLProtocol.install(on: images)
-            KingfisherManager.shared.downloader.sessionConfiguration = images
-        }
+            if DemoURLProtocol.store != nil {
+                let images = KingfisherManager.shared.downloader.sessionConfiguration
+                DemoURLProtocol.install(on: images)
+                KingfisherManager.shared.downloader.sessionConfiguration = images
+            }
         #endif
         FrameMonitor.shared.start()
     }
@@ -65,7 +65,9 @@ struct AletheiaApp: App {
         } set: { newValue in
             tabTaps += 1
             if newValue == router.tab { retaps[newValue, default: 0] += 1 }
-            if newValue != router.tab, let interval = newValue.readyInterval { Signposts.begin(interval) }
+            if newValue != router.tab, let interval = newValue.readyInterval {
+                Signposts.begin(interval)
+            }
             router.tab = newValue
         }
     }
