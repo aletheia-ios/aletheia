@@ -61,19 +61,20 @@ $bad"
 # UIKit draws a UIAction or UIMenu title verbatim, so a plain String literal is never
 # looked up and Xcode extracts no key for it. Wrap it in String(localized:) so the title
 # resolves through the catalog, as PageCopy.title(index:) does for the page menu title.
-bad=$(grep -rnE --include='*.swift' 'UIAction\(title: *"|UIMenu\(title: *"' Aletheia)
+bad=$(grep -rnE --include='*.swift' 'UIAction\(title: *"[^"]|UIMenu\(title: *"[^"]' Aletheia)
 [ -n "$bad" ] && fail "a UIKit menu title is a plain string literal and can never be translated; wrap it in String(localized):
 $bad"
 
 # swift-format puts a long title: argument on its own line, where the rule above cannot
-# see it. Catch the literal form there too, inside the reader engine.
-bad=$(grep -rnE --include='*.swift' '^[[:space:]]*title: *"' Aletheia/Reader)
+# see it. Catch the literal form on the line right after `UIAction(` or `UIMenu(` inside the reader.
+bad=$(grep -rnE -A1 --include='*.swift' '(UIAction|UIMenu)\([[:space:]]*$' Aletheia/Reader | grep -E '^[^:]+-[0-9]+-[[:space:]]*title: *"[^"]')
 [ -n "$bad" ] && fail "a reader menu title on its own line is a plain string literal; wrap it in String(localized):
 $bad"
 
 # String(localized:) falls back to the English literal when its key is missing from the
 # catalog, and nothing else in CI reads the catalog, so an unregistered key ships English
 # with no error. Xcode writes keys only on a build; check the committed file instead.
+# Interpolated keys such as "Page \(…)" are not checked.
 catalog=Aletheia/Resources/Localizable.xcstrings
 missing=$(
     grep -rhoE 'String\(localized: "[^"\\]*"' Aletheia/Reader --include='*.swift' \
