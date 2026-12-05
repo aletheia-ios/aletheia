@@ -13,6 +13,34 @@ Developer tooling. Nothing here ships in the app. Checks shared with CI live in
 
 Run any script with no arguments to see its usage.
 
+## JVM runtime
+
+The runtime tooling lives in `MihonRuntime/`, not in `Scripts/`. Nothing there ships in the app
+yet.
+
+| Command | Contents |
+| --- | --- |
+| `sh MihonRuntime/fetch-runtime.sh` | Installs the pinned runtime |
+| `sh MihonRuntime/check-runtime.sh` | Checks the installed runtime against the lock |
+| `sh MihonRuntime/host/build-host.sh` | Builds the host tools |
+| `sh MihonRuntime/openj9/build-all.sh` | Starts the OpenJ9 build |
+| `sh MihonRuntime/openj9/build-openj9-runtime.sh` | Finishes the OpenJ9 runtime build |
+| `sh MihonRuntime/publish-runtime.sh` | Packages and publishes a new version (maintainers only) |
+
+Fetching and checking need `jq`, `curl`, `shasum` and `tar` with xz support. Rebuilding needs a
+JDK 21 `JAVA_HOME`, Gradle (through the oneechan-runtime wrapper), ProGuard and Xcode. Publishing
+needs `rclone` with the `r2:aletheia-assets` remote and `xz`.
+
+`RUNTIME_BASE` overrides the download base URL with a mirror. The lock's paths and sha256 values
+still apply, so a mirror must serve the same bytes.
+
+`ONEECHAN_RUNTIME_DIR` points the OpenJ9 build at a oneechan-runtime `jvm-ios` checkout. Its
+default is `MihonRuntime/.build/oneechan-runtime/jvm-ios`, and an override must be at the pinned
+commit.
+
+The pin and provenance live in `MihonRuntime/runtime.lock.json` and
+`MihonRuntime/THIRD_PARTY_NOTICES.md`.
+
 ## Settings
 
 Demo and screen map capture need things that live outside the repo: a demo seed, a demo-ready
