@@ -31,29 +31,19 @@ struct ReaderSourceSwitcher: View {
     fileprivate struct Source: Identifiable {
         let id: OriginRecord.ID
         let name: String
-        let slug: String
         let icon: URL?
-        var options: [ChapterSlot.Option]
+        let options: [ChapterSlot.Option]
     }
 
     private func sources(of slot: ChapterSlot) -> [Source] {
-        var result: [Source] = []
-        for option in slot.options {
-            if let index = result.firstIndex(where: { $0.id == option.originId }) {
-                result[index].options.append(option)
-            } else {
-                result.append(
-                    Source(
-                        id: option.originId,
-                        name: option.sourceName ?? "Unavailable Source",
-                        slug: option.seriesSlug,
-                        icon: option.sourceIcon,
-                        options: [option]
-                    )
-                )
-            }
+        slot.origins.map { origin in
+            Source(
+                id: origin.originId,
+                name: origin.displayName,
+                icon: origin.sourceIcon,
+                options: slot.options.filter { $0.originId == origin.originId }
+            )
         }
-        return result
     }
 
     var body: some View {
@@ -99,17 +89,14 @@ extension ReaderSourceSwitcher {
 
     fileprivate func Options(_ slot: ChapterSlot) -> some View {
         let grouped = sources(of: slot)
-        let names = grouped.map(\.name)
+        let captions = slot.captions
 
         return ScrollView {
             GlassEffectContainer(spacing: dimensions.spacing.space4) {
                 LazyVStack(alignment: .leading, spacing: Layout.sectionGap) {
                     ForEach(grouped) { source in
                         VStack(alignment: .leading, spacing: Layout.rowSpacing) {
-                            SourceHeader(
-                                source,
-                                marker: OriginMarker.make(
-                                    slug: source.slug, name: source.name, among: names))
+                            SourceHeader(source, marker: captions[source.id])
 
                             ForEach(source.options) { option in
                                 OptionRow(option, slot: slot)

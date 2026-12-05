@@ -254,7 +254,8 @@ enum ReaderQueries {
                 o.\(OriginRecord.Columns.slug.name) AS originSlug,
                 sc.\(ScanlatorRecord.Columns.name.name) AS scanlator,
                 src.\(SourceRecord.Columns.slug.name) AS sourceSlug,
-                src.\(SourceRecord.Columns.name.name) AS sourceName
+                src.\(SourceRecord.Columns.name.name) AS sourceName,
+                src.\(SourceRecord.Columns.listURL.name) AS sourceList
             \(chapterJoins(ranked: true))
             WHERE bc.seriesId = ?
               AND bc.isVisible = 1

@@ -7,6 +7,12 @@ pre-commit:
     - name: animation timelines
       glob: "*.swift"
       run: .github/scripts/animation-timelines.sh
+    - name: ascii ellipsis
+      glob: "*.swift"
+      run: .github/scripts/ascii-ellipsis.sh
+    - name: screen map captures
+      glob: "Demos/ScreenMap/**"
+      run: .github/scripts/screen-map-captures.sh
 
 commit-msg:
   jobs:

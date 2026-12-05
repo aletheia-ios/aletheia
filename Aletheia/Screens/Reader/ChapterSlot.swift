@@ -30,6 +30,14 @@ struct ChapterSlot: Identifiable, Hashable, Sendable {
 
     var hasAlternatives: Bool { options.count > 1 }
 
+    var origins: [Option] {
+        var result: [Option] = []
+        for option in options where !result.contains(where: { $0.originId == option.originId }) {
+            result.append(option)
+        }
+        return result
+    }
+
     struct Option: Identifiable, Hashable, Sendable {
         let id: ChapterRecord.ID
         let originId: OriginRecord.ID
@@ -47,6 +55,22 @@ struct ChapterSlot: Identifiable, Hashable, Sendable {
         let sourceSlug: String?
         let sourceName: String?
         let sourceIcon: URL?
+        let sourceList: URL?
+
+        var displayName: String { sourceName ?? "Unavailable Source" }
+
+        var displayedListHost: String? {
+            #if DEBUG
+                if DemoSources.shared != nil {
+                    // Demo-seeded list hosts end in .example and are safe to show; real hosts never reach screenshots.
+                    guard let host = sourceList?.host(), host.hasSuffix(".example") else {
+                        return nil
+                    }
+                    return host
+                }
+            #endif
+            return sourceList?.host()
+        }
     }
 }
 
@@ -67,6 +91,7 @@ extension ChapterSlot {
         let originSlug: String
         let sourceSlug: String?
         let sourceName: String?
+        var sourceList: URL? = nil
     }
 
     static func group(_ rows: [Row], icon: (String) -> URL?) -> [ChapterSlot] {
@@ -87,7 +112,8 @@ extension ChapterSlot {
                 seriesSlug: row.originSlug,
                 sourceSlug: row.sourceSlug,
                 sourceName: row.sourceName,
-                sourceIcon: row.sourceSlug.flatMap(icon)
+                sourceIcon: row.sourceSlug.flatMap(icon),
+                sourceList: row.sourceList
             )
 
             if var open = current, open.number == row.number {
@@ -106,5 +132,23 @@ extension ChapterSlot {
         }
 
         return slots
+    }
+}
+
+extension ChapterSlot.Option {
+    var peer: OriginMarker.Peer<OriginRecord.ID> {
+        OriginMarker.Peer(
+            id: originId,
+            name: displayName,
+            sourceSlug: sourceSlug,
+            seriesSlug: seriesSlug,
+            listHost: displayedListHost
+        )
+    }
+}
+
+extension ChapterSlot {
+    var captions: [OriginRecord.ID: String] {
+        OriginMarker.markers(origins.map(\.peer))
     }
 }

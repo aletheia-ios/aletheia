@@ -14,12 +14,13 @@ import Testing
 struct ChapterSlotTests {
 
     private func row(
-        _ id: Int64, number: Double, progress: Double = 0, path: String? = nil, source: String? = "moe.test.a"
+        _ id: Int64, number: Double, progress: Double = 0, path: String? = nil,
+        source: String? = "moe.test.a", originId: Int64? = nil
     ) -> ChapterSlot.Row {
         ChapterSlot.Row(
-            id: id, originId: id, number: number, title: "", scanlator: "Group", language: .english,
-            publishedDate: .distantPast, progress: progress, path: path, slug: "c\(id)", originSlug: "o\(id)",
-            sourceSlug: source, sourceName: source)
+            id: id, originId: originId ?? id, number: number, title: "", scanlator: "Group",
+            language: .english, publishedDate: .distantPast, progress: progress, path: path,
+            slug: "c\(id)", originSlug: "o\(id)", sourceSlug: source, sourceName: source)
     }
 
     @Test
@@ -50,6 +51,27 @@ struct ChapterSlotTests {
         let slots = ChapterSlot.group(rows) { slug in slug == "moe.test.a" ? icon : nil }
 
         #expect(slots[0].options.map(\.sourceIcon) == [icon, nil])
+    }
+
+    @Test
+    func sourceList() {
+        var first = row(1, number: 1)
+        let list = URL(string: "https://lists.example/index.json")!
+        first.sourceList = list
+        let rows = [first, row(2, number: 1)]
+
+        let slots = ChapterSlot.group(rows) { _ in nil }
+
+        #expect(slots[0].options.map(\.sourceList) == [list, nil])
+    }
+
+    @Test
+    func origins() {
+        let rows = [row(1, number: 1), row(2, number: 1), row(3, number: 1, originId: 1)]
+
+        let slots = ChapterSlot.group(rows) { _ in nil }
+
+        #expect(slots[0].origins.map(\.id.rawValue) == [1, 2])
     }
 
     @Test

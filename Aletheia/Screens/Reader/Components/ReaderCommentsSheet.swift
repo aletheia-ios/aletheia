@@ -33,6 +33,9 @@ struct ReaderCommentsSheet: View {
 
     @State private var expanded: [String: [Comment]] = [:]
     @State private var expanding: Set<String> = []
+    @State private var collapsed: Set<String> = []
+
+    @State private var taps = 0
 
     private enum Layout {
         static let fade: TimeInterval = 0.25
@@ -64,18 +67,12 @@ struct ReaderCommentsSheet: View {
 
         var id: OriginRecord.ID { option.originId }
         var slug: String? { option.sourceSlug }
-        var name: String { option.sourceName ?? "Unavailable Source" }
+        var name: String { option.displayName }
         var icon: URL? { option.sourceIcon }
     }
 
     private var origins: [Origin] {
-        guard let slot else { return [] }
-
-        var result: [Origin] = []
-        for option in slot.options where !result.contains(where: { $0.id == option.originId }) {
-            result.append(Origin(option: option))
-        }
-        return result
+        slot?.origins.map(Origin.init(option:)) ?? []
     }
 
     private var selected: Origin? {
@@ -102,6 +99,7 @@ struct ReaderCommentsSheet: View {
             loaded = nil
             expanded = [:]
             expanding = []
+            collapsed = []
         } else {
             guard !isFetching, next != nil else { return }
         }
@@ -144,17 +142,22 @@ struct ReaderCommentsSheet: View {
     }
 
     var body: some View {
-        Content
-            .readerSheet(Text("Comments"), subtitle: Text(selected?.name ?? ""))
+        let captions = slot?.captions ?? [:]
+        let subtitle = selected.map { OriginMarker.label($0.name, marker: captions[$0.id]) } ?? ""
+
+        return Content(captions: captions)
+            .readerSheet(Text("Comments"), subtitle: Text(subtitle))
             .animation(.settle, value: phase)
             .task(id: selected?.id) { await load(reset: true) }
+            .sensoryFeedback(.selection, trigger: chosen)
+            .sensoryFeedback(.impact(weight: .light), trigger: taps)
     }
 }
 
 extension ReaderCommentsSheet {
-    fileprivate var Content: some View {
+    fileprivate func Content(captions: [OriginRecord.ID: String]) -> some View {
         VStack(spacing: 0) {
-            Pills
+            Pills(captions: captions)
 
             Stage
         }
@@ -211,6 +214,7 @@ extension ReaderCommentsSheet {
         } actions: {
             if failure.isRetryable {
                 Button("Try Again", systemImage: "arrow.clockwise") {
+                    taps += 1
                     Task { await load(reset: true) }
                 }
             }
@@ -219,6 +223,7 @@ extension ReaderCommentsSheet {
 
     fileprivate func LinkOut(_ label: Text) -> some View {
         Button {
+            taps += 1
             if let threadURL { openURL(threadURL) }
         } label: {
             HStack(spacing: dimensions.spacing.space4) {
@@ -231,16 +236,11 @@ extension ReaderCommentsSheet {
 }
 
 extension ReaderCommentsSheet {
-    fileprivate var Pills: some View {
-        let names = origins.map(\.name)
-
-        return ScrollView(.horizontal) {
+    fileprivate func Pills(captions: [OriginRecord.ID: String]) -> some View {
+        ScrollView(.horizontal) {
             HStack(spacing: dimensions.spacing.space8) {
                 ForEach(origins) { origin in
-                    Pill(
-                        origin,
-                        marker: OriginMarker.make(
-                            slug: origin.option.seriesSlug, name: origin.name, among: names))
+                    Pill(origin, marker: captions[origin.id])
                 }
             }
             .padding(.horizontal, dimensions.screenMargin)
@@ -277,26 +277,30 @@ extension ReaderCommentsSheet {
 
 extension ReaderCommentsSheet {
     fileprivate func Thread(_ comments: [Comment]) -> some View {
-        ScrollView {
-            LazyVStack(alignment: .leading, spacing: dimensions.spacing.space20) {
-                ForEach(Self.flatten(comments, expanded: expanded)) { line in
-                    Node(line)
-                }
+        ScrollViewReader { proxy in
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: dimensions.spacing.space20) {
+                    ForEach(
+                        CommentThread.flatten(comments, expanded: expanded, collapsed: collapsed)
+                    ) { line in
+                        Node(line, proxy: proxy)
+                    }
 
-                if next != nil {
-                    Spinner()
-                        .frame(maxWidth: .infinity)
-                        .onAppear { Task { await load(reset: false) } }
+                    if next != nil {
+                        Spinner()
+                            .frame(maxWidth: .infinity)
+                            .onAppear { Task { await load(reset: false) } }
+                    }
                 }
+                .padding(.horizontal, dimensions.screenMargin)
+                .padding(.vertical, dimensions.spacing.space16)
             }
-            .padding(.horizontal, dimensions.screenMargin)
-            .padding(.vertical, dimensions.spacing.space16)
+            .scrollContentBackground(.hidden)
         }
-        .scrollContentBackground(.hidden)
     }
 
     @ViewBuilder
-    fileprivate func Node(_ line: Line) -> some View {
+    fileprivate func Node(_ line: CommentThread.Line, proxy: ScrollViewProxy) -> some View {
         let stepped = min(line.depth, Layout.indentCeiling)
 
         Group {
@@ -304,8 +308,11 @@ extension ReaderCommentsSheet {
             case .comment(let comment):
                 Row(comment, answering: line.depth > Layout.indentCeiling ? line.parent : nil)
 
-            case .more(let count, let commentId):
-                MoreReplies(count, for: commentId)
+            case .footer(let commentId, let withheld, let hideable):
+                Footer(commentId, withheld: withheld, hideable: hideable, proxy: proxy)
+
+            case .collapsed(let commentId, let count):
+                ShowReplies(commentId, count: count)
             }
         }
         .padding(.leading, CGFloat(stepped) * Layout.indent)
@@ -414,7 +421,6 @@ extension ReaderCommentsSheet {
         }
     }
 
-
     fileprivate func Spoiler(_ inner: [Comment.Segment], key: String) -> some View {
         let open = revealed.contains(key)
 
@@ -440,6 +446,7 @@ extension ReaderCommentsSheet {
         }
         .contentShape(.rect)
         .tappable {
+            taps += 1
             if open { revealed.remove(key) } else { revealed.insert(key) }
         }
         .animation(.settle, value: open)
@@ -472,25 +479,80 @@ extension ReaderCommentsSheet {
 
     @ViewBuilder
     fileprivate func MoreReplies(_ count: Int, for commentId: String) -> some View {
-        Group {
-            if expanding.contains(commentId) {
-                Spinner()
-            } else if expanded[commentId] != nil {
-                LinkOut(Text("^[\(count) more reply](inflect: true)"))
-            } else {
+        if expanding.contains(commentId) {
+            Spinner()
+        } else if expanded[commentId] != nil {
+            LinkOut(Text("^[\(count) more reply](inflect: true)"))
+        } else {
+            Button {
+                taps += 1
+                Task { await expand(commentId) }
+            } label: {
+                HStack(spacing: dimensions.spacing.space4) {
+                    Text("^[\(count) more reply](inflect: true)")
+                    Image(systemName: "chevron.down")
+                        .imageScale(.small)
+                }
+            }
+        }
+    }
+
+    fileprivate func Footer(
+        _ commentId: String,
+        withheld: Int,
+        hideable: Bool,
+        proxy: ScrollViewProxy
+    ) -> some View {
+        HStack(spacing: dimensions.spacing.space4) {
+            if hideable {
                 Button {
-                    Task { await expand(commentId) }
+                    toggle(commentId, proxy: proxy)
                 } label: {
                     HStack(spacing: dimensions.spacing.space4) {
-                        Text("^[\(count) more reply](inflect: true)")
-                        Image(systemName: "chevron.down")
+                        Text("Hide replies")
+                        Image(systemName: "chevron.up")
                             .imageScale(.small)
                     }
                 }
+
+                if withheld > 0 {
+                    Text("·")
+                        .foregroundStyle(.secondary)
+                }
+            }
+
+            if withheld > 0 {
+                MoreReplies(withheld, for: commentId)
             }
         }
         .font(.subheadline)
         .padding(.leading, Layout.avatarSize + dimensions.spacing.space12)
+    }
+
+    fileprivate func ShowReplies(_ commentId: String, count: Int) -> some View {
+        Button {
+            toggle(commentId, proxy: nil)
+        } label: {
+            HStack(spacing: dimensions.spacing.space4) {
+                Text("Show ^[\(count) reply](inflect: true)")
+                Image(systemName: "chevron.down")
+                    .imageScale(.small)
+            }
+        }
+        .font(.subheadline)
+        .padding(.leading, Layout.avatarSize + dimensions.spacing.space12)
+    }
+
+    fileprivate func toggle(_ commentId: String, proxy: ScrollViewProxy?) {
+        taps += 1
+        withAnimation(.settle) {
+            if collapsed.contains(commentId) {
+                collapsed.remove(commentId)
+            } else {
+                collapsed.insert(commentId)
+                proxy?.scrollTo(commentId)
+            }
+        }
     }
 
     fileprivate func Avatar(_ author: Comment.Author) -> some View {
@@ -516,59 +578,5 @@ extension ReaderCommentsSheet {
                     .fontWeight(.semibold)
                     .foregroundStyle(.secondary)
             }
-    }
-}
-
-extension ReaderCommentsSheet {
-    fileprivate struct Line: Identifiable {
-        enum Kind {
-            case comment(Comment)
-            case more(count: Int, commentId: String)
-        }
-
-        let id: String
-        let kind: Kind
-        let depth: Int
-        let parent: String?
-        let hasChildren: Bool
-    }
-
-    fileprivate static func flatten(
-        _ comments: [Comment],
-        expanded: [String: [Comment]],
-        depth: Int = 0,
-        parent: String? = nil
-    ) -> [Line] {
-        comments.flatMap { comment -> [Line] in
-            let replies = comment.replies.isEmpty ? expanded[comment.id] ?? [] : comment.replies
-            let withheld = comment.replyCount - replies.count
-
-            var lines = [
-                Line(
-                    id: comment.id,
-                    kind: .comment(comment),
-                    depth: depth,
-                    parent: parent,
-                    hasChildren: !replies.isEmpty || withheld > 0
-                )
-            ]
-
-            lines += flatten(
-                replies, expanded: expanded, depth: depth + 1, parent: comment.author.name)
-
-            if withheld > 0 {
-                lines.append(
-                    Line(
-                        id: "\(comment.id)-more",
-                        kind: .more(count: withheld, commentId: comment.id),
-                        depth: depth + 1,
-                        parent: comment.author.name,
-                        hasChildren: false
-                    )
-                )
-            }
-
-            return lines
-        }
     }
 }

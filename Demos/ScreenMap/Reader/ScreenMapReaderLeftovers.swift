@@ -92,6 +92,28 @@ final class ScreenMapReaderLeftComments: ScreenMapCase {
         XCUIApplication(bundleIdentifier: "com.apple.mobilesafari").terminate()
         app.terminate()
     }
+
+    func testCollapsed() {
+        openComments(hold: ["comments-demo"])
+
+        tap(app.buttons["Hide replies"].firstMatch)
+        capture("reader.comments.collapsed", settledOn: app.buttons["Show 2 replies"].firstMatch)
+    }
+
+    func testFetchedReplies() {
+        openComments(hold: ["comments-demo"])
+
+        tap(app.buttons["9 more replies"].firstMatch)
+        capture("reader.comments.fetched-replies", settledOn: app.text("aster"))
+    }
+
+    func testTwinSources() {
+        openComments(hold: ["comments-demo", "comments-twin-sources"])
+
+        capture(
+            "reader.comments.twin-sources",
+            settledOn: app.buttons["Tokyo, mirror.example"].firstMatch)
+    }
 }
 
 final class ScreenMapReaderLeftSeparators: ScreenMapCase {

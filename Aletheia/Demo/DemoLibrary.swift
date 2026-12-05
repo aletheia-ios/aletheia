@@ -357,6 +357,8 @@ enum DemoLibrary {
 
             if DemoMode.holds("disconnect-sibling") { try disconnectSibling("Albus Changes the World", in: db) }
 
+                if DemoMode.holds("comments-twin-sources") { try twinSources(in: db) }
+
             if DemoMode.holds("details-untracked") { try addUntracked("Strongest Romantic", in: db) }
 
             if DemoMode.holds("details-unclaimed") { try addUntracked("Orphaned Heart", in: db) }

@@ -32,7 +32,7 @@ enum DemoComments {
                 Comment(
                     id: "c2", author: .init(name: "lune"),
                     body: [.spoiler([.text("spoiler test")])],
-                    postedDate: now.addingTimeInterval(-86_400), likes: 11, replyCount: 3),
+                    postedDate: now.addingTimeInterval(-86_400), likes: 11, replyCount: 9),
                 Comment(
                     id: "c3", author: .init(name: "sora"),
                     body: [.text("edited comment")],
