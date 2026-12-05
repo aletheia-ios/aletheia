@@ -1,0 +1,20 @@
+{
+  "version": "2026-11-19-4a414a0",
+  "base": "https://assets.aletheia.moe/runtimes/jvm/2026-11-19-4a414a0/",
+  "files": [
+    {
+      "path": "xcframework.tar.xz",
+      "url": "https://assets.aletheia.moe/runtimes/jvm/2026-11-19-4a414a0/xcframework.tar.xz",
+      "bytes": 2772860,
+      "sha256": "ce292daa7bbe54ee3877180f7eb7895ad842e7b679e08eb76cf9bb4a89d51031",
+      "extracts": "AletheiaJVM-OpenJ9.xcframework"
+    },
+    {
+      "path": "embedded.tar.xz",
+      "url": "https://assets.aletheia.moe/runtimes/jvm/2026-11-19-4a414a0/embedded.tar.xz",
+      "bytes": 42136268,
+      "sha256": "b63bcb0b98795753880cf1f2696334c9ccaadeb2426bde515a3823408773c615",
+      "extracts": "embedded"
+    }
+  ]
+}
