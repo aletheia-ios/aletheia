@@ -39,7 +39,7 @@ for i in {1..$#tests}; do
     envs=(SCREEN_MAP_SIM="$name" SCREEN_MAP_DERIVED="$root/.local/dd-idle" SCREEN_MAP_NO_STAMP=1)
     (( i > 1 )) && envs+=(SCREEN_MAP_NO_BUILD=1)
     log=$root/.local/perf/$slug-idle-$test.log
-    env "${envs[@]}" $root/scripts/screen-map/capture.sh "IdleCPU/$test" 2>&1 | tee $log || failed+=($test)
+    env "${envs[@]}" $root/Scripts/ScreenMap/capture.sh "IdleCPU/$test" 2>&1 | tee $log || failed+=($test)
     bundle=$(awk '/^results in /{print $3}' $log)
     if [[ -n "$bundle" && -d "$bundle" ]]; then
         bundles+=("$bundle")
