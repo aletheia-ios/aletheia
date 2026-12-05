@@ -31,31 +31,33 @@ struct HomeScreen: View {
 
     private var isDemo: Bool {
         #if DEBUG
-        DemoStore.shared != nil
+            DemoStore.shared != nil
         #else
-        false
+            false
         #endif
     }
 
     private var showsBackupBanner: Bool {
         #if DEBUG
-        !isDemo || DemoMode.banner?.hasPrefix("backup-") == true
+            !isDemo || DemoMode.banner?.hasPrefix("backup-") == true
         #else
-        true
+            true
         #endif
     }
 
     private func shown(_ name: String, _ real: Int) -> Int {
         #if DEBUG
-        DemoMode.shows(name) ? 2 : real
+            DemoMode.shows(name) ? 2 : real
         #else
-        real
+            real
         #endif
     }
 
     private var backupFailed: Bool {
         #if DEBUG
-        if let forced = DemoMode.banner, forced.hasPrefix("backup-") { return forced == "backup-not-running" }
+            if let forced = DemoMode.banner, forced.hasPrefix("backup-") {
+                return forced == "backup-not-running"
+            }
         #endif
 
         return compositor.backups.failure != nil || backupUnreachable
@@ -63,7 +65,9 @@ struct HomeScreen: View {
 
     private var backupOverdue: Bool {
         #if DEBUG
-        if let forced = DemoMode.banner, forced.hasPrefix("backup-") { return forced == "backup-overdue" }
+            if let forced = DemoMode.banner, forced.hasPrefix("backup-") {
+                return forced == "backup-overdue"
+            }
         #endif
 
         return compositor.backups.isOverdue
@@ -71,9 +75,9 @@ struct HomeScreen: View {
 
     private var backupNext: Date? {
         #if DEBUG
-        if let forced = DemoMode.banner, forced.hasPrefix("backup-") {
-            return forced == "backup-next" ? Date.now.addingTimeInterval(3 * 3600) : nil
-        }
+            if let forced = DemoMode.banner, forced.hasPrefix("backup-") {
+                return forced == "backup-next" ? Date.now.addingTimeInterval(3 * 3600) : nil
+            }
         #endif
 
         return compositor.backups.nextDate
@@ -81,9 +85,9 @@ struct HomeScreen: View {
 
     private var shownAnnouncement: String? {
         #if DEBUG
-        DemoMode.shows("release") ? Constants.App.version : announcing
+            DemoMode.shows("release") ? Constants.App.version : announcing
         #else
-        announcing
+            announcing
         #endif
     }
 
@@ -307,7 +311,8 @@ extension HomeScreen {
                         FailingBanner(failing)
                     }
 
-                    let unsynced = shown("stalled", vm.failingTrackers + compositor.trackers.strandedSeries)
+                    let unsynced = shown(
+                        "stalled", vm.failingTrackers + compositor.trackers.strandedSeries)
 
                     if unsynced > 0 {
                         StalledBanner(unsynced)
@@ -371,7 +376,8 @@ extension HomeScreen {
             self.scrolled = scrolled
         }
         .scrollEdgeEffectHidden(hasHero && !scrolled, for: .top)
-        .toolbarBackgroundVisibility(hasHero && !scrolled ? .hidden : .automatic, for: .navigationBar)
+        .toolbarBackgroundVisibility(
+            hasHero && !scrolled ? .hidden : .automatic, for: .navigationBar)
     }
 
     fileprivate var ContinueEmpty: some View {
@@ -610,7 +616,8 @@ extension HomeScreen {
         guard addedWidth > 0 else { return .zero }
         let columns = CGFloat(Layout.addedColumns)
 
-        return AddedCard.slot(width: (addedWidth - dimensions.spacing.space12 * (columns - 1)) / columns)
+        return AddedCard.slot(
+            width: (addedWidth - dimensions.spacing.space12 * (columns - 1)) / columns)
     }
 
     fileprivate func AddedSection(entries: [HomeViewModel.AddedEntry]) -> some View {
@@ -658,7 +665,11 @@ extension HomeScreen {
                 }
                 .scrollTargetLayout()
             }
-            .onGeometryChange(for: CGFloat.self) { $0.size.width.rounded() } action: { addedWidth = $0 }
+            .onGeometryChange(for: CGFloat.self) {
+                $0.size.width.rounded()
+            } action: {
+                addedWidth = $0
+            }
             .padding(.horizontal, dimensions.screenMargin)
             .scrollTargetBehavior(.viewAligned)
             .scrollPosition($addedPosition)
@@ -743,7 +754,8 @@ extension HomeScreen {
                         HStack(spacing: dimensions.spacing.space8) {
                             ForEach(Tracker.allCases) { _ in
                                 SkeletonFill(.rect(cornerRadius: dimensions.radius.radius4))
-                                    .frame(width: HeroCard.trackerSize, height: HeroCard.trackerSize)
+                                    .frame(
+                                        width: HeroCard.trackerSize, height: HeroCard.trackerSize)
                             }
                         }
                     }

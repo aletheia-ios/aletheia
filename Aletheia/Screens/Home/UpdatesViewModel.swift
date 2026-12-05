@@ -47,7 +47,7 @@ final class UpdatesViewModel {
         guard stream == nil else { return }
 
         #if DEBUG
-        if DemoMode.holds("updates") { return }
+            if DemoMode.holds("updates") { return }
         #endif
 
         stream = Task { [weak self, database, registry] in
@@ -55,7 +55,7 @@ final class UpdatesViewModel {
                 ValueObservation
                 .tracking { db -> Fetched in
                     #if DEBUG
-                    try DemoMode.fault("updates")
+                        try DemoMode.fault("updates")
                     #endif
 
                     let hiddenFromActivity = try VisibilityGate.resolve(in: db).activity
@@ -104,7 +104,8 @@ final class UpdatesViewModel {
                     db,
                     EntryView
                         .select(
-                            EntryView.Columns.seriesId, EntryView.Columns.cover, EntryView.Columns.path,
+                            EntryView.Columns.seriesId, EntryView.Columns.cover,
+                            EntryView.Columns.path,
                             EntryView.Columns.sourceId
                         )
                         .filter(EntryView.Columns.inLibrary == true)
@@ -112,7 +113,9 @@ final class UpdatesViewModel {
                 let covers = rows.compactMap { row -> (Int64, URL)? in
                     let path: String? = row[EntryView.Columns.path.name]
                     let cover: URL? = row[EntryView.Columns.cover.name]
-                    return (assets.local(for: path) ?? cover).map { (row[EntryView.Columns.seriesId.name], $0) }
+                    return (assets.local(for: path) ?? cover).map {
+                        (row[EntryView.Columns.seriesId.name], $0)
+                    }
                 }
                 let sourceIDs = rows.compactMap { row -> (Int64, Int64)? in
                     let sourceId: Int64? = row[EntryView.Columns.sourceId.name]
@@ -127,7 +130,8 @@ final class UpdatesViewModel {
             queueCovers = covers
             queueSourceIDs = sourceIDs
         } catch {
-            AppLog.shared.log("refresh queue artwork failed - \(error)", level: .error, category: .app)
+            AppLog.shared.log(
+                "refresh queue artwork failed - \(error)", level: .error, category: .app)
         }
     }
 

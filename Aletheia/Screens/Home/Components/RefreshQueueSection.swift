@@ -198,13 +198,15 @@ extension RefreshQueueSection {
                                 Spinner(tint: .white)
                                     .font(.footnote)
                             }
-                            .clipShape(.rect(cornerRadius: dimensions.radius.radius4, style: .continuous))
+                            .clipShape(
+                                .rect(cornerRadius: dimensions.radius.radius4, style: .continuous))
                         }
                         .transition(.scale.combined(with: .opacity))
                         .accessibilityLabel(Spoken(entry))
                 }
             }
-            .animation(reduceMotion ? nil : .snappy(duration: Layout.tick), value: entries.map(\.id))
+            .animation(
+                reduceMotion ? nil : .snappy(duration: Layout.tick), value: entries.map(\.id))
 
             if let latest = entries.last {
                 Text(Title(latest))

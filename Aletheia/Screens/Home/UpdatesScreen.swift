@@ -149,7 +149,9 @@ struct UpdatesScreen: View {
                 refresh: compositor.refresh,
                 covers: vm?.queueCovers ?? [:],
                 sourceIDs: vm?.queueSourceIDs ?? [:],
-                obscures: { [privacy = compositor.privacy] in concealed.obscures($0, privacy: privacy) },
+                obscures: { [privacy = compositor.privacy] in
+                    concealed.obscures($0, privacy: privacy)
+                },
                 onStop: {
                     stopped = true
                     compositor.refresh.cancel()
@@ -251,7 +253,8 @@ extension UpdatesScreen {
             in: .rect(cornerRadius: dimensions.radius.radius12, style: .continuous))
     }
 
-    fileprivate func Content(_ entries: [HomeViewModel.UpdateEntry], activity: [Date]) -> some View {
+    fileprivate func Content(_ entries: [HomeViewModel.UpdateEntry], activity: [Date]) -> some View
+    {
         let buckets = UpdateBuckets.week(activity)
         let filtered =
             selectedDay.map { day in
@@ -339,7 +342,9 @@ extension UpdatesScreen {
         reduceMotion ? .opacity : .move(edge: .top).combined(with: .opacity)
     }
 
-    fileprivate func StatsSection(_ entries: [HomeViewModel.UpdateEntry], buckets: [UpdateBuckets.Bucket])
+    fileprivate func StatsSection(
+        _ entries: [HomeViewModel.UpdateEntry], buckets: [UpdateBuckets.Bucket]
+    )
         -> some View
     {
         let calendar = Calendar.current
@@ -349,7 +354,8 @@ extension UpdatesScreen {
         }
         let chapters =
             selectedDay
-            .map { day in buckets.first { calendar.isDate($0.start, inSameDayAs: day) }?.count ?? 0 }
+            .map { day in buckets.first { calendar.isDate($0.start, inSameDayAs: day) }?.count ?? 0
+            }
             ?? (buckets.last?.count ?? 0)
         let unread = series.reduce(0) { $0 + $1.count }
 
@@ -464,7 +470,8 @@ extension UpdatesScreen {
             .clipShape(.rect(cornerRadius: Layout.barRadius))
             .foregroundStyle(Palette.brand)
             .opacity(
-                selectedDay == nil || selectedDay == bucket.start ? 1 : Layout.unselectedOpacity)
+                selectedDay == nil || selectedDay == bucket.start ? 1 : Layout.unselectedOpacity
+            )
             .annotation(position: .top, spacing: dimensions.spacing.space4) {
                 if bucket.count > 0 {
                     Text("\(bucket.count)")

@@ -77,7 +77,7 @@ final class HomeViewModel {
     func observe() {
         guard stream == nil else { return }
         #if DEBUG
-        if DemoMode.holds("home") { return }
+            if DemoMode.holds("home") { return }
         #endif
         let asOf = Date.now
         let cutoff = asOf.addingTimeInterval(-Rule.window)
@@ -89,7 +89,7 @@ final class HomeViewModel {
                 ValueObservation
                 .tracking { db in
                     #if DEBUG
-                    try DemoMode.fault("home")
+                        try DemoMode.fault("home")
                     #endif
 
                     return try Self.stored(
@@ -268,7 +268,8 @@ final class HomeViewModel {
             .order(SeriesRecord.Columns.addedDate.desc)
             .limit(limit)
 
-        return EntryView
+        return
+            EntryView
             .filter(newest.contains(EntryView.Columns.seriesId))
             .order(EntryView.Columns.addedDate.desc)
     }
