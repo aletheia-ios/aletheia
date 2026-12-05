@@ -144,8 +144,11 @@ struct LibraryScreen: View {
             .endsInterval(.libraryReady, when: phase != .pending)
             .sensoryFeedback(.selection, trigger: folded)
             .sensoryFeedback(.impact(weight: .medium), trigger: detailsOpens)
-            .sensoryFeedback(.impact(weight: .light), trigger: sortingSection?.id) { _, new in new != nil }
-            .sensoryFeedback(.impact(weight: .light), trigger: confirmingSectionRefresh?.id) { _, new in
+            .sensoryFeedback(.impact(weight: .light), trigger: sortingSection?.id) { _, new in
+                new != nil
+            }
+            .sensoryFeedback(.impact(weight: .light), trigger: confirmingSectionRefresh?.id) {
+                _, new in
                 new != nil
             }
             .wallpaper()
@@ -196,7 +199,9 @@ struct LibraryScreen: View {
                     .animation(.settle, value: vm?.selection == nil)
                     .padding(.horizontal, dimensions.screenMargin)
                     .padding(.bottom, dimensions.spacing.space16)
-                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: {
+                    .onGeometryChange(for: CGFloat.self) {
+                        $0.size.height
+                    } action: {
                         barHeight = $0
                     }
             }
@@ -220,7 +225,8 @@ struct LibraryScreen: View {
             }
             .alert(
                 confirmTitle,
-                isPresented: Binding(get: { confirming != nil }, set: { if !$0 { confirming = nil } }),
+                isPresented: Binding(
+                    get: { confirming != nil }, set: { if !$0 { confirming = nil } }),
                 presenting: confirming
             ) { pending in
                 Button(
@@ -252,7 +258,8 @@ struct LibraryScreen: View {
                 SeriesSearchScreen(query: search.text)
             }
             .navigationDestination(item: $editingCollection) { id in
-                if let settings, let collection = settings.collections.first(where: { $0.id == id }) {
+                if let settings, let collection = settings.collections.first(where: { $0.id == id })
+                {
                     CollectionSettingsScreen(vm: settings, collection: collection)
                 }
             }
@@ -273,7 +280,9 @@ struct LibraryScreen: View {
                 Button("Cancel", role: .cancel) {}
             } message: { section in
                 let unread = section.entries.count { $0.unreadCount > 0 }
-                Text("Every chapter of ^[\(unread) series](inflect: true) in \(section.name) will be marked read.")
+                Text(
+                    "Every chapter of ^[\(unread) series](inflect: true) in \(section.name) will be marked read."
+                )
             }
             .deleteCollectionAlert($deletingSection) { section in
                 guard let id = section.collectionId else { return }
@@ -342,7 +351,9 @@ struct LibraryScreen: View {
     }
 
     private func subject(_ series: Set<SeriesRecord.ID>) -> String {
-        if series.count == 1, let id = series.first, let entry = vm?.entries.first(where: { $0.id == id }) {
+        if series.count == 1, let id = series.first,
+            let entry = vm?.entries.first(where: { $0.id == id })
+        {
             return entry.title
         }
         return "\(series.count) Series"
@@ -376,7 +387,8 @@ struct LibraryScreen: View {
         switch action {
         case .addToCollection: picking = Picking(mode: .add, series: series)
         case .removeFromCollection: picking = Picking(mode: .remove, series: series)
-        case .markRead, .markUnread, .removeFromLibrary: confirming = Pending(action: action, series: series)
+        case .markRead, .markUnread, .removeFromLibrary:
+            confirming = Pending(action: action, series: series)
         case .refresh: compositor.refresh.start(series: series, named: subject(series))
         case .refreshDetails: compositor.metadata.start(series: series)
         }
@@ -576,7 +588,9 @@ extension LibraryScreen {
                 .frame(height: LibrarySectionHeader.pillHeight)
                 .background(.surface, in: .capsule)
             Color.clear
-                .frame(width: LibrarySectionHeader.pillHeight, height: LibrarySectionHeader.pillHeight)
+                .frame(
+                    width: LibrarySectionHeader.pillHeight, height: LibrarySectionHeader.pillHeight
+                )
                 .background(.surface, in: .circle)
         }
         .padding(.top, dimensions.spacing.space12)

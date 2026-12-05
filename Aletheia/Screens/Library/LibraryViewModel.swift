@@ -235,7 +235,8 @@ final class LibraryViewModel {
         collections.map { collection in
             let locked = collection.requiresFaceId && !privacy.isUnlocked(collection.id)
             return Option(
-                id: collection.id, name: locked ? BrailleText.encode(collection.name) : collection.name,
+                id: collection.id,
+                name: locked ? BrailleText.encode(collection.name) : collection.name,
                 count: collection.count, reference: collection.name)
         }
     }
@@ -297,10 +298,10 @@ final class LibraryViewModel {
 
     func load() async {
         #if DEBUG
-        if DemoMode.holds("library") {
-            isLoading = true
-            return
-        }
+            if DemoMode.holds("library") {
+                isLoading = true
+                return
+            }
         #endif
 
         isLoading = !hasLoaded
@@ -311,7 +312,7 @@ final class LibraryViewModel {
 
         do {
             #if DEBUG
-            try DemoMode.fault("library")
+                try DemoMode.fault("library")
             #endif
 
             entries = try await database.reader.read { [assets] db in
@@ -397,8 +398,10 @@ final class LibraryViewModel {
         }
 
         let scanlatorRows = try ScanlatorRecord.fetchAll(db)
-        let scanlatorPairs = try Row.fetchAll(db, sql: pairs(ChapterRecord.Columns.scanlatorId.name))
-            .map { ($0[0] as Int64, $0[1] as Int64) }
+        let scanlatorPairs = try Row.fetchAll(
+            db, sql: pairs(ChapterRecord.Columns.scanlatorId.name)
+        )
+        .map { ($0[0] as Int64, $0[1] as Int64) }
         let languagePairs = try Row.fetchAll(db, sql: pairs(ChapterRecord.Columns.language.name))
             .map { ($0[0] as Int64, $0[1] as String) }
 
@@ -407,7 +410,9 @@ final class LibraryViewModel {
             guard library.contains(series) else { return }
             result[series, default: []].insert(ScanlatorRecord.ID(rawValue: row.1))
         }
-        let scanlatorCounts = loaded.scanlatorMembership.values.reduce(into: [ScanlatorRecord.ID: Int]()) {
+        let scanlatorCounts = loaded.scanlatorMembership.values.reduce(
+            into: [ScanlatorRecord.ID: Int]()
+        ) {
             for id in $1 { $0[id, default: 0] += 1 }
         }
         loaded.scanlators = scanlatorRows.compactMap { scanlator in
@@ -455,7 +460,8 @@ final class LibraryViewModel {
             tagRows
             .compactMap { tag in
                 guard let id = tag.id, let count = tagCounts[id] else { return nil }
-                return Option(id: id, name: tag.displayName, count: count, reference: tag.displayName)
+                return Option(
+                    id: id, name: tag.displayName, count: count, reference: tag.displayName)
             }
             .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
 
@@ -486,7 +492,8 @@ final class LibraryViewModel {
                 Set(group.map { $0.sourceId ?? LibraryFilter.detachedSource })
             }
 
-        let sourceCounts = loaded.sourceMembership.values.reduce(into: [SourceRecord.ID: Int]()) { counts, ids in
+        let sourceCounts = loaded.sourceMembership.values.reduce(into: [SourceRecord.ID: Int]()) {
+            counts, ids in
             for id in ids { counts[id, default: 0] += 1 }
         }
         var options =
@@ -501,7 +508,8 @@ final class LibraryViewModel {
                     },
                     count: count,
                     version: source.displayedVersion.isEmpty ? nil : source.displayedVersion,
-                    hash: source.displayedHash.isEmpty ? nil : String(source.displayedHash.prefix(7)),
+                    hash: source.displayedHash.isEmpty
+                        ? nil : String(source.displayedHash.prefix(7)),
                     reference: source.slug
                 )
             }
@@ -529,7 +537,8 @@ final class LibraryViewModel {
                     tracker == .untracked
                     ? library.count - loaded.trackerMembership.count
                     : linked.filter { tracker.matches($0) }.count
-                return Option(id: tracker, name: tracker.label, artwork: tracker.artwork, count: count)
+                return Option(
+                    id: tracker, name: tracker.label, artwork: tracker.artwork, count: count)
             }
 
         return loaded
@@ -651,7 +660,9 @@ final class LibraryViewModel {
         }
     }
 
-    func createSmartCollection(_ draft: CollectionForm.Draft, rule: Rule) async -> Set<CollectionRecord.ID>? {
+    func createSmartCollection(_ draft: CollectionForm.Draft, rule: Rule) async -> Set<
+        CollectionRecord.ID
+    >? {
         isSaving = true
         defer { isSaving = false }
 
@@ -762,7 +773,8 @@ final class LibraryViewModel {
         } catch {
             actionFailure = Failure(error, fallback: "Couldn't Mark as Read")
             AppLog.shared.log(
-                "marking \(ids.count) series read failed - \(error)", level: .error, category: .library)
+                "marking \(ids.count) series read failed - \(error)", level: .error,
+                category: .library)
         }
     }
 
@@ -792,7 +804,8 @@ final class LibraryViewModel {
         } catch {
             actionFailure = Failure(error, fallback: "Couldn't Mark as Unread")
             AppLog.shared.log(
-                "marking \(ids.count) series unread failed - \(error)", level: .error, category: .library)
+                "marking \(ids.count) series unread failed - \(error)", level: .error,
+                category: .library)
         }
     }
 
@@ -801,7 +814,7 @@ final class LibraryViewModel {
 
         do {
             #if DEBUG
-            try DemoMode.fault("library-action")
+                try DemoMode.fault("library-action")
             #endif
 
             try await database.writer.write { db in
@@ -827,8 +840,10 @@ final class LibraryViewModel {
                 let members = SeriesCollectionRecord.filter(
                     SeriesCollectionRecord.Columns.collectionId == collection)
                 let existing = Set(
-                    try members.select(SeriesCollectionRecord.Columns.seriesId, as: SeriesRecord.ID.self)
-                        .fetchAll(db))
+                    try members.select(
+                        SeriesCollectionRecord.Columns.seriesId, as: SeriesRecord.ID.self
+                    )
+                    .fetchAll(db))
                 let highest =
                     try members.select(max(SeriesCollectionRecord.Columns.order), as: Int.self)
                     .fetchOne(db) ?? nil
@@ -858,7 +873,9 @@ final class LibraryViewModel {
                 _ =
                     try SeriesCollectionRecord
                     .filter(SeriesCollectionRecord.Columns.collectionId == collection)
-                    .filter(series.map(\.rawValue).contains(SeriesCollectionRecord.Columns.seriesId))
+                    .filter(
+                        series.map(\.rawValue).contains(SeriesCollectionRecord.Columns.seriesId)
+                    )
                     .deleteAll(db)
             }
             await loadCollections()

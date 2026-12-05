@@ -208,7 +208,8 @@ final class LibraryCollectionController: UIViewController, UICollectionViewDeleg
                         LibraryLockedSection(section: section) { hooks.onUnlock(section) }
                     }
                 case .empty(_, let filteredOut):
-                    LibraryEmptySection(filteredOut: filteredOut, onClearFilters: hooks.onClearFilters)
+                    LibraryEmptySection(
+                        filteredOut: filteredOut, onClearFilters: hooks.onClearFilters)
                 case .entry:
                     EmptyView()
                 }
@@ -265,9 +266,12 @@ final class LibraryCollectionController: UIViewController, UICollectionViewDeleg
     }
 
     private func reconfigureHeaders() {
-        for path in collectionView.indexPathsForVisibleSupplementaryElements(ofKind: Layout.headerKind) {
+        for path in collectionView.indexPathsForVisibleSupplementaryElements(
+            ofKind: Layout.headerKind)
+        {
             let view = collectionView.supplementaryView(forElementKind: Layout.headerKind, at: path)
-            (view as? UICollectionViewCell)?.contentConfiguration = headerConfiguration(at: path.section)
+            (view as? UICollectionViewCell)?.contentConfiguration = headerConfiguration(
+                at: path.section)
         }
     }
 
@@ -331,7 +335,8 @@ final class LibraryCollectionController: UIViewController, UICollectionViewDeleg
         self.columns = columns
         self.blurred = blurred
         self.folded = folded
-        bySection = Dictionary(sections.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        bySection = Dictionary(
+            sections.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
 
         var snapshot = NSDiffableDataSourceSnapshot<SectionID, Item>()
         var next: [LibraryRoute: LibraryViewModel.Entry] = [:]
@@ -358,7 +363,9 @@ final class LibraryCollectionController: UIViewController, UICollectionViewDeleg
             guard let item = dataSource.itemIdentifier(for: path) else { return nil }
             if case .entry(let route) = item,
                 next[route] != entries[route] || changedBlur.contains(route.series)
-            { return item }
+            {
+                return item
+            }
             return nil
         }
         entries = next
@@ -414,7 +421,8 @@ final class LibraryCollectionController: UIViewController, UICollectionViewDeleg
         let insets = collectionView.adjustedContentInset
         let lowest = -insets.top
         let highest = max(
-            lowest, collectionView.contentSize.height - collectionView.bounds.height + insets.bottom)
+            lowest, collectionView.contentSize.height - collectionView.bounds.height + insets.bottom
+        )
         return min(max(y, lowest), highest)
     }
 
@@ -527,20 +535,24 @@ final class LibraryCollectionController: UIViewController, UICollectionViewDeleg
         }
     }
 
-    func collectionView(_ collectionView: UICollectionView, didDeselectItemAt indexPath: IndexPath) {
-        guard collectionView.isEditing, case .entry(let route) = dataSource.itemIdentifier(for: indexPath)
+    func collectionView(_ collectionView: UICollectionView, didDeselectItemAt indexPath: IndexPath)
+    {
+        guard collectionView.isEditing,
+            case .entry(let route) = dataSource.itemIdentifier(for: indexPath)
         else { return }
         hooks?.onSelect(route.series, false)
     }
 
     func collectionView(
-        _ collectionView: UICollectionView, shouldBeginMultipleSelectionInteractionAt indexPath: IndexPath
+        _ collectionView: UICollectionView,
+        shouldBeginMultipleSelectionInteractionAt indexPath: IndexPath
     ) -> Bool {
         collectionView.isEditing
     }
 
     func collectionView(
-        _ collectionView: UICollectionView, contextMenuConfigurationForItemsAt indexPaths: [IndexPath],
+        _ collectionView: UICollectionView,
+        contextMenuConfigurationForItemsAt indexPaths: [IndexPath],
         point: CGPoint
     ) -> UIContextMenuConfiguration? {
         guard !collectionView.isEditing, indexPaths.count == 1, let path = indexPaths.first,
@@ -602,7 +614,8 @@ final class LibraryCollectionController: UIViewController, UICollectionViewDeleg
             let size = NSCollectionLayoutSize(
                 widthDimension: .fractionalWidth(1),
                 heightDimension: .estimated(Layout.estimatedBlock))
-            group = .horizontal(layoutSize: size, subitems: [NSCollectionLayoutItem(layoutSize: size)])
+            group = .horizontal(
+                layoutSize: size, subitems: [NSCollectionLayoutItem(layoutSize: size)])
         } else {
             let item = NSCollectionLayoutItem(
                 layoutSize: NSCollectionLayoutSize(
@@ -662,9 +675,13 @@ struct LibraryLockedSection: View {
             if !section.isFiltered {
                 Text("^[\(section.total) series](inflect: true) behind Face ID.")
             } else if section.entries.isEmpty {
-                Text("None of the ^[\(section.total) series](inflect: true) behind Face ID match your filters.")
+                Text(
+                    "None of the ^[\(section.total) series](inflect: true) behind Face ID match your filters."
+                )
             } else {
-                Text("\(section.entries.count) of ^[\(section.total) series](inflect: true) behind Face ID.")
+                Text(
+                    "\(section.entries.count) of ^[\(section.total) series](inflect: true) behind Face ID."
+                )
             }
         } actions: {
             Button("Unlock", action: onUnlock)

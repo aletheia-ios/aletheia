@@ -141,7 +141,9 @@ struct LibraryFilterMenu {
         var omitted = 0
 
         let hits = categories.compactMap { category -> Hit? in
-            let matches = choices(for: category).filter { $0.label.localizedCaseInsensitiveContains(query) }
+            let matches = choices(for: category).filter {
+                $0.label.localizedCaseInsensitiveContains(query)
+            }
             let shown = Array(matches.prefix(remaining))
             remaining -= shown.count
             omitted += matches.count - shown.count
@@ -161,7 +163,9 @@ struct LibraryFilterMenu {
         let chosen = all.filter { $0.state != .off && !ids.contains($0.id) }
 
         guard category != .authors else { return (common + chosen, all.count) }
-        let shown = (common + chosen).sorted { $0.label.localizedStandardCompare($1.label) == .orderedAscending }
+        let shown = (common + chosen).sorted {
+            $0.label.localizedStandardCompare($1.label) == .orderedAscending
+        }
         return (shown, all.count)
     }
 
@@ -170,7 +174,8 @@ struct LibraryFilterMenu {
         case .status:
             Status.ordered.map { status in
                 Choice(
-                    id: status, label: status.label, icon: status.icon, count: tally.statuses[status] ?? 0,
+                    id: status, label: status.label, icon: status.icon,
+                    count: tally.statuses[status] ?? 0,
                     tint: status.tint, state: filter.statuses.state(for: status)
                 ) { $0.statuses.set(status, to: $1) }
             }
@@ -233,7 +238,9 @@ struct LibraryFilterMenu {
     }
 
     var rule: Rule? {
-        guard filter.isActive, !filter.sources.contains(LibraryFilter.detachedSource) else { return nil }
+        guard filter.isActive, !filter.sources.contains(LibraryFilter.detachedSource) else {
+            return nil
+        }
 
         var children: [Rule] = []
 
@@ -242,10 +249,13 @@ struct LibraryFilterMenu {
         ) {
             let included = set.included.compactMap(value)
             let excluded = set.excluded.compactMap(value)
-            let condition = { (value: RuleValue) in Rule.condition(RuleCondition(field: field, comparator: .is, value: value)) }
+            let condition = { (value: RuleValue) in
+                Rule.condition(RuleCondition(field: field, comparator: .is, value: value))
+            }
 
             if !included.isEmpty {
-                children.append(.group(RuleGroup(op: all ? .all : .any, children: included.map(condition))))
+                children.append(
+                    .group(RuleGroup(op: all ? .all : .any, children: included.map(condition))))
             }
             if !excluded.isEmpty {
                 children.append(.group(RuleGroup(op: .none, children: excluded.map(condition))))
@@ -253,7 +263,9 @@ struct LibraryFilterMenu {
         }
 
         func names<Key>(_ options: [LibraryViewModel.Option<Key>]) -> [Key: String] {
-            Dictionary(options.compactMap { option in option.reference.map { (option.id, $0) } }) { first, _ in first }
+            Dictionary(options.compactMap { option in option.reference.map { (option.id, $0) } }) {
+                first, _ in first
+            }
         }
 
         add(.status, filter.statuses) { .choice($0.rawValue) }
@@ -279,17 +291,21 @@ struct LibraryFilterMenu {
         add(.tracker, linked) { .reference($0.rawValue) }
 
         if filter.trackers.included.contains(.untracked) {
-            children.append(.condition(RuleCondition(field: .tracked, comparator: .is, value: .flag(false))))
+            children.append(
+                .condition(RuleCondition(field: .tracked, comparator: .is, value: .flag(false))))
         }
         if filter.trackers.excluded.contains(.untracked) {
-            children.append(.condition(RuleCondition(field: .tracked, comparator: .is, value: .flag(true))))
+            children.append(
+                .condition(RuleCondition(field: .tracked, comparator: .is, value: .flag(true))))
         }
 
         if filter.progress.included.contains(.unread) {
-            children.append(.condition(RuleCondition(field: .unread, comparator: .atLeast, value: .number(1))))
+            children.append(
+                .condition(RuleCondition(field: .unread, comparator: .atLeast, value: .number(1))))
         }
         if filter.progress.excluded.contains(.unread) {
-            children.append(.condition(RuleCondition(field: .unread, comparator: .is, value: .number(0))))
+            children.append(
+                .condition(RuleCondition(field: .unread, comparator: .is, value: .number(0))))
         }
 
         return children.isEmpty ? nil : .group(RuleGroup(op: .all, children: children))

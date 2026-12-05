@@ -86,7 +86,8 @@ struct LibrarySelectionBar: View {
 
     private func Item(_ action: LibrarySeriesAction) -> some View {
         Button(
-            action.title, systemImage: action.systemImage, role: action.isDestructive ? .destructive : nil
+            action.title, systemImage: action.systemImage,
+            role: action.isDestructive ? .destructive : nil
         ) {
             onAction(action)
         }

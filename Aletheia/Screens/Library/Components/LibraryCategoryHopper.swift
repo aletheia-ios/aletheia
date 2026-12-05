@@ -205,9 +205,11 @@ extension View {
     ) -> some View {
         alert(
             deleting.wrappedValue?.isLocked == true
-                ? Text("Delete Locked Collection?") : Text("Delete \(deleting.wrappedValue?.name ?? "")?"),
+                ? Text("Delete Locked Collection?")
+                : Text("Delete \(deleting.wrappedValue?.name ?? "")?"),
             isPresented: Binding(
-                get: { deleting.wrappedValue != nil }, set: { if !$0 { deleting.wrappedValue = nil } }),
+                get: { deleting.wrappedValue != nil },
+                set: { if !$0 { deleting.wrappedValue = nil } }),
             presenting: deleting.wrappedValue
         ) { section in
             Button("Delete", role: .destructive) {

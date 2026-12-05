@@ -62,7 +62,8 @@ struct LibraryFilterSheet: View {
             Overview
                 .navigationDestination(for: Category.self) { AllOptions($0) }
                 .navigationDestination(isPresented: $naming) {
-                    CollectionForm(isSaving: isSaving, smartFilters: Summary(menu.active)) { draft in
+                    CollectionForm(isSaving: isSaving, smartFilters: Summary(menu.active)) {
+                        draft in
                         guard let rule = menu.rule else { return }
                         onSave(draft, rule)
                     }
@@ -108,7 +109,9 @@ struct LibraryFilterSheet: View {
                 .foregroundStyle(choice.state.tint(choice.tint) ?? .primary)
                 .strikethrough(choice.state == .excluded)
         }
-        let joined = parts.dropFirst().reduce(parts.first ?? Text(verbatim: "")) { Text("\($0)   \($1)") }
+        let joined = parts.dropFirst().reduce(parts.first ?? Text(verbatim: "")) {
+            Text("\($0)   \($1)")
+        }
 
         guard filter.matchAllTags, filter.tags.included.count > 1 else { return joined }
         return Text("\(joined)   \(Text("All tags must match").foregroundStyle(.secondary))")
@@ -180,8 +183,10 @@ struct LibraryFilterSheet: View {
         .toolbar {
             if filter.isActive {
                 ToolbarItem(placement: .topBarLeading) {
-                    Button("Clear All", role: .destructive) { withAnimation(Motion.tap) { filter.clear() } }
-                        .tint(Palette.danger)
+                    Button("Clear All", role: .destructive) {
+                        withAnimation(Motion.tap) { filter.clear() }
+                    }
+                    .tint(Palette.danger)
                 }
             }
             Close
@@ -206,7 +211,10 @@ struct LibraryFilterSheet: View {
                                 .monospacedDigit()
                                 .contentTransition(.numericText(value: Double(count)))
                                 .foregroundStyle(.onBrand)
-                                .padding(.horizontal, dimensions.spacing.space4 + dimensions.spacing.space2)
+                                .padding(
+                                    .horizontal,
+                                    dimensions.spacing.space4 + dimensions.spacing.space2
+                                )
                                 .padding(.vertical, dimensions.spacing.space2)
                                 .background(.danger, in: .capsule)
                                 .fixedSize()
@@ -226,7 +234,9 @@ struct LibraryFilterSheet: View {
                     .contentShape(.capsule)
                     .tappable { withAnimation(Motion.swap) { group = tab } }
                     .accessibilityLabel(tab.title)
-                    .accessibilityValue(count > 0 ? Text("^[\(count) filter](inflect: true) set") : Text(""))
+                    .accessibilityValue(
+                        count > 0 ? Text("^[\(count) filter](inflect: true) set") : Text("")
+                    )
                     .accessibilityAddTraits(selected ? .isSelected : [])
             }
         }
@@ -242,10 +252,12 @@ struct LibraryFilterSheet: View {
             UnavailableView.search(text: text)
         } else {
             ForEach(results.hits, id: \.category) { hit in
-                let choices = hit.categoryMatches && hit.matches.isEmpty
+                let choices =
+                    hit.categoryMatches && hit.matches.isEmpty
                     ? menu.featured(for: hit.category, limit: Threshold.featured).choices
                     : hit.matches
-                CategorySection(hit.category, choices: choices, total: menu.choices(for: hit.category).count)
+                CategorySection(
+                    hit.category, choices: choices, total: menu.choices(for: hit.category).count)
             }
 
             if results.omitted > 0 {
@@ -272,11 +284,13 @@ struct LibraryFilterSheet: View {
                 }
 
                 if selected > 0 {
-                    Button("Clear", role: .destructive) { withAnimation(Motion.tap) { filter.clear(category) } }
-                        .font(.subheadline)
-                        .buttonStyle(.borderless)
-                        .tint(Palette.danger)
-                        .transition(.opacity)
+                    Button("Clear", role: .destructive) {
+                        withAnimation(Motion.tap) { filter.clear(category) }
+                    }
+                    .font(.subheadline)
+                    .buttonStyle(.borderless)
+                    .tint(Palette.danger)
+                    .transition(.opacity)
                 }
             }
             .frame(height: Layout.headerHeight)
@@ -316,7 +330,8 @@ struct LibraryFilterSheet: View {
             .background(Color.primary.opacity(Layout.restFill), in: .capsule)
         }
         .buttonStyle(.plain)
-        .accessibilityHint("Switches between series with any of these tags and series with all of them")
+        .accessibilityHint(
+            "Switches between series with any of these tags and series with all of them")
     }
 
     private func Chip(_ choice: Choice) -> some View {
@@ -347,7 +362,9 @@ struct LibraryFilterSheet: View {
                 Text("\(count)")
                     .font(.caption)
                     .monospacedDigit()
-                    .foregroundStyle(tint.map { AnyShapeStyle($0.opacity(Layout.tintCount)) } ?? AnyShapeStyle(.tertiary))
+                    .foregroundStyle(
+                        tint.map { AnyShapeStyle($0.opacity(Layout.tintCount)) }
+                            ?? AnyShapeStyle(.tertiary))
             }
         }
         .font(.subheadline)
@@ -419,7 +436,6 @@ struct LibraryFilterSheet: View {
         .scrollClipDisabled()
     }
 
-
     private func AllOptions(_ category: Category) -> some View {
         let all = menu.choices(for: category)
         let query = Binding(get: { searches[category] ?? "" }, set: { searches[category] = $0 })
@@ -431,11 +447,15 @@ struct LibraryFilterSheet: View {
             if all.count > Threshold.searchable {
                 Section {
                     Searchbar(
-                        searchText: query, placeholder: String(localized: "Search \(all.count) \(category.title.lowercased())"),
+                        searchText: query,
+                        placeholder: String(
+                            localized: "Search \(all.count) \(category.title.lowercased())"),
                         style: .inline
                     )
                     .listRowInsets(
-                        EdgeInsets(top: 0, leading: dimensions.spacing.space12, bottom: 0, trailing: dimensions.spacing.space12))
+                        EdgeInsets(
+                            top: 0, leading: dimensions.spacing.space12, bottom: 0,
+                            trailing: dimensions.spacing.space12))
                 }
             }
 
@@ -465,8 +485,10 @@ struct LibraryFilterSheet: View {
         .toolbar {
             if filter.count(for: category) > 0 {
                 ToolbarItem(placement: .topBarLeading) {
-                    Button("Clear", role: .destructive) { withAnimation(Motion.tap) { filter.clear(category) } }
-                        .tint(Palette.danger)
+                    Button("Clear", role: .destructive) {
+                        withAnimation(Motion.tap) { filter.clear(category) }
+                    }
+                    .tint(Palette.danger)
                 }
             }
             Close
