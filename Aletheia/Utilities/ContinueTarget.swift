@@ -53,7 +53,8 @@ enum ContinueTarget: Hashable, Sendable {
             .filter({ $0.progress < 1 })
             .min(by: { $0.number < $1.number })
         {
-            return .start(chapterId: ChapterRecord.ID(rawValue: next.chapterId), number: next.number)
+            return .start(
+                chapterId: ChapterRecord.ID(rawValue: next.chapterId), number: next.number)
         }
 
         return nil

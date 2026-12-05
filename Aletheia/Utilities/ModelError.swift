@@ -47,7 +47,8 @@ enum ModelError: DescribableError {
     var isRetryable: Bool {
         switch self {
         case .notEnoughSpace: true
-        case .download(_, _, _, let underlying): (underlying as? DescribableError)?.isRetryable ?? true
+        case .download(_, _, _, let underlying):
+            (underlying as? DescribableError)?.isRetryable ?? true
         default: false
         }
     }

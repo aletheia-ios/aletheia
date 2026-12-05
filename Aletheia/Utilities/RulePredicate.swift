@@ -93,7 +93,8 @@ extension RulePredicate {
         case .title: text(condition, table: TitleRecord.self)
         case .synopsis: text(condition, table: MetadataRecord.self)
 
-        case .status: choice(condition, column: "\(Alias.series).\(SeriesRecord.Columns.status.name)")
+        case .status:
+            choice(condition, column: "\(Alias.series).\(SeriesRecord.Columns.status.name)")
         case .publication:
             choice(
                 condition,
@@ -211,7 +212,8 @@ extension RulePredicate {
         if condition.comparator.isNameMatch {
             return named(
                 condition,
-                sql: "EXISTS (\(join) AND t.\(TagRecord.Columns.displayName.name) LIKE ? ESCAPE '\\')"
+                sql:
+                    "EXISTS (\(join) AND t.\(TagRecord.Columns.displayName.name) LIKE ? ESCAPE '\\')"
             )
         }
 

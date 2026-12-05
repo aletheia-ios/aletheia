@@ -148,7 +148,8 @@ extension AppLog {
         case .unsupportedContract(let found): return "contract \(found ?? "missing")"
         case .sideFile(let name, let reason): return "\(name) \(reason)"
         case .malformed(let reason): return reason
-        case .notEnoughSpace(let needed, let free): return "needs \(size(needed)), \(size(free)) free"
+        case .notEnoughSpace(let needed, let free):
+            return "needs \(size(needed)), \(size(free)) free"
         case .download(let file, let done, let total, let underlying):
             return "\(file) at \(size(done)) of \(size(total)), \(describe(underlying))"
         case .compile(let underlying): return "compile, \(describe(underlying))"
@@ -172,13 +173,16 @@ extension AppLog {
             default: return .error
             }
         }
-        if error is PackageError || error is SourceLists.ListError || error is SourceInstaller.InstallError {
+        if error is PackageError || error is SourceLists.ListError
+            || error is SourceInstaller.InstallError
+        {
             return .warning
         }
         if error is CaptureFailure { return .warning }
         if let translation = error as? TranslationError {
             switch translation {
-            case .offline, .throttled, .quotaExhausted, .tooLong, .unreadable, .outsidePanel: return .warning
+            case .offline, .throttled, .quotaExhausted, .tooLong, .unreadable, .outsidePanel:
+                return .warning
             default: return .error
             }
         }
@@ -195,7 +199,8 @@ extension AppLog {
         }
         if let cocoa = error as? CocoaError {
             switch cocoa.code {
-            case .fileWriteOutOfSpace, .fileWriteNoPermission, .fileReadNoPermission, .fileReadNoSuchFile:
+            case .fileWriteOutOfSpace, .fileWriteNoPermission, .fileReadNoPermission,
+                .fileReadNoSuchFile:
                 return .warning
             default: break
             }
@@ -209,7 +214,9 @@ extension AppLog {
 
         var count: Int { total.withLock { $0 } }
 
-        func record(_ message: Message, level: Level = .error, category: Category, log: AppLog = .shared) {
+        func record(
+            _ message: Message, level: Level = .error, category: Category, log: AppLog = .shared
+        ) {
             guard !message.cancelled else { return }
             let count = total.withLock { count in
                 count += 1

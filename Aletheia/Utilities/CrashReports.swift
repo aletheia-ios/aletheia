@@ -97,7 +97,8 @@ final class CrashReports: NSObject, MXMetricManagerSubscriber, @unchecked Sendab
         }
 
         guard let tree = try? JSONDecoder().decode(Tree.self, from: json),
-            let stack = tree.callStacks.first(where: { $0.threadAttributed == true }) ?? tree.callStacks.first,
+            let stack = tree.callStacks.first(where: { $0.threadAttributed == true })
+                ?? tree.callStacks.first,
             var frame = stack.callStackRootFrames.first
         else { return nil }
 

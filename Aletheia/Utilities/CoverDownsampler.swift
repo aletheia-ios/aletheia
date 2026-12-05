@@ -29,21 +29,28 @@ struct CoverDownsampler: ImageProcessor {
             }
     }
 
-    func process(item: ImageProcessItem, options: KingfisherParsedOptionsInfo) -> KFCrossPlatformImage? {
+    func process(item: ImageProcessItem, options: KingfisherParsedOptionsInfo)
+        -> KFCrossPlatformImage?
+    {
         guard base.size.width > 0, base.size.height > 0 else { return nil }
 
         switch item {
         case .image(let image) where image.cgImage != nil:
-            let pixels = CGSize(width: image.size.width * image.scale, height: image.size.height * image.scale)
+            let pixels = CGSize(
+                width: image.size.width * image.scale, height: image.size.height * image.scale)
             let ratio = ratio(for: pixels, scale: options.scaleFactor)
             guard ratio < 1 else { return image }
 
             return image.kf.resize(
                 to: CGSize(width: image.size.width * ratio, height: image.size.height * ratio))
         case .data(let data) where mode == .fill:
-            guard let pixels = Self.pixelSize(of: data) else { return base.process(item: item, options: options) }
+            guard let pixels = Self.pixelSize(of: data) else {
+                return base.process(item: item, options: options)
+            }
             let ratio = ratio(for: pixels, scale: options.scaleFactor)
-            guard ratio < 1 else { return DefaultImageProcessor.default.process(item: item, options: options) }
+            guard ratio < 1 else {
+                return DefaultImageProcessor.default.process(item: item, options: options)
+            }
 
             let longest = max(pixels.width, pixels.height) * ratio / options.scaleFactor
             return KingfisherWrapper<KFCrossPlatformImage>.downsampledImage(
@@ -71,6 +78,7 @@ struct CoverDownsampler: ImageProcessor {
         else { return nil }
 
         let orientation = properties[kCGImagePropertyOrientation] as? UInt32 ?? 1
-        return orientation >= 5 ? CGSize(width: height, height: width) : CGSize(width: width, height: height)
+        return orientation >= 5
+            ? CGSize(width: height, height: width) : CGSize(width: width, height: height)
     }
 }
