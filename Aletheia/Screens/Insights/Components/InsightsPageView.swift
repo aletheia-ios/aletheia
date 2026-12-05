@@ -109,8 +109,10 @@ struct InsightsPageView: View {
 
             if page.kind == .intro {
                 InsightsCover(
-                    url: series.cover, referer: series.referer, slug: series.sourceSlug, shown: shown)
-                    .padding(.bottom, 12)
+                    url: series.cover, referer: series.referer, slug: series.sourceSlug,
+                    shown: shown
+                )
+                .padding(.bottom, 12)
             }
 
             page.lead
@@ -156,11 +158,14 @@ struct InsightsPageView: View {
         case .rows(let rows) where rows.count > 1:
             Rows(rows)
         case .timeline(let timeline):
-            InsightsTimeline(timeline: timeline, tone: page.tone, shown: shown, delay: Layout.visualDelay)
-                .padding(.top, 12)
+            InsightsTimeline(
+                timeline: timeline, tone: page.tone, shown: shown, delay: Layout.visualDelay
+            )
+            .padding(.top, 12)
         case .ruler(let hours, let window):
             InsightsRuler(
-                hours: hours, window: window, tone: page.tone, width: width - Layout.margin * 2, shown: shown,
+                hours: hours, window: window, tone: page.tone, width: width - Layout.margin * 2,
+                shown: shown,
                 delay: Layout.visualDelay
             )
             .padding(.top, 12)
@@ -182,7 +187,8 @@ struct InsightsPageView: View {
                 .minimumScaleFactor(Layout.bigScale)
                 .scaleEffect(shown ? 1 : 0.6, anchor: .leading)
                 .opacity(shown ? 1 : 0)
-                .animation(.spring(duration: 0.55, bounce: 0.4).delay(Layout.bigDelay), value: shown)
+                .animation(
+                    .spring(duration: 0.55, bounce: 0.4).delay(Layout.bigDelay), value: shown)
         case .text(let text):
             Text(text)
                 .font(
@@ -262,7 +268,9 @@ struct InsightsPageView: View {
 
     private static func fitted(_ text: String, size: CGFloat, in available: CGFloat) -> CGFloat {
         let base = UIFont.systemFont(ofSize: size, weight: .black)
-        let font = base.fontDescriptor.withDesign(.rounded).map { UIFont(descriptor: $0, size: size) } ?? base
+        let font =
+            base.fontDescriptor.withDesign(.rounded).map { UIFont(descriptor: $0, size: size) }
+            ?? base
         let widest =
             text.split(whereSeparator: \.isWhitespace)
             .map { (String($0) as NSString).size(withAttributes: [.font: font]).width }

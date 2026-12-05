@@ -50,7 +50,9 @@ struct InsightsRuler: View {
 
     var body: some View {
         let slot = max(width - Layout.inset * 2, 0) / CGFloat(Layout.slots)
-        let spots = (0..<Layout.slots).filter { InsightsViewModel.window(for: hour(at: $0)) == window }
+        let spots = (0..<Layout.slots).filter {
+            InsightsViewModel.window(for: hour(at: $0)) == window
+        }
         let anchor = Layout.inset + slot * CGFloat((spots.first ?? 0) + (spots.last ?? 0) + 1) / 2
         let leading = anchor < width * Layout.flip
 
@@ -77,7 +79,8 @@ struct InsightsRuler: View {
                 .frame(maxWidth: .infinity, alignment: leading ? .leading : .trailing)
                 .opacity(shown ? 1 : 0)
                 .animation(
-                    .easeOut(duration: 0.4).delay(delay + Layout.swipe + Layout.stagger * Double(Layout.slots)),
+                    .easeOut(duration: 0.4).delay(
+                        delay + Layout.swipe + Layout.stagger * Double(Layout.slots)),
                     value: shown)
         }
         .accessibilityHidden(true)
@@ -96,8 +99,11 @@ struct InsightsRuler: View {
                     .animation(
                         .easeOut(duration: Layout.stroke)
                             .delay(delay + Layout.swipe + Layout.stagger * Double(position)),
-                        value: shown)
-                    .rotationEffect(.degrees(position.isMultiple(of: 2) ? Layout.markTilt : -Layout.markTilt))
+                        value: shown
+                    )
+                    .rotationEffect(
+                        .degrees(position.isMultiple(of: 2) ? Layout.markTilt : -Layout.markTilt)
+                    )
                     .offset(x: CGFloat(position) * slot - Layout.bleed, y: Layout.markTop)
                     .blendMode(.multiply)
             }
@@ -109,7 +115,8 @@ struct InsightsRuler: View {
             for position in 0...Layout.slots {
                 let x = CGFloat(position) * slot
                 let length =
-                    position.isMultiple(of: 6) ? Layout.major : position.isMultiple(of: 3) ? Layout.middle : Layout.minor
+                    position.isMultiple(of: 6)
+                    ? Layout.major : position.isMultiple(of: 3) ? Layout.middle : Layout.minor
                 path.move(to: CGPoint(x: x, y: 0))
                 path.addLine(to: CGPoint(x: x, y: length))
             }
@@ -157,7 +164,8 @@ struct InsightsRuler: View {
     }
 
     private func label(_ hour: Int) -> String {
-        let date = Calendar.current.date(bySettingHour: hour, minute: 0, second: 0, of: .now) ?? .now
+        let date =
+            Calendar.current.date(bySettingHour: hour, minute: 0, second: 0, of: .now) ?? .now
         return date.formatted(.dateTime.hour())
     }
 }

@@ -19,9 +19,9 @@ struct InsightsScreen: View {
     @State private var index = 0
 
     #if DEBUG
-    @State private var paused = DemoMode.holds("insights-paused")
+        @State private var paused = DemoMode.holds("insights-paused")
     #else
-    @State private var paused = false
+        @State private var paused = false
     #endif
 
     @State private var elapsed: TimeInterval = 0
@@ -79,7 +79,9 @@ struct InsightsScreen: View {
                         .transition(.opacity)
                 } else {
                     InsightsHalftone(
-                        colors: [page.tone.background, tones[(page.id + 1) % tones.count].background],
+                        colors: [
+                            page.tone.background, tones[(page.id + 1) % tones.count].background,
+                        ],
                         seed: page.id,
                         strength: Layout.pageStrength
                     )
@@ -101,7 +103,11 @@ struct InsightsScreen: View {
         .animation(.easeInOut(duration: 0.35), value: index)
         .contentShape(.rect)
         .gesture(Press(count: pages.count), isEnabled: current != nil && !onSummary)
-        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+        .onGeometryChange(for: CGFloat.self) {
+            $0.size.width
+        } action: {
+            width = $0
+        }
         .onChange(of: holding) { _, holding in
             if holding {
                 pressed = .now
@@ -116,8 +122,8 @@ struct InsightsScreen: View {
                     count: pages.count - 1, index: index, elapsed: elapsed, resumed: resumed,
                     playing: !(paused || voiceOver), duration: Layout.duration, pop: false
                 )
-                    .padding(.horizontal, Layout.barMargin)
-                    .padding(.vertical, 8)
+                .padding(.horizontal, Layout.barMargin)
+                .padding(.vertical, 8)
             }
         }
         .toolbar {
@@ -132,7 +138,8 @@ struct InsightsScreen: View {
         .environment(\.colorScheme, .dark)
         .statusBarHidden()
         .sensoryFeedback(.selection, trigger: index)
-        .task(id: Tick(index: index, pages: pages.count, paused: paused || voiceOver || onSummary)) {
+        .task(id: Tick(index: index, pages: pages.count, paused: paused || voiceOver || onSummary))
+        {
             guard !paused, !voiceOver, !onSummary, !pages.isEmpty else { return }
             try? await Task.sleep(for: .seconds(max(Layout.duration - elapsed, 0)))
             guard !Task.isCancelled else { return }
@@ -140,10 +147,13 @@ struct InsightsScreen: View {
         }
         .task {
             let model =
-                vm ?? InsightsViewModel(database: compositor.database, assets: compositor.assets, seriesId: seriesId)
+                vm
+                ?? InsightsViewModel(
+                    database: compositor.database, assets: compositor.assets, seriesId: seriesId)
             vm = model
             async let palette: Void = model.palette(
-                cover: series.cover, modifier: AnyModifier.cover(series.source, referer: series.referer))
+                cover: series.cover,
+                modifier: AnyModifier.cover(series.source, referer: series.referer))
             await model.load()
             restartClock()
             await palette
@@ -263,7 +273,10 @@ struct InsightsScreen: View {
             path.move(to: .zero)
             path.addLine(to: CGPoint(x: width, y: 0))
         }
-        .stroke(InsightsPaper.printed.opacity(0.4), style: StrokeStyle(lineWidth: 1.5, dash: Layout.ticketDash))
+        .stroke(
+            InsightsPaper.printed.opacity(0.4),
+            style: StrokeStyle(lineWidth: 1.5, dash: Layout.ticketDash)
+        )
         .frame(height: 1)
         .clipped()
     }
@@ -319,14 +332,16 @@ struct InsightsScreen: View {
         resumed = .now
 
         #if DEBUG
-        if DemoMode.holds("insights-paused") { elapsed = Layout.duration * 0.6 }
+            if DemoMode.holds("insights-paused") { elapsed = Layout.duration * 0.6 }
         #endif
     }
 
     private var tones: [Tone] {
         let swatches = vm?.swatches ?? []
         guard swatches.count >= 2 else { return Layout.fallback }
-        return swatches.map { Tone(background: $0.color, ink: $0.prefersDarkText ? Layout.darkInk : .white) }
+        return swatches.map {
+            Tone(background: $0.color, ink: $0.prefersDarkText ? Layout.darkInk : .white)
+        }
     }
 
     private var pages: [Page] {
@@ -338,9 +353,13 @@ struct InsightsScreen: View {
             _ kind: Page.Kind, _ lead: Text, _ big: Page.Big, _ tail: Text,
             line: Line? = nil, visual: Page.Visual? = nil
         ) {
-            let tone = kind == .summary ? Tone(background: Palette.canvas, ink: .white) : tones[pages.count % tones.count]
+            let tone =
+                kind == .summary
+                ? Tone(background: Palette.canvas, ink: .white) : tones[pages.count % tones.count]
             pages.append(
-                Page(id: pages.count, kind: kind, tone: tone, lead: lead, big: big, tail: tail, line: line, visual: visual))
+                Page(
+                    id: pages.count, kind: kind, tone: tone, lead: lead, big: big, tail: tail,
+                    line: line, visual: visual))
         }
 
         func timeline(
@@ -353,7 +372,9 @@ struct InsightsScreen: View {
                 Page.Timeline(
                     start: Page.Timeline.Mark(label: start.label, date: start.date),
                     end: Page.Timeline.Mark(label: end.label, date: end.date),
-                    gap: seconds < Layout.minute ? Text("Right away") : gap(ReadingFormat.span(from: start.date, to: end.date)),
+                    gap: seconds < Layout.minute
+                        ? Text("Right away")
+                        : gap(ReadingFormat.span(from: start.date, to: end.date)),
                     precise: precise))
         }
 
@@ -377,7 +398,8 @@ struct InsightsScreen: View {
                 add(
                     .insight, Text("You couldn't wait."), .text(day),
                     Text("You started it the same day you added it."),
-                    line: Line(label: Text("Started"), value: day, detail: Text("the day you added it")),
+                    line: Line(
+                        label: Text("Started"), value: day, detail: Text("the day you added it")),
                     visual: timeline(
                         (Text("Added"), added), (Text("First read"), first), precise: true,
                         gap: { Text("\($0) later") }))
@@ -386,7 +408,8 @@ struct InsightsScreen: View {
                 add(
                     .insight, Text("You took your time."), .text(span),
                     Text("between adding it and starting."),
-                    line: Line(label: Text("Started"), value: span, detail: Text("after adding it")),
+                    line: Line(
+                        label: Text("Started"), value: span, detail: Text("after adding it")),
                     visual: timeline(
                         (Text("Added"), added), (Text("First read"), first), precise: false,
                         gap: { Text("\($0) later") }))
@@ -396,7 +419,8 @@ struct InsightsScreen: View {
                     .insight, Text("It all started in"), .text(month),
                     Text("when you first opened it."),
                     line: Line(
-                        label: Text("Started"), value: first.formatted(.dateTime.month(.abbreviated).year()),
+                        label: Text("Started"),
+                        value: first.formatted(.dateTime.month(.abbreviated).year()),
                         detail: Text("first opened")),
                     visual: series.addedDate.map { added in
                         timeline(
@@ -411,7 +435,8 @@ struct InsightsScreen: View {
             add(
                 .insight, Text("And then you finished it."), .text(span),
                 Text("from your first chapter to the last."),
-                line: Line(label: Text("Finished in"), value: span, detail: Text("first chapter to last")),
+                line: Line(
+                    label: Text("Finished in"), value: span, detail: Text("first chapter to last")),
                 visual: timeline(
                     (Text("First read"), first), (Text("Finished"), finished), precise: false,
                     gap: { Text($0) }))
@@ -420,12 +445,15 @@ struct InsightsScreen: View {
         if let busiest = snapshot.busiest {
             add(
                 .insight,
-                Text("On \(busiest.date.formatted(.dateTime.day().month(.wide))), you went all in."),
+                Text(
+                    "On \(busiest.date.formatted(.dateTime.day().month(.wide))), you went all in."),
                 .count(Double(busiest.chapters), { "\($0)" }),
                 Text("chapters in a single day. Your usual is \(busiest.usual)."),
                 line: Line(
                     label: Text("Busiest day"), value: "\(busiest.chapters)",
-                    detail: Text("chapters on \(busiest.date.formatted(.dateTime.day().month(.abbreviated)))")))
+                    detail: Text(
+                        "chapters on \(busiest.date.formatted(.dateTime.day().month(.abbreviated)))"
+                    )))
         }
 
         if let gap = snapshot.gap {
@@ -446,22 +474,26 @@ struct InsightsScreen: View {
                 switch habit.window {
                 case .morning:
                     (
-                        Text("An early riser."), Text("of your reading here happens in the morning."),
+                        Text("An early riser."),
+                        Text("of your reading here happens in the morning."),
                         Text("Early riser"), Text("read in the morning")
                     )
                 case .afternoon:
                     (
-                        Text("An afternoon habit."), Text("of your reading here happens in the afternoon."),
+                        Text("An afternoon habit."),
+                        Text("of your reading here happens in the afternoon."),
                         Text("Afternoon reader"), Text("read in the afternoon")
                     )
                 case .evening:
                     (
-                        Text("An evening ritual."), Text("of your reading here happens in the evening."),
+                        Text("An evening ritual."),
+                        Text("of your reading here happens in the evening."),
                         Text("Evening reader"), Text("read in the evening")
                     )
                 case .night:
                     (
-                        Text("A creature of the night."), Text("of your reading here happens at night."),
+                        Text("A creature of the night."),
+                        Text("of your reading here happens at night."),
                         Text("Night owl"), Text("read at night")
                     )
                 }
@@ -479,7 +511,8 @@ struct InsightsScreen: View {
                     ?? Text("most-read in your library."),
                 line: Line(
                     label: Text("Most-read"), value: ReadingFormat.ordinal(rank),
-                    detail: snapshot.beats.map { Text("more than \($0)% of your series") } ?? Text("in your library")),
+                    detail: snapshot.beats.map { Text("more than \($0)% of your series") }
+                        ?? Text("in your library")),
                 visual: .rows(snapshot.read))
         }
 
@@ -509,7 +542,9 @@ private struct SummaryScroll<Content: View>: View {
     var body: some View {
         ScrollView { content }
             .scrollIndicators(.hidden)
-            .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y + $0.contentInsets.top } action: { _, offset in
+            .onScrollGeometryChange(for: CGFloat.self) {
+                $0.contentOffset.y + $0.contentInsets.top
+            } action: { _, offset in
                 scroll = offset
             }
             .foregroundStyle(.white)

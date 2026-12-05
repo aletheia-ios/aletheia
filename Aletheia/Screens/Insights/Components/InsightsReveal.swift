@@ -27,7 +27,8 @@ struct InsightsReveal: TextRenderer, Animatable {
         let window = 1 - Layout.spread
 
         for (index, glyph) in glyphs.enumerated() {
-            let start = glyphs.count > 1 ? Layout.spread * Double(index) / Double(glyphs.count - 1) : 0
+            let start =
+                glyphs.count > 1 ? Layout.spread * Double(index) / Double(glyphs.count - 1) : 0
             let local = min(max((progress - start) / window, 0), 1)
 
             var copy = context
