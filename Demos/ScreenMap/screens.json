@@ -4924,6 +4924,34 @@
       "kind": "screen",
       "state": "shown",
       "shotVersion": "1.8.0"
+    },
+    {
+      "id": "reader.comments.collapsed",
+      "title": "Comments",
+      "area": "reader",
+      "kind": "sheet",
+      "state": "collapsed"
+    },
+    {
+      "id": "reader.comments.fetched-replies",
+      "title": "Comments",
+      "area": "reader",
+      "kind": "sheet",
+      "state": "fetched-replies"
+    },
+    {
+      "id": "reader.comments.twin-sources",
+      "title": "Comments",
+      "area": "reader",
+      "kind": "sheet",
+      "state": "twin-sources"
+    },
+    {
+      "id": "reader.sources.twin-sources",
+      "title": "Read From",
+      "area": "reader",
+      "kind": "sheet",
+      "state": "twin-sources"
     }
   ],
   "edges": [
@@ -10932,6 +10960,48 @@
       "to": "details.covers.cover-unavailable",
       "trigger": "A cover or thumbnail fails to load",
       "gesture": "auto"
+    },
+    {
+      "from": "reader.comments.populated",
+      "to": "reader.comments.collapsed",
+      "trigger": "Tap \"Hide replies\"",
+      "gesture": "tap"
+    },
+    {
+      "from": "reader.comments.collapsed",
+      "to": "reader.comments.populated",
+      "trigger": "Tap \"Show 2 replies\"",
+      "gesture": "tap"
+    },
+    {
+      "from": "reader.comments.populated",
+      "to": "reader.comments.fetched-replies",
+      "trigger": "Tap \"3 more replies\"",
+      "gesture": "tap"
+    },
+    {
+      "from": "reader.comments.fetched-replies",
+      "to": "reader.comments.collapsed",
+      "trigger": "Tap \"Hide replies\" under the fetched replies",
+      "gesture": "tap"
+    },
+    {
+      "from": "reader.comments.populated",
+      "to": "reader.comments.twin-sources",
+      "trigger": "Open Comments on a series whose two sources share a name",
+      "gesture": "auto"
+    },
+    {
+      "from": "reader.comments.twin-sources",
+      "to": "reader.comments.twin-sources",
+      "trigger": "Tap the other source pill, then back",
+      "gesture": "tap"
+    },
+    {
+      "from": "reader.main.overlay-shown",
+      "to": "reader.sources.twin-sources",
+      "trigger": "Tap the source icon in the header on a series whose two sources share a name",
+      "gesture": "tap"
     }
   ]
 }
