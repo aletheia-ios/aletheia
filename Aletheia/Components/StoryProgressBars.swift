@@ -202,7 +202,9 @@ final class StoryProgressBarsView: UIView {
     }
 
     private func rebuild(count: Int) {
-        tracks.forEach { $0.removeFromSuperlayer() }
+        for track in tracks {
+            track.removeFromSuperlayer()
+        }
         tracks = (0..<count).map { _ in
             let track = CALayer()
             track.backgroundColor =
@@ -219,7 +221,9 @@ final class StoryProgressBarsView: UIView {
             track.addSublayer(fill)
             return fill
         }
-        tracks.forEach { layer.addSublayer($0) }
+        for track in tracks {
+            layer.addSublayer(track)
+        }
         setNeedsLayout()
     }
 

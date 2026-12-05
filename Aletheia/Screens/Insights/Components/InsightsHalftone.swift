@@ -117,9 +117,13 @@ final class HalftoneView: UIView {
         guard next != setup, next.size.width > 0, next.size.height > 0 else { return }
         setup = next
 
-        glows.forEach { $0.removeFromSuperlayer() }
+        for glow in glows {
+            glow.removeFromSuperlayer()
+        }
         far?.removeFromSuperlayer()
-        patterns.forEach { $0.removeFromSuperlayer() }
+        for pattern in patterns {
+            pattern.removeFromSuperlayer()
+        }
         glows = []
         masks = []
         patterns = []
@@ -205,7 +209,9 @@ final class HalftoneView: UIView {
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         for index in glows.indices {
-            (masks[index] + [glows[index]]).forEach { settle($0, index: index) }
+            for sublayer in masks[index] + [glows[index]] {
+                settle(sublayer, index: index)
+            }
         }
         CATransaction.commit()
     }
