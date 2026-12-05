@@ -77,7 +77,7 @@ final class IdleCPU: ScreenMapCase {
             advanceStory()
             restartPage()
         } endingEveryWindow: {
-            XCTAssertTrue(app.text("Your week in reading").exists, "the week page turned inside the window")
+            expect(app.text("Your week in reading"))
         }
     }
 
@@ -86,7 +86,7 @@ final class IdleCPU: ScreenMapCase {
             openPicks(hold: ["wrapped-paused"])
             expect(app.text("Your week in reading"))
         } endingEveryWindow: {
-            XCTAssertTrue(app.text("Your week in reading").exists, "the week page turned inside the window")
+            expect(app.text("Your week in reading"))
         }
     }
 
