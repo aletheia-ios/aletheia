@@ -3,7 +3,7 @@
 
 cd "$(dirname "$0")/../.." || exit 1
 
-# Each file allowed its own chain, how many KFImage( or KFAnimatedImage( sites it may hold, and why.
+# Each file allowed its own chain, exactly how many KFImage or KFAnimatedImage calls it holds, and why.
 allowed='Aletheia/Components/CommentMedia.swift 1 animated comment media: Kingfisher downsampling drops animation
 Aletheia/Screens/Reader/Components/ReaderCommentsSheet.swift 1 animated comment avatars: Kingfisher downsampling drops animation
 Aletheia/Components/SourceIcon.swift 1 small source icons: local files fit in a fixed square, no placeholder
@@ -13,7 +13,7 @@ Aletheia/Screens/Details/Components/Metadata/DetailsCovers.swift 2 covers backdr
 Aletheia/Screens/Bookmarks/PanelBookmarkDetailScreen.swift 1 panel zoom viewer: zoomable, full size'
 
 sites=$(
-    grep -rn -e 'KFImage(' -e 'KFAnimatedImage(' Aletheia --include='*.swift' |
+    grep -rnoF -e 'KFImage(' -e 'KFAnimatedImage(' -e 'KFImage.url(' -e 'KFAnimatedImage.url(' Aletheia --include='*.swift' |
         grep -v '^Aletheia/Components/CoverImage.swift:' |
         cut -d: -f1,2
 )
@@ -23,10 +23,20 @@ over=$(
         [ "$count" -gt "${limit:-0}" ] && printf '%s\n' "$sites" | grep "^$file:"
     done
 )
+under=$(
+    printf '%s\n' "$allowed" | while read -r file limit reason; do
+        count=$(printf '%s\n' "$sites" | grep -c "^$file:")
+        [ "$count" -lt "$limit" ] && printf '%s: %s sites, allowed %s. Lower its count in allowed, or remove its line if none are left.\n' "$file" "$count" "$limit"
+    done
+)
 
-if [ -n "$over" ]; then
+if [ -n "$over" ] || [ -n "$under" ]; then
     echo "cover pipeline: KFImage( sites outside CoverImage.swift beyond the allowed list:"
-    printf '%s\n' "$over"
+    if [ -n "$over" ]; then printf '%s\n' "$over"; fi
+    if [ -n "$under" ]; then
+        echo "cover pipeline: allowed counts above the sites in the tree:"
+        printf '%s\n' "$under"
+    fi
     echo "A hand-built KFImage chain copies CoverImage's decode size, placeholder and fade, and"
     echo "the copies drift: ALE-25's Saved Panels grid and recommendation feed re-faded on load"
     echo "until each moved back to CoverImage. Use CoverImage(url:, decode: .fill(size)), with"
