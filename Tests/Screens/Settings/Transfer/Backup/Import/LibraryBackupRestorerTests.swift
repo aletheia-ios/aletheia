@@ -476,6 +476,25 @@ final class LibraryBackupRestorerTests {
     }
 
     @Test
+    func mihonSourceWithoutIDSkipped() async throws {
+        var backup = try await Self.backup(Self.mihonSource)
+        for index in backup.sources.indices {
+            backup.sources[index].clearExternalID()
+        }
+        let client = try DatabaseClient(inMemory: ())
+
+        let summary = await restore(backup, into: client, installed: [])
+
+        let sources = try await client.reader.read { try SourceRecord.fetchAll($0) }
+        let origins = try await client.reader.read { try OriginRecord.fetchAll($0) }
+        #expect(sources.isEmpty)
+        #expect(summary.disconnectedCount == 1)
+        #expect(summary.restoredCount == 0)
+        #expect(origins.count == 1)
+        #expect(origins.first?.sourceId == nil)
+    }
+
+    @Test
     func claims() async throws {
         let backup = try await Self.backup(Self.twoSources)
         let client = try DatabaseClient(inMemory: ())

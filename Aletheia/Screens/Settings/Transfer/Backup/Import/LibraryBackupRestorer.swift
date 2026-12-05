@@ -126,11 +126,16 @@ enum LibraryBackupRestorer {
                 continue
             }
 
+            let isMihon = source.hasEcosystem && source.ecosystem == SourceEcosystemID.mihon
+            if isMihon && !source.hasExternalID {
+                failures.record(
+                    "backup restore skipped source '\(source.slug)' - mihon source has no external id",
+                    level: .warning, category: .backup, log: log)
+                continue
+            }
+
             let listURL = source.listURL.isEmpty ? nil : URL(string: source.listURL)
             let record: SourceRecord
-            let isMihon =
-                source.hasEcosystem && source.ecosystem == SourceEcosystemID.mihon
-                && source.hasExternalID
             if isMihon {
                 record = SourceRecord(
                     mihon: source.externalID,
