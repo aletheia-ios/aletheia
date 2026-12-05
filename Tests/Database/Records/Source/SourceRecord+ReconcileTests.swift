@@ -34,7 +34,10 @@ struct SourceRecordReconcileTests {
         let client = try DatabaseClient(inMemory: ())
         _ = try await client.writer.write { db in try Seed.source("moe.test.gone", in: db) }
 
-        try await client.writer.write { db in try SourceRecord.reconcile(with: [], in: db) }
+        try await client.writer.write { db in
+            try SourceRecord.reconcile(
+                with: [], scope: { $0.ecosystem == SourceEcosystemID.aletheia }, in: db)
+        }
 
         let row = try #require(try row("moe.test.gone", in: client))
         #expect(row.installed == false)
@@ -49,7 +52,10 @@ struct SourceRecordReconcileTests {
             return (source, try Seed.origin(series: series, source: source, in: db))
         }
 
-        try await client.writer.write { db in try SourceRecord.reconcile(with: [], in: db) }
+        try await client.writer.write { db in
+            try SourceRecord.reconcile(
+                with: [], scope: { $0.ecosystem == SourceEcosystemID.aletheia }, in: db)
+        }
 
         let stored = try await client.reader.read { db in
             try OriginRecord.fetchOne(db, key: origin.id!.rawValue)
@@ -69,7 +75,9 @@ struct SourceRecordReconcileTests {
         }
 
         try await client.writer.write { db in
-            try SourceRecord.reconcile(with: [package("moe.test.kept")], in: db)
+            try SourceRecord.reconcile(
+                with: [package("moe.test.kept")],
+                scope: { $0.ecosystem == SourceEcosystemID.aletheia }, in: db)
         }
 
         let row = try #require(try row("moe.test.kept", in: client))
@@ -88,7 +96,9 @@ struct SourceRecordReconcileTests {
         let client = try DatabaseClient(inMemory: ())
 
         try await client.writer.write { db in
-            try SourceRecord.reconcile(with: [package("moe.test.new", name: "New")], in: db)
+            try SourceRecord.reconcile(
+                with: [package("moe.test.new", name: "New")],
+                scope: { $0.ecosystem == SourceEcosystemID.aletheia }, in: db)
         }
 
         let row = try #require(try row("moe.test.new", in: client))

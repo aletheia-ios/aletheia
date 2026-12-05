@@ -10,12 +10,12 @@ import GRDB
 
 extension SourceRecord {
     static func reconcile(
-        with sources: [SourceRecord], scope: ((SourceRecord) -> Bool)? = nil,
+        with sources: [SourceRecord], scope: (SourceRecord) -> Bool,
         in db: Database
     ) throws {
         let incoming = Dictionary(
             sources.map { ($0.slug, $0) }, uniquingKeysWith: { first, _ in first })
-        let existing = try SourceRecord.fetchAll(db).filter { scope?($0) ?? true }
+        let existing = try SourceRecord.fetchAll(db).filter(scope)
         let existingBySlug = Dictionary(
             existing.map { ($0.slug, $0) }, uniquingKeysWith: { first, _ in first })
 
