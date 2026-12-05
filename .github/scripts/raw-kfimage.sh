@@ -3,7 +3,7 @@
 
 cd "$(dirname "$0")/../.." || exit 1
 
-max=${KFIMAGE_MAX:-9}
+max=${KFIMAGE_MAX:-7}
 raw=$(
     find Aletheia -name '*.swift' ! -path 'Aletheia/Components/CoverImage.swift' | while read -r file; do
         awk -v file="$file" '
@@ -34,7 +34,6 @@ if [ "$count" -gt "$max" ]; then
     echo "Allowed full-size sites:"
     echo "  PanelBookmarkDetailScreen.swift: the panel preview and zoom viewer (shown at full width and zoomable)."
     echo "  DetailsCovers.swift: the zoom viewer (zoomable) and the Artwork hero (.original, the full artwork)."
-    echo "  DetailsTrackerLink.swift and DetailsTracking.swift: tracker thumbnails (small tracker images)."
     echo "  SourceIcon.swift: small source icons."
     echo "  CommentMedia.swift and ReaderCommentsSheet.swift: animated comment media and avatars (Kingfisher's downsampling drops animation)."
     printf '%s\n' "$raw"
