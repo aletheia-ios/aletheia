@@ -25,19 +25,22 @@ yet.
 | `sh MihonRuntime/host/build-host.sh` | Builds the host tools |
 | `sh MihonRuntime/openj9/build-all.sh` | Runs the OpenJ9 macOS and iOS builds, then packages the jre and copies in the host jar |
 | `sh MihonRuntime/openj9/build-openj9-runtime.sh` | Compiles the shim for the device and simulator SDKs, links it against the prelinked `libopenj9.a` and creates the xcframework |
-| `sh MihonRuntime/publish-runtime.sh` | Packages and publishes a new version (maintainers only) |
+| `sh MihonRuntime/publish-runtime.sh` | Packages and publishes a new version, and rewrites `runtime.lock.json` (maintainers only) |
+| `sh MihonRuntime/tests/tooling.sh` | Tests the fetch and check scripts in a temporary sandbox; needs a warm cache from `fetch-runtime.sh` |
 
 `fetch-runtime.sh` needs `jq`, `curl`, `shasum` and `tar` with xz support. `check-runtime.sh` needs
 `jq` and `shasum`. Rebuilding needs a JDK 21 `JAVA_HOME`, Gradle (through the oneechan-runtime
 wrapper), ProGuard and Xcode. `publish-runtime.sh` needs `jq`, `shasum`, `tar`, `xz` (or the `XZ`
-variable pointing at one) and `rclone` with the `r2:aletheia-assets` remote.
+variable pointing at one) and an `rclone` remote named `r2` that can write to the `aletheia-assets`
+bucket.
 
 `RUNTIME_BASE` overrides the download base URL with a mirror. The lock's paths and sha256 values
 still apply, so a mirror must serve the same bytes.
 
 `ONEECHAN_RUNTIME_DIR` points the OpenJ9 build at a oneechan-runtime `jvm-ios` checkout. Its
-default is `MihonRuntime/.build/oneechan-runtime/jvm-ios`, and an override must be at the pinned
-commit.
+default is `MihonRuntime/.build/oneechan-runtime/jvm-ios`. `host/build-host.sh` clones the whole
+repository to `MihonRuntime/.build/oneechan-runtime`; `ONEECHAN_SRC` sets that clone's path instead.
+An override must be at the pinned commit.
 
 The pin and provenance live in `MihonRuntime/runtime.lock.json` and
 `MihonRuntime/THIRD_PARTY_NOTICES.md`.

@@ -128,15 +128,16 @@ xcodebuild test -project Aletheia.xcodeproj -scheme Aletheia \
 ### JVM runtime
 
 The app does not load the runtime yet, so an ordinary Xcode build and `xcodebuild test` do not
-need it. Nothing in this section is required to build or test the app.
+need it. Nothing in this section is required to build or test the app locally. CI's test job
+fetches the runtime and runs `sh MihonRuntime/tests/tooling.sh` before the tests.
 
 To install the pinned runtime, run `sh MihonRuntime/fetch-runtime.sh`. To check that it is
 installed and matches the lock, run `sh MihonRuntime/check-runtime.sh`, which exits 0 only when it
 matches.
 
 The pin is `MihonRuntime/runtime.lock.json`, runtime version `2026-11-19-4a414a0`, with a sha256
-for each archive. Archives are cached under `~/Library/Caches/Aletheia/runtimes` and are only used
-when their sha256 matches the lock.
+for each archive. Archives are cached under `~/Library/Caches/Aletheia/runtimes`. A cached archive
+whose sha256 does not match the lock stops `fetch-runtime.sh` until you delete it.
 
 To rebuild the runtime from source, run, in this order:
 
@@ -150,8 +151,10 @@ Doing so needs a JDK 21, Gradle (through the oneechan-runtime checkout's wrapper
 Xcode.
 
 `ONEECHAN_RUNTIME_DIR` is the oneechan-runtime `jvm-ios` checkout the OpenJ9 build runs from. Its
-default is `MihonRuntime/.build/oneechan-runtime/jvm-ios`, which `host/build-host.sh` clones at the
-pinned commit. If you point it at another checkout, that checkout must be at the same commit.
+default is `MihonRuntime/.build/oneechan-runtime/jvm-ios`. `host/build-host.sh` clones the whole
+oneechan-runtime repository to `MihonRuntime/.build/oneechan-runtime` (set `ONEECHAN_SRC` to use
+another path) and checks out the pinned commit; `jvm-ios` is a folder inside that clone. If you
+point `ONEECHAN_RUNTIME_DIR` at another checkout, that checkout must be at the same commit.
 
 Xcode Cloud fetches the runtime through `ci_scripts/ci_post_clone.sh`.
 
