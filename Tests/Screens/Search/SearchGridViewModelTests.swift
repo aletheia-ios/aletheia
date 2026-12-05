@@ -459,6 +459,6 @@ private final class Gate {
     func open() {
         let released = parked
         parked = []
-        released.forEach { $0.resume() }
+        for continuation in released { continuation.resume() }
     }
 }
