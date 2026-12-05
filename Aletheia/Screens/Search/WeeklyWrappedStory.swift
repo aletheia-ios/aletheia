@@ -38,13 +38,8 @@ struct WeeklyWrappedStory: View {
 
     private enum Layout {
         static let duration: TimeInterval = 11
-        static let pop = Animation.spring(duration: 0.45, bounce: 0.4)
-        static let activeBar: CGFloat = 1.6
         static let holdThreshold: TimeInterval = 0.22
         static let swap: TimeInterval = 0.35
-        static let barHeight: CGFloat = 3
-        static let barSpacing: CGFloat = 4
-        static let trackOpacity = 0.3
         static let strength = 0.55
         static let backZone: CGFloat = 1.0 / 3
         static let tones: [Color] = [Color("appPurple"), Color("appOrange"), Color("appGreen"), Color("appBlue")]
@@ -101,7 +96,10 @@ struct WeeklyWrappedStory: View {
         .safeAreaInset(edge: .top) {
             if story {
                 VStack(alignment: .trailing, spacing: dimensions.spacing.space8) {
-                    Bars(count: pages.count - 1)
+                    StoryProgressBars(
+                        count: pages.count - 1, index: index, elapsed: elapsed, resumed: resumed,
+                        playing: !(paused || voiceOver), duration: Layout.duration, pop: true
+                    )
                     Button("Skip") { index = pages.count - 1 }
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(.white)
@@ -167,32 +165,6 @@ struct WeeklyWrappedStory: View {
     private func restartClock() {
         elapsed = 0
         resumed = .now
-    }
-
-    private func Bars(count: Int) -> some View {
-        TimelineView(.animation(minimumInterval: nil, paused: paused || voiceOver)) { timeline in
-            let running = paused || voiceOver ? elapsed : elapsed + timeline.date.timeIntervalSince(resumed)
-            let progress = min(running / Layout.duration, 1)
-
-            HStack(spacing: Layout.barSpacing) {
-                ForEach(0..<count, id: \.self) { bar in
-                    Capsule()
-                        .fill(.white.opacity(Layout.trackOpacity))
-                        .overlay(alignment: .leading) {
-                            GeometryReader { geo in
-                                Capsule()
-                                    .fill(.white)
-                                    .frame(width: geo.size.width * (bar < index ? 1 : bar == index ? progress : 0))
-                                    .animation(Layout.pop, value: index)
-                            }
-                        }
-                        .frame(height: Layout.barHeight)
-                        .scaleEffect(y: bar == index ? Layout.activeBar : 1)
-                        .animation(Layout.pop, value: index)
-                }
-            }
-        }
-        .accessibilityHidden(true)
     }
 }
 

@@ -14,7 +14,7 @@ struct CoverImage: View {
     var slug: String? = nil
     var sourceID: Int64? = nil
     var contentMode: SwiftUI.ContentMode = .fill
-    var placeholderOpacity: Double = 0.1
+    var placeholderOpacity: Double = ShimmerStyle.fill
     let decode: Decode
     var onLoad: ((CGSize) -> Void)? = nil
 

@@ -45,6 +45,13 @@ extension Compositor {
             }
         }
 
+        #if DEBUG
+            private enum Demo {
+                static let done: Int64 = 120_000_000
+                static let total: Int64 = 480_000_000
+            }
+        #endif
+
         let service: RecommendationsService
         private let downloader: ModelDownloader
         private let log: AppLog
@@ -81,7 +88,18 @@ extension Compositor {
         }
 
         func state(_ option: RecommendationModelOption) -> ModelState {
-            states[option.packId] ?? ModelState()
+            #if DEBUG
+                if DemoMode.holds("recommendations-downloading"),
+                    option.packId == RecommendationModelOption.all.first?.packId
+                {
+                    var held = states[option.packId] ?? ModelState()
+                    held.operation = .downloading
+                    held.done = Demo.done
+                    held.total = Demo.total
+                    return held
+                }
+            #endif
+            return states[option.packId] ?? ModelState()
         }
 
         func isSelected(_ option: RecommendationModelOption) -> Bool {
@@ -109,7 +127,8 @@ extension Compositor {
                         "\(option.name) update check failed - \(error)", category: .recommendations)
                     if case ModelError.unsupportedContract = error {
                         update(option) {
-                            $0.failure = Failure(presenting: error, fallback: "Couldn't Download Model")
+                            $0.failure = Failure(
+                                presenting: error, fallback: "Couldn't Download Model")
                         }
                     }
                 }
@@ -187,7 +206,8 @@ extension Compositor {
                             "\(subject) downloaded in \(ModelDownloader.elapsed(since: started))",
                             category: .recommendations)
                     } else {
-                        subject = "\(option.name) \(ModelDownloader.installed(option)?.version ?? "unknown")"
+                        subject =
+                            "\(option.name) \(ModelDownloader.installed(option)?.version ?? "unknown")"
                     }
                     step = "prepare"
                     update(option) { $0.operation = .installing }
@@ -204,7 +224,8 @@ extension Compositor {
                     update(option) {
                         $0.failure = Failure(
                             presenting: error,
-                            fallback: download ? "Couldn't Download Model" : "Couldn't Install Model")
+                            fallback: download
+                                ? "Couldn't Download Model" : "Couldn't Install Model")
                     }
                 }
             }
@@ -226,7 +247,9 @@ extension Compositor {
             task.finish()
         }
 
-        private func update(_ option: RecommendationModelOption, _ change: (inout ModelState) -> Void) {
+        private func update(
+            _ option: RecommendationModelOption, _ change: (inout ModelState) -> Void
+        ) {
             change(&states[option.packId, default: ModelState()])
         }
     }

@@ -43,9 +43,6 @@ struct InsightsScreen: View {
     private enum Layout {
         static let duration: TimeInterval = 5.5
         static let holdThreshold: TimeInterval = 0.22
-        static let barHeight: CGFloat = 3
-        static let barSpacing: CGFloat = 4
-        static let trackOpacity: Double = 0.3
         static let barMargin: CGFloat = 20
         static let pageStrength = 0.55
         static let minute: TimeInterval = 60
@@ -115,7 +112,10 @@ struct InsightsScreen: View {
         }
         .safeAreaInset(edge: .top) {
             if current != nil, !onSummary {
-                Bars(count: pages.count)
+                StoryProgressBars(
+                    count: pages.count - 1, index: index, elapsed: elapsed, resumed: resumed,
+                    playing: !(paused || voiceOver), duration: Layout.duration, pop: false
+                )
                     .padding(.horizontal, Layout.barMargin)
                     .padding(.vertical, 8)
             }
@@ -266,30 +266,6 @@ struct InsightsScreen: View {
         .stroke(InsightsPaper.printed.opacity(0.4), style: StrokeStyle(lineWidth: 1.5, dash: Layout.ticketDash))
         .frame(height: 1)
         .clipped()
-    }
-
-    private func Bars(count: Int) -> some View {
-        TimelineView(.animation(minimumInterval: nil, paused: paused || voiceOver)) { timeline in
-            let running = paused || voiceOver ? elapsed : elapsed + timeline.date.timeIntervalSince(resumed)
-            let progress = min(running / Layout.duration, 1)
-
-            HStack(spacing: Layout.barSpacing) {
-                ForEach(0..<(count - 1), id: \.self) { bar in
-                    Capsule()
-                        .fill(.white.opacity(Layout.trackOpacity))
-                        .overlay(alignment: .leading) {
-                            GeometryReader { geo in
-                                Capsule()
-                                    .fill(.white)
-                                    .frame(width: geo.size.width * (bar < index ? 1 : bar == index ? progress : 0))
-                            }
-                        }
-                        .frame(height: Layout.barHeight)
-                }
-            }
-        }
-        .frame(maxWidth: .infinity)
-        .accessibilityHidden(true)
     }
 
     private func Press(count: Int) -> some Gesture {

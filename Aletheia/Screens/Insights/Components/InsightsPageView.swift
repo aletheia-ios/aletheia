@@ -82,7 +82,6 @@ struct InsightsPageView: View {
         static let bigScale: CGFloat = 0.35
         static let count: TimeInterval = 1.1
         static let wave: TimeInterval = 1.3
-        static let breath: TimeInterval = 1.2
         static let leadDelay: Double = 0.05
         static let bigDelay: Double = 0.3
         static let tailDelay: Double = 0.65
@@ -140,15 +139,7 @@ struct InsightsPageView: View {
         .padding(.horizontal, Layout.margin)
         .overlay(alignment: .bottomTrailing) {
             if page.kind == .intro {
-                page.tail
-                    .font(.subheadline)
-                    .fontWeight(.semibold)
-                    .foregroundStyle(.white.opacity(0.8))
-                    .phaseAnimator([1, 0.5]) { content, opacity in
-                        content.opacity(opacity)
-                    } animation: { _ in
-                        .easeInOut(duration: Layout.breath)
-                    }
+                InsightsHint(text: page.tail)
                     .modifier(Rise(shown: shown, delay: Layout.tailDelay + Layout.wave))
                     .padding(.horizontal, Layout.margin)
                     .padding(.bottom, Layout.hintBottom)
