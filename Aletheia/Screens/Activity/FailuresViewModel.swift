@@ -70,7 +70,7 @@ final class FailuresViewModel {
         guard stream == nil else { return }
 
         #if DEBUG
-        if DemoMode.holds("failures") { return }
+            if DemoMode.holds("failures") { return }
         #endif
 
         stream = Task { [weak self, database] in
@@ -78,7 +78,7 @@ final class FailuresViewModel {
                 ValueObservation
                 .tracking { db -> (origins: [Entry], links: [TrackerEntry]) in
                     #if DEBUG
-                    try DemoMode.fault("failures")
+                        try DemoMode.fault("failures")
                     #endif
 
                     return (origins: try Self.stored(in: db), links: try Self.links(in: db))

@@ -112,7 +112,11 @@ extension FailuresScreen {
                             }
                         } header: {
                             Header(section, vm: vm)
-                                .padding(.top, section.id == vm.sections.first?.id ? 0 : dimensions.spacing.space24)
+                                .padding(
+                                    .top,
+                                    section.id == vm.sections.first?.id
+                                        ? 0 : dimensions.spacing.space24
+                                )
                                 .transition(cardTransition)
                         }
                     }
@@ -340,7 +344,9 @@ extension FailuresScreen {
         }
     }
 
-    fileprivate func RowCard(_ entry: FailuresViewModel.Entry, marker: String?, vm: FailuresViewModel)
+    fileprivate func RowCard(
+        _ entry: FailuresViewModel.Entry, marker: String?, vm: FailuresViewModel
+    )
         -> some View
     {
         HStack(spacing: 0) {

@@ -46,7 +46,7 @@ final class StatsViewModel {
                 ValueObservation
                 .tracking { db in
                     #if DEBUG
-                    try DemoMode.fault("activity-stats")
+                        try DemoMode.fault("activity-stats")
                     #endif
 
                     return try Self.stored(asOf: asOf, heatKey: heatKey, in: db)
@@ -203,10 +203,12 @@ final class StatsViewModel {
                     RichfulEntryView.Columns.authors,
                     RichfulEntryView.Columns.totalChapterCount,
                     RichfulEntryView.Columns.readChapterCount,
-                    RichfulEntryView.Columns.lastReadChapterNumber)
+                    RichfulEntryView.Columns.lastReadChapterNumber
+                )
                 .filter(seriesIds.contains(RichfulEntryView.Columns.seriesId))
         )
-        .reduce(into: [Int64: (authors: String?, total: Int, read: Int, last: Double?)]()) { out, row in
+        .reduce(into: [Int64: (authors: String?, total: Int, read: Int, last: Double?)]()) {
+            out, row in
             let authors: String? = row[RichfulEntryView.Columns.authors]
             out[row[RichfulEntryView.Columns.seriesId]] = (
                 authors?.isEmpty == true ? nil : authors,
@@ -265,7 +267,9 @@ final class StatsViewModel {
                 let date: Date = row["readDate"]
                 let id: Int64 = row["sessionId"]
                 guard out[id].map({ $0.1 < date }) ?? true else { return }
-                out[id] = (SessionDetail.Reading(number: row["number"], progress: row["progress"]), date)
+                out[id] = (
+                    SessionDetail.Reading(number: row["number"], progress: row["progress"]), date
+                )
             }
             .mapValues(\.0)
 
@@ -291,7 +295,9 @@ final class StatsViewModel {
                 arguments: StatementArguments(placed) + StatementArguments(placedNumbers)
             )
             .reduce(into: [Int64: [Double: (id: Int64, progress: Double)]]()) { out, row in
-                out[row["seriesId"], default: [:]][row["number"]] = (row["chapterId"], row["progress"])
+                out[row["seriesId"], default: [:]][row["number"]] = (
+                    row["chapterId"], row["progress"]
+                )
             }
 
         return sessions.reduce(into: [Int64: SessionDetail]()) { out, session in

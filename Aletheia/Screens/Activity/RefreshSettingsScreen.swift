@@ -150,7 +150,9 @@ struct RefreshSettingsScreen: View {
 
     private var showsRefreshDisabled: Bool {
         #if DEBUG
-        if DemoMode.holds("refresh-bg-off") || DemoMode.holds("refresh-denied") { return automatic }
+            if DemoMode.holds("refresh-bg-off") || DemoMode.holds("refresh-denied") {
+                return automatic
+            }
         #endif
 
         return automatic && refreshStatus == .denied

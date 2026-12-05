@@ -170,8 +170,9 @@ extension ReadingActivitySection {
                 if let bucket = activeBucket(snapshot) {
                     BucketSessions(
                         bucket, sessions: snapshot.recent, details: snapshot.details,
-                        blurred: snapshot.blurred, granularity: activeGranularity)
-                        .transition(.replace(reduceMotion: reduceMotion))
+                        blurred: snapshot.blurred, granularity: activeGranularity
+                    )
+                    .transition(.replace(reduceMotion: reduceMotion))
                 }
             }
             .animation(.settle, value: selected)
