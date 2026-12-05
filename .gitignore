@@ -13,3 +13,6 @@ xcuserdata/
 
 # demo capture helpers
 __pycache__/
+# mihon runtime build
+MihonRuntime/.build/
+MihonRuntime/out/
