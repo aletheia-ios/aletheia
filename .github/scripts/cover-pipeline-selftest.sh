@@ -1,5 +1,5 @@
 #!/bin/sh
-# Test: cover-pipeline.sh fails a new hand-built KFImage chain and an extra one in an allowed file (ALE-26).
+# Test: cover-pipeline.sh passes the tree and fails new, extra, removed and same-line KFImage calls (ALE-26).
 
 cd "$(dirname "$0")/../.." || exit 1
 
@@ -14,18 +14,61 @@ copy_tree() {
         cp .github/scripts/cover-pipeline.sh "$dir/.github/scripts/cover-pipeline.sh"
 }
 
-first="$tmp/new-file"
-copy_tree "$first" || exit 1
-printf 'let planted = KFImage(url)\n' >"$first/Aletheia/Components/Planted.swift"
-if (cd "$first" && sh .github/scripts/cover-pipeline.sh >/dev/null 2>&1); then
-    echo "cover-pipeline.sh passed a new file with a hand-built KFImage chain."
+# Runs the copied check in $1 and keeps its output beside the tree in $1.out.
+check() {
+    (cd "$1" && sh .github/scripts/cover-pipeline.sh) >"$1.out" 2>&1
+}
+
+# Drops the first line of $1 that holds a KFImage( call.
+drop_first() {
+    awk 'index($0, "KFImage(") && !done { done = 1; next } { print }' "$1" >"$1.new" && mv "$1.new" "$1"
+}
+
+clean="$tmp/clean"
+copy_tree "$clean" || exit 1
+if ! check "$clean"; then
+    echo "cover-pipeline.sh failed on an unchanged copy of the tree."
     exit 1
 fi
 
-second="$tmp/third-site"
-copy_tree "$second" || exit 1
-printf 'let extra = KFImage(url)\n' >>"$second/Aletheia/Screens/Details/Components/Metadata/DetailsCovers.swift"
-if (cd "$second" && sh .github/scripts/cover-pipeline.sh >/dev/null 2>&1); then
-    echo "cover-pipeline.sh passed a third KFImage site in DetailsCovers.swift."
+new="$tmp/new-file"
+copy_tree "$new" || exit 1
+printf 'let planted = KFImage(url)\n' >"$new/Aletheia/Components/Planted.swift"
+if check "$new" || ! grep -q 'Planted.swift' "$new.out"; then
+    echo "cover-pipeline.sh did not name Planted.swift for a new file with a hand-built KFImage chain."
+    exit 1
+fi
+
+builder="$tmp/builder"
+copy_tree "$builder" || exit 1
+printf 'let builder = KFImage.url(url)\n' >"$builder/Aletheia/Components/Builder.swift"
+if check "$builder" || ! grep -q 'Builder.swift' "$builder.out"; then
+    echo "cover-pipeline.sh did not name Builder.swift for a new KFImage.url( builder."
+    exit 1
+fi
+
+third="$tmp/third-site"
+copy_tree "$third" || exit 1
+printf 'let extra = KFImage(url)\n' >>"$third/Aletheia/Screens/Details/Components/Metadata/DetailsCovers.swift"
+if check "$third" || ! grep -q 'DetailsCovers.swift' "$third.out"; then
+    echo "cover-pipeline.sh did not name DetailsCovers.swift for a third KFImage site."
+    exit 1
+fi
+
+removed="$tmp/removed-site"
+copy_tree "$removed" || exit 1
+drop_first "$removed/Aletheia/Screens/Details/Components/Metadata/DetailsCovers.swift"
+if check "$removed" || ! grep -q 'DetailsCovers.swift' "$removed.out"; then
+    echo "cover-pipeline.sh did not name DetailsCovers.swift after one of its two sites was removed."
+    exit 1
+fi
+
+same_line="$tmp/same-line"
+copy_tree "$same_line" || exit 1
+icon="$same_line/Aletheia/Components/SourceIcon.swift"
+drop_first "$icon"
+printf 'let a = KFImage(url); let b = KFImage(url)\n' >>"$icon"
+if check "$same_line" || ! grep -q 'SourceIcon.swift' "$same_line.out"; then
+    echo "cover-pipeline.sh did not name SourceIcon.swift for two KFImage calls on one line."
     exit 1
 fi
