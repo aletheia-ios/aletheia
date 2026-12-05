@@ -180,15 +180,17 @@ enum ReaderQueries {
 
     private static func shown(_ classification: Classification?) -> Classification? {
         #if DEBUG
-        DemoMode.visibleClassification(classification)
+            DemoMode.visibleClassification(classification)
         #else
-        classification
+            classification
         #endif
     }
 
     // MARK: Trackers
 
-    static func trackerLinks(series seriesId: SeriesRecord.ID) -> QueryInterfaceRequest<SeriesTrackerRecord> {
+    static func trackerLinks(series seriesId: SeriesRecord.ID) -> QueryInterfaceRequest<
+        SeriesTrackerRecord
+    > {
         SeriesTrackerRecord.filter(SeriesTrackerRecord.Columns.seriesId == seriesId.rawValue)
     }
 
@@ -200,10 +202,12 @@ enum ReaderQueries {
             lines.append("JOIN \(BestChapterView.databaseTableName) bc ON bc.chapterId = c.id")
         }
         lines.append(
-            "JOIN \(OriginRecord.databaseTableName) o ON o.id = c.\(ChapterRecord.Columns.originId.name)")
+            "JOIN \(OriginRecord.databaseTableName) o ON o.id = c.\(ChapterRecord.Columns.originId.name)"
+        )
         if ranked {
             lines.append(
-                "JOIN \(ScanlatorRecord.databaseTableName) sc ON sc.id = c.\(ChapterRecord.Columns.scanlatorId.name)")
+                "JOIN \(ScanlatorRecord.databaseTableName) sc ON sc.id = c.\(ChapterRecord.Columns.scanlatorId.name)"
+            )
         }
         var source =
             "LEFT JOIN \(SourceRecord.databaseTableName) src ON src.id = o.\(OriginRecord.Columns.sourceId.name)"

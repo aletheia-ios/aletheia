@@ -67,7 +67,8 @@ final class ReaderPresentation {
     func showIncognitoNotice(_ mode: IncognitoMode) {
         incognitoNoticeTask?.cancel()
         withAnimation(Notice.settle) { incognitoNotice = mode }
-        AccessibilityNotification.Announcement(String(localized: "Incognito. \(mode.status)")).post()
+        AccessibilityNotification.Announcement(String(localized: "Incognito. \(mode.status)"))
+            .post()
 
         incognitoNoticeTask = Task { @MainActor in
             try? await Task.sleep(for: Notice.incognito)

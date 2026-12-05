@@ -71,7 +71,8 @@ extension ReaderScreen {
                     .task { await vm.loadSlots() }
                 }
             }
-            .sheet(item: Binding(get: { vm?.explainingGap }, set: { vm?.explainingGap = $0 })) { gap in
+            .sheet(item: Binding(get: { vm?.explainingGap }, set: { vm?.explainingGap = $0 })) {
+                gap in
                 ReaderGapSheet(gap: gap)
             }
             .alert(
@@ -175,7 +176,9 @@ extension ReaderScreen {
             ) {
                 Button("OK", role: .cancel) {}
             } message: {
-                Text("Try the wand again. If it keeps failing, remove the Panel Detector in Settings > Translations, then get it again.")
+                Text(
+                    "Try the wand again. If it keeps failing, remove the Panel Detector in Settings > Translations, then get it again."
+                )
             }
             .sheet(isPresented: $presentation.showingTranslationMarkers) {
                 if let vm {

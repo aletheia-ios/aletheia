@@ -39,7 +39,8 @@ final class ReaderTrackers {
     }
 
     func load(_ links: [SeriesTrackerRecord]) {
-        rows = links
+        rows =
+            links
             .sorted { $0.tracker.rawValue < $1.tracker.rawValue }
             .map { link in
                 ReaderSeparatorModel.Tracker(
@@ -78,11 +79,12 @@ final class ReaderTrackers {
 
     func applyDefaults(mode: IncognitoMode) {
         let state: ReaderSeparatorModel.Tracker.State = mode.updatesTrackers ? .queued : .paused
-        status?.setTrackers(rows.map { row in
-            var row = row
-            row.state = state
-            return row
-        })
+        status?.setTrackers(
+            rows.map { row in
+                var row = row
+                row.state = state
+                return row
+            })
     }
 
     func mark(_ chapter: ReaderChapter, links: [SeriesTrackerRecord]) {

@@ -326,7 +326,8 @@ extension ReaderCommentsSheet {
                     .padding(.top, Layout.avatarSize + Layout.connectorInset)
                     .padding(
                         .leading,
-                        CGFloat(stepped) * Layout.indent + Layout.avatarSize / 2)
+                        CGFloat(stepped) * Layout.indent + Layout.avatarSize / 2
+                    )
                     .allowsHitTesting(false)
             }
         }
