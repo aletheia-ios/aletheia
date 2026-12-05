@@ -47,6 +47,17 @@ struct ChapterSlot: Identifiable, Hashable, Sendable {
         let sourceSlug: String?
         let sourceName: String?
         let sourceIcon: URL?
+        let sourceList: URL?
+
+        var displayedListHost: String? {
+            #if DEBUG
+            if DemoSources.shared != nil {
+                guard let host = sourceList?.host(), host.hasSuffix(".example") else { return nil }
+                return host
+            }
+            #endif
+            return sourceList?.host()
+        }
     }
 }
 
@@ -67,6 +78,7 @@ extension ChapterSlot {
         let originSlug: String
         let sourceSlug: String?
         let sourceName: String?
+        var sourceList: URL? = nil
     }
 
     static func group(_ rows: [Row], icon: (String) -> URL?) -> [ChapterSlot] {
@@ -87,7 +99,8 @@ extension ChapterSlot {
                 seriesSlug: row.originSlug,
                 sourceSlug: row.sourceSlug,
                 sourceName: row.sourceName,
-                sourceIcon: row.sourceSlug.flatMap(icon)
+                sourceIcon: row.sourceSlug.flatMap(icon),
+                sourceList: row.sourceList
             )
 
             if var open = current, open.number == row.number {

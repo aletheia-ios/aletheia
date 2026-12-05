@@ -53,6 +53,18 @@ struct ChapterSlotTests {
     }
 
     @Test
+    func sourceList() {
+        var first = row(1, number: 1)
+        let list = URL(string: "https://lists.example/index.json")!
+        first.sourceList = list
+        let rows = [first, row(2, number: 1)]
+
+        let slots = ChapterSlot.group(rows) { _ in nil }
+
+        #expect(slots[0].options.map(\.sourceList) == [list, nil])
+    }
+
+    @Test
     func downloaded() {
         let rows = [row(1, number: 1, path: "chapters/1"), row(2, number: 1)]
 
