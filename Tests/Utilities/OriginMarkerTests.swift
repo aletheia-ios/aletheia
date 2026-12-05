@@ -11,8 +11,10 @@ import Testing
 @Suite("OriginMarker")
 struct OriginMarkerTests {
 
-    private func peer(_ name: String, source: String?, series: String, host: String?) -> OriginMarker.Peer {
-        OriginMarker.Peer(name: name, sourceSlug: source, seriesSlug: series, listHost: host)
+    private func peer(
+        _ id: Int, _ name: String, source: String?, series: String, host: String?
+    ) -> OriginMarker.Peer<Int> {
+        OriginMarker.Peer(id: id, name: name, sourceSlug: source, seriesSlug: series, listHost: host)
     }
 
     @Test
@@ -57,120 +59,138 @@ struct OriginMarkerTests {
     @Test
     func markersUniqueNames() {
         let peers = [
-            peer("Tokyo", source: "moe.a", series: "y1YN", host: "lists.example"),
-            peer("Paris", source: "moe.b", series: "Ockd", host: nil),
+            peer(0, "Tokyo", source: "moe.a", series: "y1YN", host: "lists.example"),
+            peer(1, "Paris", source: "moe.b", series: "Ockd", host: nil),
         ]
 
         let markers = OriginMarker.markers(peers)
 
-        #expect(markers == [nil, nil])
+        #expect(markers == [:])
     }
 
     @Test
     func markersTwinInstalls() {
         let peers = [
-            peer("Tokyo", source: "moe.a", series: "y1YN", host: "lists.example"),
-            peer("Tokyo", source: "moe.b", series: "Ockd", host: "www.mirror.example"),
-            peer("Paris", source: "moe.c", series: "zz", host: nil),
+            peer(0, "Tokyo", source: "moe.a", series: "y1YN", host: "lists.example"),
+            peer(1, "Tokyo", source: "moe.b", series: "Ockd", host: "www.mirror.example"),
+            peer(2, "Paris", source: "moe.c", series: "zz", host: nil),
         ]
 
         let markers = OriginMarker.markers(peers)
 
-        #expect(markers == ["lists.example", "mirror.example", nil])
+        #expect(markers == [0: "lists.example", 1: "mirror.example"])
     }
 
     @Test
     func markersManualInstall() {
         let listed = [
-            peer("Tokyo", source: "moe.a", series: "y1YN", host: "lists.example"),
-            peer("Tokyo", source: "moe.b", series: "Ockd", host: nil),
+            peer(0, "Tokyo", source: "moe.a", series: "y1YN", host: "lists.example"),
+            peer(1, "Tokyo", source: "moe.b", series: "Ockd", host: nil),
         ]
         let long = [
-            peer("Tokyo", source: "moe.a", series: "y1YN", host: "averyveryverylonghost.example"),
-            peer("Tokyo", source: "moe.b", series: "Ockd", host: nil),
+            peer(0, "Tokyo", source: "moe.a", series: "y1YN", host: "averyveryverylonghost.example"),
+            peer(1, "Tokyo", source: "moe.b", series: "Ockd", host: nil),
         ]
 
-        #expect(OriginMarker.markers(listed) == ["lists.example", "installed manually"])
-        #expect(OriginMarker.markers(long) == ["averyveryverylonghos…", "installed manually"])
+        #expect(OriginMarker.markers(listed) == [0: "lists.example", 1: "installed manually"])
+        #expect(OriginMarker.markers(long) == [0: "averyveryverylonghos...", 1: "installed manually"])
     }
 
     @Test
     func markersSameHost() {
         let hosted = [
-            peer("Tokyo", source: "moe.a", series: "y1YN", host: "lists.example"),
-            peer("Tokyo", source: "moe.b", series: "Ockd", host: "lists.example"),
+            peer(0, "Tokyo", source: "moe.a", series: "y1YN", host: "lists.example"),
+            peer(1, "Tokyo", source: "moe.b", series: "Ockd", host: "lists.example"),
         ]
         let unhosted = [
-            peer("Tokyo", source: "moe.a", series: "y1YN", host: nil),
-            peer("Tokyo", source: "moe.b", series: "Ockd", host: nil),
+            peer(0, "Tokyo", source: "moe.a", series: "y1YN", host: nil),
+            peer(1, "Tokyo", source: "moe.b", series: "Ockd", host: nil),
         ]
 
-        #expect(OriginMarker.markers(hosted) == ["moe.a", "moe.b"])
-        #expect(OriginMarker.markers(unhosted) == ["moe.a", "moe.b"])
+        #expect(OriginMarker.markers(hosted) == [0: "moe.a", 1: "moe.b"])
+        #expect(OriginMarker.markers(unhosted) == [0: "moe.a", 1: "moe.b"])
     }
 
     @Test
     func markersSameSourceTwice() {
         let series = [
-            peer("Tokyo", source: "moe.a", series: "y1YN", host: "lists.example"),
-            peer("Tokyo", source: "moe.a", series: "Ockd", host: "lists.example"),
+            peer(0, "Tokyo", source: "moe.a", series: "y1YN", host: "lists.example"),
+            peer(1, "Tokyo", source: "moe.a", series: "Ockd", host: "lists.example"),
         ]
         let prefixClash = [
-            peer("Tokyo", source: "moe.a", series: "32d76d19-aaaa-1111", host: nil),
-            peer("Tokyo", source: "moe.a", series: "32d76d19-bbbb-2222", host: nil),
+            peer(0, "Tokyo", source: "moe.a", series: "32d76d19-aaaa-1111", host: nil),
+            peer(1, "Tokyo", source: "moe.a", series: "32d76d19-bbbb-2222", host: nil),
         ]
         let fullSlug = [
-            peer("Tokyo", source: "moe.a", series: "abcdefgh-1-ijklmnop", host: nil),
-            peer("Tokyo", source: "moe.a", series: "abcdefgh-2-ijklmnop", host: nil),
+            peer(0, "Tokyo", source: "moe.a", series: "abcdefgh-1-ijklmnop", host: nil),
+            peer(1, "Tokyo", source: "moe.a", series: "abcdefgh-2-ijklmnop", host: nil),
         ]
         let mixed = [
-            peer("Tokyo", source: "moe.a", series: "y1YN", host: "lists.example"),
-            peer("Tokyo", source: "moe.a", series: "Ockd", host: "lists.example"),
-            peer("Tokyo", source: "moe.b", series: "zz", host: "mirror.example"),
+            peer(0, "Tokyo", source: "moe.a", series: "y1YN", host: "lists.example"),
+            peer(1, "Tokyo", source: "moe.a", series: "Ockd", host: "lists.example"),
+            peer(2, "Tokyo", source: "moe.b", series: "zz", host: "mirror.example"),
         ]
 
-        #expect(OriginMarker.markers(series) == ["y1YN", "Ockd"])
-        #expect(OriginMarker.markers(prefixClash) == ["…aaa-1111", "…bbb-2222"])
-        #expect(OriginMarker.markers(fullSlug) == ["abcdefgh-1-ijklmnop", "abcdefgh-2-ijklmnop"])
-        #expect(OriginMarker.markers(mixed) == ["lists.example · y1YN", "lists.example · Ockd", "mirror.example"])
+        #expect(OriginMarker.markers(series) == [0: "y1YN", 1: "Ockd"])
+        #expect(OriginMarker.markers(prefixClash) == [0: "...aaa-1111", 1: "...bbb-2222"])
+        #expect(OriginMarker.markers(fullSlug) == [0: "abcdefgh-1-ijklmnop", 1: "abcdefgh-2-ijklmnop"])
+        #expect(
+            OriginMarker.markers(mixed)
+                == [0: "lists.example · y1YN", 1: "lists.example · Ockd", 2: "mirror.example"])
+    }
+
+    @Test
+    func markersDisconnectedTwins() {
+        let peers = [
+            peer(0, "Unavailable Source", source: nil, series: "one-piece", host: nil),
+            peer(1, "Unavailable Source", source: nil, series: "one-piece", host: nil),
+        ]
+
+        let markers = OriginMarker.markers(peers)
+
+        #expect(markers == [0: "one-piece · 1", 1: "one-piece · 2"])
     }
 
     @Test
     func markersNeverDuplicate() {
         let lists = [
             [
-                peer("Tokyo", source: "moe.a", series: "y1YN", host: "lists.example"),
-                peer("Tokyo", source: "moe.b", series: "Ockd", host: "www.mirror.example"),
-                peer("Paris", source: "moe.c", series: "zz", host: nil),
+                peer(0, "Tokyo", source: "moe.a", series: "y1YN", host: "lists.example"),
+                peer(1, "Tokyo", source: "moe.b", series: "Ockd", host: "www.mirror.example"),
+                peer(2, "Paris", source: "moe.c", series: "zz", host: nil),
             ],
             [
-                peer("Tokyo", source: "moe.a", series: "y1YN", host: "lists.example"),
-                peer("Tokyo", source: "moe.b", series: "Ockd", host: nil),
+                peer(0, "Tokyo", source: "moe.a", series: "y1YN", host: "lists.example"),
+                peer(1, "Tokyo", source: "moe.b", series: "Ockd", host: nil),
             ],
             [
-                peer("Tokyo", source: "moe.a", series: "y1YN", host: "lists.example"),
-                peer("Tokyo", source: "moe.a", series: "Ockd", host: "lists.example"),
+                peer(0, "Tokyo", source: "moe.a", series: "y1YN", host: "lists.example"),
+                peer(1, "Tokyo", source: "moe.a", series: "Ockd", host: "lists.example"),
             ],
             [
-                peer("Tokyo", source: "moe.a", series: "y1YN", host: "lists.example"),
-                peer("Tokyo", source: "moe.b", series: "Ockd", host: "lists.example"),
+                peer(0, "Tokyo", source: "moe.a", series: "y1YN", host: "lists.example"),
+                peer(1, "Tokyo", source: "moe.b", series: "Ockd", host: "lists.example"),
             ],
             [
-                peer("Tokyo", source: "moe.a", series: "32d76d19-aaaa-1111", host: nil),
-                peer("Tokyo", source: "moe.a", series: "32d76d19-bbbb-2222", host: nil),
+                peer(0, "Tokyo", source: "moe.a", series: "32d76d19-aaaa-1111", host: nil),
+                peer(1, "Tokyo", source: "moe.a", series: "32d76d19-bbbb-2222", host: nil),
             ],
             [
-                peer("Tokyo", source: "moe.a", series: "abcdefgh-1-ijklmnop", host: nil),
-                peer("Tokyo", source: "moe.a", series: "abcdefgh-2-ijklmnop", host: nil),
+                peer(0, "Tokyo", source: "moe.a", series: "abcdefgh-1-ijklmnop", host: nil),
+                peer(1, "Tokyo", source: "moe.a", series: "abcdefgh-2-ijklmnop", host: nil),
             ],
             [
-                peer("Tokyo", source: "moe.a", series: "y1YN", host: "lists.example"),
-                peer("Tokyo", source: "moe.a", series: "Ockd", host: "lists.example"),
-                peer("Tokyo", source: "moe.b", series: "zz", host: "mirror.example"),
+                peer(0, "Tokyo", source: "moe.a", series: "y1YN", host: "lists.example"),
+                peer(1, "Tokyo", source: "moe.a", series: "Ockd", host: "lists.example"),
+                peer(2, "Tokyo", source: "moe.b", series: "zz", host: "mirror.example"),
             ],
             [
-                peer("Tokyo", source: nil, series: "abc", host: nil),
-                peer("Tokyo", source: nil, series: "abd", host: nil),
+                peer(0, "Tokyo", source: nil, series: "abc", host: nil),
+                peer(1, "Tokyo", source: nil, series: "abd", host: nil),
+            ],
+            [
+                peer(0, "Unavailable Source", source: nil, series: "one-piece", host: nil),
+                peer(1, "Unavailable Source", source: nil, series: "one-piece", host: nil),
             ],
         ]
 
@@ -178,13 +198,13 @@ struct OriginMarkerTests {
             let markers = OriginMarker.markers(peers)
 
             for name in Set(peers.map(\.name)) {
-                let indices = peers.indices.filter { peers[$0].name == name }
-                guard indices.count > 1 else { continue }
+                let group = peers.filter { $0.name == name }
+                guard group.count > 1 else { continue }
 
-                let captions = indices.compactMap { markers[$0] }
+                let captions = group.compactMap { markers[$0.id] }
 
-                #expect(captions.count == indices.count)
-                #expect(Set(captions).count == indices.count)
+                #expect(captions.count == group.count)
+                #expect(Set(captions).count == group.count)
             }
         }
     }
