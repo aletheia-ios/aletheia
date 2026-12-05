@@ -123,11 +123,7 @@ struct PanelBookmarkDetailScreen: View {
 
         if let panelURL {
             Button { isPreviewing = true } label: {
-                KFImage(panelURL)
-                    .resizable()
-                    .placeholder { shape.fill(.primary.opacity(0.1)) }
-                    .fade(duration: 0.25)
-                    .scaledToFit()
+                CoverImage(url: panelURL, contentMode: .fit, decode: .original)
             }
             .buttonStyle(.plain)
             .frame(maxWidth: .infinity)
