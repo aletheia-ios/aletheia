@@ -83,4 +83,16 @@ if run_script "$sb" fetch-runtime.sh; then code=0; else code=$?; fi
 grep -q 'download failed' "$sandbox/err" || fail "partial fetch did not report the download failure"
 [ -z "$(find "$sb/home/Library/Caches/Aletheia/runtimes" -name '*.part.*')" ] || fail "failed download left a .part file"
 
+sb=$sandbox/noextract
+sandbox_new noextract
+sandbox_warm noextract
+jq '.files[0].extracts = ""' "$sb/MihonRuntime/runtime.lock.json" > "$sb/lock.json"
+mv "$sb/lock.json" "$sb/MihonRuntime/runtime.lock.json"
+mkdir -p "$sb/MihonRuntime/out/openj9"
+: > "$sb/MihonRuntime/out/openj9/keep"
+if run_script "$sb" fetch-runtime.sh; then code=0; else code=$?; fi
+[ "$code" = 1 ] || fail "empty extracts fetch exited $code"
+grep -q 'lock entry has no extracts' "$sandbox/err" || fail "empty extracts lock was not rejected"
+[ -f "$sb/MihonRuntime/out/openj9/keep" ] || fail "empty extracts lock deleted the runtime directory"
+
 echo "tooling-test: ok"
