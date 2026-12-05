@@ -20,8 +20,9 @@ for i in $(jq -r '.files | keys[]' "$lock"); do
   path=$(jq -r ".files[$i].path" "$lock")
   sha=$(jq -r ".files[$i].sha256" "$lock")
   url=$(jq -r ".files[$i].url" "$lock")
-  extracts_dir=$(jq -r ".files[$i].extracts" "$lock")
+  extracts_dir=$(jq -r ".files[$i].extracts // empty" "$lock")
   file=$cache/$sha/$path
+  [ -n "$extracts_dir" ] || fail "lock entry has no extracts: $path"
 
   if [ -n "${RUNTIME_BASE:-}" ]; then
     url=${RUNTIME_BASE%/}/$path
