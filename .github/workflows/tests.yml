@@ -92,6 +92,9 @@ jobs:
       - name: ASCII ellipsis
         run: .github/scripts/ascii-ellipsis.sh
 
+      - name: Screen map captures
+        run: .github/scripts/screen-map-captures.sh "origin/${{ github.base_ref || 'main' }}"
+
       - name: Select Xcode
         run: sudo xcode-select -s /Applications/Xcode_26.6.app
 
