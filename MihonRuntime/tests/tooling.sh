@@ -73,4 +73,14 @@ if run_script "$sb" fetch-runtime.sh; then code=0; else code=$?; fi
 [ "$code" = 1 ] || fail "corrupt fetch exited $code"
 grep -q 'does not match the lock' "$sandbox/err" || fail "corrupt fetch did not report the bad archive"
 
+sb=$sandbox/partial
+sandbox_new partial
+mkdir -p "$sb/home/Library/Caches/Aletheia/runtimes"
+printf '%s\n' '#!/bin/sh' 'while [ $# -gt 0 ]; do' '  if [ "$1" = -o ]; then printf partial > "$2"; fi' '  shift' 'done' 'exit 22' > "$sb/bin/curl"
+chmod +x "$sb/bin/curl"
+if run_script "$sb" fetch-runtime.sh; then code=0; else code=$?; fi
+[ "$code" = 1 ] || fail "partial fetch exited $code"
+grep -q 'download failed' "$sandbox/err" || fail "partial fetch did not report the download failure"
+[ -z "$(find "$sb/home/Library/Caches/Aletheia/runtimes" -name '*.part.*')" ] || fail "failed download left a .part file"
+
 echo "tooling-test: ok"
