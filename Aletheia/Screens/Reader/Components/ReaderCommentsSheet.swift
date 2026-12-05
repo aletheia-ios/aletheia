@@ -154,6 +154,8 @@ struct ReaderCommentsSheet: View {
                 subtitle: Text(selected.map { OriginMarker.label($0.name, marker: captions[$0.id]) } ?? ""))
             .animation(.settle, value: phase)
             .task(id: selected?.id) { await load(reset: true) }
+            .sensoryFeedback(.selection, trigger: chosen)
+            .sensoryFeedback(.impact(weight: .light), trigger: taps)
     }
 }
 
@@ -217,6 +219,7 @@ extension ReaderCommentsSheet {
         } actions: {
             if failure.isRetryable {
                 Button("Try Again", systemImage: "arrow.clockwise") {
+                    taps += 1
                     Task { await load(reset: true) }
                 }
             }
@@ -225,6 +228,7 @@ extension ReaderCommentsSheet {
 
     fileprivate func LinkOut(_ label: Text) -> some View {
         Button {
+            taps += 1
             if let threadURL { openURL(threadURL) }
         } label: {
             HStack(spacing: dimensions.spacing.space4) {
@@ -452,6 +456,7 @@ extension ReaderCommentsSheet {
         }
         .contentShape(.rect)
         .tappable {
+            taps += 1
             if open { revealed.remove(key) } else { revealed.insert(key) }
         }
         .animation(.settle, value: open)
