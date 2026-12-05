@@ -20,7 +20,7 @@ for i in $(jq -r '.files | keys[]' "$lock"); do
   path=$(jq -r ".files[$i].path" "$lock")
   sha=$(jq -r ".files[$i].sha256" "$lock")
   url=$(jq -r ".files[$i].url" "$lock")
-  top=$(jq -r ".files[$i].extracts" "$lock")
+  extracts_dir=$(jq -r ".files[$i].extracts" "$lock")
   file=$cache/$sha/$path
 
   if [ -n "${RUNTIME_BASE:-}" ]; then
@@ -38,13 +38,13 @@ for i in $(jq -r '.files | keys[]' "$lock"); do
     mv "$file.part.$$" "$file"
   fi
 
-  if [ -d "$dest/$top" ] && [ "$(cat "$dest/.extracted-$top" 2>/dev/null)" = "$sha" ]; then
+  if [ -d "$dest/$extracts_dir" ] && [ "$(cat "$dest/.extracted-$extracts_dir" 2>/dev/null)" = "$sha" ]; then
     continue
   fi
 
-  rm -rf "${dest:?}/$top"
+  rm -rf "${dest:?}/$extracts_dir"
   tar -xJf "$file" -C "$dest" || fail "extract failed for $path"
-  echo "$sha" > "$dest/.extracted-$top"
+  echo "$sha" > "$dest/.extracted-$extracts_dir"
   changed=1
 done
 
