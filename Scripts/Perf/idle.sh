@@ -1,4 +1,7 @@
 #!/bin/zsh
+# Measures app CPU time while idle, one IdleCPU test per screen scenario on a simulator.
+# usage: perf/scripts/idle.sh <udid> <label>
+# Writes the test logs to .local/perf and the collected metrics to perf/results/<date>-<label>-idle.json.
 set -euo pipefail
 
 if (( $# != 2 )); then
