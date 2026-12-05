@@ -82,4 +82,17 @@ struct InsightsHintTests {
         #expect(view.host.view.layer.opacity == 1)
         withExtendedLifetime(window) {}
     }
+
+    @Test func stopsBreathingAndRestsWhenRunningTurnsOff() {
+        let view = hint()
+        let window = host(view)
+        view.setRunning(true)
+        #expect(keys(view) == ["breath"])
+        view.setRunning(false)
+        #expect(keys(view).isEmpty)
+        #expect(view.host.view.layer.opacity == 1)
+        view.setRunning(true)
+        #expect(keys(view) == ["breath"])
+        withExtendedLifetime(window) {}
+    }
 }
